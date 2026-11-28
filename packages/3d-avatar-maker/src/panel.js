@@ -37,6 +37,7 @@ import {
   optionsOf,
   wornOptions,
   REALISTIC_BROWS,
+  REALISTIC_FLUSH_USUAL,
   REALISTIC_HAIR,
   REALISTIC_SHAPES,
   HAIRSTYLES,
@@ -506,6 +507,24 @@ export function createPanel(actions) {
           at: filled.realTone ?? 0,
           onInput: (at) => change({ realTone: at }, false),
         }),
+        slider({
+          name: "Natural colour",
+          says: "The blood under the skin: all of it a little warmer, rosy cheeks, a little colour on the nose, ears and chin, and the lips' own rose. It shows less on a darker skin, as it does in life. It is part of the skin's picture, so a saved avatar looks the same. At the left end the skin is its picture's own, greyer colour.",
+          ends: ["None", "Rosy"],
+          least: 0,
+          most: 1,
+          at: filled.realFlush ?? REALISTIC_FLUSH_USUAL,
+          onInput: (at) => change({ realFlush: at }, false),
+        }),
+        slider({
+          name: "Freckles",
+          says: "Freckles across the nose and the upper cheeks: how many show, and how dark. Browner on a darker skin.",
+          ends: ["None", "Many"],
+          least: 0,
+          most: 1,
+          at: filled.realFreckles ?? 0,
+          onInput: (at) => change({ realFreckles: at }, false),
+        }),
       ),
       group(
         "Eyes",
@@ -754,7 +773,7 @@ export function createPanel(actions) {
     start: ({ filled }) => [
       group(
         "Start from a ready-made look",
-        "A preset sets the body and its shape. Everything can be changed afterwards.",
+        "A preset sets the body and its shape; a Realistic one also sets its face, skin, eyes, brows, hair and a little makeup. Everything can be changed afterwards.",
         row(
           "Preset",
           select(
