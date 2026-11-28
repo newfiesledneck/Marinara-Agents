@@ -155,6 +155,12 @@ createServer(async (request, response) => {
       return send(200, TYPES[".html"], page);
     }
     if (path === "/motions.js") return send(200, TYPES[".js"], await bundle("packages/3d-avatar-maker/dev/motions.js"));
+    // The faces page: looks close up from the front and three-quarters, side by side (dev/faces.js).
+    if (path === "/faces") {
+      const page = VIEWER.replace("/viewer.js", "/faces.js").replace("position: fixed; inset: 0;", "display: none;");
+      return send(200, TYPES[".html"], page);
+    }
+    if (path === "/faces.js") return send(200, TYPES[".js"], await bundle("packages/3d-avatar-maker/dev/faces.js"));
     if (path === "/viewer.js") return send(200, TYPES[".js"], await bundle("packages/3d-avatar-maker/dev/viewer.js"));
     // The test page can hand a saved file to the check page: POST /dev/out/<name> keeps it in dev/out/.
     if (path.startsWith("/dev/out/")) {

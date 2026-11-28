@@ -1326,6 +1326,44 @@ the navel instead of a proper waistband (they sent a picture of real ones).
   cuts are exact (`blender_object`), with minimum stretch.
 - The motions page gains `view=feet`.
 
+## Built: ready-made Realistic faces, and the skin's own colour
+
+The user tried to make a young woman to match their character's portrait and got a face that didn't look like
+a real woman. Close renders on the faces page showed why, before any slider was touched:
+
+- **Flat, grey skin.** The skin picture is one even beige with grey, unsaturated patches round the eyes, and the
+  lips are nearly the skin's own colour. Real faces are redder on the cheeks, nose, ears and lips. The skin was
+  also fully rough, with no shine at all, and the light stopped dead at its shadow's edge, which looks like
+  plaster.
+- **The base face.** At the middle of every slider the face is broad, with a long, square lower face, a wide
+  nose with a round tip, and small eyes under heavy, straight brows (the default brow style is a thick one). No
+  one slider fixes it; it takes twenty or so together (below).
+- **Lashes and brows.** The lashes are there but too fine to read from a chat's distance; a little brown or black
+  liner along them makes the eyes read. Red hair gives orange brows, where real ones are a darker auburn.
+
+What changed:
+
+- **The skin's own colour** (`realistic.js` `paintsOf`, `MADE`): two masks drawn in the browser instead of
+  kept in the kit, as the head's picture is the face seen from the front. **Natural colour** (`realFlush`, 0…1,
+  0.6 unless set) is soft patches on the cheeks (reaching up under the eyes, so the grey there doesn't show as a
+  band), the nose, ears, chin and forehead, and a rose tint through the kit's lips mask; less of it on the dark
+  skin (`FLUSH_DARK`). **Freckles** (`realFreckles`) are 900 dots of every size, the same every time, thickest
+  over the nose and upper cheeks. Both go on under stubble and makeup, and are in a saved file's skin picture.
+  A Blender rebuild wasn't needed.
+- **Light into the skin** (`SKIN_WRAP`): the skin's material lets direct light wrap a little past where it would
+  stop on a solid surface, red furthest (0.5, 0.22, 0.14), so the edge of a shadow is warm. Only the preview's
+  lights see it; a saved file has the plain material. **A little shine** (`SKIN_ROUGHNESS` 0.92 of what the
+  picture says) gives the forehead, nose and cheekbones a soft highlight; 0.8 looked oily.
+- **Ten ready-made faces** (`looks.js` `REALISTIC_PRESETS`, in `BUILT_IN_PRESETS`): the women share an oval face
+  (a narrower jaw, a shorter and narrower chin, high cheekbones, a smaller straight nose, fuller lips with a
+  clear Cupid's bow, the eyes a little larger and tilted up), the men a leaner one with a wider, sharper jaw, and
+  each is changed from there, with the features sliders for descent. The freckled redhead is built from the
+  user's portrait. Eye size past about 0.5 makes the eyes bulge, and the lid sliders open them into a stare;
+  chin length past -0.6 leaves a kink at the jaw. The goatee and moustache read as stuck on, so the men use the
+  short beard and stubble.
+- The faces page (`/faces`, `dev/faces.js`) draws looks close up from the front and three-quarters under the
+  stage's own lights: the Realistic presets unless `looks=` or `from=` (a file in `dev/out/`) says.
+
 ## Next, in order
 
 1. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and
@@ -1340,7 +1378,7 @@ the navel instead of a proper waistband (they sent a picture of real ones).
    dress's, and hair passes into a thick cloak.
 6. **More to change:** a grip for a hand that holds something (the sword, microphone, racket and bag sit in an
    open hand, and the guitar's neck floats where a hand would hold it); a held piece for the other hand (each is
-   fitted for one); skin texture layers (freckles, scars, tattoos) painted as the makeup is; patterns and
+   fitted for one); skin texture layers (scars, tattoos) painted as the makeup is; patterns and
    pictures on clothing; more face sliders.
 7. **Generate avatar, tried on real models.** Check how well a few connections (with and without sight)
    follow the menu, and tune the instructions or the menu's wording from what they get wrong.
@@ -1349,6 +1387,9 @@ the navel instead of a proper waistband (they sent a picture of real ones).
 
 ## Known rough edges
 
+- The Realistic body's faces: stubble is painted with a hard upper edge across the cheeks; a swept-back or
+  parted style shows the painted scalp at its hairline; the side part has a band of strands across the
+  forehead. The preview has no smile to give a ready-made face, which a portrait often has.
 - The Realistic body: painted nails and lips are as glossy as bare ones (paint goes on the colour picture only); the lashes keep their open-eye angle on a shut lid (they move with it but don't turn); long hair passes through a body made much heavier than the one it was
   styled on; the hairline is a cap with a soft edge, which shows as a band where a style is swept back from
   it; the eye's clear front is drawn 30% solid, so the iris is a little darker than its picture.

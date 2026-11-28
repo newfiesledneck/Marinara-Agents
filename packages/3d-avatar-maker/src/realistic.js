@@ -18,6 +18,7 @@ import {
   Matrix4,
   MeshStandardMaterial,
   RGBAFormat,
+  ShaderChunk,
   Skeleton,
   SkinnedMesh,
   SRGBColorSpace,
@@ -38,6 +39,7 @@ import {
   REALISTIC,
   REALISTIC_BEARDS,
   REALISTIC_BROWS_USUAL,
+  REALISTIC_FLUSH_USUAL,
   REALISTIC_HAIR,
   REALISTIC_SHAPES,
   TINT,
@@ -73,7 +75,23 @@ const SCALP_SHADE = 0.62; // how bright the scalp is painted under the hair, of 
  * Makeup and nail colour laid on the skin as a tint: [how strong at full, how much of that is the colour
  * itself]. The rest keeps the skin's own light and dark under the colour, so lips keep their creases.
  */
-const TINTS = { lips: [0.92, 0.55], eyeshadow: [0.85, 0.5], blush: [0.6, 0.2], nails: [0.96, 0.8] };
+const TINTS = {
+  lips: [0.92, 0.55],
+  eyeshadow: [0.85, 0.5],
+  blush: [0.6, 0.2],
+  nails: [0.96, 0.8],
+  flush: [0.75, 0.3],
+  freckles: [0.9, 0.55],
+};
+/**
+ * The skin's own colour, laid on as the other paints are (`realFlush`, `realFreckles`): the blood under it
+ * (cheeks, nose, ears, chin and lips), and freckles over the nose and cheeks, each a colour over a dark and a
+ * light skin, blended by the tone.
+ */
+const FLUSH_COLOURS = [0xd8685e, 0x7a3a30];
+const LIP_FLUSH_COLOURS = [0xc85a66, 0x6a3236]; // (the lips: rose, rather than the cheeks' red)
+const FLUSH_DARK = 0.55; // how much less the flush shows on the dark skin than on the light (it shows less through more melanin)
+const FRECKLE_COLOURS = [0x9a5232, 0x3a1a10];
 const LINER_STRENGTH = 0.9;
 /** Stubble (looks.js STUBBLE): [the kit's picture of where, how strong at full density]. */
 const STUBBLE_PAINT = {
@@ -85,6 +103,34 @@ const STUBBLE_PAINT = {
 };
 const STUBBLE_SHADE = 0.7; // how bright stubble is, of the hair's colour: short hairs and their shadow
 const CORNEA_SOLID = 0.3; // how much of the clear front of the eye's glint is kept (it's drawn see-through)
+/**
+ * How far light wraps round the skin past where it would stop on a solid surface, in red, green and blue: light
+ * goes into skin and comes out a little further on, red furthest, so its shadows are soft and warm at their
+ * edge rather than grey. (A cheap stand-in for light under the skin; only the preview's lights, not a saved file.)
+ */
+const SKIN_WRAP = [0.5, 0.22, 0.14];
+/** How rough the skin is, of what its picture says: a little less, so the forehead, nose and cheekbones catch a soft shine. */
+const SKIN_ROUGHNESS = 0.92;
+const DIFFUSE_LINE =
+  "reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - F );";
+
+/** The skin's material made to let light into it (SKIN_WRAP). */
+function wrapLight(material) {
+  if (!ShaderChunk.lights_physical_pars_fragment.includes(DIFFUSE_LINE)) return material; // (another three.js: as it was)
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <lights_physical_pars_fragment>",
+      ShaderChunk.lights_physical_pars_fragment.replace(
+        DIFFUSE_LINE,
+        `vec3 skinWrap = vec3( ${SKIN_WRAP.map((value) => value.toFixed(3)).join(", ")} );
+        vec3 skinLit = saturate( ( vec3( dot( geometryNormal, directLight.direction ) ) + skinWrap ) / ( 1.0 + skinWrap ) );
+        reflectedLight.directDiffuse += skinLit * directLight.color * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - F );`,
+      ),
+    );
+  };
+  material.customProgramCacheKey = () => "realistic-skin";
+  return material;
+}
 
 /** A packed mesh's shape keys as floats: { key: { ids, delta, normal } } (scripts/build-3d-avatar-maker-kit.mjs packMesh). */
 function morphsOf(mesh) {
@@ -344,8 +390,9 @@ function shapedRig(body, weights) {
 const dataMap = (name) => texture(name, null, true);
 
 const pictures = new Map();
-/** A kit picture as something a canvas draws, loaded once. */
+/** A kit picture as something a canvas draws, loaded once (or, for the skin's own colour, drawn here: MADE). */
 function pictureOf(name) {
+  if (!pictures.has(name) && MADE[name]) pictures.set(name, MADE[name]());
   if (!pictures.has(name))
     pictures.set(
       name,
@@ -445,6 +492,86 @@ async function skinMap(part, tone, cover, paints = []) {
   };
 }
 
+// Where the skin's own colour goes, drawn here rather than kept in the kit. The head's picture is the face seen
+// from the front (assets/scripts/make_realistic.py), so a place on the face is a place on it: x across, y down,
+// each 0…1 of the picture. A mask is white where it paints, as the kit's are (only its alpha counts).
+const MASK_SIZE = 2048;
+/** [x, y, width, height, how strong]: soft round patches where the blood shows through the skin. */
+const FLUSH_PATCHES = [
+  [0.3, 0.475, 0.16, 0.14, 0.75], // the cheeks, up to under the eyes
+  [0.705, 0.475, 0.16, 0.14, 0.75],
+  [0.5, 0.49, 0.06, 0.05, 0.4], // the tip and wings of the nose
+  [0.5, 0.43, 0.035, 0.05, 0.15], // its bridge, a little
+  [0.13, 0.46, 0.055, 0.11, 0.8], // the ears
+  [0.875, 0.46, 0.055, 0.11, 0.8],
+  [0.5, 0.765, 0.085, 0.045, 0.4], // the chin
+  [0.5, 0.2, 0.2, 0.08, 0.15], // the forehead, faintly
+];
+/** [x, y, width, height]: where freckles fall, thickest at the middle: across the nose and the upper cheeks. */
+const FRECKLE_FIELDS = [
+  [0.5, 0.45, 0.05, 0.05],
+  [0.34, 0.47, 0.11, 0.06],
+  [0.66, 0.47, 0.11, 0.06],
+];
+const FRECKLE_COUNT = 900;
+
+/** A canvas of MASK_SIZE, and its pen. */
+function maskCanvas() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = MASK_SIZE;
+  return [canvas, canvas.getContext("2d")];
+}
+
+const MADE = {
+  // (The flush; the lips have theirs through the kit's lips mask, as the lipstick has.)
+  "made-flush": async () => {
+    const [canvas, pen] = maskCanvas();
+    for (const [x, y, w, h, strong] of FLUSH_PATCHES) {
+      pen.save();
+      pen.translate(x * MASK_SIZE, y * MASK_SIZE);
+      pen.scale(w, h);
+      const glow = pen.createRadialGradient(0, 0, 0, 0, 0, MASK_SIZE);
+      glow.addColorStop(0, `rgba(255,255,255,${strong})`);
+      glow.addColorStop(0.5, `rgba(255,255,255,${strong * 0.45})`);
+      glow.addColorStop(1, "rgba(255,255,255,0)");
+      pen.fillStyle = glow;
+      pen.fillRect(-MASK_SIZE, -MASK_SIZE, MASK_SIZE * 2, MASK_SIZE * 2);
+      pen.restore();
+    }
+    return canvas;
+  },
+  // (Freckles: small dots of every size and strength, scattered thickest where FRECKLE_FIELDS are, the same
+  // every time.)
+  "made-freckles": async () => {
+    const [canvas, pen] = maskCanvas();
+    let seed = 7;
+    const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+    const gauss = () => (random() + random() + random() - 1.5) / 0.5;
+    for (let n = 0; n < FRECKLE_COUNT; n++) {
+      const [x, y, w, h] = FRECKLE_FIELDS[n % FRECKLE_FIELDS.length];
+      const [at, down] = [x + gauss() * w, y + gauss() * h];
+      const radius = (1.5 + random() ** 2 * 6) * (MASK_SIZE / 2048);
+      pen.fillStyle = `rgba(255,255,255,${0.25 + random() * 0.6})`;
+      pen.beginPath();
+      pen.ellipse(
+        at * MASK_SIZE,
+        down * MASK_SIZE,
+        radius,
+        radius * (0.7 + random() * 0.3),
+        random() * 3,
+        0,
+        Math.PI * 2,
+      );
+      pen.fill();
+    }
+    return canvas;
+  },
+};
+
+/** A colour between a light skin's and a dark one's ([light, dark] as numbers), for the tone. */
+const toneColour = ([light, dark], tone) =>
+  hexOf(new Color(light).lerp(new Color(dark), Math.max(0, Math.min(1, tone))).getHex());
+
 /** A colour as "#rrggbb", `times` as bright. */
 const cssOf = (colour, times = 1) => `#${colour.clone().multiplyScalar(times).getHexString(SRGBColorSpace)}`;
 
@@ -464,14 +591,23 @@ const hexOf = (colour) => `#${colour.toString(16).padStart(6, "0")}`;
 export function paintsOf(part, look, hair) {
   const paints = [];
   const makeup = look.makeup ?? {};
-  const tint = (kind, mask, colour, amount = 1) =>
+  const tint = (kind, mask, colour, amount = 1, made = false) =>
     paints.push({
-      mask: `realistic-paint-${mask}`,
-      colour: hexOf(colour),
+      mask: made ? mask : `realistic-paint-${mask}`,
+      colour: made ? colour : hexOf(colour),
       strength: TINTS[kind][0] * amount,
       body: TINTS[kind][1],
     });
   if (part === "head") {
+    // (The skin's own colour first, under everything painted on it.)
+    const tone = look.realTone ?? 0;
+    const flush = (look.realFlush ?? REALISTIC_FLUSH_USUAL) * (1 - FLUSH_DARK * Math.min(1, tone));
+    if (flush > 0) {
+      tint("flush", "made-flush", toneColour(FLUSH_COLOURS, tone), flush, true);
+      tint("flush", "realistic-paint-lips", toneColour(LIP_FLUSH_COLOURS, tone), flush * 1.2, true);
+    }
+    if (look.realFreckles > 0)
+      tint("freckles", "made-freckles", toneColour(FRECKLE_COLOURS, tone), look.realFreckles, true);
     if (look.realHair !== "none")
       paints.push({ mask: `realistic-hair-${look.realHair}-scalp`, colour: cssOf(hair, SCALP_SHADE), strength: 0.96 });
     // (Under a beard the skin is painted in its colour, darker, so none shows between its strands.)
@@ -556,16 +692,18 @@ async function materialFor(mesh, look, hair) {
     const name = part.slice("skin_".length);
     const cover = coverOf(name, look);
     const skin = await skinMap(name, look.realTone ?? 0, cover, paintsOf(name, look, hair));
-    const material = new MeshStandardMaterial({
-      name: part,
-      map: skin.map,
-      normalMap: dataMap(`realistic-skin-${name}-normal${cover}`),
-      // (glTF texture coordinates, and no tangents on the mesh: the map's up is the other way, as three's own loader has it.)
-      normalScale: new Vector2(1, -1),
-      roughnessMap: dataMap(`realistic-skin-${name}-rough${cover}`),
-      roughness: 1,
-      metalness: 0,
-    });
+    const material = wrapLight(
+      new MeshStandardMaterial({
+        name: part,
+        map: skin.map,
+        normalMap: dataMap(`realistic-skin-${name}-normal${cover}`),
+        // (glTF texture coordinates, and no tangents on the mesh: the map's up is the other way, as three's own loader has it.)
+        normalScale: new Vector2(1, -1),
+        roughnessMap: dataMap(`realistic-skin-${name}-rough${cover}`),
+        roughness: SKIN_ROUGHNESS,
+        metalness: 0,
+      }),
+    );
     return { material, letGo: skin.letGo };
   }
   const base = { name: part, roughness: ROUGHNESS[part] ?? 0.6, metalness: 0 };
@@ -723,6 +861,8 @@ export async function createRealistic(look = {}) {
     realTone: Math.max(0, Math.min(1, Number(look.realTone) || 0)),
     realHair: REALISTIC_HAIR.some(([style]) => style === look.realHair) ? look.realHair : REALISTIC_HAIR[1][0],
     realBare: look.realBare === true,
+    realFlush: Number.isFinite(look.realFlush) ? look.realFlush : REALISTIC_FLUSH_USUAL,
+    realFreckles: Number(look.realFreckles) || 0,
     makeup: look.makeup ?? {},
     colours: look.colours ?? {},
     eyePicture: look.eyePicture ?? TINT,
