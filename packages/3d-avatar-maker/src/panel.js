@@ -28,6 +28,9 @@ import {
   HAIR_COLOURS,
   REALISTIC,
   REALISTIC_BEARDS,
+  REALISTIC_CLOTHES,
+  REALISTIC_FABRICS,
+  REALISTIC_SLOTS,
   REALISTIC_BROWS,
   REALISTIC_HAIR,
   REALISTIC_SHAPES,
@@ -618,7 +621,44 @@ export function createPanel(actions) {
     clothes: ({ filled }) => [
       group(
         "Clothes",
-        "This body has no clothes yet. They will be fitted to it in a later version; the other two bodies keep theirs.",
+        "Made for this body and fitted to its shape: each follows the sliders and moves with the body, and the skin under it isn't drawn, so it can't show through. One garment in each place; each has its own colour and fabric.",
+        ...REALISTIC_SLOTS.flatMap(([slot, label]) => {
+          const worn = filled.realWear?.[slot];
+          const item = REALISTIC_CLOTHES.find(([name]) => name === worn?.item);
+          const put = (entry, redraw = true) => change({ realWear: { [slot]: entry } }, redraw);
+          return [
+            row(
+              label,
+              select(
+                [
+                  ["", "None"],
+                  ...REALISTIC_CLOTHES.filter(([, , of]) => of === slot).map(([name, text]) => [name, text]),
+                ],
+                item?.[0] ?? "",
+                (value) => put(value ? { item: value } : undefined),
+                label,
+              ),
+              item?.[6] ?? "",
+            ),
+            item
+              ? colours(`${label} colour`, CLOTH_COLOURS, worn.colour ?? item[5], (hex, redraw) =>
+                  put({ ...worn, colour: hex }, redraw),
+                )
+              : null,
+            item
+              ? row(
+                  `${label} fabric`,
+                  select(
+                    REALISTIC_FABRICS.map(([name, text]) => [name, text]),
+                    worn.fabric ?? item[4],
+                    (value) => put({ ...worn, fabric: value }),
+                    `${label} fabric`,
+                  ),
+                  "What it's made of: its weave, and how much it shines.",
+                )
+              : null,
+          ];
+        }),
       ),
       group(
         "Painted underwear",

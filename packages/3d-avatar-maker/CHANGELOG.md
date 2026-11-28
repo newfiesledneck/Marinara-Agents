@@ -1,5 +1,13 @@
 # 3D Avatar Maker release notes
 
+## 0.1.31 — 2026-11-28
+
+- The Realistic body has clothes: a plunge bra, cheeky panties, a tank top, a crop top, a T-shirt, a minidress, dolphin shorts, leggings, a miniskirt and joggers. Choose them on its Clothes tab, one each for bra, panties, top and bottom, each in a colour and fabric of your choosing.
+- They're made for this body and fitted to it: each follows the shape sliders and moves with the body, the bust and buttocks too, and the skin under fitted clothes isn't drawn, so it can't show through.
+- Six fabrics from Poly Haven (CC0): cotton jersey, stretch, satin, denim, leather and fleece.
+- The T-shirt and joggers are the Vitruvian character's own (CC0). The rest were made here, cut from the body's own shape.
+- Generate and Revise avatar can dress the Realistic body.
+
 ## 0.1.30 — 2026-11-28
 
 - Eight beards for the Realistic body, made of separate strands like its hair: short beard, full beard, long beard, goatee, moustache, walrus moustache, chin curtain and mutton chops. Choose one under **Facial hair** on the Hair tab, in the hair's colour or one of its own.

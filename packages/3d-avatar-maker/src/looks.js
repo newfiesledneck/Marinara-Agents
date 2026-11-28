@@ -260,6 +260,20 @@ export function checkLook(raw) {
   if (REALISTIC_BEARDS.some(([style]) => style === raw.realBeard)) look.realBeard = raw.realBeard;
   // (Its painted underwear is on unless this is set.)
   if (raw.realBare === true) look.realBare = true;
+  // Its clothes: { slot: { item, colour, fabric } }, each a garment of that slot's, its colour and fabric its own
+  // if given.
+  if (isRecord(raw.realWear)) {
+    const worn = {};
+    for (const [slot] of REALISTIC_SLOTS) {
+      const entry = raw.realWear[slot];
+      const item = REALISTIC_CLOTHES.find(([name, , of]) => of === slot && name === entry?.item);
+      if (!item) continue;
+      worn[slot] = { item: item[0] };
+      if (isColour(entry.colour)) worn[slot].colour = entry.colour;
+      if (REALISTIC_FABRICS.some(([fabric]) => fabric === entry.fabric)) worn[slot].fabric = entry.fabric;
+    }
+    if (Object.keys(worn).length) look.realWear = worn;
+  }
   // Which kind of body (missing: a human, unless lore or their race says otherwise), and a dragon's wings.
   if (SPECIES.some(([species]) => species === raw.species)) look.species = raw.species;
   if (typeof raw.wings === "boolean") look.wings = raw.wings;
@@ -1078,6 +1092,51 @@ export const REALISTIC_BEARDS = [
     "A short beard along the jaw and under the chin, the cheeks above it and the lip bare.",
   ],
   ["mutton_chops", "Mutton chops", "Whiskers down the cheeks to the jaw, the chin and lip bare."],
+];
+/**
+ * The fabrics the Realistic body's clothes are made of (kit/avatar/realistic-fabric-<name>-colour, -normal and
+ * -rough: Poly Haven's, CC0, its weave in grey for the colour chosen to lie over): [name, label, metres of
+ * cloth one picture covers, whether it shines like satin].
+ */
+export const REALISTIC_FABRICS = [
+  ["jersey", "Cotton jersey", 0.26, false],
+  ["stretch", "Stretch (activewear)", 0.26, false],
+  ["satin", "Satin", 0.26, true],
+  ["denim", "Denim", 0.27, false],
+  ["leather", "Leather", 0.3, true],
+  ["fleece", "Fleece", 0.27, false],
+];
+/** Where the Realistic body's clothes are worn, inner to outer: [slot, label]. One garment in each. */
+export const REALISTIC_SLOTS = [
+  ["bra", "Bra"],
+  ["panties", "Panties"],
+  ["top", "Top"],
+  ["bottom", "Bottom"],
+];
+/**
+ * The Realistic body's clothes (kit/avatar/realistic-cloth-<name>: made on it by assets/scripts/make_realistic.py
+ * and tailor.py, the T-shirt and joggers the Vitruvian character's own): [name, label, slot, layer (0 lies
+ * on the skin, 1 over that, 2 over that), its fabric unless chosen, its colour unless chosen, what it is].
+ */
+export const REALISTIC_CLOTHES = [
+  ["bra", "Plunge bra", "bra", 0, "satin", 0x1c1b22, "A plunge bra: moulded cups, a band under them and thin straps."],
+  ["panties", "Cheeky panties", "panties", 0, "satin", 0x1c1b22, "Low-cut panties that leave the lower buttocks bare."],
+  ["tank_top", "Tank top", "top", 1, "jersey", 0xf1efe9, "A fitted tank top with a scoop neck, down to the hips."],
+  ["crop_top", "Crop top", "top", 1, "jersey", 0x2b2b30, "A fitted sleeveless crop top ending under the bust."],
+  ["tshirt", "T-shirt", "top", 2, "jersey", 0x7d8fa6, "A short-sleeved crew-neck T-shirt with a relaxed fit."],
+  ["minidress", "Minidress", "top", 2, "stretch", 0x8e1f2f, "A sleeveless fitted minidress with a scoop neck."],
+  [
+    "dolphin_shorts",
+    "Dolphin shorts",
+    "bottom",
+    1,
+    "stretch",
+    0xe4567a,
+    "High-waisted short shorts split up each side.",
+  ],
+  ["leggings", "Leggings", "bottom", 1, "stretch", 0x1d1d22, "High-waisted leggings down to the ankles."],
+  ["miniskirt", "Miniskirt", "bottom", 2, "denim", 0x4a6890, "A short A-line skirt sitting on the hips."],
+  ["joggers", "Joggers", "bottom", 2, "fleece", 0x8a8a8e, "Relaxed joggers with cuffed ankles."],
 ];
 /** The Realistic body's hair: strand styles turned into ribbons (kit/avatar/realistic-hair-<style>). */
 export const REALISTIC_HAIR = [
@@ -2484,9 +2543,10 @@ export const REALISTIC_FIELDS = [
   "makeup",
   "stubble",
   "toenails",
+  "realWear",
 ];
 /** The fields of a look only the Realistic body has: a design for another body never sets or is shown them. */
-export const REALISTIC_ONLY = ["realShape", "realTone", "realHair", "realBrows", "realBeard", "realBare"];
+export const REALISTIC_ONLY = ["realShape", "realTone", "realHair", "realBrows", "realBeard", "realBare", "realWear"];
 /** The colours of a look the Realistic body uses (the rest are the other bodies'). */
 export const REALISTIC_COLOURS = ["eyes", "brows", "beard", "lips", "nails"];
 
@@ -2499,11 +2559,21 @@ export function readRealisticDesign(raw) {
   const colours = isRecord(raw.colours)
     ? Object.fromEntries(REALISTIC_COLOURS.map((field) => [field, designColour(raw.colours[field])]))
     : undefined;
+  // (Its clothes' colours written "#rrggbb" too.)
+  const realWear = isRecord(raw.realWear)
+    ? Object.fromEntries(
+        Object.entries(raw.realWear).map(([slot, entry]) => [
+          slot,
+          isRecord(entry) ? { ...entry, colour: designColour(entry.colour) } : entry,
+        ]),
+      )
+    : undefined;
   const checked = checkLook({
     ...raw,
     body: REALISTIC,
     hairTint: designColour(raw.hairTint),
     colours,
+    realWear,
     ...designPaints(raw),
   });
   if (checked.colours && !Object.keys(checked.colours).length) delete checked.colours;

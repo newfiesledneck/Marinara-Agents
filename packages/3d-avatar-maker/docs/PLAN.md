@@ -914,7 +914,7 @@ Female bodies and everything fitted to them are untouched: that is the backup, a
   shoulders and longer legs move the joints; hair and cap stay on the head under four builds; every style
   loads; a GLB and a VRM save, the VRM read by three-vrm with every expression.
 
-Still to do on it, in the order asked: eyelashes; eye colours; more skins and makeup; clothes and underwear
+Still to do on it, in the order asked (clothes and underwear began in 0.1.31): eyelashes; eye colours; more skins and makeup; clothes and underwear
 refitted to it; hair that swings; the two hair styles left out; the rest of the morphs as sliders.
 
 ## Built: painted underwear on the Realistic body, and a switch for it (0.1.20, recut in 0.1.21)
@@ -1173,6 +1173,52 @@ Asked for: beards "in the same strand style" as the new hair.
   shut and open, and on the test page.
 - Not yet: a long beard doesn't swing; stubble and a beard are chosen apart (a full beard over heavy stubble
   is darker at its edge).
+
+## Built: clothes on the Realistic body (0.1.31)
+
+Asked for: fit the Vitruvian character's own shirt and joggers onto the body, find good fabrics, and start
+making "attractive/hot" fitted clothes (tank tops, crop tops, bras, panties, dolphin shorts, leggings,
+miniskirts, dresses), drawn from how real ones are made.
+
+- **Made on the base shape** by `assets/scripts/tailor.py` (`make_realistic.py -- clothes`, recipes in
+  `GARMENTS`). A fitted garment is cut from the skin itself: a recipe gives every point of the skin how far
+  inside the garment it is (metres), and the skin, split finer first, is cut where that is 0, so its edges are
+  smooth lines. The piece is lifted off the skin (`LAYER_CLEAR`: underwear, fitted, over), pulled taut (each
+  point drawn to its neighbours and pushed back out of the skin) and kept off the body with its hollows filled
+  (`filled`: points only move outwards, towards their neighbours), so it spans the navel, the spine's groove and
+  between the breasts as stretched cloth does. The edges are smoothed along themselves, get a hem (`trim`, its
+  own material) and a thickness, and the texture coordinates are unwrapped along seams and laid out in metres,
+  up the body.
+- **What the skin is for cloth**: the nipples and the navel are laid on the curve of the skin round them
+  (`bridged`: a quadratic fitted to a ring of skin), and between the legs smoothed (`flattened`, fading out).
+  The skin's patches share points along their seams, welded first. A garment's edges are measured on the
+  skin as it is (`Body.original`). The nipple is the point of the chest that stands furthest out of the curve
+  of the skin round it (`stands_out`); the chest's furthest point forward is not it on this body.
+- **Skirts** are rings round the trunk's outline (convex hull) at each height, from one centre, never
+  narrower below the hips, flaring to the hem. The minidress is a bodice with its skirt sewn on over its hem.
+- **The bra** follows a real one: a low gore, cups rising to where the straps are sewn, the outer edge
+  curving smoothly down to the band, the band level and tallest at the sides. (Its first cut had a point at the
+  side the user called a wing.)
+- **The T-shirt and joggers** are the character's own (`assets/Shirt.blend`, `Pants.blend`, CC0, by Hope),
+  already 3 to 22 mm off the base shape: decimated to 16% and their texture coordinates set in metres.
+- **Fabrics**: six of Poly Haven's (CC0), downloaded to `_planning/Wanderworld asset packs/Fabrics/Poly Haven`
+  with the user's OK; `-- fabrics` writes each 512 px: its colour as grey about white (the maker colours it),
+  its normal map and its roughness. No CC0 lace was found; ShareTextures' licence bars passing files on.
+- **In the maker** (`src/realistic-clothes.js`): every point of a garment is tied to the skin nearest it on the
+  base shape (`carry.js`, moved out of `realistic.js`) and carried by the skin's moves, evened out over the
+  skin first so cloth follows a growing breast but not its nipple. It is weighted as that skin is, springs
+  included; points hanging loose (a skirt's hem) share their weights with the cloth round them, so a skirt
+  hangs from both legs. Garments are worn inner to outer, a top over the bottom in the same layer, each kept
+  off the skin and off the garment under it (`drape.js` `keepClear`, only from skin within 12 mm: a cloud with
+  the covered skin taken out has its nearest point to the hole's middle at the hole's edge). The skin well
+  under a close garment isn't drawn (`coveredSkin`).
+- **The look**: `realWear` { bra, panties, top, bottom: { item, colour, fabric } }, in `checkLook`,
+  `REALISTIC_FIELDS`, `REALISTIC_ONLY`, the realistic menu and the Clothes tab.
+- Check: the regression test wears every garment (placed, weighted whole, skin hidden under the fitted ones),
+  counts three outfits on a heavy build inside the skin by casting rays, and reads a look's and a design's
+  clothes. Looked over in Blender (front, side, back, close) and on the motions page standing and walking.
+- Not yet: skirts don't swing (they're carried by the hips and thighs); no lace or sheer fabric; dolphin shorts
+  are fitted rather than loose; the clothes have one size of weave each.
 
 ## Next, in order
 

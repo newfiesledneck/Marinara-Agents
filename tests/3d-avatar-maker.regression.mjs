@@ -2653,13 +2653,25 @@ for (const figure of Object.values(made)) figure.dispose();
   assert.match(revise[1].content, /"lipstick":\{"amount":1\}/u, "an amount stays a number");
   assert.match(revise[1].content, /What the user wants changed: older/u);
   assert.equal(gen.designMessages({ name: "A", words: "", menu: "M" })[1].images, undefined, "no pictures, no images");
-  // What's said to the model is the body's own too: no word of clothes for the Realistic body, which has none.
+  // What's said to the model is the body's own too: the kit's clothes are a list, the Realistic body's a record.
   for (const mode of ["generate", "revise"]) {
     const said = (body) =>
       gen.designMessages({ mode, name: "A", words: "", menu: "M", current: { body }, body })[0].content;
     assert.match(said("female"), /clothes|dress them/u, `${mode}: a kit body is dressed`);
-    assert.ok(!/clothes|dress/u.test(said("realistic")), `${mode}: the Realistic body isn't told of clothes`);
+    assert.ok(!/whole list/u.test(said("realistic")), `${mode}: the Realistic body isn't told its clothes are a list`);
   }
+  assert.match(
+    gen.designMessages({
+      mode: "revise",
+      name: "A",
+      words: "",
+      menu: "M",
+      current: { body: "realistic" },
+      body: "realistic",
+    })[0].content,
+    /realWear/u,
+    "its clothes change slot by slot",
+  );
   const shown = gen.lookForModel(
     checkLook({ body: "male", realShape: { fat: 1 }, realTone: 0.5, realHair: "bob", hair: "bob" }),
   );
@@ -2740,7 +2752,7 @@ for (const figure of Object.values(made)) figure.dispose();
     assert.ok(["body", "face"].includes(tab) && ends.length === 2, `${label} has a tab and two ends`);
   }
   for (const key of FACE_MOVES) assert.ok(choices.keys.includes(key), `the Realistic body's face has ${key}`);
-  assert.deepEqual(choices.clothes, [], "it has no clothes yet");
+  assert.deepEqual(choices.clothes, [], "the kit's clothes aren't offered for it: it has its own (REALISTIC_CLOTHES)");
 
   // A look keeps its own fields, held within what they can be.
   const kept = checkLook({
@@ -3335,6 +3347,131 @@ for (const figure of Object.values(made)) figure.dispose();
     ];
     assert.notEqual(own, left, "in the beard's own colour, else the hair's");
   }
+  // Clothes on this body: each garment worn and weighted, the skin under it not drawn, and over a heavy build
+  // still outside the skin.
+  {
+    const { BufferGeometry, Color, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, SRGBColorSpace } =
+      await import("three");
+    const dressed = (realWear, shape = { gender: 1 }) =>
+      start({ realHair: "none", realBare: true, realShape: shape, realWear });
+    const drawnTriangles = (of, name) => mesh(of, name).geometry.index.count / 3;
+    const bare = await createAvatar(dressed(undefined), "Test", "auto");
+    for (const [name, label, slot, layer] of looks.REALISTIC_CLOTHES) {
+      const kit = join(kitRoot, "avatar", `realistic-cloth-${name}.pack.png`);
+      assert.ok((await readFile(kit)).length > 1000, `the kit has the ${label}`);
+      const figure = await createAvatar(dressed({ [slot]: { item: name } }), "Test", "auto");
+      const cloth = mesh(figure, `cloth-${name}`);
+      assert.ok(cloth, `realistic: the ${label} is worn`);
+      const { position, skinWeight } = cloth.geometry.attributes;
+      let bad = 0;
+      for (let i = 0; i < position.count; i++) {
+        const sum = skinWeight.getX(i) + skinWeight.getY(i) + skinWeight.getZ(i) + skinWeight.getW(i);
+        if (!Number.isFinite(position.getX(i) + position.getY(i) + position.getZ(i)) || Math.abs(sum - 1) > 1e-3) bad++;
+      }
+      assert.equal(bad, 0, `realistic: every point of the ${label} is placed and weighted whole`);
+      const hidden = ["skin_torso", "skin_legs"].reduce(
+        (sum, part) => sum + drawnTriangles(bare, part) - drawnTriangles(figure, part),
+        0,
+      );
+      // (Fitted clothes lie close and hide the skin under them; looser ones, over them, hang clear of it.)
+      if (layer < 2)
+        assert.ok(hidden > 50, `realistic: the skin under the ${label} isn't drawn (${hidden} triangles fewer)`);
+      else assert.ok(hidden >= 0, `realistic: the ${label} hides no more skin than is there`);
+      figure.dispose();
+    }
+    const outfit = await createAvatar(
+      dressed({ top: { item: "tank_top", colour: 0x334455, fabric: "satin" }, bottom: { item: "miniskirt" } }),
+      "Test",
+      "auto",
+    );
+    const tank = mesh(outfit, "cloth-tank_top");
+    assert.equal(
+      tank.material.color.getHexString(),
+      new Color().setHex(0x334455, SRGBColorSpace).getHexString(),
+      "in its own colour",
+    );
+    assert.match(tank.material.map.name, /realistic-fabric-satin-colour/u, "and its own fabric");
+    assert.ok(
+      mesh(outfit, "cloth-miniskirt").material.map.name.includes("denim"),
+      "a garment's own fabric unless chosen",
+    );
+    // (Every bone a garment is bound to is one of the figure's, or a spring's the body is bound to.)
+    for (const each of outfit.meshes.filter((one) => one.name.startsWith("cloth-")))
+      assert.ok(
+        each.skeleton.bones.every((bone) => bone.parent),
+        `${each.name}: bound to the body's own bones`,
+      );
+    outfit.dispose();
+    // Over a heavy, muscular build, inner to outer, every garment stays outside the skin: counted by rays cast at
+    // the skin's own triangles, all of them, from a figure of the same shape with nothing worn.
+    const heavyShape = { gender: 1, fat: 1, muscular: 1, breasts: 1 };
+    const skin = await createAvatar(dressed(undefined, heavyShape), "Test", "auto");
+    const shell = skin.meshes
+      .filter((each) => /^skin_/u.test(each.name))
+      .map((each) => {
+        const geometry = new BufferGeometry();
+        geometry.setAttribute("position", each.geometry.attributes.position);
+        geometry.setIndex(each.geometry.index);
+        return new Mesh(geometry, new MeshBasicMaterial({ side: DoubleSide }));
+      });
+    const ways = [new Vector3(1, 0.13, 0.21), new Vector3(-0.3, 0.05, 1), new Vector3(0.1, -0.2, -1)].map((way) =>
+      way.normalize(),
+    );
+    const caster = new Raycaster();
+    const at = new Vector3();
+    for (const realWear of [
+      { bra: { item: "bra" }, panties: { item: "panties" }, top: { item: "tank_top" }, bottom: { item: "leggings" } },
+      { top: { item: "crop_top" }, bottom: { item: "dolphin_shorts" } },
+      { top: { item: "minidress" } },
+    ]) {
+      const figure = await createAvatar(dressed(realWear, heavyShape), "Test", "auto");
+      // (A point counts as under the skin when it is still inside 2.5 mm out along the cloth's normal, and not
+      // still inside a centimetre out: deeper is the heavy body's own overlap, a thigh in the other thigh or an
+      // arm in the side, under which nothing shows. Under skin a garment hides it may sink 2 mm: realistic-clothes.js
+      // SINK. Panties lie over the parts between the legs smoothed for cloth, a few millimetres in, unseen.)
+      const insideAt = (point) => {
+        let votes = 0;
+        for (const way of ways) {
+          caster.set(point, way);
+          if (caster.intersectObjects(shell, false).length % 2) votes++;
+        }
+        return votes >= 2;
+      };
+      for (const cloth of figure.meshes.filter((one) => one.name.startsWith("cloth-"))) {
+        const { position, normal } = cloth.geometry.attributes;
+        const along = new Vector3();
+        let [inside, counted] = [0, 0];
+        for (let v = 0; v < position.count; v += 4) {
+          along.fromBufferAttribute(normal, v).normalize();
+          at.fromBufferAttribute(position, v);
+          counted++;
+          if (insideAt(at.clone().addScaledVector(along, 0.0025)) && !insideAt(at.clone().addScaledVector(along, 0.01)))
+            inside++;
+        }
+        const most = cloth.name.startsWith("cloth-panties") ? 0.12 : 0.04;
+        assert.ok(
+          inside <= counted * most,
+          `realistic: the ${cloth.name} lies over a heavy build (${inside} of ${counted} points under the skin)`,
+        );
+      }
+      figure.dispose();
+    }
+    skin.dispose();
+    bare.dispose();
+    // A look's clothes are checked: only a slot's own garments, colours as numbers, fabrics from the list.
+    assert.deepEqual(
+      checkLook({
+        body: REALISTIC,
+        realWear: {
+          top: { item: "leggings" },
+          bottom: { item: "leggings", colour: 0x112233, fabric: "denim" },
+          bra: { item: "bra", colour: "red", fabric: "wool" },
+          hat: { item: "bra" },
+        },
+      }).realWear,
+      { bottom: { item: "leggings", colour: 0x112233, fabric: "denim" }, bra: { item: "bra" } },
+    );
+  }
   // Generate on this body: a menu of its own fields, and a design read as those fields alone, on this body.
   {
     const gen = await import("../packages/3d-avatar-maker/src/generate.js");
@@ -3351,7 +3488,16 @@ for (const figure of Object.values(made)) figure.dispose();
     );
     assert.ok(
       !menu.includes("clothes: a list") && !/^body: /mu.test(menu),
-      "its menu offers no clothes and no other body",
+      "its menu offers none of the kit's clothes and no other body",
+    );
+    for (const [name] of looks.REALISTIC_CLOTHES) assert.ok(menu.includes(`${name} (`), `its menu offers the ${name}`);
+    const wearing = gen.designedLook(start({ realWear: { bra: { item: "bra" } } }), {
+      realWear: { top: { item: "crop_top", colour: "#aa2233", fabric: "stretch" }, bottom: { item: "boots" } },
+    }).look.realWear;
+    assert.deepEqual(
+      wearing,
+      { bra: { item: "bra" }, top: { item: "crop_top", colour: 0xaa2233, fabric: "stretch" } },
+      "a design's clothes are read, slot by slot, over what's worn",
     );
     assert.ok(/clothes: a list/u.test(await gen.designMenu("female")), "the other bodies' menu is as it was");
     for (const field of ["makeup (only for someone who wears it)", "stubble: { shape: light", "lips, nails"])

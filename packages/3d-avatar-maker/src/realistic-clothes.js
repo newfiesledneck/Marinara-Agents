@@ -1,0 +1,433 @@
+// The Realistic body's clothes (realistic.js wears them). Each garment was made on the body's base shape
+// (assets/scripts/make_realistic.py and tailor.py; the T-shirt and joggers are the Vitruvian character's own), so
+// here every point of it is tied to the skin nearest it there and carried as that skin is moved by the sliders,
+// and weighted to the bones as that skin is (the bust's and buttocks' springs too): one garment fits every shape
+// and moves with the body. Garments are worn inner to outer, each kept a little off the skin and off what's under
+// it, and the skin well under a garment isn't drawn, so it can't show through the cloth however the body moves.
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  DoubleSide,
+  Matrix4,
+  MeshStandardMaterial,
+  RepeatWrapping,
+  Skeleton,
+  SkinnedMesh,
+  SRGBColorSpace,
+  Uint16BufferAttribute,
+  Vector2,
+} from "three";
+import { CARRY_NEAREST, carry, nearestOf } from "./carry.js";
+import { keepClear, skinCloud } from "./drape.js";
+import { geometryOf, load, texture } from "./kitfiles.js";
+import { REALISTIC_CLOTHES, REALISTIC_FABRICS, REALISTIC_SLOTS } from "./looks.js";
+
+const clothFile = (name) => `realistic-cloth-${name}.pack.png`;
+/** Metres each layer lies off the skin (looks.js REALISTIC_CLOTHES' layer; make_realistic.py LAYER_CLEAR). */
+export const LAYER_CLEAR = [0.0016, 0.0034, 0.006];
+const OVER_CLOTH = 0.0022; // metres a garment is kept off one worn under it
+const SINK = 0.002; // metres cloth may lie under skin it hides
+const CLEAR_REACH = 0.012; // metres: only skin or cloth this near a garment's point can push it out (drape.js keepClear)
+const HIDE_IN = 0.015; // a garment's points this far in from its edges hide the skin under them…
+const HIDE_NEAR = 0.008; // …when that skin is no further under them than this
+const LOOSE = 0.015; // a garment's points further than this off the skin hang: they share their weights with the cloth round them
+const SPREAD = 24; // how many times over
+const REACH = 12; // cells out (of carry.js's) the skin is looked for: a skirt's hem between the legs is some centimetres from either
+const EVEN_MOVES = 6; // times the skin's moves are evened out over its neighbours before a garment takes them
+const TRIM_SHADE = 0.88; // how bright a garment's hems and bands are, of its colour
+const WELD = 1e5; // points this close (a hundred-thousandth of a metre) are one: a garment's cloth and trim meet at its seams
+
+const isSkin = (mesh) => mesh.part.startsWith("skin_");
+
+/** What a look wears, inner to outer: [{ slot, name, layer, fabric (its row), colour }]. */
+export function wornOf(look) {
+  const out = [];
+  for (const [slot] of REALISTIC_SLOTS) {
+    const entry = look.realWear?.[slot];
+    const row = REALISTIC_CLOTHES.find(([name, , of]) => of === slot && name === entry?.item);
+    if (!row) continue;
+    const [name, , , layer, fabric, colour] = row;
+    out.push({
+      slot,
+      name,
+      layer,
+      fabric: REALISTIC_FABRICS.find(([kind]) => kind === (entry.fabric ?? fabric)) ?? REALISTIC_FABRICS[0],
+      colour: Number.isInteger(entry.colour) ? entry.colour : colour,
+    });
+  }
+  // (Within a layer a top goes over what's worn below: a tank top over leggings, a T-shirt over joggers.)
+  return out.sort((a, b) => a.layer - b.layer || WORN_ORDER.indexOf(a.slot) - WORN_ORDER.indexOf(b.slot));
+}
+const WORN_ORDER = ["bra", "panties", "bottom", "top"];
+
+const skins = new WeakMap();
+/**
+ * The body's skin as one: its meshes' points end to end (`position`), where each mesh's start (`starts`), and each
+ * point's neighbours (`next`, `nextAt`: the neighbours of point v are next[nextAt[v]] … next[nextAt[v + 1] - 1]).
+ * Made once for a body.
+ */
+function skinOf(body) {
+  if (!skins.has(body)) {
+    const meshes = body.meshes.filter(isSkin);
+    const starts = [];
+    let total = 0;
+    for (const mesh of meshes) {
+      starts.push(total);
+      total += mesh.position.length / 3;
+    }
+    const position = new Float32Array(total * 3);
+    meshes.forEach((mesh, m) => position.set(mesh.position, starts[m] * 3));
+    const sets = Array.from({ length: total }, () => new Set());
+    meshes.forEach((mesh, m) => {
+      const index = mesh.geometry.index.array;
+      for (let t = 0; t < index.length; t += 3)
+        for (let k = 0; k < 3; k++) {
+          const a = starts[m] + index[t + k];
+          const b = starts[m] + index[t + ((k + 1) % 3)];
+          sets[a].add(b);
+          sets[b].add(a);
+        }
+    });
+    const nextAt = new Uint32Array(total + 1);
+    for (let v = 0; v < total; v++) nextAt[v + 1] = nextAt[v] + sets[v].size;
+    const next = new Uint32Array(nextAt[total]);
+    sets.forEach((set, v) => next.set([...set], nextAt[v]));
+    skins.set(body, { meshes, starts, position, next, nextAt, total });
+  }
+  return skins.get(body);
+}
+
+const kits = new Map();
+/**
+ * A garment from the kit, read once and shared: its meshes (its cloth and its trim, as the kit splits them by
+ * material) end to end, and for every point the skin it is tied to, how far that skin is, its neighbours across
+ * both meshes and how far it is in from the garment's edges.
+ */
+function garmentKit(body, name) {
+  if (!kits.has(name))
+    kits.set(
+      name,
+      load(clothFile(name)).then((packed) => {
+        const skin = skinOf(body);
+        const meshes = [];
+        let count = 0;
+        for (const each of packed.meshes) {
+          const geometry = geometryOf(each);
+          meshes.push({ part: each.part, geometry, start: count });
+          count += geometry.attributes.position.count;
+        }
+        const position = new Float32Array(count * 3);
+        const normal = new Float32Array(count * 3);
+        for (const mesh of meshes) {
+          position.set(mesh.geometry.attributes.position.array, mesh.start * 3);
+          normal.set(mesh.geometry.attributes.normal.array, mesh.start * 3);
+        }
+        const tied = nearestOf(position, skin.position, REACH);
+        // (How far each point is from the skin it's tied to: tight cloth hides the skin, loose cloth hangs.)
+        const off = new Float32Array(count);
+        for (let p = 0; p < count; p++) {
+          const v = tied.ids[p * CARRY_NEAREST];
+          off[p] = Math.hypot(
+            position[p * 3] - skin.position[v * 3],
+            position[p * 3 + 1] - skin.position[v * 3 + 1],
+            position[p * 3 + 2] - skin.position[v * 3 + 2],
+          );
+        }
+        // (One point where the cloth and its trim meet, so the two are one garment for its edges and weights.)
+        const same = new Int32Array(count);
+        const first = new Map();
+        for (let p = 0; p < count; p++) {
+          const key = `${Math.round(position[p * 3] * WELD)},${Math.round(position[p * 3 + 1] * WELD)},${Math.round(position[p * 3 + 2] * WELD)}`;
+          if (!first.has(key)) first.set(key, p);
+          same[p] = first.get(key);
+        }
+        const near = Array.from({ length: count }, () => new Set());
+        const edges = new Map(); // an edge (its two welded points) → how many triangles have it
+        for (const mesh of meshes) {
+          const index = mesh.geometry.index.array;
+          for (let t = 0; t < index.length; t += 3)
+            for (let k = 0; k < 3; k++) {
+              const a = same[mesh.start + index[t + k]];
+              const b = same[mesh.start + index[t + ((k + 1) % 3)]];
+              near[a].add(b);
+              near[b].add(a);
+              const key = a < b ? `${a},${b}` : `${b},${a}`;
+              edges.set(key, (edges.get(key) ?? 0) + 1);
+            }
+        }
+        // (How far in from an open edge each point is, along the cloth: a few hops out from the edges are enough.)
+        const inside = new Float32Array(count).fill(Infinity);
+        for (const [key, uses] of edges) if (uses === 1) for (const p of key.split(",")) inside[Number(p)] = 0;
+        const length = (a, b) =>
+          Math.hypot(
+            position[a * 3] - position[b * 3],
+            position[a * 3 + 1] - position[b * 3 + 1],
+            position[a * 3 + 2] - position[b * 3 + 2],
+          );
+        for (let pass = 0; pass < 8; pass++)
+          for (let p = 0; p < count; p++) {
+            if (same[p] !== p) continue;
+            for (const q of near[p]) inside[p] = Math.min(inside[p], inside[q] + length(p, q));
+          }
+        return {
+          name,
+          meshes,
+          count,
+          position,
+          normal,
+          tied,
+          off,
+          same,
+          near: near.map((set) => [...set]),
+          inside: Float32Array.from(same, (p) => inside[p]),
+        };
+      }),
+    );
+  return kits.get(name);
+}
+
+/**
+ * The garments a look wears, read from the kit: [{ ...worn (wornOf), kit }] inner to outer; a garment whose file
+ * can't be read is left off.
+ */
+export async function garmentsOf(body, look) {
+  const out = [];
+  for (const worn of wornOf(look)) {
+    const kit = await garmentKit(body, worn.name).catch(() => null);
+    if (kit) out.push({ ...worn, kit });
+  }
+  return out;
+}
+
+/**
+ * The skin under the garments, not to be drawn: a Map of each skin mesh (the kit's) to a Uint8Array saying of
+ * each of its points whether it's covered (1). A point is covered where a garment's cloth lies close over it, well
+ * in from the garment's edges; then any point all of whose neighbours are covered is too.
+ */
+export function coveredSkin(body, garments) {
+  const skin = skinOf(body);
+  const covered = new Uint8Array(skin.total);
+  for (const { kit } of garments)
+    for (let p = 0; p < kit.count; p++) {
+      if (kit.inside[p] < HIDE_IN || kit.off[p] > HIDE_NEAR) continue;
+      for (let k = 0; k < CARRY_NEAREST; k++) covered[kit.tied.ids[p * CARRY_NEAREST + k]] = 1;
+    }
+  const filled = covered.slice();
+  for (let v = 0; v < skin.total; v++) {
+    if (covered[v] || skin.nextAt[v] === skin.nextAt[v + 1]) continue;
+    let all = true;
+    for (let i = skin.nextAt[v]; i < skin.nextAt[v + 1] && all; i++) all = covered[skin.next[i]] === 1;
+    if (all) filled[v] = 1;
+  }
+  return new Map(
+    skin.meshes.map((mesh, m) => [mesh, filled.subarray(skin.starts[m], skin.starts[m] + mesh.position.length / 3)]),
+  );
+}
+
+/** A skin mesh's triangles without those whose three points are all covered (coveredSkin), or its own if none are. */
+export function uncovered(index, covered) {
+  if (!covered?.some((value) => value)) return index;
+  const kept = [];
+  const array = index.array;
+  for (let t = 0; t < array.length; t += 3)
+    if (!(covered[array[t]] && covered[array[t + 1]] && covered[array[t + 2]]))
+      kept.push(array[t], array[t + 1], array[t + 2]);
+  return new BufferAttribute(new array.constructor(kept), 1);
+}
+
+/** A fabric's three pictures, shared, repeating once every so many metres of cloth (looks.js REALISTIC_FABRICS). */
+function fabricMaps([name, , tile]) {
+  const maps = {
+    map: texture(`realistic-fabric-${name}-colour`),
+    normalMap: texture(`realistic-fabric-${name}-normal`, null, true),
+    roughnessMap: texture(`realistic-fabric-${name}-rough`, null, true),
+  };
+  for (const map of Object.values(maps))
+    if (map.wrapS !== RepeatWrapping) {
+      map.wrapS = RepeatWrapping;
+      map.wrapT = RepeatWrapping;
+      map.repeat.set(1 / tile, 1 / tile);
+      map.needsUpdate = true;
+    }
+  return maps;
+}
+
+/**
+ * The garments worn, made and put on the figure being built. `garments` (garmentsOf), `body` (the kit's body),
+ * `shaped` (a Map of each skin mesh to { position, normal } as the sliders shape it), `made` (a Map of each skin mesh to
+ * its skinned mesh, its weights and bones as they are worn: the springs' too), `covered` (coveredSkin), `root`
+ * (the figure's root, to add them to). Gives { meshes, dispose }.
+ */
+export function wear({ garments, body, shaped, made, covered, root }) {
+  const skin = skinOf(body);
+  // (How far each point of the skin the sliders moved, evened out over the skin round it: cloth follows the
+  // breasts and hips as they grow, not the nipples or the navel within them, which it spans.)
+  let moved = new Float32Array(skin.total * 3);
+  skin.meshes.forEach((mesh, m) => {
+    const now = shaped.get(mesh).position;
+    for (let i = 0; i < now.length; i++) moved[skin.starts[m] * 3 + i] = now[i] - mesh.position[i];
+  });
+  for (let pass = 0; pass < EVEN_MOVES; pass++) {
+    const next = moved.slice();
+    for (let v = 0; v < skin.total; v++) {
+      const [from, to] = [skin.nextAt[v], skin.nextAt[v + 1]];
+      if (from === to) continue;
+      for (let c = 0; c < 3; c++) {
+        let sum = 0;
+        for (let i = from; i < to; i++) sum += moved[skin.next[i] * 3 + c];
+        next[v * 3 + c] = moved[v * 3 + c] * 0.5 + (sum / (to - from)) * 0.5;
+      }
+    }
+    moved = next;
+  }
+  // The bones: every bone any skin mesh is bound to (its own, and the springs' added to the torso and the legs),
+  // once each, with the inverse it is bound by; and each skin point's weights on them.
+  const bones = [];
+  const inverses = [];
+  const numberOf = new Map();
+  const joint = new Uint16Array(skin.total * 4);
+  const weight = new Float32Array(skin.total * 4);
+  skin.meshes.forEach((mesh, m) => {
+    const drawn = made.get(mesh);
+    const own = drawn.skeleton.bones.map((bone, i) => {
+      if (!numberOf.has(bone)) {
+        numberOf.set(bone, bones.length);
+        bones.push(bone);
+        inverses.push(drawn.skeleton.boneInverses[i].clone());
+      }
+      return numberOf.get(bone);
+    });
+    const { skinIndex, skinWeight } = drawn.geometry.attributes;
+    for (let i = 0; i < skinIndex.array.length; i++) {
+      joint[skin.starts[m] * 4 + i] = own[skinIndex.array[i]];
+      weight[skin.starts[m] * 4 + i] = skinWeight.array[i];
+    }
+  });
+  // The skin to keep garments off, as shaped: what's drawn of it, and what isn't. Cloth may sink a little under
+  // the skin it hides (SINK: the moves it takes are evened out, so on a much fuller build it falls a little
+  // short); no more, so a breast the sliders make much fuller still fills its bra.
+  const skinOfCovered = (hidden) =>
+    skinCloud(
+      skin.meshes.map((mesh) => ({
+        ...shaped.get(mesh),
+        keep: (_x, _y, _z, v) => Boolean(covered.get(mesh)?.[v]) === hidden,
+      })),
+    );
+  const skinCloudNow = skinOfCovered(false);
+  const hiddenCloud = skinOfCovered(true);
+  const under = []; // the clouds of the garments already worn, for the next to keep off
+  const meshes = [];
+  const owned = [];
+  for (const garment of garments) {
+    const { kit } = garment;
+    const position = kit.position.slice();
+    carry(position, kit.tied, moved, 1);
+    // (Any skin under the garment counts here: there's no hole in what's hidden for a point to be misjudged by.)
+    if (hiddenCloud) keepClear(position, hiddenCloud, LAYER_CLEAR[garment.layer] - SINK);
+    if (skinCloudNow) keepClear(position, skinCloudNow, LAYER_CLEAR[garment.layer], CLEAR_REACH);
+    for (const cloud of under) keepClear(position, cloud, OVER_CLOTH, CLEAR_REACH);
+    const cloud = skinCloud([{ position, normal: kit.normal, keep: () => true }], 0);
+    if (cloud) under.push(cloud);
+    const { skinIndex, skinWeight } = weightsOf(kit, joint, weight, bones.length);
+    const maps = fabricMaps(garment.fabric);
+    for (const mesh of kit.meshes) {
+      const geometry = new BufferGeometry();
+      const count = mesh.geometry.attributes.position.count;
+      geometry.setAttribute(
+        "position",
+        new BufferAttribute(position.slice(mesh.start * 3, (mesh.start + count) * 3), 3),
+      );
+      for (const name of ["normal", "uv"]) geometry.setAttribute(name, mesh.geometry.attributes[name]);
+      geometry.setAttribute(
+        "skinIndex",
+        new Uint16BufferAttribute(skinIndex.slice(mesh.start * 4, (mesh.start + count) * 4), 4),
+      );
+      geometry.setAttribute(
+        "skinWeight",
+        new BufferAttribute(skinWeight.slice(mesh.start * 4, (mesh.start + count) * 4), 4),
+      );
+      geometry.setIndex(mesh.geometry.index);
+      const colour = new Color().setHex(garment.colour, SRGBColorSpace);
+      if (mesh.part === "trim") colour.multiplyScalar(TRIM_SHADE);
+      const material = new MeshStandardMaterial({
+        name: `cloth_${garment.name}${mesh.part === "trim" ? "_trim" : ""}`,
+        color: colour,
+        ...maps,
+        // (glTF texture coordinates, and no tangents on the mesh: the map's up is the other way, as for the skin.)
+        normalScale: new Vector2(1, -1),
+        roughness: 1,
+        metalness: 0,
+        side: DoubleSide,
+      });
+      const drawn = new SkinnedMesh(geometry, material);
+      drawn.name = `cloth-${garment.name}${mesh.part === "trim" ? "-trim" : ""}`;
+      drawn.frustumCulled = false; // (its box is the rest pose's; an animation moves it out of it)
+      root.add(drawn);
+      drawn.bind(new Skeleton(bones, inverses), new Matrix4());
+      meshes.push(drawn);
+      owned.push(() => {
+        geometry.dispose();
+        material.dispose();
+      });
+    }
+  }
+  return { meshes, dispose: () => owned.forEach((letGo) => letGo()) };
+}
+
+/**
+ * A garment's weights on the bones (`joint`, `weight`: every skin point's, `count` bones in all): each point takes
+ * the weights of the skin it is tied to, as it shares it; a point hanging loose (LOOSE off the skin: a skirt's
+ * hem, a sleeve) then shares its weights with the cloth round it, SPREAD times over, so a skirt hangs from both
+ * legs at once and doesn't tear between them. At most four bones a point, as glTF holds. Gives
+ * { skinIndex, skinWeight }, four each for every point.
+ */
+function weightsOf(kit, joint, weight, count) {
+  const points = kit.count;
+  const dense = new Float32Array(points * count);
+  for (let p = 0; p < points; p++)
+    for (let k = 0; k < CARRY_NEAREST; k++) {
+      const v = kit.tied.ids[p * CARRY_NEAREST + k];
+      const share = kit.tied.shares[p * CARRY_NEAREST + k];
+      for (let j = 0; j < 4; j++) dense[p * count + joint[v * 4 + j]] += weight[v * 4 + j] * share;
+    }
+  const loose = [];
+  for (let p = 0; p < points; p++) if (kit.same[p] === p && kit.off[p] > LOOSE) loose.push(p);
+  if (loose.length) {
+    const next = new Float32Array(count);
+    for (let pass = 0; pass < SPREAD; pass++)
+      for (const p of loose) {
+        const around = kit.near[p];
+        if (!around.length) continue;
+        next.fill(0);
+        for (const q of around) for (let b = 0; b < count; b++) next[b] += dense[q * count + b];
+        for (let b = 0; b < count; b++)
+          dense[p * count + b] = dense[p * count + b] * 0.5 + (next[b] / around.length) * 0.5;
+      }
+  }
+  const skinIndex = new Uint16Array(points * 4);
+  const skinWeight = new Float32Array(points * 4);
+  const best = new Int32Array(4);
+  for (let p = 0; p < points; p++) {
+    const from = kit.same[p] * count; // (a point at a seam weighs as the one it's welded to)
+    best.fill(-1);
+    for (let b = 0; b < count; b++) {
+      const value = dense[from + b];
+      if (value <= 0) continue;
+      for (let k = 0; k < 4; k++)
+        if (best[k] < 0 || value > dense[from + best[k]]) {
+          for (let j = 3; j > k; j--) best[j] = best[j - 1];
+          best[k] = b;
+          break;
+        }
+    }
+    let total = 0;
+    for (let k = 0; k < 4; k++) if (best[k] >= 0) total += dense[from + best[k]];
+    for (let k = 0; k < 4; k++) {
+      skinIndex[p * 4 + k] = Math.max(0, best[k]);
+      skinWeight[p * 4 + k] = best[k] >= 0 && total > 0 ? dense[from + best[k]] / total : 0;
+    }
+    if (total <= 0) skinWeight[p * 4] = 1;
+  }
+  return { skinIndex, skinWeight };
+}

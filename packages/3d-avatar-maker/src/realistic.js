@@ -1,6 +1,6 @@
 // The Realistic body: a second kind of body beside the kit's MakeHuman ones, built from the Vitruvian
 // character (assets/scripts/make_realistic.py; CC0). It has its own files in the kit (realistic-*), its own
-// shape sliders, skin, eyes and strand hair, and for now no clothes. Nothing here reads the other bodies'
+// shape sliders, skin, eyes and strand hair, and its own clothes (realistic-clothes.js). Nothing here reads the other bodies'
 // files or code paths, so they stay as they were: a look with `body: "realistic"` is built here (avatar.js
 // createAvatar hands it over), any other as before.
 //
@@ -25,6 +25,7 @@ import {
   Vector2,
   Vector3,
 } from "three";
+import { CARRY_NEAREST, carry, nearestOf } from "./carry.js";
 import { drape, skinCloud, strandOrder } from "./drape.js";
 import { FACE_MOVES } from "./face.js";
 import { standFigure } from "./figure.js";
@@ -42,6 +43,7 @@ import {
   TINT,
 } from "./looks.js";
 import { physicsOf } from "./physics.js";
+import { coveredSkin, garmentsOf, uncovered, wear } from "./realistic-clothes.js";
 import { softParts } from "./realistic-physics.js";
 
 const BODY_FILE = "realistic-body.pack.png";
@@ -83,8 +85,6 @@ const STUBBLE_PAINT = {
 };
 const STUBBLE_SHADE = 0.7; // how bright stubble is, of the hair's colour: short hairs and their shadow
 const CORNEA_SOLID = 0.3; // how much of the clear front of the eye's glint is kept (it's drawn see-through)
-const CARRY_CELL = 0.012; // metres: the cells the head's skin is sorted into, to find the skin nearest a brow hair
-const CARRY_NEAREST = 3;
 
 /** A packed mesh's shape keys as floats: { key: { ids, delta, normal } } (scripts/build-3d-avatar-maker-kit.mjs packMesh). */
 function morphsOf(mesh) {
@@ -97,65 +97,6 @@ function morphsOf(mesh) {
     out[key] = { ids, delta, normal };
   }
   return out;
-}
-
-/** For each of `points` (x, y, z each), the `skin` vertices nearest it and their shares: { ids, shares }, CARRY_NEAREST each. */
-function nearestOf(points, skin) {
-  // (The skin sorted into cells, each known by one number: a body is well within 512 cells of the middle.)
-  const cellOf = (x, y, z) =>
-    ((Math.floor(x / CARRY_CELL) + 512) << 20) |
-    ((Math.floor(y / CARRY_CELL) + 512) << 10) |
-    (Math.floor(z / CARRY_CELL) + 512);
-  const cells = new Map();
-  for (let v = 0; v < skin.length / 3; v++) {
-    const cell = cellOf(skin[v * 3], skin[v * 3 + 1], skin[v * 3 + 2]);
-    if (!cells.has(cell)) cells.set(cell, []);
-    cells.get(cell).push(v);
-  }
-  const count = points.length / 3;
-  const ids = new Uint32Array(count * CARRY_NEAREST);
-  const shares = new Float32Array(count * CARRY_NEAREST);
-  const best = new Float64Array(CARRY_NEAREST);
-  const bestId = new Int32Array(CARRY_NEAREST);
-  for (let p = 0; p < count; p++) {
-    const [x, y, z] = [points[p * 3], points[p * 3 + 1], points[p * 3 + 2]];
-    let found = 0;
-    // (Wider and wider until enough skin is found: a brow hair or a strand's root lies within millimetres of it.)
-    for (let reach = 1; reach <= 6 && found < CARRY_NEAREST; reach++) {
-      found = 0;
-      best.fill(Infinity);
-      for (let dx = -reach; dx <= reach; dx++)
-        for (let dy = -reach; dy <= reach; dy++)
-          for (let dz = -reach; dz <= reach; dz++) {
-            const list = cells.get(cellOf(x + dx * CARRY_CELL, y + dy * CARRY_CELL, z + dz * CARRY_CELL));
-            if (!list) continue;
-            for (const v of list) {
-              const distance = Math.hypot(skin[v * 3] - x, skin[v * 3 + 1] - y, skin[v * 3 + 2] - z);
-              found++;
-              // (Kept in order, nearest first.)
-              for (let k = 0; k < CARRY_NEAREST; k++)
-                if (distance < best[k]) {
-                  for (let j = CARRY_NEAREST - 1; j > k; j--) {
-                    best[j] = best[j - 1];
-                    bestId[j] = bestId[j - 1];
-                  }
-                  best[k] = distance;
-                  bestId[k] = v;
-                  break;
-                }
-            }
-          }
-    }
-    let total = 0;
-    for (let k = 0; k < CARRY_NEAREST; k++) {
-      const at = Math.min(k, Math.max(0, found - 1));
-      ids[p * CARRY_NEAREST + k] = found ? bestId[at] : 0;
-      shares[p * CARRY_NEAREST + k] = found ? 1 / (best[at] + 1e-4) : 0;
-      total += shares[p * CARRY_NEAREST + k];
-    }
-    for (let k = 0; k < CARRY_NEAREST; k++) shares[p * CARRY_NEAREST + k] /= total || 1;
-  }
-  return { ids, shares };
 }
 
 /**
@@ -303,16 +244,6 @@ function wholeMove(mesh, key) {
     mesh.whole[key] = moves;
   }
   return mesh.whole[key];
-}
-
-/** Adds to `out` the skin's `moves`, `weight` times over, as each tied point's nearest skin vertices share them. */
-function carry(out, tied, moves, weight) {
-  for (let p = 0; p < out.length / 3; p++)
-    for (let k = 0; k < CARRY_NEAREST; k++) {
-      const v = tied.ids[p * CARRY_NEAREST + k];
-      const share = tied.shares[p * CARRY_NEAREST + k] * weight;
-      for (let c = 0; c < 3; c++) out[p * 3 + c] += moves[v * 3 + c] * share;
-    }
 }
 
 /** The sliders that open the lids wider (looks.js REALISTIC_SHAPES), and the face's moves that shut them. */
@@ -806,8 +737,13 @@ export async function createRealistic(look = {}) {
   filled.physics = physicsOf(look);
   const soft = softParts(body, weights, bones, filled.physics);
   const lids = lidBlinks(body, weights);
+  // (The clothes worn, and the skin under them that isn't drawn: realistic-clothes.js.)
+  const garments = await garmentsOf(body, filled);
+  const covered = coveredSkin(body, garments);
   const owned = [];
   const skins = []; // the skin the hair is draped over, as shaped
+  const shapedSkin = new Map(); // and all of it, and each part as drawn, for the clothes
+  const madeSkin = new Map();
   let headMoved = body.head.position;
   for (const mesh of body.meshes) {
     const { position, normal } = shaped(body, mesh, weights);
@@ -818,7 +754,7 @@ export async function createRealistic(look = {}) {
     geometry.setAttribute("normal", new BufferAttribute(normal, 3));
     for (const name of ["uv", "skinIndex", "skinWeight"]) geometry.setAttribute(name, mesh.geometry.attributes[name]);
     if (mesh.disc) geometry.setAttribute("uv", irisUvs(mesh, eyeTile(filled)));
-    geometry.setIndex(mesh.geometry.index);
+    geometry.setIndex(uncovered(mesh.geometry.index, covered.get(mesh)));
     const moves = mesh.faceMoves.filter(Boolean).map((move) => {
       // (With the lids opened wider by a slider, the blinks are this look's own: lidBlinks. The lashes take
       // theirs from the skin under them, as ever.)
@@ -837,6 +773,10 @@ export async function createRealistic(look = {}) {
     const { material, letGo } = await materialFor(mesh, filled, hairColour);
     const made = skinned(mesh.piece ?? mesh.part, geometry, material, body.file.joints, bones, root);
     soft.wear(made, mesh);
+    if (mesh.part.startsWith("skin_")) {
+      shapedSkin.set(mesh, { position, normal });
+      madeSkin.set(mesh, made);
+    }
     if (moves.length) {
       made.morphTargetDictionary = Object.fromEntries(moves.map((move, i) => [move.name, i]));
       made.morphTargetInfluences = moves.map(() => 0);
@@ -847,6 +787,10 @@ export async function createRealistic(look = {}) {
       material.dispose();
       letGo?.();
     });
+  }
+  if (garments.length) {
+    const clothes = wear({ garments, body, shaped: shapedSkin, made: madeSkin, covered, root });
+    owned.push(clothes.dispose);
   }
   // The hair, the brows and a beard: strands from files of their own, carried by the skin the sliders moved.
   const headMove = new Float32Array(headMoved.length);

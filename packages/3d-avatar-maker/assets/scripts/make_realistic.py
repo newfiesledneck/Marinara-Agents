@@ -17,11 +17,14 @@ Writes, for scripts/build-3d-avatar-maker-kit.mjs to pack:
   textures, realistic-beard-<style>-skin.webp: where each grows, to be painted in its colour.
 - assets/textures/realistic/realistic-paint-*.webp: where makeup, stubble and nail colour go on the skin
   (write_paints).
+- assets/models/realistic-cloth-<name>.glb: clothes cut and fitted on the body by tailor.py (GARMENTS), and the
+  character's own shirt and pants; and in the textures, realistic-fabric-<name>-*.webp: the fabrics, from Poly
+  Haven's (`FABRICS_DATA`, else `_planning/Wanderworld asset packs/Fabrics/Poly Haven`; write_fabrics).
 
 The character lives outside the repository: in `VITRUVIAN_DATA`, else in
 `_planning/Wanderworld asset packs/Vitruvian/CharMorph-Vitruvian-main` in this folder or any above it.
 
-    blender --background --factory-startup --disable-autoexec --python make_realistic.py [-- body textures hair brows paints beards]
+    blender --background --factory-startup --disable-autoexec --python make_realistic.py [-- body textures hair brows paints beards clothes fabrics]
 """
 
 import json
@@ -38,6 +41,7 @@ from mathutils.kdtree import KDTree
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import groom  # noqa: E402  (the strand hair grown here: groom.py, beside this file)
+import tailor  # noqa: E402  (the clothes cut and fitted here: tailor.py, beside this file)
 MODELS = os.path.join(HERE, "..", "models")
 TEXTURES = os.path.join(HERE, "..", "textures", "realistic")
 _PACK = os.path.join("_planning", "Wanderworld asset packs", "Vitruvian", "CharMorph-Vitruvian-main")
@@ -1291,6 +1295,376 @@ def to_gltf(v):
     return [round(float(v[0]), 5), round(float(v[2]), 5), round(float(-v[1]), 5)]
 
 
+# ── Clothes ─────────────────────────────────────────────────────────────────────────────────────────────
+# Garments cut and fitted on the base shape by tailor.py (beside this file), and the character's own shirt and
+# pants. The maker carries each over the skin under it as the sliders shape the body, and weights it as that
+# skin is (src/realistic.js), so one garment fits every shape. Places are the base shape's (metres; x across,
+# y back, z up).
+
+# How far each layer of clothes lies off the skin (metres): underwear, then what's fitted over it, then over that.
+LAYER_CLEAR = (0.0016, 0.0034, 0.006)
+
+
+class Figure:
+    """The base shape's landmarks, measured: where a garment's edges are drawn from."""
+
+    def __init__(self, body, joints, C):
+        shape = body.shape
+        trunk = body.trunk
+        self.heights = np.arange(0.05, 1.62, 0.005)
+        middle, half, deep = [], [], []
+        for z in self.heights:
+            near = trunk[np.abs(trunk[:, 2] - z) < 0.006]
+            if len(near) < 3:
+                middle.append(middle[-1] if middle else 0.0)
+                half.append(half[-1] if half else 0.1)
+                deep.append(deep[-1] if deep else 0.1)
+                continue
+            middle.append((near[:, 1].min() + near[:, 1].max()) / 2)
+            half.append(np.abs(near[:, 0]).max())
+            deep.append(near[:, 1].max() - near[:, 1].min())
+        self.middle_y, self.half, self.deep = np.array(middle), np.array(half), np.array(deep)
+        self.crotch = CROTCH
+        self.knee = float(joints["calf_l"][2])
+        self.ankle = float(joints["foot_l"][2])
+        self.hip_joint = joints["thigh_l"]
+        self.shoulder_joint = joints["upperarm_l"]
+        self.neck = float(joints["neck_01"][2])
+        # (The bust's furthest point forward, as the painted bra finds it.)
+        centres = np.array([shape[list(face)].mean(axis=0) for face in C["faces"]])
+        chest = sorted({i for f, face in enumerate(C["faces"]) if C["slots"][f] == SLOTS.index("charmorph_censor") and centres[f, 2] > 1.1 for i in face})
+        apex = shape[chest][np.argmin(shape[chest, 1])]
+        self.bust = np.array([abs(apex[0]), apex[1], apex[2]])
+        # (The waist: the trunk narrowest between the bust and the hips; the hips widest under it.)
+        band = (self.heights > CROTCH + 0.05) & (self.heights < self.bust[2] - 0.05)
+        self.waist = float(self.heights[band][np.argmin(self.half[band])])
+        band = (self.heights > CROTCH + 0.04) & (self.heights < self.waist - 0.04)
+        self.hips = float(self.heights[band][np.argmax(self.half[band])])
+        # (The navel: on the front's middle line between the hips and the bust, the point sunk furthest in from
+        # the line's own course two centimetres above and below it.)
+        line = C["shape"][(np.abs(C["shape"][:, 0]) < 0.006) & (C["shape"][:, 1] < 0) & (C["shape"][:, 2] > 0.9) & (C["shape"][:, 2] < 1.2)]
+        line = line[np.argsort(line[:, 2])]
+        course = lambda z: np.interp(z, line[:, 2], line[:, 1])
+        sunk = line[:, 1] - (course(line[:, 2] - 0.02) + course(line[:, 2] + 0.02)) / 2
+        self.navel = float(line[np.argmax(sunk)][2])
+        # (The armpit: the highest height at which the trunk's outline still holds no arm, found from the torso's
+        # own skin beside the arms'.)
+        arm_points = shape[np.unique(body.tris[body.tri_part == "arms"].ravel())]
+        torso_points = shape[np.unique(body.tris[body.tri_part == "torso"].ravel())]
+        both = set(map(tuple, np.round(arm_points, 6))) & set(map(tuple, np.round(torso_points, 6)))
+        seam = np.array(sorted(both)) if both else arm_points
+        self.armpit = float(seam[:, 2].min())
+        self.arm_seam = seam
+        top = torso_points[(np.abs(torso_points[:, 0]) > 0.09) & (np.abs(torso_points[:, 0]) < 0.12)]
+        self.shoulder = float(top[:, 2].max())
+        neck_points = torso_points[(np.abs(torso_points[:, 0]) < 0.015) & (torso_points[:, 1] < 0)]
+        self.notch = float(neck_points[:, 2].max())  # (the front of the neck's foot: the torso's skin ends there)
+        log("clothes' landmarks: " + ", ".join(f"{k} {getattr(self, k):.3f}" for k in ("ankle", "knee", "crotch", "hips", "navel", "waist", "armpit", "shoulder", "notch", "neck")) +
+            f", bust {self.bust[0]:.3f} across at {self.bust[2]:.3f} up, {self.bust[1]:.3f} forward; the arm's seam {self.arm_seam[:, 0].min():.3f} to {self.arm_seam[:, 0].max():.3f} across")
+
+    def y_mid(self, z):
+        """The trunk's middle, front to back, at each height: what's front of it is the garment's front."""
+        return np.interp(z, self.heights, self.middle_y)
+
+    def side_x(self, z):
+        return np.interp(z, self.heights, self.half)
+
+    def thigh(self, z):
+        """A thigh's middle across and front to back at each height (the left's; the right is its mirror)."""
+        z = np.asarray(z, dtype=np.float64)
+        return self.hip_joint[0] + 0 * z, self.hip_joint[1] + 0 * z
+
+
+def _front(F, y, z, soft=0.03):
+    """0 at the back, 1 at the front, easing across the sides."""
+    return 1 - smoothstep(-soft, soft, y - F.y_mid(z))
+
+
+def _neckline(F, x, y, z, front_low, back_low, width):
+    """How far under a scoop neckline (metres): `front_low` and `back_low` how far under the shoulder's top its
+    middle is in front and behind, `width` how far out from the middle it meets the shoulder."""
+    ax = np.abs(x)
+    t = np.clip(ax / width, 0, 1)
+    low = front_low * _front(F, y, z) + back_low * (1 - _front(F, y, z))
+    line = F.shoulder - low * (1 - t**2.2)
+    return np.maximum(line - z, ax - width)
+
+
+def _armhole(F, x, z, strap_out, drop=0.02):
+    """How far in from an armhole: it leaves the side `drop` under the armpit and curves up and in to the
+    shoulder `strap_out` from the middle."""
+    ax = np.abs(x)
+    low = F.armpit - drop
+    t = np.clip((z - low) / (F.shoulder - low), 0, 1)
+    side = F.side_x(low) + 0.01
+    edge = strap_out + (side - strap_out) * np.sqrt(np.clip(1 - (t / 0.7) ** 2, 0, 1))
+    return np.maximum(edge - ax, low - z)
+
+
+def tank_top(F, P, hem_at=None, front_low=0.115, back_low=0.06, width=0.072, strap_out=0.118):
+    x, y, z = P[:, 0], P[:, 1], P[:, 2]
+    hem_at = F.hips + 0.035 if hem_at is None else hem_at
+    return np.minimum.reduce([z - hem_at, _neckline(F, x, y, z, front_low, back_low, width), _armhole(F, x, z, strap_out)])
+
+
+def crop_top(F, P):
+    # (A sporty crop: a higher, rounder neck, wider straps, ending a hand under the bust.)
+    return tank_top(F, P, hem_at=F.bust[2] - 0.115, front_low=0.095, back_low=0.05, width=0.068, strap_out=0.128)
+
+
+BRA_UNDERBUST = 0.06  # metres under a nipple's tip that the breast meets the chest: the cups' lower edge
+BRA_BAND = 0.02  # how far under that the band's lower edge is, level all the way round
+BRA_GORE = 0.016  # how high the middle between the cups is, over the cups' lower edge
+BRA_STRAP = (0.018, 0.045)  # where a strap meets its cup: out from the nipple, and up from it
+BRA_WING = 0.07  # how tall the band is at the side, where it meets the cup
+BRA_BACK = 0.034  # and at the back, where it hooks
+BRA_STRAP_WIDE = 0.012
+
+
+def bra(F, P):
+    """A plunge bra, as one is made: cups round the breasts, low between them (the gore); each cup's top edge
+    running up and out from there to where its strap is sewn on, then curving smoothly down to the band at the
+    side; the band level all the way round, tallest at the sides and lower behind; narrow straps up over the
+    shoulders, nearly straight, and down to the band behind."""
+    x, y, z = P[:, 0], P[:, 1], P[:, 2]
+    ax = np.abs(x)
+    bx, bz = F.bust[0], F.bust[2]
+    front = _front(F, y, z)
+    under = bz - BRA_UNDERBUST
+    low = under - BRA_BAND
+    sx, sz = bx + BRA_STRAP[0], bz + BRA_STRAP[1]
+    side = F.side_x(bz)
+    # (The top edge in front: from the gore up to the strap, then down to the side, easing in and out.)
+    gore = under + BRA_GORE
+    t = np.clip((ax - sx) / max(side - sx, 1e-3), 0, 1)
+    front_top = np.where(ax < sx, gore + (sz - gore) * (ax / sx) ** 1.3, sz - (sz - (low + BRA_WING)) * smoothstep(0, 1, t))
+    # (Behind: from the side's height down to the hooks', evenly.)
+    back_top = low + BRA_BACK + (BRA_WING - BRA_BACK) * np.clip(ax / side, 0, 1) ** 2
+    body = np.minimum(z - low, tailor.mix(back_top, front_top, front) - z)
+    # (The straps: up from where they're sewn on, over the shoulder, and down behind to the band.)
+    strap_front = sx + (0.1 - sx) * np.clip((z - sz) / (F.shoulder - sz), 0, 1)
+    strap_back = 0.1 + (0.088 - 0.1) * np.clip((F.shoulder - z) / (F.shoulder - low - BRA_BACK), 0, 1)
+    strap_x = tailor.mix(strap_back, strap_front, front)
+    strap = np.minimum(BRA_STRAP_WIDE / 2 - np.abs(ax - strap_x), z - tailor.mix(low + BRA_BACK - 0.01, sz - 0.01, front))
+    return np.maximum(body, strap)
+
+
+def panties_fit(F, P):
+    return panties(P)[0]
+
+
+def _leg_angle(F, x, y, z):
+    """Round a thigh from its outer side: 0 at the outside, ±π inside between the legs (front negative)."""
+    cx, cy = F.thigh(z)
+    return np.arctan2(y - cy, np.abs(x) - cx)
+
+
+def dolphin_shorts(F, P):
+    """Short shorts: a high waist, legs ending just under the buttocks, split up each side in a rounded arch."""
+    x, y, z = P[:, 0], P[:, 1], P[:, 2]
+    angle = _leg_angle(F, x, y, z)
+    side = np.clip(np.cos(angle), 0, 1) ** 4
+    leg = (CROTCH - 0.022) + 0.105 * side
+    return np.minimum(F.navel + 0.01 - z, z - leg)
+
+
+def leggings(F, P):
+    x, y, z = P[:, 0], P[:, 1], P[:, 2]
+    return np.minimum(F.navel - z, z - (F.ankle + 0.035))
+
+
+def bodice(F, P):
+    """A dress's top: a tank top's, down to the hips, where its skirt is joined on."""
+    return tank_top(F, P, hem_at=F.navel + 0.006, front_low=0.125, back_low=0.075, width=0.07, strap_out=0.112)
+
+
+def _seams(F, back=True, front=False, shoulders=False, inner_legs=False, sides=False):
+    """Which edges are seams, for the cloth's texture coordinates: the middle behind (`back`), in front
+    (`front`), over the shoulders, down the inside of each leg and down each side."""
+
+    def seam(a, b):
+        mid = (a + b) / 2
+        across = a[0] * b[0] <= 0
+        ya, yb = a[1] - F.y_mid(a[2]), b[1] - F.y_mid(b[2])
+        turned = ya * yb <= 0
+        if across and back and mid[1] > F.y_mid(mid[2]):
+            return True
+        if across and front and mid[1] < F.y_mid(mid[2]):
+            return True
+        if turned and shoulders and mid[2] > F.armpit:
+            return True
+        if turned and sides and abs(mid[0]) > 0.06 and mid[2] > CROTCH - 0.01:
+            return True
+        if inner_legs and mid[2] < CROTCH:
+            cx, cy = F.thigh(mid[2])
+            ya, yb = a[1] - cy, b[1] - cy
+            if ya * yb <= 0 and abs(mid[0]) < cx:
+                return True
+        return False
+
+    return seam
+
+
+# name: (how it's made, its layer (LAYER_CLEAR), how taut (pulls), its seams, how wide its trim is (metres)).
+GARMENTS = {
+    "bra": (bra, 0, 40, dict(front=True, back=True, sides=True), 0.009),
+    "panties": (panties_fit, 0, 18, dict(front=True, back=True), 0.007),
+    "tank_top": (tank_top, 1, 30, dict(back=True, shoulders=True), 0.011),
+    "crop_top": (crop_top, 1, 30, dict(back=True, shoulders=True), 0.014),
+    "dolphin_shorts": (dolphin_shorts, 1, 18, dict(front=True, back=True, inner_legs=True), 0.008),
+    "leggings": (leggings, 1, 10, dict(front=True, back=True, inner_legs=True), 0.016),
+    "miniskirt": ("skirt", 2, 0, dict(back=True), 0.03),
+    "minidress": ("dress", 2, 30, dict(back=True, shoulders=True), 0.011),
+}
+NIPPLE_SPAN, NAVEL_SPAN = 0.024, 0.02  # metres round a nipple's tip and the navel laid on the skin's curve round them
+BRIDGE_WIDE, BRIDGE_CLOSE = 60, 15  # times the body's hollows are filled for cloth to span them (tailor.filled, taut `bridge`)
+SKIRT = dict(flare=0.025)
+DRESS = dict(flare=0.03)
+
+
+# The fabrics: Poly Haven's (CC0), read from `FABRICS_DATA`, else `_planning/Wanderworld asset packs/Fabrics/Poly
+# Haven` in this folder or any above it. Each is written as realistic-fabric-<name>-colour (its weave's light and
+# dark in grey, about white, for the maker to colour), -normal and -rough (roughness in green, as glTF has it).
+FABRICS = {"jersey": "cotton_jersey", "stretch": "bi_stretch", "satin": "crepe_satin", "denim": "denim_fabric_03",
+           "leather": "leather_white", "fleece": "jogging_melange"}
+FABRIC_SIZE = 512
+FABRIC_LIGHT = 0.9  # how light a fabric's colour picture is on the whole (so the colour chosen comes through)
+FABRIC_DEPTH = 0.9  # how much of its weave's own light and dark it keeps
+
+
+def fabrics_dir():
+    found = os.environ.get("FABRICS_DATA")
+    if found and os.path.isdir(found):
+        return found
+    here = HERE
+    while True:
+        candidate = os.path.join(here, "_planning", "Wanderworld asset packs", "Fabrics", "Poly Haven")
+        if os.path.isdir(candidate):
+            return candidate
+        up = os.path.dirname(here)
+        if up == here:
+            raise SystemExit("The fabrics not found: set FABRICS_DATA to the Poly Haven fabrics' folder")
+        here = up
+
+
+def write_fabrics():
+    source = fabrics_dir()
+
+    def read(path):
+        image = bpy.data.images.load(path)
+        image.colorspace_settings.name = "Non-Color"
+        image.scale(FABRIC_SIZE, FABRIC_SIZE)
+        data = np.empty(FABRIC_SIZE * FABRIC_SIZE * 4, dtype=np.float32)
+        image.pixels.foreach_get(data)
+        bpy.data.images.remove(image)
+        return data.reshape(FABRIC_SIZE, FABRIC_SIZE, 4)
+
+    for name, theirs in FABRICS.items():
+        base = os.path.join(source, theirs, theirs)
+        colour = read(base + "_diff_1k.jpg")[:, :, :3]
+        grey = colour @ np.array([0.299, 0.587, 0.114])
+        grey = np.clip(FABRIC_LIGHT + (grey - grey.mean()) / max(grey.std(), 1e-6) * 0.08 * FABRIC_DEPTH, 0, 1)
+        save_picture(f"realistic-fabric-{name}-colour", np.repeat(grey[:, :, None], 3, axis=2), 86)
+        save_picture(f"realistic-fabric-{name}-normal", read(base + "_nor_gl_1k.jpg")[:, :, :3], 90)
+        arm = read(base + "_arm_1k.jpg")
+        rough = np.ones((FABRIC_SIZE, FABRIC_SIZE, 3), dtype=np.float32)
+        rough[:, :, 1] = arm[:, :, 1]
+        rough[:, :, 2] = 0
+        save_picture(f"realistic-fabric-{name}-rough", rough, 80)
+        log(f"fabric {name} ({theirs}): roughness {arm[:, :, 1].mean():.2f} on the whole")
+
+
+def make_clothes(C, joints, tails):
+    """The garments (GARMENTS, `CLOTHES_ONLY=bra,panties` to make a few) and the character's own shirt and pants,
+    each written as assets/models/realistic-cloth-<name>.glb: its cloth and its trim, bound to the pelvis (the
+    maker weights it as the skin under it)."""
+    skin = [(face, SKIN_TILES[C["tiles"][f]]) for f, face in enumerate(C["faces"]) if SLOTS[C["slots"][f]] in ("UDIM.Skin", "charmorph_censor")]
+    # The skin smoothed for cloth to lie over, as a bra's cup or a top lies over it. The nipples and the navel:
+    # each laid on the curve of the skin round it (tailor.bridged). A nipple's tip is the point of the chest that
+    # stands furthest out of the curve of the skin round it (tailor.stands_out); the navel is where Figure finds
+    # it. Between the legs: the skin smoothed over its neighbours, fading out at the edge (tailor.flattened).
+    base = C["shape"]
+    chest = base[(base[:, 2] > 1.15) & (base[:, 2] < 1.4) & (base[:, 1] < -0.03) & (base[:, 0] > 0.02) & (base[:, 0] < 0.15)]
+    stands = np.array([tailor.stands_out(base, point) for point in chest])
+    tip = chest[np.argmax(stands)]
+    log(f"  the chest's most standing point {stands.max() * 1000:.1f} mm out of the curve round it")
+    line = base[(np.abs(base[:, 0]) < 0.006) & (base[:, 1] < 0) & (base[:, 2] > 0.9) & (base[:, 2] < 1.2)]
+    line = line[np.argsort(line[:, 2])]
+    course = lambda z: np.interp(z, line[:, 2], line[:, 1])
+    navel = line[np.argmax(line[:, 1] - (course(line[:, 2] - 0.02) + course(line[:, 2] + 0.02)) / 2)]
+    smooth = base
+    for centre, radius in ((tip, NIPPLE_SPAN), (tip * np.array([-1, 1, 1]), NIPPLE_SPAN), (navel, NAVEL_SPAN)):
+        smooth = tailor.bridged(smooth, centre, radius)
+    log(f"a nipple's tip at {tip[0]:.3f} across, {tip[2]:.3f} up, laid {np.linalg.norm(smooth - base, axis=1)[np.linalg.norm(base - tip, axis=1) < 0.004].max() * 1000:.1f} mm in; "
+        f"the navel at {navel[2]:.3f} up, filled {np.linalg.norm(smooth - base, axis=1)[np.linalg.norm(base - navel, axis=1) < 0.004].max() * 1000:.1f} mm")
+    middle = np.array([0.0, base[(np.abs(base[:, 0]) < 0.01) & (np.abs(base[:, 2] - CROTCH - 0.03) < 0.01), 1].min(), CROTCH + 0.03])
+    marks = (1 - smoothstep(0.02, 0.045, np.linalg.norm(base - middle, axis=1))) * (base[:, 1] < 0.02)
+    faces = [face for face, _ in skin]
+    smooth = tailor.flattened(smooth, faces, marks, passes=30)
+    body = tailor.Body(smooth, faces, [part for _, part in skin], original=base)
+    # (And the body smoothed all over, which fitted cloth spans the hollows of: tailor.taut `bridge`. Tops and
+    # dresses span them wide; what's worn below follows the body closer.)
+    bridges = {strength: tailor.Body(tailor.filled(smooth, faces, passes=strength), faces, [part for _, part in skin], finer=0)
+               for strength in (BRIDGE_WIDE, BRIDGE_CLOSE)}
+    shape = body.original  # (a garment's edges are drawn on the skin as it is)
+    F = Figure(body, joints, C)
+    F.bust = np.array([abs(tip[0]), tip[1], tip[2]])  # (the bust as it is, not as smoothed for cloth)
+    rig = make_rig(joints, tails)
+    materials = [plain_material("cloth", (0.8, 0.8, 0.8, 1.0), 0.8), plain_material("trim", (0.7, 0.7, 0.7, 1.0), 0.8)]
+    only = [name for name in os.environ.get("CLOTHES_ONLY", "").split(",") if name]
+    for name, (made_by, layer, pulls, seams, trim) in GARMENTS.items():
+        if only and name not in only:
+            continue
+        clear = LAYER_CLEAR[layer]
+        if made_by == "skirt":
+            cloth = tailor.ring_skirt(body, F.navel - 0.015, CROTCH - 0.115, clear, **SKIRT)
+            cloth = tailor.hem(cloth, trim)
+        elif made_by == "dress":
+            top = tailor.tidy(tailor.cut(body, bodice(F, shape), ("torso", "legs")))
+            top = tailor.taut(top, body, clear, pulls, bridge=bridges[BRIDGE_WIDE])
+            # (Its skirt sewn on over the bodice's hem, a little out from it: a waist seam.)
+            skirt = tailor.ring_skirt(body, F.navel + 0.02, CROTCH - 0.11, clear + 0.0015, ease=0.0, **DRESS)
+            cloth = tailor.together(tailor.hem(top, trim), tailor.hem(skirt, trim))
+        else:
+            cloth = tailor.tidy(tailor.cut(body, made_by(F, shape), ("torso", "legs")))
+            cloth = tailor.taut(cloth, body, clear, pulls, bridge=bridges[BRIDGE_WIDE if pulls >= 25 else BRIDGE_CLOSE])
+            cloth = tailor.hem(cloth, trim)
+        ob = tailor.blender_object(cloth, f"realistic-cloth-{name}", materials, _seams(F, **seams), 1.0 if made_by == "skirt" else 0.4)
+        tailor.edges_thick(ob, 0.0011 if layer else 0.0008)
+        skin_to(ob, rig, "pelvis")
+        log(f"cloth {name}: {len(ob.data.vertices)} points, {len(ob.data.polygons)} faces")
+        export(os.path.join(MODELS, f"realistic-cloth-{name}.glb"), [rig, ob])
+        bpy.data.objects.remove(ob)
+    # The character's own shirt and pants (CC0, by Hope, made on this shape): made lighter for the browser, and
+    # their texture coordinates set in metres.
+    for name, (theirs, ratio) in {"tshirt": ("Shirt", 0.16), "joggers": ("Pants", 0.16)}.items():
+        if only and name not in only:
+            continue
+        with bpy.data.libraries.load(os.path.join(DATA, "assets", f"{theirs}.blend")) as (_found, bring):
+            bring.objects = [theirs]
+        ob = bring.objects[0]
+        bpy.context.scene.collection.objects.link(ob)
+        bpy.context.view_layer.objects.active = ob
+        for other in bpy.context.scene.objects:
+            other.select_set(other is ob)
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.seams_from_islands()
+        bpy.ops.object.mode_set(mode="OBJECT")
+        modifier = ob.modifiers.new("lighter", "DECIMATE")
+        modifier.ratio = ratio
+        bpy.ops.object.modifier_apply(modifier="lighter")
+        ob.data.materials.clear()
+        ob.data.materials.append(materials[0])
+        tailor.align_pieces(ob)
+        ob.name = f"realistic-cloth-{name}"
+        skin_to(ob, rig, "pelvis")
+        log(f"cloth {name} (the character's own): {len(ob.data.vertices)} points, {len(ob.data.polygons)} faces")
+        export(os.path.join(MODELS, f"realistic-cloth-{name}.glb"), [rig, ob])
+        bpy.data.objects.remove(ob)
+    bpy.data.objects.remove(rig)
+
+
 def main():
     C = read_character()
     shape = C["shape"]
@@ -1306,7 +1680,7 @@ def main():
 
     if wanted("textures"):
         write_textures(C)
-    if not (wanted("body") or wanted("hair") or wanted("brows") or wanted("paints") or wanted("beards")):
+    if not (wanted("body") or wanted("hair") or wanted("brows") or wanted("paints") or wanted("beards") or wanted("clothes") or wanted("fabrics")):
         return
 
     # The joints, and how each slider moves them.
@@ -1337,6 +1711,12 @@ def main():
     tails["Head"] = J.tail(shape, "head")
     tails["pelvis"] = joints["pelvis"] + np.array([0, 0, 0.08])
     log("joints: " + ", ".join(f"{b} {joints[b][2]:.3f}" for b in ("pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head", "eye_l")))
+    if wanted("clothes"):
+        make_clothes(C, joints, tails)
+    if wanted("fabrics"):
+        write_fabrics()
+    if not (wanted("body") or wanted("hair") or wanted("brows") or wanted("paints") or wanted("beards")):
+        return
 
     keys = {}  # name -> every vertex's move
     for name, mix in FACE_MOVES.items():

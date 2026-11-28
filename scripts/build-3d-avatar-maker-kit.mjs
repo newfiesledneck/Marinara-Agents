@@ -1366,7 +1366,8 @@ export function packHairStyles({ dir, files, reach, shares, bundler, bundleOf, p
  *   brows as a `piece`), the face's moves and the shape sliders as keys, `sliders` ([key, least, most]) and
  *   `jointMoves` (how each slider moves every joint, from realistic-body.json: the character's own joints
  *   follow its shape).
- * - kit/avatar/realistic-hair-<style>.pack.png: a strand hair style each, as ribbons and a scalp cap.
+ * - kit/avatar/realistic-hair-<style>.pack.png: a strand hair style each, as ribbons and a scalp cap; the
+ *   same for its brows, beards and clothes (realistic-cloth-<name>: each garment's cloth and trim).
  * - kit/avatar/realistic-*.webp: its pictures, as the script wrote them; and realistic-eyes.webp, the eye
  *   pictures' irises and the model's own in grey, put together here.
  */
@@ -1400,7 +1401,7 @@ function realistic(dir, out) {
   );
   const styles = [];
   for (const name of readdirSync(dir).filter((file) =>
-    /^realistic-(?:hair-[a-z0-9_]+|beard-[a-z0-9_]+|brows-\d\d)\.glb$/u.test(file),
+    /^realistic-(?:hair-[a-z0-9_]+|beard-[a-z0-9_]+|cloth-[a-z0-9_]+|brows-\d\d)\.glb$/u.test(file),
   )) {
     const hair = readGltf(join(dir, name));
     writePacked(

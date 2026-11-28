@@ -26,6 +26,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.31",
+          "date": "2026-11-28",
+          "notes": "- The Realistic body has clothes: a plunge bra, cheeky panties, a tank top, a crop top, a T-shirt, a minidress, dolphin shorts, leggings, a miniskirt and joggers. Choose them on its Clothes tab, one each for bra, panties, top and bottom, each in a colour and fabric of your choosing.\n- They're made for this body and fitted to it: each follows the shape sliders and moves with the body, the bust and buttocks too, and the skin under fitted clothes isn't drawn, so it can't show through.\n- Six fabrics from Poly Haven (CC0): cotton jersey, stretch, satin, denim, leather and fleece.\n- The T-shirt and joggers are the Vitruvian character's own (CC0). The rest were made here, cut from the body's own shape.\n- Generate and Revise avatar can dress the Realistic body.",
+          "highlight": false
+        },
+        {
           "version": "0.1.30",
           "date": "2026-11-28",
           "notes": "- Eight beards for the Realistic body, made of separate strands like its hair: short beard, full beard, long beard, goatee, moustache, walrus moustache, chin curtain and mutton chops. Choose one under **Facial hair** on the Hair tab, in the hair's colour or one of its own.\n- A beard moves with the face: the chin's part comes down as the mouth opens, and a moustache stays on the lip. The skin under it is painted in its colour, so none shows between the hairs.\n- It lies over the face, neck and chest as you shape them, as the hair does. Painted stubble still works, alone or under a beard.\n- Generate and Revise avatar can choose a beard and its colour for the Realistic body.",
@@ -137,12 +143,6 @@
           "version": "0.1.12",
           "date": "2026-11-23",
           "notes": "- The Brow and On the back places say what they hold now that the Accessories pack fills them: face piercings and a head mirror, and wings or a guitar on its strap. Install Accessories 0.2.03 for jewellery, horns and antlers, wings, tails, and things to hold or carry.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.11",
-          "date": "2026-11-23",
-          "notes": "- Skirts, dresses, robes, coats and cloaks hang from the hips and swing as one piece, and the bust moves a little, clothes with it. A saved VRM swings them too.\n- An **Animation** list plays the avatar walking, dancing, talking, waving, sitting and more, mostly Quaternius's CC0 clips. Preview only; saved files rest as before.\n- Makeup on any skin: eyeshadow, eyeliner, blush and lipstick in your own colours, or one of seven ready-made looks. The made-up duplicate skins are gone; looks that used one keep its makeup.\n- Pack underwear goes in the Underwear lists. **Show underwear under clothes** keeps it on under clothes; it starts off, as clothes aren't fitted around underwear yet.\n- Six new bobs in the Hair tab.\n- Fixed: the eyes rolled up under the lids when looking at the camera from close or above.",
           "highlight": false
         }
       ]

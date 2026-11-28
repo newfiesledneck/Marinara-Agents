@@ -92,9 +92,19 @@ bodies, which stay as they are with everything made for them. So far it has:
 - Hair that swings (the long styles; the bob at its ends), and a bust and buttocks that move a little as the
   body does, each with its own switch and amount under **Movement** (below).
 
-It has no clothes or fitted underwear yet.
+- Clothes of its own, on its Clothes tab: one garment each for bra, panties, top and bottom, each in a colour
+  and fabric you choose.
+  - Bra and panties: a plunge bra and cheeky panties.
+  - Tops: a tank top, a crop top, a T-shirt and a minidress.
+  - Bottoms: dolphin shorts, leggings, a miniskirt and joggers.
+  - Fabrics: cotton jersey, stretch, satin, denim, leather and fleece.
+
+  They're made for this body: each follows the shape sliders and moves with the body, the bust and buttocks
+  too. The skin under fitted clothes isn't drawn, so it can't show through. The Male and Female bodies' clothes
+  don't fit it, and these don't fit them.
+
 Generate and Revise avatar work on it with a menu of its own: its sliders, skin tone, hair, eyes, brows,
-makeup, stubble, beard and nails.
+makeup, stubble, beard, nails and clothes.
 
 ## Movement: hair, bust and buttocks
 
@@ -237,9 +247,11 @@ use and share however you like, with no credit required:
 - The Realistic body, its skin, eyes, brow styles and four strand hair styles are from
   [Vitruvian for CharMorph](https://github.com/Upliner/CharMorph-Vitruvian) (CC0) by Sean Buckley, on Antonia
   Polygon by Olaf Delgado-Friedrichs, with SirMaxim, Upliner, AgentA1CR, Benjamin McDonnell and Mindfront;
-  adapted in Blender by ThatOneCan, used as data. Its eyelashes, its beards and sixteen of its hair styles were
-  made by ThatOneCan (CC0), and its eye pictures are the other bodies' (MakeHuman's and the community's, credited
-  above).
+  adapted in Blender by ThatOneCan, used as data. Its eyelashes, its beards, sixteen of its hair styles and eight
+  of its garments were made by ThatOneCan (CC0); its T-shirt and joggers are the character's own (by Hope, CC0);
+  and its eye pictures are the other bodies' (MakeHuman's and the community's, credited above).
+- The Realistic body's fabrics are [Poly Haven](https://polyhaven.com)'s (CC0): cotton_jersey, bi_stretch,
+  crepe_satin, denim_fabric_03, leather_white and jogging_melange.
 
 - Most of the preview's animations are clips from Quaternius's Universal Animation Library and Universal
   Animation Library 2 (CC0). They play in the preview only; a saved file doesn't carry them.
@@ -260,6 +272,8 @@ its own copy of those files and code. A look saved from Wanderworld's Look card 
 - The Realistic body: `assets/scripts/make_realistic.py` builds its model, hair and pictures from the Vitruvian
   character (kept outside the repository; `VITRUVIAN_DATA` says where), `node
 scripts/build-3d-avatar-maker-kit.mjs realistic` packs them, and `src/realistic.js` builds it in the maker.
+  Its clothes are cut by `assets/scripts/tailor.py` (`-- clothes`; the fabrics `-- fabrics`, from `FABRICS_DATA`)
+  and worn by `src/realistic-clothes.js`.
 - Preview animations: `src/motions.js` plays them; `node scripts/build-3d-avatar-maker-clips.mjs <UAL1.glb>
 <UAL2.glb>` makes `src/clips/ual.json` from Quaternius's two libraries.
 - Wardrobe packs: fitted by `assets/scripts/make_mh_packs.py` from `assets/packs.json`, built by

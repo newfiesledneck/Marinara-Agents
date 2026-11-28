@@ -76,7 +76,14 @@ character's own four (`HAIR`) and those grown here (`GROOMED`: a recipe each, re
 listed in `REALISTIC_HAIR` in `src/looks.js`. Look a style over on the motions page:
 `/motions?body=realistic&hairs=pixie,braid` draws each from the front, side and back. Beards are the same:
 `-- beards` builds `GROOMED_BEARDS` (`BEARD_ONLY=goatee` builds the ones named), `REALISTIC_BEARDS` lists them,
-and `/motions?body=realistic&beards=full,goatee&keys=aa:1` draws them, with the mouth open if asked. `src/realistic.js` builds that
+and `/motions?body=realistic&beards=full,goatee&keys=aa:1` draws them, with the mouth open if asked. Its
+clothes are cut and fitted on its base shape by `assets/scripts/tailor.py` from the recipes in `GARMENTS`
+(`-- clothes`; `CLOTHES_ONLY=bra,tank_top` builds a few), the character's own shirt and pants made lighter beside
+them; `-- fabrics` writes the fabric pictures from Poly Haven's (`FABRICS_DATA`, else
+`_planning/Wanderworld asset packs/Fabrics/Poly Haven`). A new garment is also listed in `REALISTIC_CLOTHES` in
+`src/looks.js`; `src/realistic-clothes.js` wears it. Look clothes over on the motions page with `look=` (a look
+with `realWear`). Draw a garment's edges from how real ones are made (where seams, straps and bands go), and
+check it up close from the front, side and back. `src/realistic.js` builds that
 body in the maker; nothing in it reads the other bodies' files, and `BODIES` in `src/looks.js` stays the
 kit's two, which the clothes, hair and presets are made for. Its sliders are named in three places that must
 agree: `SLIDERS` in the script, `REALISTIC_SHAPES` in `src/looks.js`, and the keys in its packed file.

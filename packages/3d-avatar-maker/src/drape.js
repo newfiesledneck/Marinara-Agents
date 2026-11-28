@@ -50,8 +50,8 @@ export function strandOrder(geometry) {
 }
 
 /**
- * The skin hair is draped over, as a cloud: `parts` are [{ position, normal, keep(x, y, z) }] (a mesh's
- * points and normals, and which of them count). Gives what `drape` reads: the points kept, and a grid of
+ * The skin hair is draped over, as a cloud: `parts` are [{ position, normal, keep(x, y, z, v) }] (a mesh's
+ * points and normals, and which of them count: by where it is, or which point of the mesh it is). Gives what `drape` reads: the points kept, and a grid of
  * cells to find them by. `thin`: one point is kept for each cube this wide (THIN unless said; a beard, which
  * lies a millimetre or two off the face, wants every point of it).
  */
@@ -66,7 +66,7 @@ export function skinCloud(parts, thin = THIN) {
   const taken = new Set(); // the `thin`-wide cubes that have their point
   for (const part of parts)
     for (let v = 0; v < part.position.length; v += 3) {
-      if (!part.keep(part.position[v], part.position[v + 1], part.position[v + 2])) continue;
+      if (!part.keep(part.position[v], part.position[v + 1], part.position[v + 2], v / 3)) continue;
       if (thin > 0) {
         const cube =
           Math.floor(part.position[v] / thin) +
@@ -114,14 +114,78 @@ export function skinCloud(parts, thin = THIN) {
 }
 
 /**
+ * The skin point of `cloud` nearest (px, py, pz), as where its x is in the cloud's `at`; -1 if none is within a
+ * cell or so of it (then the point is clear of the skin).
+ */
+function nearestIn(cloud, px, py, pz) {
+  const { at, low, size, starts, ids, near } = cloud;
+  const cx = Math.floor((px - low[0]) / CELL);
+  const cy = Math.floor((py - low[1]) / CELL);
+  const cz = Math.floor((pz - low[2]) / CELL);
+  // (Outside the skin's own box nothing is under the skin; nor is anything in a cell with no skin in or beside it.)
+  if (cx < 0 || cy < 0 || cz < 0 || cx >= size[0] || cy >= size[1] || cz >= size[2]) return -1;
+  if (!near[cx + size[0] * (cy + size[1] * cz)]) return -1;
+  let best = -1;
+  let nearest = CELL * CELL * 4;
+  for (let z = Math.max(0, cz - 1); z <= cz + 1 && z < size[2]; z++)
+    for (let y = Math.max(0, cy - 1); y <= cy + 1 && y < size[1]; y++) {
+      const row = size[0] * (y + size[1] * z);
+      const first = Math.max(0, cx - 1);
+      const last = Math.min(size[0] - 1, cx + 1);
+      if (last < first) continue;
+      // (A row's cells lie one after another, so their points do too.)
+      for (let i = starts[row + first]; i < starts[row + last + 1]; i++) {
+        const v = ids[i] * 3;
+        const dx = at[v] - px;
+        const dy = at[v + 1] - py;
+        const dz = at[v + 2] - pz;
+        const gap = dx * dx + dy * dy + dz * dz;
+        if (gap < nearest) {
+          best = v;
+          nearest = gap;
+        }
+      }
+    }
+  return best;
+}
+
+/**
+ * Every point of `position` (x, y, z each; in place) pushed out to `clear` off the skin of `cloud` wherever it
+ * is nearer: the same test as drape's, a point at a time, a few times over where the skin bends inwards. Only
+ * skin within `reach` counts: a cloud with a hole in it (the skin under a garment, which isn't drawn) has its
+ * nearest point to the hole's middle at the hole's edge, whose plane says nothing of the middle. Returns how
+ * many points it moved.
+ */
+export function keepClear(position, cloud, clear, reach = Infinity) {
+  const { at, normal } = cloud;
+  let moved = 0;
+  for (let p = 0; p < position.length; p += 3) {
+    let pushed = false;
+    for (let again = 0; again <= PUSHES; again++) {
+      const best = nearestIn(cloud, position[p], position[p + 1], position[p + 2]);
+      if (best < 0) break;
+      if (Math.hypot(position[p] - at[best], position[p + 1] - at[best + 1], position[p + 2] - at[best + 2]) > reach)
+        break;
+      const over =
+        (position[p] - at[best]) * normal[best] +
+        (position[p + 1] - at[best + 1]) * normal[best + 1] +
+        (position[p + 2] - at[best + 2]) * normal[best + 2];
+      if (over >= clear) break;
+      for (let c = 0; c < 3; c++) position[p + c] += (clear - over) * normal[best + c];
+      pushed = true;
+    }
+    if (pushed) moved++;
+  }
+  return moved;
+}
+
+/**
  * Drapes strands over the skin, in place: `position` (the hair's points, as they are worn), `strands` (its
  * strandOrder), `cloud` (skinCloud), `top` (the height above which hair isn't tested: it lies on the head as
  * made) and `clear` (metres the hair is kept off the skin). Returns how many points it moved.
  */
 export function drape(position, { order, points, strands }, cloud, { top, clear }) {
-  const { at, normal, low, size, starts, ids, near } = cloud;
-  const [lowX, lowY, lowZ] = low;
-  const [sizeX, sizeY, sizeZ] = size;
+  const { at, normal } = cloud;
   // (The point being placed, kept in plain numbers and set one by one: this runs for every point of a hundred
   // thousand, where a list made and taken apart again is what takes the time.)
   let px = 0;
@@ -129,33 +193,7 @@ export function drape(position, { order, points, strands }, cloud, { top, clear 
   let pz = 0;
   /** Pushes the point out along the skin where it is under it; says whether it was. */
   const pushOut = () => {
-    const cx = Math.floor((px - lowX) / CELL);
-    const cy = Math.floor((py - lowY) / CELL);
-    const cz = Math.floor((pz - lowZ) / CELL);
-    // (Outside the skin's own box nothing is under the skin; nor is anything in a cell with no skin in or beside it.)
-    if (cx < 0 || cy < 0 || cz < 0 || cx >= sizeX || cy >= sizeY || cz >= sizeZ) return false;
-    if (!near[cx + sizeX * (cy + sizeY * cz)]) return false;
-    let best = -1;
-    let nearest = CELL * CELL * 4;
-    for (let z = Math.max(0, cz - 1); z <= cz + 1 && z < sizeZ; z++)
-      for (let y = Math.max(0, cy - 1); y <= cy + 1 && y < sizeY; y++) {
-        const row = sizeX * (y + sizeY * z);
-        const first = Math.max(0, cx - 1);
-        const last = Math.min(sizeX - 1, cx + 1);
-        if (last < first) continue;
-        // (A row's cells lie one after another, so their points do too.)
-        for (let i = starts[row + first]; i < starts[row + last + 1]; i++) {
-          const v = ids[i] * 3;
-          const dx = at[v] - px;
-          const dy = at[v + 1] - py;
-          const dz = at[v + 2] - pz;
-          const gap = dx * dx + dy * dy + dz * dz;
-          if (gap < nearest) {
-            best = v;
-            nearest = gap;
-          }
-        }
-      }
+    const best = nearestIn(cloud, px, py, pz);
     if (best < 0) return false;
     const over =
       (px - at[best]) * normal[best] + (py - at[best + 1]) * normal[best + 1] + (pz - at[best + 2]) * normal[best + 2];
