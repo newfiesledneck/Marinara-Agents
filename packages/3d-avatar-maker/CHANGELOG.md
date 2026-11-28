@@ -1,5 +1,12 @@
 # 3D Avatar Maker release notes
 
+## 0.1.35 — 2026-11-28
+
+- The bare midriff between a crop top and leggings shows again. Only skin that a garment covers is hidden.
+- The leggings' waistband sits below the navel, level, with a slight dip at the front, as a real waistband does. It's a wide band sewn on with a visible seam.
+- The leggings and dolphin shorts are made of front and back panels with side seams. Their fabric now lies evenly instead of in blotches.
+- Trouser and legging hems no longer show notches of missing skin under them.
+
 ## 0.1.34 — 2026-11-28
 
 - The Realistic body's clothes are cut cleaner. Necklines, armholes and hems are smooth curves, and straps run smoothly over the shoulders instead of rising up the neck.

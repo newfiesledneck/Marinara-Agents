@@ -40,7 +40,7 @@ const SINK = 0.002;
 const CLEAR_REACH = 0.012; // metres: only skin or cloth this near a garment's point can push it out (drape.js keepClear)
 const HIDE_IN = 0.015; // a garment's points this far in from its edges hide the skin under them…
 const HIDE_NEAR = 0.008; // …when that skin is no further under them than this
-const ENCLOSED = 600; // a patch of skin no bigger than this many points, all round it covered, is covered too (coveredSkin)
+const ENCLOSED = 600; // a patch of skin no bigger than this many points, one garment covering all round it, is covered too (coveredSkin)
 const LOOSE = 0.015; // a garment's points further than this off the skin hang: they share their weights with the cloth round them
 const SPREAD = 24; // how many times over
 // Times every point's weights are first evened out with the cloth round it: two points side by side over a fold
@@ -293,16 +293,40 @@ export async function garmentsOf(body, look) {
  */
 export function coveredSkin(body, garments) {
   const skin = skinOf(body);
+  // (Which garments cover each point, a bit each: a patch is only filled in when one garment covers all round it.)
   const covered = new Uint8Array(skin.total);
-  for (const { kit } of garments)
+  const by = new Uint32Array(skin.total);
+  // (Never the skin a garment's edge is tied to: where the skin's points lie a centimetre apart, cloth well in from
+  // a hem can be nearest to skin just past it, which, left undrawn, showed as notches of nothing under the hem.)
+  const edge = new Uint8Array(skin.total);
+  garments.forEach(({ kit }, g) => {
     for (let p = 0; p < kit.count; p++) {
+      if (kit.inside[p] < HIDE_IN / 2)
+        for (let k = 0; k < CARRY_NEAREST; k++) edge[kit.tied.ids[p * CARRY_NEAREST + k]] = 1;
       if (kit.inside[p] < HIDE_IN || kit.off[p] > HIDE_NEAR) continue;
-      for (let k = 0; k < CARRY_NEAREST; k++) covered[kit.tied.ids[p * CARRY_NEAREST + k]] = 1;
+      for (let k = 0; k < CARRY_NEAREST; k++) by[kit.tied.ids[p * CARRY_NEAREST + k]] |= 1 << g;
     }
-  // (And a small patch of skin all round which is covered, the nipples and the navel: few of a garment's points
-  // are nearest to it, and left drawn it pushed the cloth out over it and showed through.)
+  });
+  // (And a small patch of skin that one garment covers all round, the nipples and the navel: few of its points are
+  // nearest to it, and left drawn it pushed the cloth out over it and showed through. Not the bare midriff between a
+  // crop top and leggings, which two garments bound, one above and one below.)
   // (On the skin as one, each point's copies as the first: skinOf.)
-  for (let v = 0; v < skin.total; v++) if (covered[v]) covered[skin.same[v]] = 1;
+  for (let v = 0; v < skin.total; v++) by[skin.same[v]] |= by[v];
+  for (let v = 0; v < skin.total; v++) if (edge[v]) edge[skin.same[v]] = 1;
+  for (let v = 0; v < skin.total; v++) if (edge[skin.same[v]]) by[v] = 0;
+  // (And one ring of points in from where the covered skin meets drawn skin: the cloth reaches HIDE_IN past it.)
+  const ring = [];
+  for (let v = 0; v < skin.total; v++) {
+    if (skin.same[v] !== v || !by[v]) continue;
+    for (let i = skin.nextAt[v]; i < skin.nextAt[v + 1]; i++)
+      if (!by[skin.next[i]]) {
+        ring.push(v);
+        break;
+      }
+  }
+  for (const v of ring) by[v] = 0;
+  for (let v = 0; v < skin.total; v++) by[v] = by[skin.same[v]];
+  for (let v = 0; v < skin.total; v++) covered[v] = by[v] ? 1 : 0;
   const filled = covered.slice();
   const seen = new Uint8Array(skin.total);
   const patch = [];
@@ -312,18 +336,20 @@ export function coveredSkin(body, garments) {
     patch.push(start);
     seen[start] = 1;
     let open = false;
+    let round = ~0; // (the garments covering all of its rim so far)
     // (The whole patch, open or not: stopped short, its rest would seem a patch of its own, bounded by this one.)
     for (let k = 0; k < patch.length; k++) {
       const v = patch[k];
       if (skin.open[v] || patch.length > ENCLOSED) open = true;
       for (let i = skin.nextAt[v]; i < skin.nextAt[v + 1]; i++) {
         const w = skin.next[i];
+        if (covered[w]) round &= by[w];
         if (covered[w] || seen[w]) continue;
         seen[w] = 1;
         patch.push(w);
       }
     }
-    if (!open) for (const v of patch) filled[v] = 1;
+    if (!open && round) for (const v of patch) filled[v] = 1;
   }
   for (let v = 0; v < skin.total; v++) filled[v] = filled[skin.same[v]];
   return new Map(

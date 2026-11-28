@@ -62,7 +62,7 @@ def atlas(ob, margin=0.006):
             for l in f.loops:
                 u, v = np.array(l[first].uv[:]) - low
                 if turn:
-                    u, v = v, size[1] - u
+                    u, v = v, size[1] - u  # (size is the turned box: its height is the piece's width)
                 l[layer].uv = (margin + (px + u) * scale, margin + (py + v) * scale)
     bm.to_mesh(mesh)
     bm.free()

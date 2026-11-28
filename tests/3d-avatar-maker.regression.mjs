@@ -3431,6 +3431,29 @@ for (const figure of Object.values(made)) figure.dispose();
     );
     assert.ok(!unswung.springs.some((spring) => spring.meets === "cloth"), "with skirts off, nothing hangs");
     unswung.dispose();
+    // Skin is hidden only under a garment: the bare midriff between a crop top and leggings is drawn, though clothes
+    // lie above and below it; the navel under a tank top isn't (realistic-clothes.js coveredSkin).
+    const skinBetween = async (realWear, low, high) => {
+      const figure = await createAvatar(dressed(realWear), "Test", "auto");
+      const torso = mesh(figure, "skin_torso");
+      const [p, index] = [torso.geometry.attributes.position.array, torso.geometry.index.array];
+      let drawn = 0;
+      for (let t = 0; t < index.length; t += 3) {
+        const v = index[t];
+        if (Math.abs(p[v * 3]) < 0.03 && p[v * 3 + 1] > low && p[v * 3 + 1] < high && p[v * 3 + 2] > 0) drawn++;
+      }
+      figure.dispose();
+      return drawn;
+    };
+    assert.ok(
+      (await skinBetween({ top: { item: "crop_top" }, bottom: { item: "leggings" } }, 1.1, 1.14)) > 10,
+      "the midriff between a crop top and leggings is drawn",
+    );
+    assert.equal(
+      await skinBetween({ top: { item: "tank_top" } }, 1.06, 1.09),
+      0,
+      "the navel under a tank top isn't drawn",
+    );
     outfit.dispose();
     // Over a heavy, muscular build, inner to outer, every garment stays outside the skin: counted by rays cast at
     // the skin's own triangles, all of them, from a figure of the same shape with nothing worn.
