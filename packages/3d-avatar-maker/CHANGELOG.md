@@ -1,5 +1,11 @@
 # 3D Avatar Maker release notes
 
+## 0.1.32 — 2026-11-28
+
+- The Realistic body bends better at the hips. Its hips and thighs now move as the Vitruvian Project (CC0) weights this same character, so a raised or turned leg no longer folds the waist or drags a buttock with it. Its buttocks' bounce hangs from the hips, as on the other bodies.
+- Its eyelashes are the Vitruvian Project's, set along the lids by hand. The lower ones are short and sparse.
+- Clothes on it no longer tear while it moves. The small holes where a hem or waistband met the cloth are closed, and a skirt's middle hangs from the hips instead of being pulled down between the legs.
+
 ## 0.1.31 — 2026-11-28
 
 - The Realistic body has clothes: a plunge bra, cheeky panties, a tank top, a crop top, a T-shirt, a minidress, dolphin shorts, leggings, a miniskirt and joggers. Choose them on its Clothes tab, one each for bra, panties, top and bottom, each in a colour and fabric of your choosing.

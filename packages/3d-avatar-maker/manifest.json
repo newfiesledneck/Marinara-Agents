@@ -10,7 +10,7 @@
   },
   "id": "3d-avatar-maker",
   "name": "3D Avatar Maker",
-  "version": "0.1.31",
+  "version": "0.1.32",
   "description": "Build a 3D avatar for a character or persona on its own Home tab: choose a body, shape it, pick skin, eyes, hair and clothes, then save it as a VRM or GLB file and import it under the 3D Avatars agent. No other software is needed. Alpha: the avatar blinks, talks, shows feelings and swings its hair; more is coming. Install it, then open Home → 3D Avatar Maker.",
   "engine": {
     "min": "2.4.6",
@@ -257,8 +257,8 @@
     },
     {
       "path": "client.js",
-      "sha256": "95a1c2c12dcda0cd01fdbe942572bccbece8bc9c8eb99816188529ceb94297d9",
-      "bytes": 1366117
+      "sha256": "f8c37a63d5f0691e158ba0264cf2c7c497d4bc2eeed2c8bdf7e8956e2948151e",
+      "bytes": 1366771
     },
     {
       "path": "3d-avatar-maker-icon.webp",
@@ -637,8 +637,8 @@
     },
     {
       "path": "kit/avatar/realistic-body.pack.png",
-      "sha256": "839040dfdbb1c5284dc91e26d90b4210c9d23eee729697187ea7f58c5ba4cb1e",
-      "bytes": 3226579
+      "sha256": "71dcb41bfe1f9b6e8458dca60eac09f9aaa5b553c904af574e1ce9fdf4c77f4b",
+      "bytes": 3240066
     },
     {
       "path": "kit/avatar/realistic-brows-01.pack.png",

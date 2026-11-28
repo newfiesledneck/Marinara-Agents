@@ -4152,9 +4152,9 @@ for (const figure of Object.values(made)) figure.dispose();
         for (const bone of ["upperarm", "lowerarm", "hand"].flatMap((name) => [`${name}_l`, `${name}_r`]))
           assert.ok(met.has(bone), `realistic: ${spring.name} meets ${bone}'s collider`);
       }
-      // (Each buttock hangs from its own thigh, where this body's buttocks are weighted.)
+      // (Each buttock hangs from the hips, which share its weight with its thigh.)
       for (const spring of springsOf(figure, "butt"))
-        assert.match(spring.bones[0].parent.name, /^thigh_[lr]$/u, `${spring.name} hangs from its thigh`);
+        assert.equal(spring.bones[0].parent.name, "pelvis", `${spring.name} hangs from the hips`);
       if (has) {
         // The breasts' points are on their bones, and nothing at the body's middle is: the two never pull one point.
         const torso = mesh(figure, "skin_torso");

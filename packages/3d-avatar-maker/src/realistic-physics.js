@@ -21,10 +21,10 @@
 //   either of those keys. Then a bone in each breast under the middle chest, as bust.js makes them for the
 //   other bodies, its ball pushed by the arms, and a share of each marked point's chest weight onto it
 //   (bust.js bustWeights).
-// - Buttocks. The `glutes` key marks them the same way. On this body nearly all of a buttock's weight is on
-//   its thigh's bone (the other bodies' is shared with the hips), so each buttock's bone hangs from its own
-//   thigh (glutes.js rigGlutes) and takes a share of each marked point's weight on that thigh. With the
-//   spring at rest the bone is fixed to the thigh, so the body bends exactly as before in every pose.
+// - Buttocks. The `glutes` key marks them the same way. A buttock's weight is shared between the hips and its
+//   thigh, as on the other bodies (the Vitruvian Project's weights: make_realistic.py PROJECT_TAKES), so each
+//   buttock's bone hangs from the hips (glutes.js rigGlutes) and takes a share of each marked point's weight on
+//   them. With the spring at rest the bone is fixed to the hips, so the body bends exactly as before in every pose.
 // - Colliders (`finish`): the head, neck, shoulders, upper arms and trunk for the hair, and the arms and hands
 //   for the bust, fitted to the body as shaped by springs.js bodyColliders, which is handed this body's skin
 //   in the form it reads the other bodies' in.
@@ -42,7 +42,7 @@ import { bodyColliders, BUST_JOINT, fitColliders, GLUTE_JOINT, HAIR_JOINT } from
  * between) and `core` (the mark from which a point counts in finding its middle). The bust's `least` (metres
  * its front must stand out in front of the breastbone for a build to have one; its weight comes from the
  * chest's bones, as bust.js has it). The buttocks' `parent` (the bone each side's hangs from and takes its weight
- * from: its thigh) and `joint` (its spring's settings). `cleft`: metres from the body's middle over which both
+ * from: the hips) and `joint` (its spring's settings). `cleft`: metres from the body's middle over which both
  * ease in, so the two sides never pull on the same point.
  */
 export const SOFT = {
@@ -52,10 +52,8 @@ export const SOFT = {
     none: 0.2,
     all: 0.7,
     core: 0.5,
-    parent: (side) => `thigh_${side}`,
-    // (Stiffer than the other bodies': hung from the thigh, which swings further than the hips do, and with
-    // all of a point's weight where theirs have two fifths. Its skin moves about 4 mm in a walk.)
-    joint: { ...GLUTE_JOINT, stiffness: 8, dragForce: 0.2 },
+    parent: () => "pelvis",
+    joint: GLUTE_JOINT,
   },
   cleft: 0.02,
   // The hair's spring: stiffer and slowed more than the other bodies' (springs.js HAIR_JOINT), so it comes back
@@ -452,7 +450,7 @@ export function softParts(body, weights, bones, physics) {
     const mask = maskOf(body, "butt");
     const glutes = findGlutes(mask, at);
     if (glutes) {
-      // (Each buttock's bone hangs from its own thigh, and takes that thigh's weight alone: SOFT.butt.)
+      // (Each buttock's bone hangs from the hips, and takes the hips' weight alone: SOFT.butt.)
       const rig = rigGlutes(glutes, bones, SOFT.butt.parent);
       give(
         mask,

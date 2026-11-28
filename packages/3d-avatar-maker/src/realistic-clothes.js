@@ -33,10 +33,25 @@ const HIDE_IN = 0.015; // a garment's points this far in from its edges hide the
 const HIDE_NEAR = 0.008; // …when that skin is no further under them than this
 const LOOSE = 0.015; // a garment's points further than this off the skin hang: they share their weights with the cloth round them
 const SPREAD = 24; // how many times over
+// Times every point's weights are first evened out with the cloth round it: two points side by side over a fold
+// of skin (between the buttocks, under the arm) are tied to skin either side of it, which moves apart.
+const EVEN_WEIGHTS = 4;
+// Bones on either side of the body, and the bone between them: what a point has on both sides goes to that one,
+// so a skirt's middle hangs from the hips and isn't pulled down by both legs at once as they part.
+const SIDES = [
+  ["thigh_l", "thigh_r", "pelvis"],
+  ["calf_l", "calf_r", "pelvis"],
+  ["glute_l", "glute_r", "pelvis"],
+];
+// How much of what a point has on both sides goes to the bone between: all of it, and a skirt's middle stays back
+// as the thighs come forward round it; none, and it drops as they part.
+const BETWEEN = 0.5;
 const REACH = 12; // cells out (of carry.js's) the skin is looked for: a skirt's hem between the legs is some centimetres from either
 const EVEN_MOVES = 6; // times the skin's moves are evened out over its neighbours before a garment takes them
 const TRIM_SHADE = 0.88; // how bright a garment's hems and bands are, of its colour
-const WELD = 1e5; // points this close (a hundred-thousandth of a metre) are one: a garment's cloth and trim meet at its seams
+// Metres: points this close are one. A garment's cloth and trim meet at its seams, each packed in its own box, so
+// the two copies of a seam's point can be a few thousandths of a millimetre apart.
+const WELD = 0.0001;
 
 const isSkin = (mesh) => mesh.part.startsWith("skin_");
 
@@ -136,11 +151,30 @@ function garmentKit(body, name) {
         }
         // (One point where the cloth and its trim meet, so the two are one garment for its edges and weights.)
         const same = new Int32Array(count);
-        const first = new Map();
+        const cells = new Map(); // (a cell WELD wide → the first points in it)
+        const cellOf = (x, y, z) => `${x},${y},${z}`;
         for (let p = 0; p < count; p++) {
-          const key = `${Math.round(position[p * 3] * WELD)},${Math.round(position[p * 3 + 1] * WELD)},${Math.round(position[p * 3 + 2] * WELD)}`;
-          if (!first.has(key)) first.set(key, p);
-          same[p] = first.get(key);
+          const [x, y, z] = [0, 1, 2].map((c) => Math.floor(position[p * 3 + c] / WELD));
+          same[p] = p;
+          search: for (let dx = -1; dx <= 1; dx++)
+            for (let dy = -1; dy <= 1; dy++)
+              for (let dz = -1; dz <= 1; dz++)
+                for (const q of cells.get(cellOf(x + dx, y + dy, z + dz)) ?? [])
+                  if (
+                    Math.hypot(
+                      position[p * 3] - position[q * 3],
+                      position[p * 3 + 1] - position[q * 3 + 1],
+                      position[p * 3 + 2] - position[q * 3 + 2],
+                    ) < WELD
+                  ) {
+                    same[p] = q;
+                    break search;
+                  }
+          if (same[p] === p) {
+            const key = cellOf(x, y, z);
+            if (!cells.has(key)) cells.set(key, []);
+            cells.get(key).push(p);
+          }
         }
         const near = Array.from({ length: count }, () => new Set());
         const edges = new Map(); // an edge (its two welded points) → how many triangles have it
@@ -327,9 +361,12 @@ export function wear({ garments, body, shaped, made, covered, root }) {
     if (hiddenCloud) keepClear(position, hiddenCloud, LAYER_CLEAR[garment.layer] - SINK);
     if (skinCloudNow) keepClear(position, skinCloudNow, LAYER_CLEAR[garment.layer], CLEAR_REACH);
     for (const cloud of under) keepClear(position, cloud, OVER_CLOTH, CLEAR_REACH);
+    // (A seam's two copies of a point where they're one: its cloth and trim stay sewn together.)
+    for (let p = 0; p < kit.count; p++)
+      if (kit.same[p] !== p) for (let c = 0; c < 3; c++) position[p * 3 + c] = position[kit.same[p] * 3 + c];
     const cloud = skinCloud([{ position, normal: kit.normal, keep: () => true }], 0);
     if (cloud) under.push(cloud);
-    const { skinIndex, skinWeight } = weightsOf(kit, joint, weight, bones.length);
+    const { skinIndex, skinWeight } = weightsOf(kit, joint, weight, bones);
     const maps = fabricMaps(garment.fabric);
     for (const mesh of kit.meshes) {
       const geometry = new BufferGeometry();
@@ -376,14 +413,15 @@ export function wear({ garments, body, shaped, made, covered, root }) {
 }
 
 /**
- * A garment's weights on the bones (`joint`, `weight`: every skin point's, `count` bones in all): each point takes
- * the weights of the skin it is tied to, as it shares it; a point hanging loose (LOOSE off the skin: a skirt's
- * hem, a sleeve) then shares its weights with the cloth round it, SPREAD times over, so a skirt hangs from both
- * legs at once and doesn't tear between them. At most four bones a point, as glTF holds. Gives
+ * A garment's weights on the bones (`joint`, `weight`: every skin point's, on `bones`): each point takes the
+ * weights of the skin it is tied to, as it shares it, evened out with the cloth round it (EVEN_WEIGHTS); a point
+ * hanging loose (LOOSE off the skin: a skirt's hem, a sleeve) then shares its weights with the cloth round it,
+ * SPREAD times over, so a skirt hangs from both legs at once and doesn't tear between them. What a point then has
+ * on both legs goes partly to the hips (SIDES, BETWEEN). At most four bones a point, as glTF holds. Gives
  * { skinIndex, skinWeight }, four each for every point.
  */
-function weightsOf(kit, joint, weight, count) {
-  const points = kit.count;
+function weightsOf(kit, joint, weight, bones) {
+  const [points, count] = [kit.count, bones.length];
   const dense = new Float32Array(points * count);
   for (let p = 0; p < points; p++)
     for (let k = 0; k < CARRY_NEAREST; k++) {
@@ -391,12 +429,17 @@ function weightsOf(kit, joint, weight, count) {
       const share = kit.tied.shares[p * CARRY_NEAREST + k];
       for (let j = 0; j < 4; j++) dense[p * count + joint[v * 4 + j]] += weight[v * 4 + j] * share;
     }
+  const all = [];
   const loose = [];
-  for (let p = 0; p < points; p++) if (kit.same[p] === p && kit.off[p] > LOOSE) loose.push(p);
-  if (loose.length) {
-    const next = new Float32Array(count);
-    for (let pass = 0; pass < SPREAD; pass++)
-      for (const p of loose) {
+  for (let p = 0; p < points; p++)
+    if (kit.same[p] === p) {
+      all.push(p);
+      if (kit.off[p] > LOOSE) loose.push(p);
+    }
+  const next = new Float32Array(count);
+  const even = (which, passes) => {
+    for (let pass = 0; pass < passes; pass++)
+      for (const p of which) {
         const around = kit.near[p];
         if (!around.length) continue;
         next.fill(0);
@@ -404,6 +447,19 @@ function weightsOf(kit, joint, weight, count) {
         for (let b = 0; b < count; b++)
           dense[p * count + b] = dense[p * count + b] * 0.5 + (next[b] / around.length) * 0.5;
       }
+  };
+  even(all, EVEN_WEIGHTS);
+  even(loose, SPREAD);
+  const numbered = new Map(bones.map((bone, b) => [bone.name, b]));
+  for (const [left, right, between] of SIDES) {
+    const [l, r, m] = [left, right, between].map((name) => numbered.get(name));
+    if (l === undefined || r === undefined || m === undefined) continue;
+    for (const p of all) {
+      const both = Math.min(dense[p * count + l], dense[p * count + r]) * BETWEEN;
+      dense[p * count + l] -= both;
+      dense[p * count + r] -= both;
+      dense[p * count + m] += both * 2;
+    }
   }
   const skinIndex = new Uint16Array(points * 4);
   const skinWeight = new Float32Array(points * 4);
