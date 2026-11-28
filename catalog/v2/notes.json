@@ -26,6 +26,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.33",
+          "date": "2026-11-28",
+          "notes": "- The Realistic body's miniskirt and minidress swing as it moves. Where the skirt stands off the body, towards the hem, it swings out and settles. Where it lies on the hips and thighs, it moves with them. Seated or crouching, it stays over the thighs and buttocks.\n- Skirts have their own switch and amount under **Movement** on the Clothes tab, on every body. Switched off, a skirt moves with the body as it's fitted.",
+          "highlight": false
+        },
+        {
           "version": "0.1.32",
           "date": "2026-11-28",
           "notes": "- The Realistic body bends better at the hips. Its hips and thighs now move as the Vitruvian Project (CC0) weights this same character, so a raised or turned leg no longer folds the waist or drags a buttock with it. Its buttocks' bounce hangs from the hips, as on the other bodies.\n- Its eyelashes are the Vitruvian Project's, set along the lids by hand. The lower ones are short and sparse.\n- Clothes on it no longer tear while it moves. The small holes where a hem or waistband met the cloth are closed, and a skirt's middle hangs from the hips instead of being pulled down between the legs.",
@@ -137,12 +143,6 @@
           "version": "0.1.14",
           "date": "2026-11-23",
           "notes": "- A new **Generate** tab lets a model on one of your connections design the avatar from a character's or persona's card, and their portrait if you tick it. **Revise avatar** sends the avatar as it looks now, with what you'd like changed, and asks only for what to change. **Undo** puts the last look back.\n- It's off until you turn it on, says what each call sends, and needs no restart. Everything else works without it.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.13",
-          "date": "2026-11-23",
-          "notes": "- Clothes keep the shape they have in their own pictures: fitted where MakeHuman places them, skirts hang whole with no strip pulled out or seam between the legs, and pieces no longer follow the arms unless they cover them. Each layer is worn just over the one under it, so leggings and socks stop showing through.\n- **Show underwear under clothes** now starts on.\n- Rebuilt beards and moustache, a new mutton chops style, and stubble painted on the skin in five shapes with its own colour and density. The skin under a beard or hair is shaded in the hair's colour.\n- Arms push the bust: folded or crossed arms lift or press it, and it moulds round a hand in the preview.",
           "highlight": false
         }
       ]

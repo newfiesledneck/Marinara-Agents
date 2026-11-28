@@ -1592,7 +1592,8 @@ export async function createAvatar(look = {}, name = "", gender = "auto") {
     // (Cloth that hangs, from its line between the hips and knees: hair.js. Its chains hang from the hips, or
     // from the spine bone at its line.)
     let hangs = hair;
-    if (!fixed && hang !== undefined && hang !== null) {
+    // (Not with the look's switch for skirts off, physics.js: then it follows the body as fitted.)
+    if (!fixed && hang !== undefined && hang !== null && filled.physics.skirt.on) {
       // (From the waist, wherever below it the piece says its cloth leaves the body: a skirt is held at the
       // waist and lies on the hips from there. Cloth that stayed on the hips couldn't be lifted by a thigh,
       // which came through it at the top of the leg. Such a piece hangs from the hips' bone; one that hangs
@@ -1606,7 +1607,7 @@ export async function createAvatar(look = {}, name = "", gender = "auto") {
         from: hang < HANG_FROM ? (kit.spine.filter(([, y]) => y <= line).at(-1)?.[0] ?? "pelvis") : "pelvis",
         name: `cloth_${piece}`,
         title: CLOTHES.find(([id]) => id === piece)?.[1] ?? piece,
-        joint: CLOTH_JOINT,
+        joint: jointAt(CLOTH_JOINT, filled.physics.skirt.amount),
         meets: "cloth",
       };
     }

@@ -470,7 +470,13 @@ export function softParts(body, weights, bones, physics) {
     const { bones: own, boneInverses } = made.skeleton;
     made.bind(new Skeleton([...own, ...more], [...boneInverses, ...inverses]), made.bindMatrix);
   };
+  const dressed = []; // the clothes that don't hang, which make the legs as thick as they're dressed for the ones that do
   return {
+    /** The hanging clothes' springs and the clothes that don't hang (realistic-clothes.js wear), once they're worn. */
+    wearClothes(clothes) {
+      springs.push(...clothes.springs);
+      dressed.push(...clothes.dressed);
+    },
     wear(made, mesh) {
       drawn.set(mesh, made);
       const own = worn.get(mesh);
@@ -519,7 +525,7 @@ export function softParts(body, weights, bones, physics) {
         root.position.set(0, 0, 0);
         root.scale.setScalar(1);
         root.updateMatrixWorld(true);
-        colliders = bodyColliders(kit, position, figure.bones, [], { snug: true });
+        colliders = bodyColliders(kit, position, figure.bones, dressed, { snug: true });
         // (The hair meets the breasts too: each one's ball, on the chest's bone.)
         const chest = figure.bones.get("spine_02");
         for (const { middle, radius } of (chest && bust?.sides) || [])
