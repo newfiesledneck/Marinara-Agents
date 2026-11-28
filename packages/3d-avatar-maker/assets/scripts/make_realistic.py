@@ -22,7 +22,10 @@ Writes, for scripts/build-3d-avatar-maker-kit.mjs to pack:
   Haven's (`FABRICS_DATA`, else `_planning/Wanderworld asset packs/Fabrics/Poly Haven`; write_fabrics).
 
 The character lives outside the repository: in `VITRUVIAN_DATA`, else in
-`_planning/Wanderworld asset packs/Vitruvian/CharMorph-Vitruvian-main` in this folder or any above it.
+`_planning/Wanderworld asset packs/Vitruvian/CharMorph-Vitruvian-main` in this folder or any above it. The body's
+hip and thigh weights and its eyelashes come from the Vitruvian Project (CC0: the same character, rigged and
+groomed by hand; https://withinamnesia.itch.io/vitruvian-project-cc0): `VITRUVIAN_PROJECT`, else
+`_planning/Wanderworld asset packs/Vitruvian/Vitruvian Project/VitruvianProject142.blend` (project_parts).
 
     blender --background --factory-startup --disable-autoexec --python make_realistic.py [-- body textures hair brows paints beards clothes fabrics]
 """
@@ -45,24 +48,27 @@ import tailor  # noqa: E402  (the clothes cut and fitted here: tailor.py, beside
 MODELS = os.path.join(HERE, "..", "models")
 TEXTURES = os.path.join(HERE, "..", "textures", "realistic")
 _PACK = os.path.join("_planning", "Wanderworld asset packs", "Vitruvian", "CharMorph-Vitruvian-main")
+_PROJECT = os.path.join("_planning", "Wanderworld asset packs", "Vitruvian", "Vitruvian Project", "VitruvianProject142.blend")
 
 
-def data_dir():
-    found = os.environ.get("VITRUVIAN_DATA")
-    if found and os.path.isdir(found):
-        return found
+def found(variable, relative, what):
+    """A file or folder outside the repository: in the environment variable, else at `relative` under this
+    folder or any above it."""
+    named = os.environ.get(variable)
+    if named and os.path.exists(named):
+        return named
     here = HERE
     while True:
-        candidate = os.path.join(here, _PACK)
-        if os.path.isdir(candidate):
+        candidate = os.path.join(here, relative)
+        if os.path.exists(candidate):
             return candidate
         up = os.path.dirname(here)
         if up == here:
-            raise SystemExit("The Vitruvian character not found: set VITRUVIAN_DATA to its CharMorph-Vitruvian-main folder")
+            raise SystemExit(f"{what} not found: set {variable}")
         here = up
 
 
-DATA = data_dir()
+DATA = found("VITRUVIAN_DATA", _PACK, "The Vitruvian character (its CharMorph-Vitruvian-main folder)")
 WANTED = set(sys.argv[sys.argv.index("--") + 1 :]) if "--" in sys.argv else set()
 wanted = lambda what: not WANTED or what in WANTED
 
@@ -292,6 +298,27 @@ for _s in ("l", "r"):
         THEIRS[f"{_f}_02_{_s}"] = f"{_f}_01_{_s}"
         THEIRS[f"{_f}_03_{_s}"] = f"{_f}_02_{_s}"
 
+# The hips and thighs are weighted as the Vitruvian Project (CC0: the same character, rigged by hand for
+# Blender's Rigify) has them, not as the game rig does: that puts each buttock, the side of the hips and the waist
+# up to the navel all on the thigh, so a raised or turned leg folds the waist and drags the buttock with it. Each
+# of the Project's bones gives its weight to the maker's bones named, in the shares given; its hip helpers, which
+# turn half as far as the thigh, share theirs between the hips and the thigh. Below the knee and above the waist,
+# and on the arms, the game rig's weights stay, easing over between (HIPS_FROM).
+PROJECT_TAKES = {"DEF-spine": {"pelvis": 1}, "DEF-spine.001": {"spine_01": 1}, "DEF-spine.002": {"spine_02": 1},
+                 "DEF-spine.003": {"spine_02": 0.5, "spine_03": 0.5}, "DEF-abdomen": {"spine_01": 1},
+                 "DEF-abdomen.001": {"spine_01": 1}}
+for _s, _S in (("l", "L"), ("r", "R")):
+    PROJECT_TAKES.update({
+        f"DEF-pelvis.{_S}": {"pelvis": 1}, f"DEF-thigh.{_S}": {f"thigh_{_s}": 1}, f"DEF-thigh.{_S}.001": {f"thigh_{_s}": 1},
+        f"DEF-thigh-lateral.{_S}": {"pelvis": 0.5, f"thigh_{_s}": 0.5}, f"DEF-thigh-medial.{_S}": {"pelvis": 0.5, f"thigh_{_s}": 0.5},
+        f"DEF-knee.{_S}": {f"thigh_{_s}": 0.5, f"calf_{_s}": 0.5}, f"DEF-shin.{_S}": {f"calf_{_s}": 1},
+        f"DEF-shin.{_S}.001": {f"calf_{_s}": 1}})
+# Heights (metres, on the base shape) between which the Project's weights take over from the game rig's: none
+# below the first, all from the second to the third, none above the fourth. Only within HIPS_WIDE of the middle
+# (the hands, which hang at the hips, are further out).
+HIPS_FROM = (0.48, 0.6, 1.06, 1.16)
+HIPS_WIDE = 0.28
+
 # Hair: the style's name in the file, how many of Blender's copies each strand gets, every how-manyth strand
 # is kept, and the ribbons' width (metres). Each comes to about 4,500 ribbons.
 # (Combover_zoro_d and SceneHair_1_O4saken are left out until their authors' terms are checked.)
@@ -479,11 +506,13 @@ GROOMED_BEARDS = {
 
 # The brow styles: Mindfront's, as the character has them ("mind_eyebrows_01" … "_14"; the 11th is its usual).
 BROW_STYLES = {n: f"mind_eyebrows_{n:02d}" + ("_Default" if n == 11 else "") for n in range(1, 15)}
-# Eyelashes: grown here along each lid's edge, as the character's own lash system is empty. For the upper lid
-# and the lower: how many, how long (metres), and which way they curl (up, or a little down).
-LASHES = {"upper": (110, 0.0068, 0.6), "lower": (46, 0.0034, -0.4)}
+# Eyelashes: the Vitruvian Project's (project_parts), as CharMorph's own lash system is empty. Every
+# how-manyth of its lower lashes is kept (it has as many under the eye as over it; real ones are sparser there),
+# and how long each set is, of the Project's (lower lashes are short; its upper ones a little shorter than most).
+LOWER_LASHES_EVERY = 3
+LASH_LENGTH = {"upper": 1.25, "lower": 0.6}
 LASH_WIDTH = 0.00028
-LASH_POINTS = 4
+LASH_POINTS = 6
 HAIR_POINTS = 11
 BROW_POINTS = 5
 BROW_WIDTH = 0.00017
@@ -552,6 +581,48 @@ def their_weights(count):
         out[name] = w
         at += n
     return out
+
+
+def project_parts(count, shape):
+    """From the Vitruvian Project (the same character, rigged and groomed by hand): its weights, gathered onto
+    the maker's bones ({bone: a weight per vertex}, PROJECT_TAKES), and its eyelashes as polylines, moved onto
+    `shape` (the base shape: the Project's differs from it by a millimetre or so here and there). The file is
+    found as `VITRUVIAN_PROJECT`, else in `_planning/Wanderworld asset packs/Vitruvian/Vitruvian Project`."""
+    path = found("VITRUVIAN_PROJECT", _PROJECT, "The Vitruvian Project's VitruvianProject142.blend")
+    with bpy.data.libraries.load(path) as (_found, bring):
+        bring.objects = ["Vitruvian"]
+    ob = bring.objects[0]
+    bpy.context.scene.collection.objects.link(ob)
+    if len(ob.data.vertices) != count:
+        raise SystemExit(f"The Vitruvian Project's body has {len(ob.data.vertices)} vertices, not {count}")
+    names = [group.name for group in ob.vertex_groups]
+    weights = {bone: np.zeros(count) for bone in BONE_NAMES}
+    for v in ob.data.vertices:
+        for g in v.groups:
+            for bone, share in PROJECT_TAKES.get(names[g.group], {}).items():
+                weights[bone][v.index] += g.weight * share
+    # (Its lashes as they rest on the body: its armatures, smoothing and subdivision off.)
+    for modifier in list(ob.modifiers):
+        if modifier.type != "PARTICLE_SYSTEM":
+            ob.modifiers.remove(modifier)
+    co = np.empty(count * 3, dtype=np.float32)
+    ob.data.vertices.foreach_get("co", co)
+    theirs = co.reshape(-1, 3).astype(np.float64)
+    if ob.data.shape_keys:
+        ob.shape_key_clear()
+    strands = strands_of(ob, "Eyelashes", 0, 1)
+    bpy.data.objects.remove(ob)
+    tree = KDTree(count)
+    for i, p in enumerate(theirs):
+        tree.insert(p, i)
+    tree.balance()
+    lashes = []
+    for strand in strands:
+        nearest = tree.find(strand[0])[1]
+        lashes.append(strand + (shape[nearest] - theirs[nearest]))
+    missing = sorted(set(PROJECT_TAKES) - set(names))
+    log(f"  the Vitruvian Project: {len(lashes)} eyelashes" + (f"; no weights in it for {', '.join(missing)}" if missing else ""))
+    return weights, lashes
 
 
 def read_character():
@@ -1030,36 +1101,6 @@ def evened(line, passes=3):
     for _ in range(passes):
         line[1:-1] = 0.25 * line[:-2] + 0.5 * line[1:-1] + 0.25 * line[2:]
     return line
-
-
-def lashes_of(edges, eyes):
-    """Eyelashes for both eyes as strands (polylines), with the eye each is on: [(strands, the eye's middle)].
-    Lashes leave a lid's edge (lid_edges) forwards and away from the eye, fanned towards the outer corner,
-    shorter at the corners, the upper ones curling up. Rooted on the skin itself, each follows its lid as the
-    eye shuts."""
-    rng = np.random.default_rng(11)
-    out = []
-    for side in ("l", "r"):
-        centre = eyes[side]
-        strands = []
-        for which, (count, length, curl) in LASHES.items():
-            edge = edges[side][0 if which == "upper" else 1]
-            along = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(edge, axis=0), axis=1))])
-            for k in range(count):
-                t = 0.1 + 0.88 * (k + rng.uniform(0.15, 0.85)) / count  # (none in the corner by the nose)
-                root = np.array([np.interp(t * along[-1], along, edge[:, c]) for c in range(3)])
-                ahead = np.array([np.interp(min(along[-1], t * along[-1] + 0.001), along, edge[:, c]) for c in range(3)])
-                tangent = ahead - root
-                tangent /= np.linalg.norm(tangent) + 1e-12
-                away = root - centre
-                away /= np.linalg.norm(away) + 1e-12
-                grow = 0.4 * away + np.array([0.0, -0.85, 0.0]) + np.array([0.0, 0.0, 0.22 * curl]) + tangent * (t - 0.4) * 0.6
-                grow /= np.linalg.norm(grow)
-                reach = length * (0.55 + 0.45 * math.sin(math.pi * min(1.0, t * 1.15))) * rng.uniform(0.85, 1.1)
-                strands.append(np.array([root + grow * reach * s + np.array([0.0, 0.0, curl]) * reach * 0.5 * s * s
-                                         for s in np.linspace(0, 1, LASH_POINTS + 1)]))
-        out.append((strands, centre))
-    return out
 
 
 # ── Paint: where makeup, stubble and nail colour go ─────────────────────────────────────────────────────
@@ -1734,9 +1775,8 @@ def main():
     log(f"{len(FACE_MOVES)} face moves, {len(SLIDERS)} sliders")
 
     eyes_at = {side: joints[f"eye_{side}"] for side in ("l", "r")}
-    edges = lid_edges(C, shape, keys["blink"], eyes_at) if wanted("body") or wanted("paints") else None
     if wanted("paints"):
-        write_paints(C, keys["blink"], eyes_at, edges)
+        write_paints(C, keys["blink"], eyes_at, lid_edges(C, shape, keys["blink"], eyes_at))
     if not (wanted("body") or wanted("hair") or wanted("brows") or wanted("beards")):
         return
 
@@ -1756,6 +1796,17 @@ def main():
     bare = table.sum(axis=1) < 1e-6
     table[bare, BONE_NAMES.index("Head")] = 1  # (what the file leaves unweighted: none is expected)
     log(f"  vertices without a weight in the file: {int(bare.sum())}")
+    if wanted("body"):
+        # (The hips and thighs as the Vitruvian Project weights them: PROJECT_TAKES.)
+        project, project_lashes = project_parts(count, shape)
+        theirs_too = np.stack([project[bone] for bone in BONE_NAMES], axis=1)
+        low, full, high, none = HIPS_FROM
+        z = shape[:, 2]
+        take = np.clip((z - low) / (full - low), 0, 1) * np.clip((none - z) / (none - high), 0, 1)
+        take[(np.abs(shape[:, 0]) > HIPS_WIDE) | (theirs_too.sum(axis=1) < 0.5)] = 0
+        table = (table / table.sum(axis=1, keepdims=True) * (1 - take[:, None])
+                 + theirs_too / np.maximum(theirs_too.sum(axis=1, keepdims=True), 1e-9) * take[:, None])
+        log(f"  the hips and thighs weighted as the Vitruvian Project has them: {int((take > 0).sum())} vertices")
     # (At most four bones a vertex, as glTF holds.)
     order = np.argsort(-table, axis=1)[:, 4:]
     np.put_along_axis(table, order, 0, axis=1)
@@ -1816,7 +1867,14 @@ def main():
         skin_to(body, rig, weights)
 
         verts, marks, quads = [], [], []
-        for seed, (strands, centre) in enumerate(lashes_of(edges, eyes_at)):
+        # (The Project's lashes, by eye, at LASH_LENGTH; every LOWER_LASHES_EVERY-th of those under the eye's middle.)
+        by_eye = []
+        for side, sign in (("l", 1), ("r", -1)):
+            mine = [s for s in project_lashes if s[0][0] * sign > 0]
+            upper = [s[0] + (s - s[0]) * LASH_LENGTH["upper"] for s in mine if s[0][2] >= eyes_at[side][2]]
+            lower = [s[0] + (s - s[0]) * LASH_LENGTH["lower"] for s in mine if s[0][2] < eyes_at[side][2]][::LOWER_LASHES_EVERY]
+            by_eye.append((upper + lower, eyes_at[side]))
+        for seed, (strands, centre) in enumerate(by_eye):
             # (Each lash twice, as two ribbons across each other: one faces away from the eye, one faces forwards,
             # so a lash has some width from the front and from the side. Each strand's own shade is kept apart
             # for the four sets, so the maker can tell a lash's points from the next's.)

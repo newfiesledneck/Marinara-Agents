@@ -993,10 +993,9 @@ Asked for: eye colours and eyelashes, as the first of the body's own customizing
 - **Brows.** Each of the character's 14 styles is a file of its own (`realistic-brows-<nn>`, `-- brows` in
   the script); `realBrows` picks one, the 11th unless told. `colours.brows` colours them, else the hair's
   colour a little darker.
-- **Lashes.** The character's lash system is empty, so `lashes_of` grows them: a lid's edge is found from
-  the blink (across the eye in steps, of the skin a blink brings down nearly furthest, the lowest and furthest
-  forward is the upper rim's front; where that lands when shut is the lower lid's edge). 110 upper and 46
-  lower an eye, each two crossed ribbons, a piece of the body's file.
+- **Lashes.** The character's lash system is empty. Until 0.1.32 `lashes_of` grew them along a lid's edge
+  found from the blink; they didn't line the lids well, so they are now the Vitruvian Project's (0.1.32 below),
+  each two crossed ribbons, a piece of the body's file. The lid edges (`lid_edges`) still place the eyeliner.
 - **Ties.** `strandTies` ties every point of a strand to the head's skin under the strand's root, so hair,
   brows and lashes move whole with what they grow from, under the sliders and the face's moves. In the kit a
   ribbon's `v` is 1 at the root (glTF turns Blender's over): until this release the ties and the root-to-tip
@@ -1219,6 +1218,34 @@ miniskirts, dresses), drawn from how real ones are made.
   clothes. Looked over in Blender (front, side, back, close) and on the motions page standing and walking.
 - Not yet: skirts don't swing (they're carried by the hips and thighs); no lace or sheer fabric; dolphin shorts
   are fitted rather than loose; the clothes have one size of weave each.
+
+## Built: the hips, skirts and lashes (0.1.32)
+
+The user saw clothes move oddly at the hips in the animations, the hips look "really off" dancing, and the lashes
+not lining the lids.
+
+- **The hips were the body's own weights.** The game rig's weights (`weights/mannequin.npz`, which CharMorph
+  marks experimental) put each buttock, the side of the hips and the waist up to the navel on the thigh, so a
+  raised or turned leg folded the waist and crumpled the buttock, with or without clothes. The Vitruvian
+  Project (CC0: the same character, 37,436 vertices in the same order, rigged by hand with Rigify) shares those
+  between the hips and the thigh. `make_realistic.py` `project_parts` reads its vertex groups and gathers them
+  onto the maker's bones (`PROJECT_TAKES`; its hip helpers stretch from the hips to the thigh and its knee turns
+  half as far as the shin, so they're split half and half), taking over from 0.6 m to 1.06 m up and easing out
+  by 0.48 m and 1.16 m (`HIPS_FROM`), within 28 cm of the middle so the hands keep theirs.
+- **The buttocks' springs** now hang from the hips and take the hips' weight, as on the other bodies
+  (`realistic-physics.js` `SOFT.butt`), with the other bodies' spring.
+- **Clothes** (`realistic-clothes.js`): a garment's cloth and its trim are packed apart, each in its own box,
+  so a seam's two copies of a point could round to different cells and not be welded: the weld now looks within
+  0.1 mm, and welded points are given one place after fitting. That closed the row of holes along the miniskirt's
+  hem and waistband. Every point's weights are evened with the cloth round it (`EVEN_WEIGHTS`: two points over a
+  fold of skin are tied to either side of it), and half of what a point has on both legs goes to the hips
+  (`SIDES`, `BETWEEN`): all of it left a skirt's middle behind as the thighs came forward in the dance; none
+  let it drop between them.
+- **Lashes**: the Project's (412, groomed by hand), the upper ones 1.25 times as long, the lower 0.6 and every
+  third (`LASH_LENGTH`, `LOWER_LASHES_EVERY`).
+- Looked over on the motions page: `view=hips`, `hips-side`, `hips-back` and `zoom=` are new for it.
+- Not yet: skirts still don't swing, and in a deep squat a skirt's back hangs low; a pixel of the dolphin shorts'
+  waistband can show through a tank top at the small of the back.
 
 ## Next, in order
 

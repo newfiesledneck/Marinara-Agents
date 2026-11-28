@@ -247,8 +247,9 @@ use and share however you like, with no credit required:
 - The Realistic body, its skin, eyes, brow styles and four strand hair styles are from
   [Vitruvian for CharMorph](https://github.com/Upliner/CharMorph-Vitruvian) (CC0) by Sean Buckley, on Antonia
   Polygon by Olaf Delgado-Friedrichs, with SirMaxim, Upliner, AgentA1CR, Benjamin McDonnell and Mindfront;
-  adapted in Blender by ThatOneCan, used as data. Its eyelashes, its beards, sixteen of its hair styles and eight
-  of its garments were made by ThatOneCan (CC0); its T-shirt and joggers are the character's own (by Hope, CC0);
+  adapted in Blender by ThatOneCan, used as data. Its eyelashes and its hip and thigh weights are from the
+  [Vitruvian Project](https://withinamnesia.itch.io/vitruvian-project-cc0) (CC0), the same character rigged for
+  Blender. Its beards, sixteen of its hair styles and eight of its garments were made by ThatOneCan (CC0); its T-shirt and joggers are the character's own (by Hope, CC0);
   and its eye pictures are the other bodies' (MakeHuman's and the community's, credited above).
 - The Realistic body's fabrics are [Poly Haven](https://polyhaven.com)'s (CC0): cotton_jersey, bi_stretch,
   crepe_satin, denim_fabric_03, leather_white and jogging_melange.
@@ -270,7 +271,8 @@ its own copy of those files and code. A look saved from Wanderworld's Look card 
   Avatars agent loads a GLB, and a `.vrm` the way it loads a VRM model.
 - Test: `node tests/3d-avatar-maker.regression.mjs`.
 - The Realistic body: `assets/scripts/make_realistic.py` builds its model, hair and pictures from the Vitruvian
-  character (kept outside the repository; `VITRUVIAN_DATA` says where), `node
+  character (kept outside the repository; `VITRUVIAN_DATA` says where, and `VITRUVIAN_PROJECT` where the
+  Vitruvian Project's file is, for the hips' weights and the lashes), `node
 scripts/build-3d-avatar-maker-kit.mjs realistic` packs them, and `src/realistic.js` builds it in the maker.
   Its clothes are cut by `assets/scripts/tailor.py` (`-- clothes`; the fabrics `-- fabrics`, from `FABRICS_DATA`)
   and worn by `src/realistic-clothes.js`.

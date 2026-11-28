@@ -61,7 +61,9 @@ so the skin under hair is painted in the hair's colour). Run the third whenever 
 (`MAKEHUMAN_DATA` and `MAKEHUMAN_ASSETS`, else `_planning/Wanderworld asset packs/MakeHuman`).
 
 The Realistic body is built apart from the other two, from the Vitruvian character for CharMorph (CC0), which
-lives outside the repository (`VITRUVIAN_DATA`, else `_planning/Wanderworld asset packs/Vitruvian/CharMorph-Vitruvian-main`):
+lives outside the repository (`VITRUVIAN_DATA`, else `_planning/Wanderworld asset packs/Vitruvian/CharMorph-Vitruvian-main`;
+the body's hip and thigh weights and its eyelashes come from the Vitruvian Project's file, `VITRUVIAN_PROJECT`, else
+`_planning/Wanderworld asset packs/Vitruvian/Vitruvian Project/VitruvianProject142.blend`):
 
 ```bash
 "$BLENDER" --background --factory-startup --disable-autoexec --python packages/3d-avatar-maker/assets/scripts/make_realistic.py

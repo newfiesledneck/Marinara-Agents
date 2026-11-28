@@ -18,9 +18,11 @@ Upliner (the original Antonia rigging), AgentA1CR (node help, eyebrow conversion
 `assets/scripts/make_realistic.py`; CharMorph itself is neither run nor copied.
 
 - `avatar/realistic-body.pack.png`: the body on the maker's bones (the character's own game-rig weights,
-  gathered onto them), its face's moves (mixes of the character's face shapes chosen by ThatOneCan), its shape
-  sliders (the character's morphs), and eyelashes grown along its lids' edges by ThatOneCan
-  (`make_realistic.py` `lashes_of`; CC0).
+  gathered onto them, with the hips and thighs weighted as the Vitruvian Project has them), its face's moves
+  (mixes of the character's face shapes chosen by ThatOneCan), its shape sliders (the character's morphs), and
+  the Vitruvian Project's eyelashes (`make_realistic.py` `project_parts`). The Vitruvian Project
+  (https://withinamnesia.itch.io/vitruvian-project-cc0) is the same character rigged and groomed for Blender,
+  public domain (CC0 1.0); its file is read as data.
 - `avatar/realistic-brows-01.pack.png` to `-14`: the character's fourteen brow styles (Mindfront's), each hair
   turned into a narrow ribbon.
 - `avatar/realistic-skin-<part>-light.webp`, `-dark.webp`, `-normal.webp`, `-rough.webp`,
