@@ -246,6 +246,7 @@ function skinnedPrimitives(gltf) {
           primitive.attributes.TEXCOORD_0 === undefined
             ? { values: new Float64Array(gltf.json.accessors[primitive.attributes.POSITION].count * 2) }
             : gltf.accessor(primitive.attributes.TEXCOORD_0),
+        uv1: primitive.attributes.TEXCOORD_1 === undefined ? null : gltf.accessor(primitive.attributes.TEXCOORD_1),
         joints: gltf.accessor(primitive.attributes.JOINTS_0),
         weights: gltf.accessor(primitive.attributes.WEIGHTS_0),
         index: gltf.accessor(primitive.indices),
@@ -292,6 +293,7 @@ function packMesh(primitive, texture, jointIndex, keep = () => true, share = 1, 
   const position = new Int16Array(count * 3);
   const normal = new Int8Array(count * 3);
   const uv = new Uint16Array(count * 2);
+  const uv1 = primitive.uv1 ? new Uint16Array(count * 2) : null;
   const joints = new Uint8Array(count * 4);
   const weights = new Uint8Array(count * 4);
   for (const [v, n] of remap) {
@@ -303,6 +305,8 @@ function packMesh(primitive, texture, jointIndex, keep = () => true, share = 1, 
     for (let c = 0; c < 2; c++) {
       const value = primitive.uv.values[v * 2 + c];
       uv[n * 2 + c] = Math.round((value - Math.floor(value === 1 ? 0 : value)) * 65535);
+      // (A second set, a garment's detail picture's, laid out in the unit square: kept as it is.)
+      if (uv1) uv1[n * 2 + c] = Math.round(Math.min(1, Math.max(0, primitive.uv1.values[v * 2 + c])) * 65535);
     }
     let total = 0;
     for (let c = 0; c < 4; c++) total += primitive.weights.values[v * 4 + c];
@@ -364,6 +368,7 @@ function packMesh(primitive, texture, jointIndex, keep = () => true, share = 1, 
     position: b64(position),
     normal: b64(normal),
     uv: b64(uv),
+    ...(uv1 ? { uv1: b64(uv1) } : {}),
     joints: b64(joints),
     weights: b64(weights),
     index: b64(index),

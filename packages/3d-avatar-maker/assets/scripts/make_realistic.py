@@ -45,6 +45,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import groom  # noqa: E402  (the strand hair grown here: groom.py, beside this file)
 import tailor  # noqa: E402  (the clothes cut and fitted here: tailor.py, beside this file)
+import detail  # noqa: E402  (their hems, seams and stitching as a picture: detail.py, beside this file)
 MODELS = os.path.join(HERE, "..", "models")
 TEXTURES = os.path.join(HERE, "..", "textures", "realistic")
 _PACK = os.path.join("_planning", "Wanderworld asset packs", "Vitruvian", "CharMorph-Vitruvian-main")
@@ -1369,6 +1370,13 @@ class Figure:
         self.knee = float(joints["calf_l"][2])
         self.ankle = float(joints["foot_l"][2])
         self.hip_joint = joints["thigh_l"]
+        legs = shape[np.unique(body.tris[body.tri_part == "legs"].ravel())]
+        legs = legs[legs[:, 0] > 0.005]
+        self.leg_heights = np.arange(0.05, CROTCH, 0.01)
+        centre = [legs[np.abs(legs[:, 2] - z) < 0.006].mean(axis=0) for z in self.leg_heights]
+        self.leg_heights = np.append(self.leg_heights, 2.0)
+        self.leg_x = np.append([c[0] for c in centre], self.hip_joint[0])
+        self.leg_y = np.append([c[1] for c in centre], self.hip_joint[1])
         self.shoulder_joint = joints["upperarm_l"]
         self.neck = float(joints["neck_01"][2])
         # (The bust's furthest point forward, as the painted bra finds it.)
@@ -1400,6 +1408,18 @@ class Figure:
         self.shoulder = float(top[:, 2].max())
         neck_points = torso_points[(np.abs(torso_points[:, 0]) < 0.015) & (torso_points[:, 1] < 0)]
         self.notch = float(neck_points[:, 2].max())  # (the front of the neck's foot: the torso's skin ends there)
+        # (The ridge along the top of the shoulders, from the neck out: at each distance across, the torso's highest
+        # point. A neckline and an armhole are drawn on the body unrolled over it: `unrolled`.)
+        # (From the flat of the shoulder out: nearer the middle the torso's skin climbs the neck, and a strap drawn
+        # to follow it there rose up the neck in a point. Inside it, the ridge is the flat's, carried in level.)
+        upper = torso_points[torso_points[:, 2] > self.armpit]
+        self.ridge_x = np.arange(0.09, 0.2, 0.005)
+        ridge = []
+        for x in self.ridge_x:
+            near = upper[np.abs(np.abs(upper[:, 0]) - x) < 0.004]
+            ridge.append(near[np.argmax(near[:, 2])] if len(near) else ridge[-1])
+        self.ridge_y = np.array([p[1] for p in ridge])
+        self.ridge_z = np.array([p[2] for p in ridge])
         log("clothes' landmarks: " + ", ".join(f"{k} {getattr(self, k):.3f}" for k in ("ankle", "knee", "crotch", "hips", "navel", "waist", "armpit", "shoulder", "notch", "neck")) +
             f", bust {self.bust[0]:.3f} across at {self.bust[2]:.3f} up, {self.bust[1]:.3f} forward; the arm's seam {self.arm_seam[:, 0].min():.3f} to {self.arm_seam[:, 0].max():.3f} across")
 
@@ -1411,9 +1431,11 @@ class Figure:
         return np.interp(z, self.heights, self.half)
 
     def thigh(self, z):
-        """A thigh's middle across and front to back at each height (the left's; the right is its mirror)."""
+        """A leg's middle across and front to back at each height (the left's; the right is its mirror): measured
+        from the legs' skin under the crotch (they splay out, in the pose the body is made in), the hip joint's
+        above it."""
         z = np.asarray(z, dtype=np.float64)
-        return self.hip_joint[0] + 0 * z, self.hip_joint[1] + 0 * z
+        return np.interp(z, self.leg_heights, self.leg_x), np.interp(z, self.leg_heights, self.leg_y)
 
 
 def _front(F, y, z, soft=0.03):
@@ -1421,36 +1443,53 @@ def _front(F, y, z, soft=0.03):
     return 1 - smoothstep(-soft, soft, y - F.y_mid(z))
 
 
-def _neckline(F, x, y, z, front_low, back_low, width):
-    """How far under a scoop neckline (metres): `front_low` and `back_low` how far under the shoulder's top its
-    middle is in front and behind, `width` how far out from the middle it meets the shoulder."""
-    ax = np.abs(x)
-    t = np.clip(ax / width, 0, 1)
-    low = front_low * _front(F, y, z) + back_low * (1 - _front(F, y, z))
-    line = F.shoulder - low * (1 - t**2.2)
-    return np.maximum(line - z, ax - width)
+def _unrolled(F, P):
+    """The body round the shoulders unrolled, as a garment's pattern lies over it: for each point, its distance
+    across from the middle, and how far it is from the ridge along the top of the shoulders (F.ridge_*), in front
+    under 0 and behind over 0. A neckline or an armhole drawn as a smooth curve in these runs on smoothly over the
+    top of the shoulder, which a curve drawn on the body seen from in front can't: there it faces up."""
+    ax = np.abs(P[:, 0])
+    ry = np.interp(ax, F.ridge_x, F.ridge_y)
+    rz = np.interp(ax, F.ridge_x, F.ridge_z)
+    away = np.hypot(rz - P[:, 2], P[:, 1] - ry)
+    return ax, np.where(P[:, 1] < ry, -away, away)
 
 
-def _armhole(F, x, z, strap_out, drop=0.02):
-    """How far in from an armhole: it leaves the side `drop` under the armpit and curves up and in to the
-    shoulder `strap_out` from the middle."""
-    ax = np.abs(x)
-    low = F.armpit - drop
-    t = np.clip((z - low) / (F.shoulder - low), 0, 1)
-    side = F.side_x(low) + 0.01
-    edge = strap_out + (side - strap_out) * np.sqrt(np.clip(1 - (t / 0.7) ** 2, 0, 1))
-    return np.maximum(edge - ax, low - z)
+def _neckline(F, P, front_low, back_low, width, square=3.0):
+    """How far out from a scoop neckline (metres): a rounded U on the unrolled body (a superellipse, `square` its
+    power: 2 an ellipse's V, higher a squarer U), its middle `front_low` down from the shoulders' ridge in front and
+    `back_low` behind, meeting the ridge `width` out from the middle, where it runs straight over the shoulder."""
+    ax, v = _unrolled(F, P)
+    low = np.where(v < 0, front_low, back_low)
+    return (((ax / width) ** square + (np.abs(v) / low) ** square) ** (1 / square) - 1) * width
 
 
-def tank_top(F, P, hem_at=None, front_low=0.115, back_low=0.06, width=0.072, strap_out=0.118):
-    x, y, z = P[:, 0], P[:, 1], P[:, 2]
+def _armhole(F, P, strap_out, drop=0.025):
+    """How far in from an armhole: an ellipse on the unrolled body, leaving the shoulders' ridge `strap_out` from the
+    middle and curving smoothly down round the arm to the side, `drop` under the armpit, in front and behind."""
+    ax, v = _unrolled(F, P)
+    wide = F.side_x(F.armpit - drop) + 0.012 - strap_out
+    deep = F.shoulder - F.armpit + drop
+    return (np.hypot((ax - strap_out - wide) / wide, v / deep) - 1) * wide
+
+
+def tank_top(F, P, hem_at=None, front_low=0.17, back_low=0.08, width=0.09, strap_out=0.127):
     hem_at = F.hips + 0.035 if hem_at is None else hem_at
-    return np.minimum.reduce([z - hem_at, _neckline(F, x, y, z, front_low, back_low, width), _armhole(F, x, z, strap_out)])
+    # (Nothing above the shoulders' ridge: the strap lies over the shoulder, not up the side of the neck. Inside the
+    # flat of the shoulder the ridge goes on rising as it rises at the flat's inner end, as the shoulder does.)
+    ax = np.abs(P[:, 0])
+    slope = (F.ridge_z[2] - F.ridge_z[0]) / (F.ridge_x[2] - F.ridge_x[0])
+    ridge = np.interp(ax, F.ridge_x, F.ridge_z) + np.minimum(ax - F.ridge_x[0], 0) * slope
+    over = ridge + RIDGE_OVER - P[:, 2]
+    return np.minimum.reduce([P[:, 2] - hem_at, over, _neckline(F, P, front_low, back_low, width), _armhole(F, P, strap_out)])
+
+
+RIDGE_OVER = 0.008  # metres above the shoulders' ridge a strap may reach (tank_top)
 
 
 def crop_top(F, P):
     # (A sporty crop: a higher, rounder neck, wider straps, ending a hand under the bust.)
-    return tank_top(F, P, hem_at=F.bust[2] - 0.115, front_low=0.095, back_low=0.05, width=0.068, strap_out=0.128)
+    return tank_top(F, P, hem_at=F.bust[2] - 0.115, front_low=0.16, back_low=0.075, width=0.09, strap_out=0.132)
 
 
 BRA_UNDERBUST = 0.06  # metres under a nipple's tip that the breast meets the chest: the cups' lower edge
@@ -1516,47 +1555,119 @@ def leggings(F, P):
 
 def bodice(F, P):
     """A dress's top: a tank top's, down to the hips, where its skirt is joined on."""
-    return tank_top(F, P, hem_at=F.navel + 0.006, front_low=0.125, back_low=0.075, width=0.07, strap_out=0.112)
+    return tank_top(F, P, hem_at=F.navel + 0.006, front_low=0.19, back_low=0.1, width=0.09, strap_out=0.122)
 
 
-def _seams(F, back=True, front=False, shoulders=False, inner_legs=False, sides=False):
-    """Which edges are seams, for the cloth's texture coordinates: the middle behind (`back`), in front
-    (`front`), over the shoulders, down the inside of each leg and down each side."""
+def _seams(F, back=False, front=False, shoulders=False, inner_legs=False, sides=False):
+    """A garment's seams, as lines through its cloth (tailor.seamed): the middle behind (`back`), in front
+    (`front`), over the shoulders, down each side (from the crotch up; a height: from there up, a skirt's whole
+    length) and down the inside of each leg. Each is (its signed distance, where it runs)."""
+    out = []
+    fronting = lambda P: P[:, 1] - F.y_mid(P[:, 2])  # (behind the trunk's middle: over 0)
+    if sides is not False or shoulders:
+        low = F.armpit if sides is False else CROTCH - 0.01 if sides is True else sides
+        high = 9.0 if shoulders else F.armpit
+        out.append((fronting, lambda P: (np.abs(P[:, 0]) > 0.04) & (P[:, 2] > low) & (P[:, 2] < high)))
+    if back:
+        out.append((lambda P: P[:, 0], lambda P: fronting(P) > 0))
+    if front:
+        out.append((lambda P: P[:, 0], lambda P: fronting(P) < 0))
+    if inner_legs:
 
-    def seam(a, b):
-        mid = (a + b) / 2
-        across = a[0] * b[0] <= 0
-        ya, yb = a[1] - F.y_mid(a[2]), b[1] - F.y_mid(b[2])
-        turned = ya * yb <= 0
-        if across and back and mid[1] > F.y_mid(mid[2]):
-            return True
-        if across and front and mid[1] < F.y_mid(mid[2]):
-            return True
-        if turned and shoulders and mid[2] > F.armpit:
-            return True
-        if turned and sides and abs(mid[0]) > 0.06 and mid[2] > CROTCH - 0.01:
-            return True
-        if inner_legs and mid[2] < CROTCH:
-            cx, cy = F.thigh(mid[2])
-            ya, yb = a[1] - cy, b[1] - cy
-            if ya * yb <= 0 and abs(mid[0]) < cx:
-                return True
-        return False
+        def inner(P):
+            cx, cy = F.thigh(P[:, 2])
+            return P[:, 1] - cy
 
-    return seam
+        out.append((inner, lambda P: (P[:, 2] < CROTCH) & (np.abs(P[:, 0]) < F.thigh(P[:, 2])[0])))
+    return out
 
 
-# name: (how it's made, its layer (LAYER_CLEAR), how taut (pulls), its seams, how wide its trim is (metres)).
+def _details(F):
+    """Each tailored garment's detail recipe (detail.py), from how real ones are made (the reference notes: a
+    garment's bands and hems, its seams, the stitching beside them, pockets and the like), placed on this figure."""
+    behind = lambda P: P[..., 1] > F.y_mid(P[..., 2])
+    infront = lambda P: ~behind(P)
+    z = lambda P: P[..., 2]
+    under_bust = F.bust[2] - 0.04
+    seams = ("seam", dict(line="seam"))
+    # (The miniskirt: a jeans skirt's waistband, belt loops, back yoke and patch pockets, front scoop pockets, a
+    # fly, gold topstitching and copper rivets. Its top is the skirt's (make_clothes): 1.5 cm under the navel.)
+    top = F.navel - 0.015
+    band = top - 0.03
+    yoke = lambda P: z(P) - (band - 0.025 - 0.035 * np.clip(1 - np.abs(P[..., 0]) / 0.17, 0, 1))
+    side_x = F.side_x(band - 0.06)
+    pocket = [(0.035, band - 0.06), (0.125, band - 0.06), (0.125, band - 0.165), (0.08, band - 0.185), (0.035, band - 0.165)]
+    scoop = [(0.1, band), (0.105, band - 0.03), (0.125, band - 0.06), (side_x + 0.02, band - 0.075)]
+    fly = [(0.0, band - 0.13), (0.03, band - 0.115), (0.036, band - 0.09), (0.036, band)]
+    loops = [((0.0, True)), ((0.12, True)), ((0.12, False))]
+    loop = lambda cx, back: detail.polyline(
+        [(cx - 0.005, top), (cx + 0.005, top), (cx + 0.005, top - 0.045), (cx - 0.005, top - 0.045)],
+        behind if back else infront, closed=True, mirror=True)
+    gold = ("stitch", dict(line="band", at=(0.0025,), where=lambda P: z(P) < band))
+    return {
+        "bra": [seams,
+                ("elastic", dict(width=0.008, where=lambda P: z(P) < under_bust)),
+                ("stitch", dict(at=(0.0065,), length=0.002, gap=0.0008, where=lambda P: z(P) < under_bust)),
+                ("fold", dict(width=0.006, lift=0.0003, where=lambda P: z(P) >= under_bust))],
+        "panties": [seams, ("elastic", dict(width=0.009)), ("stitch", dict(at=(0.0075,), length=0.002, gap=0.0008))],
+        "tank_top": [seams, ("seam", dict(line="band", width=0.0009, depth=0.0004)),
+                     ("fold", dict(width=0.011, lift=0.0003)), ("stitch", dict(at=(0.0035, 0.0085)))],
+        "crop_top": [seams, ("seam", dict(line="band", width=0.0009, depth=0.0004)),
+                     ("elastic", dict(width=0.014, where=lambda P: z(P) < F.bust[2] - 0.07)),
+                     ("fold", dict(width=0.014, lift=0.0003, where=lambda P: z(P) >= F.bust[2] - 0.07)),
+                     ("stitch", dict(at=(0.004, 0.0105)))],
+        "dolphin_shorts": [seams, ("seam", dict(line="band", width=0.0009, depth=0.0004)),
+                           ("fold", dict(width=0.008, lift=0.0004)), ("stitch", dict(at=(0.0055,))),
+                           # (The waist's elastic casing, gathered in fine ripples.)
+                           ("rib", dict(width=0.045, spacing=0.007, depth=0.0003, where=lambda P: z(P) > F.navel - 0.05))],
+        "leggings": [seams,
+                     # (Flatlocked seams: a flat ladder of stitches either side.)
+                     ("stitch", dict(line="seam", at=(0.0025,), length=0.0015, gap=0.0009)),
+                     ("seam", dict(line="band", width=0.0009, depth=0.0004)),
+                     ("fold", dict(width=0.016, lift=0.0003)),
+                     ("stitch", dict(at=(0.012, 0.0165), where=lambda P: z(P) < 0.4))],
+        "miniskirt": [
+            ("seam", dict(line="band", width=0.001, depth=0.0005)),
+            ("fold", dict(width=0.03, lift=0.0004)),
+            ("stitch", dict(at=(0.002,), where=lambda P: z(P) > band)), gold,
+            ("stitch", dict(at=(0.012,), where=lambda P: z(P) < band - 0.1)),
+            ("line", dict(shape=lambda P: np.where(behind(P), yoke(P), 1.0), rows=(0.003, 0.009))),
+            seams, ("stitch", dict(line="seam", at=(0.003, 0.0095), where=lambda P: z(P) < band)),
+            ("patch", dict(shape=detail.polyline(pocket, behind, closed=True), rows=(0.002, 0.008))),
+            ("line", dict(shape=detail.polyline(scoop, infront), rows=(0.003, 0.009))),
+            ("line", dict(shape=detail.polyline(fly, infront, mirror=False), width=0, rows=(0.0, 0.006))),
+            ("line", dict(shape=detail.polyline([(0.0, band - 0.13), (0.0, -1.0)], infront, mirror=False), rows=(0.003, -0.003))),
+            *[("patch", dict(shape=loop(cx, back), lift=0.0012, rows=(0.0015,))) for cx, back in loops],
+            ("rivet", dict(points=[(0.1, band - 0.004), (-0.1, band - 0.004), (side_x + 0.015, band - 0.07), (-side_x - 0.015, band - 0.07)], side=infront)),
+            ("rivet", dict(points=[(0.0, top - 0.015)], side=infront, radius=0.008)),
+        ],
+        "minidress": [seams, ("fold", dict(width=0.008, lift=0.0004)),
+                      # (Princess seams from the armhole over the bust to the waist, in front and behind.)
+                      ("line", dict(shape=detail.polyline([(0.155, F.armpit - 0.01), (0.125, F.bust[2] + 0.04), (F.bust[0], F.bust[2]), (0.085, F.waist), (0.085, F.navel)], infront))),
+                      ("line", dict(shape=detail.polyline([(0.15, F.armpit - 0.01), (0.1, F.bust[2]), (0.08, F.waist), (0.08, F.navel)], behind)))],
+    }
+
+
+# Each garment: `make` (its recipe, a function of the figure and the skin's points giving how far inside it each
+# is; or "skirt" or "dress"), `layer` (LAYER_CLEAR), `pulls` (how taut: tailor.taut's passes), `seams` (_seams),
+# `trim` (how wide its bands and hems are, metres) and `fall` (for a top: how far its front comes back towards the
+# body for each metre down from the bust, tailor.tented; None: it lies on the body, as underwear and a
+# compression top do).
 GARMENTS = {
-    "bra": (bra, 0, 40, dict(front=True, back=True, sides=True), 0.009),
-    "panties": (panties_fit, 0, 18, dict(front=True, back=True), 0.007),
-    "tank_top": (tank_top, 1, 30, dict(back=True, shoulders=True), 0.011),
-    "crop_top": (crop_top, 1, 30, dict(back=True, shoulders=True), 0.014),
-    "dolphin_shorts": (dolphin_shorts, 1, 18, dict(front=True, back=True, inner_legs=True), 0.008),
-    "leggings": (leggings, 1, 10, dict(front=True, back=True, inner_legs=True), 0.016),
-    "miniskirt": ("skirt", 2, 0, dict(back=True), 0.03),
-    "minidress": ("dress", 2, 30, dict(back=True, shoulders=True), 0.011),
+    "bra": dict(make=bra, layer=0, pulls=40, seams=dict(front=True, back=True, sides=True), trim=0.009),
+    "panties": dict(make=panties_fit, layer=0, pulls=18, seams=dict(sides=True), trim=0.007),
+    # (Bound at the neck, armholes and hem with a band of its own jersey, coverstitched in two rows; sewn at the
+    # sides and over the shoulders.)
+    "tank_top": dict(make=tank_top, layer=1, pulls=30, seams=dict(sides=True, shoulders=True), trim=0.011, fall=0.35),
+    "crop_top": dict(make=crop_top, layer=1, pulls=30, seams=dict(sides=True, shoulders=True), trim=0.014),
+    "dolphin_shorts": dict(make=dolphin_shorts, layer=1, pulls=18, seams=dict(front=True, back=True, inner_legs=True, sides=True), trim=0.008),
+    "leggings": dict(make=leggings, layer=1, pulls=10, seams=dict(front=True, back=True, inner_legs=True), trim=0.016),
+    "miniskirt": dict(make="skirt", layer=2, pulls=0, seams=dict(back=True, sides=0.0), trim=0.03),
+    "minidress": dict(make="dress", layer=2, pulls=30, seams=dict(back=True, sides=0.0, shoulders=True), trim=0.011, fall=0.5),
 }
+DETAIL_SIZE, DETAIL_QUALITY = 2048, 92  # a garment's detail picture (detail.py): pixels across, and WebP quality
+SMOOTH_ROUND = (0.015, 0.032)  # metres round the navel the skin is smoothed for cloth: all of it, then fading out
+NIPPLE_ROUND = (0.006, 0.014)  # metres round a nipple's tip the skin is smoothed for cloth: all of it, then fading out
 NIPPLE_SPAN, NAVEL_SPAN = 0.024, 0.02  # metres round a nipple's tip and the navel laid on the skin's curve round them
 BRIDGE_WIDE, BRIDGE_CLOSE = 60, 15  # times the body's hollows are filled for cloth to span them (tailor.filled, taut `bridge`)
 SKIRT = dict(flare=0.025)
@@ -1640,6 +1751,14 @@ def make_clothes(C, joints, tails):
         f"the navel at {navel[2]:.3f} up, filled {np.linalg.norm(smooth - base, axis=1)[np.linalg.norm(base - navel, axis=1) < 0.004].max() * 1000:.1f} mm")
     middle = np.array([0.0, base[(np.abs(base[:, 0]) < 0.01) & (np.abs(base[:, 2] - CROTCH - 0.03) < 0.01), 1].min(), CROTCH + 0.03])
     marks = (1 - smoothstep(0.02, 0.045, np.linalg.norm(base - middle, axis=1))) * (base[:, 1] < 0.02)
+    # (And round the navel, after it's laid on the curve round it: what was left of it showed through a top as a
+    # dimple. Not round the nipples: smoothed, the breast sank there, and the nipple itself, under the cloth, then
+    # pushed it out into a point in the maker.)
+    marks = np.maximum(marks, (1 - smoothstep(SMOOTH_ROUND[0], SMOOTH_ROUND[1], np.linalg.norm(base - navel, axis=1))) * (base[:, 1] < 0))
+    # (The nipples themselves, within NIPPLE_ROUND: what's left of them after they're laid on the breast's curve
+    # stood out of a top as a point. Smoothed over no more than that, the breast keeps its shape.)
+    for centre in (tip, tip * np.array([-1, 1, 1])):
+        marks = np.maximum(marks, (1 - smoothstep(NIPPLE_ROUND[0], NIPPLE_ROUND[1], np.linalg.norm(base - centre, axis=1))) * (base[:, 1] < 0))
     faces = [face for face, _ in skin]
     smooth = tailor.flattened(smooth, faces, marks, passes=30)
     body = tailor.Body(smooth, faces, [part for _, part in skin], original=base)
@@ -1653,24 +1772,45 @@ def make_clothes(C, joints, tails):
     rig = make_rig(joints, tails)
     materials = [plain_material("cloth", (0.8, 0.8, 0.8, 1.0), 0.8), plain_material("trim", (0.7, 0.7, 0.7, 1.0), 0.8)]
     only = [name for name in os.environ.get("CLOTHES_ONLY", "").split(",") if name]
-    for name, (made_by, layer, pulls, seams, trim) in GARMENTS.items():
+    parts = [part for _, part in skin]
+    tents = {}
+
+    def tent(fall):
+        """The body with its front tented for a top that falls `fall` (tailor.tented), its hollows filled: made once a fall."""
+        if fall not in tents:
+            shape_tented = tailor.tented(smooth, faces, parts, F.y_mid, F.shoulder + 0.05, F.hips - 0.06, fall)
+            tents[fall] = tailor.Body(tailor.filled(shape_tented, faces, passes=BRIDGE_WIDE), faces, parts, finer=0)
+        return tents[fall]
+
+    for name, garment in GARMENTS.items():
         if only and name not in only:
             continue
+        made_by, layer, pulls, seams, trim = (garment[key] for key in ("make", "layer", "pulls", "seams", "trim"))
+        fall = garment.get("fall")
         clear = LAYER_CLEAR[layer]
         if made_by == "skirt":
             cloth = tailor.ring_skirt(body, F.navel - 0.015, CROTCH - 0.115, clear, **SKIRT)
             cloth = tailor.hem(cloth, trim)
         elif made_by == "dress":
             top = tailor.tidy(tailor.cut(body, bodice(F, shape), ("torso", "legs")))
-            top = tailor.taut(top, body, clear, pulls, bridge=bridges[BRIDGE_WIDE])
+            top = tailor.taut(top, body, clear, pulls, bridge=tent(fall) if fall is not None else bridges[BRIDGE_WIDE])
             # (Its skirt sewn on over the bodice's hem, a little out from it: a waist seam.)
             skirt = tailor.ring_skirt(body, F.navel + 0.02, CROTCH - 0.11, clear + 0.0015, ease=0.0, **DRESS)
             cloth = tailor.together(tailor.hem(top, trim), tailor.hem(skirt, trim))
         else:
             cloth = tailor.tidy(tailor.cut(body, made_by(F, shape), ("torso", "legs")))
-            cloth = tailor.taut(cloth, body, clear, pulls, bridge=bridges[BRIDGE_WIDE if pulls >= 25 else BRIDGE_CLOSE])
+            bridge = tent(fall) if fall is not None else bridges[BRIDGE_WIDE if pulls >= 25 else BRIDGE_CLOSE]
+            cloth = tailor.taut(cloth, body, clear, pulls, bridge=bridge)
             cloth = tailor.hem(cloth, trim)
-        ob = tailor.blender_object(cloth, f"realistic-cloth-{name}", materials, _seams(F, **seams), 1.0 if made_by == "skirt" else 0.4)
+        # (Its seams cut through it as clean lines, where its pieces are sewn: the fabric is laid out piece by piece.)
+        lines = _seams(F, **seams)
+        cloth = tailor.seamed(cloth, lines)
+        ob = tailor.blender_object(cloth, f"realistic-cloth-{name}", materials, 1.0 if made_by == "skirt" else 0.4)
+        # (Its hems, bands, seams and stitching, as a picture on a second set of texture coordinates: detail.py.)
+        recipe = _details(F).get(name)
+        if recipe:
+            detail.atlas(ob)
+            save_picture(f"realistic-cloth-{name}-detail", detail.bake(ob, recipe, DETAIL_SIZE), DETAIL_QUALITY)
         tailor.edges_thick(ob, 0.0011 if layer else 0.0008)
         skin_to(ob, rig, "pelvis")
         log(f"cloth {name}: {len(ob.data.vertices)} points, {len(ob.data.polygons)} faces")

@@ -26,6 +26,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.34",
+          "date": "2026-11-28",
+          "notes": "- The Realistic body's clothes are cut cleaner. Necklines, armholes and hems are smooth curves, and straps run smoothly over the shoulders instead of rising up the neck.\n- They have the details real clothes are sewn with: hems folded and stitched, binding at the neckline and armholes, side seams, elastic on the underwear, and flatlocked seams on the leggings. The miniskirt has a jeans waistband with belt loops, a fly, front and back pockets, a back yoke, gold topstitching and copper rivets. The minidress has princess seams.\n- Tops fall straight from the bust as real ones do, instead of following the skin under it.\n- Nipples and the navel no longer show through tops as points or dimples.\n- A top's hem lies smoothly over the waistband under it.",
+          "highlight": false
+        },
+        {
           "version": "0.1.33",
           "date": "2026-11-28",
           "notes": "- The Realistic body's miniskirt and minidress swing as it moves. Where the skirt stands off the body, towards the hem, it swings out and settles. Where it lies on the hips and thighs, it moves with them. Seated or crouching, it stays over the thighs and buttocks.\n- Skirts have their own switch and amount under **Movement** on the Clothes tab, on every body. Switched off, a skirt moves with the body as it's fitted.",
@@ -137,12 +143,6 @@
           "version": "0.1.15",
           "date": "2026-11-23",
           "notes": "- Fixed: reopening the maker went back to the free draft instead of the character or persona you were last working on.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.14",
-          "date": "2026-11-23",
-          "notes": "- A new **Generate** tab lets a model on one of your connections design the avatar from a character's or persona's card, and their portrait if you tick it. **Revise avatar** sends the avatar as it looks now, with what you'd like changed, and asks only for what to change. **Undo** puts the last look back.\n- It's off until you turn it on, says what each call sends, and needs no restart. Everything else works without it.",
           "highlight": false
         }
       ]
