@@ -43,6 +43,18 @@ Upliner (the original Antonia rigging), AgentA1CR (node help, eyebrow conversion
 - `avatar/realistic-hair-bob.pack.png`, `-slicked`, `-back`, `-eve`: four of the character's strand hair
   styles, each strand turned into a narrow ribbon; and `avatar/realistic-hair-<style>-scalp.webp`, where the
   scalp lies under each, which the maker paints in the hair's colour.
+- `avatar/realistic-cloth-bra.pack.png`, `-panties`, `-tank_top`, `-crop_top`, `-minidress`, `-dolphin_shorts`,
+  `-leggings`, `-miniskirt`: clothes cut and fitted on the character's shape by ThatOneCan
+  (`assets/scripts/tailor.py`, the recipes in `make_realistic.py` `GARMENTS`; CC0).
+- `avatar/realistic-cloth-tshirt.pack.png`, `-joggers`: the character's own shirt and pants (its `assets/Shirt.blend`
+  and `Pants.blend`, by Hope; CC0), made lighter and given texture coordinates in metres by ThatOneCan.
+
+## Fabrics: Poly Haven (CC0)
+
+`avatar/realistic-fabric-<name>-colour.webp`, `-normal.webp`, `-rough.webp`: Poly Haven's textures
+(https://polyhaven.com, CC0: "Our assets are all licensed as CC0"), made smaller and the colour turned to its
+weave's grey by ThatOneCan (`make_realistic.py` `write_fabrics`): `jersey` is cotton_jersey, `stretch` bi_stretch,
+`satin` crepe_satin, `denim` denim_fabric_03, `leather` leather_white and `fleece` jogging_melange.
 
 ## From MakeHuman (CC0), fitted in Blender by ThatOneCan
 

@@ -14,8 +14,11 @@ import {
   REALISTIC,
   REALISTIC_BEARDS,
   REALISTIC_BROWS,
+  REALISTIC_CLOTHES,
   REALISTIC_COLOURS,
+  REALISTIC_FABRICS,
   REALISTIC_FIELDS,
+  REALISTIC_SLOTS,
   REALISTIC_ONLY,
   REALISTIC_HAIR,
   REALISTIC_SHAPES,
@@ -218,7 +221,7 @@ export async function designMenu(body = "") {
   ].join("\n");
 }
 
-/** The same for the Realistic body, which has fields of its own (looks.js REALISTIC_FIELDS) and no clothes yet. */
+/** The same for the Realistic body, which has fields of its own (looks.js REALISTIC_FIELDS) and clothes of its own. */
 export function realisticMenu() {
   return [
     'The look\'s fields. Use these names and values exactly, colours as "#rrggbb". A field left out keeps the',
@@ -240,7 +243,13 @@ export function realisticMenu() {
       .join(", ")}: { colour, amount (0 to 1) } each, lipstick: { amount (0 to 1) } (its colour is colours.lips) }`,
     `stubble: { shape: ${STUBBLE.map(([value]) => value).join(", ")}, density (0 to 1), colour (left out: the hair's) }, or left out for none`,
     "toenails: false to leave the toenails unpainted when colours.nails is set",
-    "This body has no clothes to choose yet: describe none.",
+    `realWear: { slot: { item, colour, fabric } }, one garment in each slot (left out: none), colour "#rrggbb" and fabric (${REALISTIC_FABRICS.map(([value]) => value).join(", ")}) each left out for the garment's own:`,
+    ...REALISTIC_SLOTS.map(
+      ([slot]) =>
+        `  ${slot}: ${REALISTIC_CLOTHES.filter(([, , of]) => of === slot)
+          .map(([value, label, , , fabric]) => `${value} (${label}, ${fabric})`)
+          .join(", ")}`,
+    ),
   ].join("\n");
 }
 
@@ -313,9 +322,9 @@ export function designMessages({
   body = "",
 }) {
   const revise = mode === "revise";
-  // (The Realistic body has no clothes yet, and its sliders are under another name: nothing is said of either.)
-  const dressed = body !== REALISTIC;
-  const records = dressed ? "shape, colours, makeup" : "realShape, colours, makeup";
+  // (The Realistic body's sliders and clothes are under other names, and its clothes are a record, slot by slot.)
+  const listed = body !== REALISTIC;
+  const records = listed ? "shape, colours, makeup" : "realShape, colours, makeup, realWear";
   const shown = [
     picture ? "their portrait" : null,
     ...views.map((_, at) => (at === 0 ? "the avatar now, whole body" : "the avatar now, face")),
@@ -327,7 +336,7 @@ export function designMessages({
           (views.length ? ", and pictures of how it looks now" : "") +
           (picture ? ", and their portrait, the best guide to how they look" : "") +
           ".",
-        `Compare them and answer with one JSON object and nothing else: only the fields to change, each set to one of the options listed for it. A field you leave out stays as it is; a record (${records}) changes only the keys you give${dressed ? "; clothes, when given, is the whole list worn after the change" : ""}.`,
+        `Compare them and answer with one JSON object and nothing else: only the fields to change, each set to one of the options listed for it. A field you leave out stays as it is; a record (${records}) changes only the keys you give${listed ? "; clothes, when given, is the whole list worn after the change" : ""}.`,
         "Where the user says what to change, do that first.",
         "Never describe or comment: the JSON object only.",
       ]
@@ -335,9 +344,9 @@ export function designMessages({
         "You design how a person looks as a 3D avatar in a character maker, choosing only from the options you're given.",
         "Answer with one JSON object and nothing else: the look's fields, each set to one of the options listed for it, numbers within their ranges.",
         picture
-          ? `Their portrait is the best guide to their face, skin, hair, eyes${dressed ? ", build and clothes" : " and build"}; their description says the rest.`
-          : `Follow what their description says of their body, face, skin, hair${dressed ? ", eyes and clothes" : " and eyes"}.`,
-        `Shape the face and build with the sliders where they differ from usual, and choose hair, colours and makeup to match${dressed ? ", and dress them as they're shown or described, one piece a slot" : ""}.`,
+          ? "Their portrait is the best guide to their face, skin, hair, eyes, build and clothes; their description says the rest."
+          : "Follow what their description says of their body, face, skin, hair, eyes and clothes.",
+        "Shape the face and build with the sliders where they differ from usual, and choose hair, colours and makeup to match, and dress them as they're shown or described, one piece a slot.",
         "Only the listed fields exist: name no other.",
         "Where nothing says, choose what suits who they are. Leave out a field you have no reason to set.",
         "Never describe or comment: the JSON object only.",
@@ -386,6 +395,7 @@ export function designedLook(base, raw) {
         realShape: { ...base.realShape, ...design.realShape },
         colours: { ...base.colours, ...design.colours },
         makeup: { ...base.makeup, ...design.makeup },
+        realWear: { ...base.realWear, ...design.realWear },
       }),
       design,
     };
