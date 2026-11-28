@@ -1548,9 +1548,20 @@ def dolphin_shorts(F, P):
     return np.minimum(F.navel + 0.01 - z, z - leg)
 
 
+LEGGINGS_TOP = 0.022  # metres under the navel a pair of leggings' waistband ends, at the sides and behind
+LEGGINGS_DIP = 0.012  # and how much lower it dips at the middle in front, as a contoured band does
+LEGGINGS_BAND = 0.075  # how tall the waistband is, to the seam where it's sewn on
+
+
+def leggings_top(F, P):
+    """The height of a pair of leggings' waistband top at each point: level, dipping gently at the middle in front."""
+    dip = LEGGINGS_DIP * _front(F, P[..., 1], P[..., 2]) * np.exp(-((P[..., 0] / 0.09) ** 2))
+    return F.navel - LEGGINGS_TOP - dip
+
+
 def leggings(F, P):
-    x, y, z = P[:, 0], P[:, 1], P[:, 2]
-    return np.minimum(F.navel - z, z - (F.ankle + 0.035))
+    z = P[:, 2]
+    return np.minimum(leggings_top(F, P) - z, z - (F.ankle + 0.035))
 
 
 def bodice(F, P):
@@ -1564,21 +1575,24 @@ def _seams(F, back=False, front=False, shoulders=False, inner_legs=False, sides=
     length) and down the inside of each leg. Each is (its signed distance, where it runs)."""
     out = []
     fronting = lambda P: P[:, 1] - F.y_mid(P[:, 2])  # (behind the trunk's middle: over 0)
+    # (Where front meets back: down each side, over the shoulders, and down the inside and the outside of each leg,
+    # all one cut, so they meet where they join (at the hips, under the crotch) and the panels come apart.)
+    reaches = []
     if sides is not False or shoulders:
         low = F.armpit if sides is False else CROTCH - 0.01 if sides is True else sides
         high = 9.0 if shoulders else F.armpit
-        out.append((fronting, lambda P: (np.abs(P[:, 0]) > 0.04) & (P[:, 2] > low) & (P[:, 2] < high)))
-    if back:
-        out.append((lambda P: P[:, 0], lambda P: fronting(P) > 0))
-    if front:
-        out.append((lambda P: P[:, 0], lambda P: fronting(P) < 0))
+        reaches.append(lambda P, low=low, high=high: (np.abs(P[:, 0]) > 0.04) & (P[:, 2] > low) & (P[:, 2] < high))
     if inner_legs:
-
-        def inner(P):
-            cx, cy = F.thigh(P[:, 2])
-            return P[:, 1] - cy
-
-        out.append((inner, lambda P: (P[:, 2] < CROTCH) & (np.abs(P[:, 0]) < F.thigh(P[:, 2])[0])))
+        reaches.append(lambda P: P[:, 2] < CROTCH + INSEAM_UP)
+    if reaches:
+        out.append((fronting, lambda P: np.logical_or.reduce([reach(P) for reach in reaches])))
+    # (Down the middle in front and behind: one line, so where they meet under the crotch the cut is whole.)
+    if back and front:
+        out.append((lambda P: P[:, 0], None))
+    elif back:
+        out.append((lambda P: P[:, 0], lambda P: fronting(P) > 0))
+    elif front:
+        out.append((lambda P: P[:, 0], lambda P: fronting(P) < 0))
     return out
 
 
@@ -1625,7 +1639,11 @@ def _details(F):
                      ("stitch", dict(line="seam", at=(0.0025,), length=0.0015, gap=0.0009)),
                      ("seam", dict(line="band", width=0.0009, depth=0.0004)),
                      ("fold", dict(width=0.016, lift=0.0003)),
-                     ("stitch", dict(at=(0.012, 0.0165), where=lambda P: z(P) < 0.4))],
+                     ("stitch", dict(at=(0.012, 0.0165), where=lambda P: z(P) < 0.4)),
+                     # (The waistband: a band of the cloth doubled, sewn on LEGGINGS_BAND under its top with a
+                     # coverstitch either side of the seam, standing a little proud.)
+                     ("line", dict(shape=lambda P: z(P) - (leggings_top(F, P) - LEGGINGS_BAND), rows=(0.004, -0.004))),
+                     ("fold", dict(width=LEGGINGS_BAND, lift=0.0004, where=lambda P: z(P) > F.hips))],
         "miniskirt": [
             ("seam", dict(line="band", width=0.001, depth=0.0005)),
             ("fold", dict(width=0.03, lift=0.0004)),
@@ -1661,10 +1679,11 @@ GARMENTS = {
     "tank_top": dict(make=tank_top, layer=1, pulls=30, seams=dict(sides=True, shoulders=True), trim=0.011, fall=0.35),
     "crop_top": dict(make=crop_top, layer=1, pulls=30, seams=dict(sides=True, shoulders=True), trim=0.014),
     "dolphin_shorts": dict(make=dolphin_shorts, layer=1, pulls=18, seams=dict(front=True, back=True, inner_legs=True, sides=True), trim=0.008),
-    "leggings": dict(make=leggings, layer=1, pulls=10, seams=dict(front=True, back=True, inner_legs=True), trim=0.016),
+    "leggings": dict(make=leggings, layer=1, pulls=10, seams=dict(front=True, back=True, inner_legs=True, sides=True), trim=0.016),
     "miniskirt": dict(make="skirt", layer=2, pulls=0, seams=dict(back=True, sides=0.0), trim=0.03),
     "minidress": dict(make="dress", layer=2, pulls=30, seams=dict(back=True, sides=0.0, shoulders=True), trim=0.011, fall=0.5),
 }
+INSEAM_UP = 0.06  # metres over the crotch the seams down the legs run, to meet the one down the middle (the cloth spans the crotch above it)
 DETAIL_SIZE, DETAIL_QUALITY = 2048, 92  # a garment's detail picture (detail.py): pixels across, and WebP quality
 SMOOTH_ROUND = (0.015, 0.032)  # metres round the navel the skin is smoothed for cloth: all of it, then fading out
 NIPPLE_ROUND = (0.006, 0.014)  # metres round a nipple's tip the skin is smoothed for cloth: all of it, then fading out

@@ -1307,6 +1307,25 @@ existing ten; the twenty new garments the user chose come next.
 - Not yet: the twenty new garments; lace, rib, mesh and sheer fabrics (sources found, CC0: 3dtextures.me lace,
   ambientCG, cgbookcase, TextureCan; none downloaded yet).
 
+## Built: the midriff, the leggings' waistband and panels (0.1.35)
+
+The user saw the bare midriff hidden between a crop top and leggings, and the leggings rising to a point under
+the navel instead of a proper waistband (they sent a picture of real ones).
+
+- **What's hidden** (`realistic-clothes.js` `coveredSkin`): a small patch of skin is filled in only when one
+  garment covers all round it (each point keeps which garments cover it, a bit each), not when two bound it. Skin
+  that a garment's edge is tied to is never hidden, and the hidden area is shrunk by one ring of points where it
+  meets drawn skin: cloth well in from a hem could be nearest to skin just past it, which left notches of nothing
+  under the leggings' hems. A regression test checks the midriff is drawn and the navel under a tank top isn't.
+- **The leggings' waistband** (`leggings_top`): 2.2 cm under the navel, dipping 1.2 cm more at the middle in
+  front, with its seam drawn 7.5 cm under the top and the band standing a little proud (`_details`).
+- **Panels that lie flat**: the seams down the middle in front and behind are one cut, and the seams down the legs
+  are on the same line as the side seams and reach 6 cm over the crotch (`INSEAM_UP`), so the cuts meet and
+  the leggings and shorts come apart into front and back panels (each half a leg's tube with half the hips didn't
+  lay out: it came out as rings). The fabric is laid out before the mesh is merged and made lighter, while its
+  cuts are exact (`blender_object`), with minimum stretch.
+- The motions page gains `view=feet`.
+
 ## Next, in order
 
 1. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and

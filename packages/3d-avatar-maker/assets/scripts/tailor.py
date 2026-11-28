@@ -761,6 +761,11 @@ def blender_object(cloth, name, materials, keep=0.4):
     seam_points = getattr(cloth, "on_seam", None)
     if seam_points is not None and len(seam_points) == len(mesh.vertices):
         mesh.attributes.new("seam", "INT", "POINT").data.foreach_set("value", seam_points.astype(np.int32))
+    ob = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(ob)
+    # (Its fabric laid out first, while the cuts along its seams are exact: merged and made lighter, a cut can be
+    # bridged here and there, and a leg's tube then laid out as rings. What follows keeps the layout.)
+    unwrap(ob)
     # (Points pulled together by the fitting merged: where the skin had many points in a hollow, the navel, the
     # cloth over it gathers them in one place, and their slivers of triangles shade as a dark spot. Not a seam's.)
     bm = bmesh.new()
@@ -776,8 +781,6 @@ def blender_object(cloth, name, materials, keep=0.4):
     bm.free()
     mesh.update()
     mesh.polygons.foreach_set("use_smooth", np.ones(len(mesh.polygons), dtype=bool))
-    ob = bpy.data.objects.new(name, mesh)
-    bpy.context.scene.collection.objects.link(ob)
     if keep < 1:
         # (Its edges and the lines where its trim meets its cloth are kept as cut: made lighter there, an edge
         # zigzagged from one remaining point to the next.)
@@ -813,7 +816,6 @@ def blender_object(cloth, name, materials, keep=0.4):
     bm.to_mesh(mesh)
     bm.free()
     mesh.update()
-    unwrap(ob)
     return ob
 
 
@@ -832,7 +834,7 @@ def unwrap(ob):
     ob.select_set(True)
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.unwrap(method="ANGLE_BASED", margin=0.0)
+    bpy.ops.uv.unwrap(method="MINIMUM_STRETCH", margin=0.0)
     bpy.ops.object.mode_set(mode="OBJECT")
     mend_unwrap(ob)
     align_pieces(ob)
