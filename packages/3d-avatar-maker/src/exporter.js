@@ -167,6 +167,10 @@ function standardMaterial(material, name) {
     metalnessMap: material.roughnessMap ?? null,
     normalMap: material.normalMap ?? null,
     ...(material.normalMap ? { normalScale: material.normalScale.clone() } : {}),
+    // (A garment's seams, bands and pockets, shaded in its detail picture's red on the second texture coordinates:
+    // glTF's occlusion picture. Its relief and thread colour are the maker's own shading, and stay behind.)
+    aoMap: material.aoMap ?? null,
+    aoMapIntensity: material.aoMapIntensity ?? 1,
     opacity: material.opacity,
     side: material.side === DoubleSide ? DoubleSide : FrontSide,
     // glTF has two kinds of see-through: cut out by the picture's alpha (MASK), or blended (BLEND).
@@ -414,7 +418,7 @@ async function exportFile(figure, { look = {}, name = "", maxTextureSize = 2048 
           );
         }
         // (A relief or roughness picture has nothing see-through in it: a JPEG, a tenth of the PNG's size.)
-        for (const map of [converted.normalMap, converted.roughnessMap])
+        for (const map of [converted.normalMap, converted.roughnessMap, converted.aoMap])
           if (map && !mimeTypes.has(map)) mimeTypes.set(map, "image/jpeg");
         return converted;
       });

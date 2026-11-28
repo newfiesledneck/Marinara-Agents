@@ -26,6 +26,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.36",
+          "date": "2026-11-28",
+          "notes": "- The Realistic body's pants come in many cuts. Pick leggings, bike, booty or dolphin shorts, skinny jeans, leather pants or denim shorts, then change the rise, the length, the style (panelled, seamless knit, jeans, or sporty with binding) and whether the sides are split.\n- Booty shorts are cut up towards the hips in front and behind, with no cloth hanging between the thighs. Dolphin shorts are shorter, with a broad rounded split up each side. Short hems run evenly across the side seams.\n- A garment can fade from one colour at the top to another at the bottom, and a waistband or binding can have a colour of its own.\n- 26 fabrics, up from six: more denims, knits, a check, more leathers, scuba, sheer georgette and tulle, fishnet, sport mesh and three laces. The skin and underwear show through the sheer and cut-out ones. All are CC0.\n- Saved files now keep the clothes' seams, pockets and hems as shading. Before this, only the maker showed them.",
+          "highlight": false
+        },
+        {
           "version": "0.1.35",
           "date": "2026-11-28",
           "notes": "- The bare midriff between a crop top and leggings shows again. Only skin that a garment covers is hidden.\n- The leggings' waistband sits below the navel, level, with a slight dip at the front, as a real waistband does. It's a wide band sewn on with a visible seam.\n- The leggings and dolphin shorts are made of front and back panels with side seams. Their fabric now lies evenly instead of in blotches.\n- Trouser and legging hems no longer show notches of missing skin under them.",
@@ -137,12 +143,6 @@
           "version": "0.1.17",
           "date": "2026-11-26",
           "notes": "- Skirts and dresses hang from the waist and move as one piece of cloth: a leg lifts the cloth over it and the cloth beside it follows, walking, dancing, sitting and crouching. A thigh no longer shows at the hip, and pleated skirts no longer crumple.\n- An open mouth shows the upper teeth and little of the lower, where it showed a full lower row and no upper teeth. The teeth are ivory in place of grey.\n- Known: the kit's own Long skirt is made of few, large panels, so a lifted thigh can still cut through it. Skirts from the Clothes pack don't have this.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.16",
-          "date": "2026-11-26",
-          "notes": "- The Animation list starts with **In a chat**: the avatar waiting, talking, thinking and listening as Marinara Engine shows it. A chat plays no recorded animation, so these four are what you'll see there.\n- Skin, underwear and socks that lie directly under clothes aren't drawn or saved, so they stop coming through as the avatar moves. Legs now show under skirts and dresses, and the chest in an open collar.\n- Skirts, dresses and coats are carried by the legs under them and move as one piece, with sixteen chains round in place of eight. First pass: a deeply pleated skirt still crumples when sitting.\n- A gentler **Happy** face, and a calmer **Relaxed** one.\n- Fixed: fingers curled through the palm in most animations.\n- Fixed: the sitting animation threw both hands up halfway through.",
           "highlight": false
         }
       ]

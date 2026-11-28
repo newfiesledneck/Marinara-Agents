@@ -180,6 +180,28 @@ export function keepClear(position, cloud, clear, reach = Infinity) {
 }
 
 /**
+ * Points of `position` (x, y, z each; in place) drawn in towards the skin of `cloud`, to `clear` off it, each by
+ * its `share` (0…1, a number a point; 0 left as it is): a garment's band or elastic hem hugging the body where the
+ * garment was made to bridge a hollow (the fold under the buttocks, which a cheeky leg line crosses). Only drawn
+ * in, never pushed out (keepClear does that).
+ */
+export function hugSkin(position, cloud, clear, share) {
+  const { at, normal } = cloud;
+  for (let p = 0; p < position.length / 3; p++) {
+    if (!(share[p] > 0)) continue;
+    const i = p * 3;
+    const best = nearestIn(cloud, position[i], position[i + 1], position[i + 2]);
+    if (best < 0) continue;
+    const over =
+      (position[i] - at[best]) * normal[best] +
+      (position[i + 1] - at[best + 1]) * normal[best + 1] +
+      (position[i + 2] - at[best + 2]) * normal[best + 2];
+    if (over <= clear) continue;
+    for (let c = 0; c < 3; c++) position[i + c] -= (over - clear) * share[p] * normal[best + c];
+  }
+}
+
+/**
  * Drapes strands over the skin, in place: `position` (the hair's points, as they are worn), `strands` (its
  * strandOrder), `cloud` (skinCloud), `top` (the height above which hair isn't tested: it lies on the head as
  * made) and `clear` (metres the hair is kept off the skin). Returns how many points it moved.

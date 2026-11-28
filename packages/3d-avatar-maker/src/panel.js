@@ -28,9 +28,14 @@ import {
   HAIR_COLOURS,
   REALISTIC,
   REALISTIC_BEARDS,
+  REALISTIC_BLENDS,
   REALISTIC_CLOTHES,
   REALISTIC_FABRICS,
+  REALISTIC_GARMENTS,
   REALISTIC_SLOTS,
+  garmentPreset,
+  optionsOf,
+  wornOptions,
   REALISTIC_BROWS,
   REALISTIC_HAIR,
   REALISTIC_SHAPES,
@@ -621,11 +626,14 @@ export function createPanel(actions) {
     clothes: ({ filled }) => [
       group(
         "Clothes",
-        "Made for this body and fitted to its shape: each follows the sliders and moves with the body, and the skin under it isn't drawn, so it can't show through. One garment in each place; each has its own colour and fabric.",
+        "Made for this body and fitted to its shape: each follows the sliders and moves with the body, and the skin under it isn't drawn, so it can't show through. One garment in each place; each has its own colour and fabric, and many have choices of their own (rise, length, style).",
         ...REALISTIC_SLOTS.flatMap(([slot, label]) => {
           const worn = filled.realWear?.[slot];
           const item = REALISTIC_CLOTHES.find(([name]) => name === worn?.item);
           const put = (entry, redraw = true) => change({ realWear: { [slot]: entry } }, redraw);
+          const preset = item ? garmentPreset(item[0]) : null;
+          const family = preset ? REALISTIC_GARMENTS.families[preset.family] : null;
+          const chosen = preset ? wornOptions(preset, worn.options) : {};
           return [
             row(
               label,
@@ -640,11 +648,71 @@ export function createPanel(actions) {
               ),
               item?.[6] ?? "",
             ),
+            // (Its family's choices, each a list: realistic-garments.json, docs/GARMENTS.md.)
+            ...(preset
+              ? optionsOf(preset.family).map(([option, { label: name, says, values }]) =>
+                  row(
+                    name,
+                    select(
+                      values.map(([value, text]) => [value, text]),
+                      chosen[option],
+                      (value) => put({ ...worn, options: { ...worn.options, [option]: value } }),
+                      `${label}: ${name}`,
+                    ),
+                    says,
+                  ),
+                )
+              : []),
             item
               ? colours(`${label} colour`, CLOTH_COLOURS, worn.colour ?? item[5], (hex, redraw) =>
                   put({ ...worn, colour: hex }, redraw),
                 )
               : null,
+            item
+              ? row(
+                  `${label} colour blend`,
+                  select(
+                    REALISTIC_BLENDS,
+                    worn.blend ?? "solid",
+                    (value) => put({ ...worn, blend: value === "solid" ? undefined : value }),
+                    `${label} colour blend`,
+                  ),
+                  "One colour, or fading from it at the top to a second colour at the bottom.",
+                )
+              : null,
+            item && worn.blend === "gradient"
+              ? colours(`${label} second colour`, CLOTH_COLOURS, worn.colour2 ?? item[5], (hex, redraw) =>
+                  put({ ...worn, colour2: hex }, redraw),
+                )
+              : null,
+            // (Each edge's band its own colour, or the cloth's a little darker: a contrast waistband or binding.)
+            ...Object.entries(family?.edges ?? {}).flatMap(([edge, { label: band }]) => {
+              // (The garment's own band colours once any is set, else its preset's; unticking one leaves it out.)
+              const trims =
+                worn.trims ??
+                Object.fromEntries(
+                  Object.entries(preset.trims ?? {}).map(([e, hex]) => [e, Number.parseInt(hex.slice(1), 16)]),
+                );
+              const own = trims[edge] ?? null;
+              const set = (hex, redraw = true) => {
+                const next = { ...trims, [edge]: hex };
+                if (hex === null) delete next[edge];
+                put({ ...worn, trims: next }, redraw);
+              };
+              return [
+                h(
+                  "label",
+                  { class: "check" },
+                  h("input", {
+                    type: "checkbox",
+                    checked: own !== null,
+                    onchange: (event) => set(event.target.checked ? (worn.colour ?? item[5]) : null),
+                  }),
+                  ` ${band} in a colour of its own (else the cloth's colour, a little darker)`,
+                ),
+                own !== null ? colours(`${label}: ${band} colour`, CLOTH_COLOURS, own, set) : null,
+              ];
+            }),
             item
               ? row(
                   `${label} fabric`,
@@ -654,7 +722,7 @@ export function createPanel(actions) {
                     (value) => put({ ...worn, fabric: value }),
                     `${label} fabric`,
                   ),
-                  "What it's made of: its weave, and how much it shines.",
+                  "What it's made of: its weave, how much it shines, and for a sheer one how much shows through it (the skin and underwear under a sheer garment are drawn).",
                 )
               : null,
           ];

@@ -1,0 +1,765 @@
+{
+  "about": "The Realistic body's garments: fabrics, families (each built once at its fullest and cut by the maker into the variant chosen), and presets (the items listed). docs/GARMENTS.md explains every field. Read by src/looks.js, src/realistic-cut.js and assets/scripts/make_realistic.py.",
+  "fabrics": [
+    {
+      "name": "jersey",
+      "label": "Cotton jersey",
+      "tile": 0.26,
+      "shine": false,
+      "sheer": 0,
+      "from": ["Poly Haven", "cotton_jersey"]
+    },
+    {
+      "name": "stretch",
+      "label": "Stretch (activewear)",
+      "tile": 0.26,
+      "shine": false,
+      "sheer": 0,
+      "from": ["Poly Haven", "bi_stretch"]
+    },
+    {
+      "name": "satin",
+      "label": "Satin",
+      "tile": 0.26,
+      "shine": true,
+      "sheer": 0,
+      "from": ["Poly Haven", "crepe_satin"]
+    },
+    {
+      "name": "denim",
+      "label": "Denim",
+      "tile": 0.27,
+      "shine": false,
+      "sheer": 0,
+      "from": ["Poly Haven", "denim_fabric_03"],
+      "thread": "gold"
+    },
+    {
+      "name": "leather",
+      "label": "Leather",
+      "tile": 0.3,
+      "shine": true,
+      "sheer": 0,
+      "from": ["Poly Haven", "leather_white"]
+    },
+    {
+      "name": "fleece",
+      "label": "Fleece",
+      "tile": 0.27,
+      "shine": false,
+      "sheer": 0,
+      "from": ["Poly Haven", "jogging_melange"]
+    },
+    {
+      "name": "denim_raw",
+      "label": "Raw denim",
+      "tile": 0.25,
+      "shine": false,
+      "sheer": 0,
+      "from": ["ambientCG", "Fabric069"],
+      "thread": "gold"
+    },
+    {
+      "name": "denim_twill",
+      "label": "Denim, bold twill",
+      "tile": 0.13,
+      "shine": false,
+      "sheer": 0,
+      "from": ["ambientCG", "Fabric077"],
+      "thread": "gold"
+    },
+    {
+      "name": "denim_washed",
+      "label": "Washed denim",
+      "tile": 0.3,
+      "shine": false,
+      "sheer": 0,
+      "from": ["cgbookcase", "Jeans01_MR_2K"],
+      "thread": "gold",
+      "normal": "directx"
+    },
+    {
+      "name": "sport",
+      "label": "Smooth sportswear",
+      "tile": 0.3,
+      "shine": false,
+      "sheer": 0,
+      "from": ["ambientCG", "Fabric070"]
+    },
+    {
+      "name": "scuba",
+      "label": "Scuba knit",
+      "tile": 0.285,
+      "shine": false,
+      "sheer": 0,
+      "from": ["Poly Haven", "scuba_suede"]
+    },
+    {
+      "name": "stretch_knit",
+      "label": "Fine stretch knit",
+      "tile": 0.1,
+      "shine": false,
+      "sheer": 0,
+      "from": ["3dtextures.me", "Fabric_Knitted_004"]
+    },
+    {
+      "name": "fine_knit",
+      "label": "Fine knit",
+      "tile": 0.3,
+      "shine": false,
+      "sheer": 0,
+      "from": ["TextureCan", "fabric_0019"]
+    },
+    {
+      "name": "sweater",
+      "label": "Sweater knit",
+      "tile": 0.25,
+      "shine": false,
+      "sheer": 0,
+      "from": ["TextureCan", "fabric_0035"]
+    },
+    {
+      "name": "chunky_knit",
+      "label": "Chunky knit",
+      "tile": 0.15,
+      "shine": false,
+      "sheer": 0,
+      "from": ["ambientCG", "Fabric068"]
+    },
+    {
+      "name": "wool_loop",
+      "label": "Loopy wool knit",
+      "tile": 0.3,
+      "shine": false,
+      "sheer": 0,
+      "from": ["ambientCG", "Fabric085"]
+    },
+    {
+      "name": "check",
+      "label": "Loose-weave check",
+      "tile": 0.2,
+      "shine": false,
+      "sheer": 0,
+      "from": ["ambientCG", "Fabric087"]
+    },
+    {
+      "name": "leather_smooth",
+      "label": "Smooth leather",
+      "tile": 0.3,
+      "shine": true,
+      "sheer": 0,
+      "from": ["ambientCG", "Leather026"]
+    },
+    {
+      "name": "leather_pebbled",
+      "label": "Pebbled leather",
+      "tile": 0.45,
+      "shine": true,
+      "sheer": 0,
+      "from": ["ambientCG", "Leather031"]
+    },
+    {
+      "name": "georgette",
+      "label": "Georgette (sheer)",
+      "tile": 0.26,
+      "shine": false,
+      "sheer": 0.45,
+      "from": ["Poly Haven", "crepe_georgette"]
+    },
+    {
+      "name": "tulle",
+      "label": "Tulle (sheer net)",
+      "tile": 0.06,
+      "shine": false,
+      "sheer": 0.6,
+      "from": ["cgbookcase", "Tulle01small_MR_4K"],
+      "normal": "directx"
+    },
+    {
+      "name": "sport_mesh",
+      "label": "Sport mesh (perforated)",
+      "tile": 0.08,
+      "shine": false,
+      "sheer": 0,
+      "from": ["3dtextures.me", "Fabric_Mesh_002"],
+      "cut": true
+    },
+    {
+      "name": "fishnet",
+      "label": "Fishnet",
+      "tile": 0.2,
+      "shine": false,
+      "sheer": 0,
+      "from": ["3dtextures.me", "Fabric_Lace_007"],
+      "cut": true
+    },
+    {
+      "name": "net_lace",
+      "label": "Geometric lace",
+      "tile": 0.15,
+      "shine": false,
+      "sheer": 0,
+      "from": ["3dtextures.me", "Fabric_Lace_016"],
+      "cut": true
+    },
+    {
+      "name": "lace",
+      "label": "Floral lace",
+      "tile": 0.15,
+      "shine": false,
+      "sheer": 0,
+      "from": ["3dtextures.me", "Lace_001"],
+      "cut": true
+    },
+    {
+      "name": "lace_sheer",
+      "label": "Floral lace on sheer net",
+      "tile": 0.2,
+      "shine": false,
+      "sheer": 0,
+      "from": ["3dtextures.me", "Fabric_Lace_036"],
+      "cut": true,
+      "normal": "directx"
+    }
+  ],
+  "finishes": {
+    "band": {
+      "hugs": true,
+      "width": 0.06,
+      "says": "A sewn-on waistband: the cloth doubled, its seam coverstitched either side."
+    },
+    "hem": {
+      "hugs": true,
+      "width": 0.016,
+      "says": "Turned under and coverstitched in two rows."
+    },
+    "rib": {
+      "hugs": true,
+      "width": 0.07,
+      "says": "A ribbed knit band, knitted in: no stitches."
+    },
+    "bonded": {
+      "hugs": true,
+      "width": 0.012,
+      "says": "Cut clean and bonded inside: a faint ridge, no stitches."
+    },
+    "jeans_band": {
+      "hugs": true,
+      "width": 0.038,
+      "says": "A jeans waistband, topstitched along both edges."
+    },
+    "jeans_hem": {
+      "hugs": false,
+      "width": 0.02,
+      "says": "Turned under twice and topstitched."
+    },
+    "casing": {
+      "hugs": true,
+      "width": 0.035,
+      "says": "An elastic casing, gathered in fine ripples, stitched along its lower edge."
+    },
+    "binding": {
+      "hugs": false,
+      "width": 0.009,
+      "says": "A narrow binding round the edge, in the trim colour, stitched near its inner edge."
+    }
+  },
+  "slots": [
+    ["bra", "Bra"],
+    ["panties", "Panties"],
+    ["top", "Top"],
+    ["bottom", "Bottom"]
+  ],
+  "families": {
+    "bra": {
+      "slot": "bra",
+      "layer": 0
+    },
+    "panties": {
+      "slot": "panties",
+      "layer": 0
+    },
+    "tank_top": {
+      "slot": "top",
+      "layer": 1
+    },
+    "crop_top": {
+      "slot": "top",
+      "layer": 1
+    },
+    "tshirt": {
+      "slot": "top",
+      "layer": 2
+    },
+    "minidress": {
+      "slot": "top",
+      "layer": 2,
+      "hangs": true
+    },
+    "miniskirt": {
+      "slot": "bottom",
+      "layer": 2,
+      "hangs": true
+    },
+    "joggers": {
+      "slot": "bottom",
+      "layer": 2
+    },
+    "pants": {
+      "slot": "bottom",
+      "layer": 1,
+      "built": {
+        "top": {
+          "at": "waist",
+          "by": 0.015
+        },
+        "leg": {
+          "at": "ankle",
+          "by": 0.025
+        }
+      },
+      "edges": {
+        "top": {
+          "type": "level",
+          "label": "Waistband",
+          "at": "navel",
+          "by": -0.022,
+          "dip": 0.012,
+          "dipWide": 0.09
+        },
+        "leg": {
+          "type": "leg",
+          "label": "Leg hems",
+          "at": "ankle",
+          "by": 0.035,
+          "side": 0,
+          "back": 0
+        }
+      },
+      "finish": {
+        "top": "band",
+        "leg": "hem"
+      },
+      "picture": "plain",
+      "options": {
+        "rise": {
+          "label": "Rise",
+          "says": "Where the waistband sits: at the waist, just under the navel, or low on the hips.",
+          "values": [
+            [
+              "high",
+              "High rise",
+              {
+                "top": {
+                  "at": "waist",
+                  "by": 0,
+                  "dip": 0.01
+                }
+              }
+            ],
+            [
+              "regular",
+              "Regular rise",
+              {
+                "top": {
+                  "at": "navel",
+                  "by": -0.022,
+                  "dip": 0.012
+                }
+              }
+            ],
+            [
+              "low",
+              "Low rise",
+              {
+                "top": {
+                  "at": "navel",
+                  "by": -0.07,
+                  "dip": 0.015
+                }
+              }
+            ]
+          ]
+        },
+        "length": {
+          "label": "Length",
+          "says": "Where the legs end.",
+          "values": [
+            [
+              "full",
+              "Full length",
+              {
+                "leg": {
+                  "at": "ankle",
+                  "by": 0.035,
+                  "side": 0,
+                  "back": 0
+                }
+              }
+            ],
+            [
+              "seven_eighths",
+              "7/8, above the ankle",
+              {
+                "leg": {
+                  "at": "ankle",
+                  "by": 0.1,
+                  "side": 0,
+                  "back": 0
+                }
+              }
+            ],
+            [
+              "capri",
+              "Capri, mid-calf",
+              {
+                "leg": {
+                  "between": ["knee", "ankle"],
+                  "share": 0.45,
+                  "side": 0,
+                  "back": 0
+                }
+              }
+            ],
+            [
+              "knee",
+              "To the knee",
+              {
+                "leg": {
+                  "at": "knee",
+                  "by": -0.02,
+                  "side": 0,
+                  "back": 0
+                }
+              }
+            ],
+            [
+              "bike",
+              "Bike shorts, mid-thigh",
+              {
+                "leg": {
+                  "between": ["crotch", "knee"],
+                  "share": 0.45,
+                  "side": 0,
+                  "back": 0
+                }
+              }
+            ],
+            [
+              "shorts",
+              "Short shorts",
+              {
+                "leg": {
+                  "at": "crotch",
+                  "by": -0.035,
+                  "side": 0,
+                  "back": 0
+                }
+              }
+            ],
+            [
+              "micro",
+              "Micro, under the buttocks",
+              {
+                "leg": {
+                  "at": "crotch",
+                  "by": -0.012,
+                  "side": 0,
+                  "back": 0.03
+                }
+              }
+            ],
+            [
+              "cheeky",
+              "Cheeky (booty shorts)",
+              {
+                "leg": {
+                  "at": "crotch",
+                  "by": -0.012,
+                  "side": 0,
+                  "front": 0.13,
+                  "back": 0.12
+                }
+              }
+            ]
+          ]
+        },
+        "style": {
+          "label": "Style",
+          "says": "How it's made: panels with a sewn-on waistband, seamless knit, jeans (fly, button, pockets, topstitching), or sporty with a gathered waist and binding at the legs.",
+          "values": [
+            [
+              "plain",
+              "Panelled",
+              {
+                "finish": {
+                  "top": "band",
+                  "leg": "hem"
+                },
+                "picture": "plain"
+              }
+            ],
+            [
+              "seamless",
+              "Seamless knit",
+              {
+                "finish": {
+                  "top": "rib",
+                  "leg": "bonded"
+                },
+                "picture": "seamless"
+              }
+            ],
+            [
+              "jeans",
+              "Jeans",
+              {
+                "finish": {
+                  "top": "jeans_band",
+                  "leg": "jeans_hem"
+                },
+                "picture": "jeans-{rise}"
+              }
+            ],
+            [
+              "sport",
+              "Sporty (binding)",
+              {
+                "finish": {
+                  "top": "casing",
+                  "leg": "binding"
+                },
+                "picture": "plain"
+              }
+            ]
+          ]
+        },
+        "sides": {
+          "label": "Sides",
+          "says": "Split up each side in a tall rounded arch, as dolphin shorts are. Made for the short lengths.",
+          "values": [
+            ["closed", "Closed", {}],
+            [
+              "split",
+              "Split up the sides",
+              {
+                "leg": {
+                  "side": 0.075
+                }
+              }
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "presets": [
+    {
+      "name": "bra",
+      "label": "Plunge bra",
+      "family": "bra",
+      "fabric": "satin",
+      "colour": "#1c1b22",
+      "says": "A plunge bra: moulded cups, a band under them and thin straps."
+    },
+    {
+      "name": "panties",
+      "label": "Cheeky panties",
+      "family": "panties",
+      "fabric": "satin",
+      "colour": "#1c1b22",
+      "says": "Low-cut panties that leave the lower buttocks bare."
+    },
+    {
+      "name": "tank_top",
+      "label": "Tank top",
+      "family": "tank_top",
+      "fabric": "jersey",
+      "colour": "#f1efe9",
+      "says": "A fitted tank top with a scoop neck, down to the hips."
+    },
+    {
+      "name": "crop_top",
+      "label": "Crop top",
+      "family": "crop_top",
+      "fabric": "jersey",
+      "colour": "#2b2b30",
+      "says": "A fitted sleeveless crop top ending under the bust."
+    },
+    {
+      "name": "tshirt",
+      "label": "T-shirt",
+      "family": "tshirt",
+      "fabric": "jersey",
+      "colour": "#7d8fa6",
+      "says": "A short-sleeved crew-neck T-shirt with a relaxed fit."
+    },
+    {
+      "name": "minidress",
+      "label": "Minidress",
+      "family": "minidress",
+      "fabric": "stretch",
+      "colour": "#8e1f2f",
+      "says": "A sleeveless fitted minidress with a scoop neck."
+    },
+    {
+      "name": "leggings",
+      "label": "Leggings",
+      "family": "pants",
+      "options": {
+        "rise": "regular",
+        "length": "full",
+        "style": "plain",
+        "sides": "closed"
+      },
+      "fabric": "stretch",
+      "colour": "#1d1d22",
+      "says": "Leggings with a wide waistband just under the navel, down to the ankles."
+    },
+    {
+      "name": "high_leggings",
+      "label": "High-waisted leggings",
+      "family": "pants",
+      "options": {
+        "rise": "high",
+        "length": "full",
+        "style": "plain",
+        "sides": "closed"
+      },
+      "fabric": "stretch",
+      "colour": "#1d1d22",
+      "says": "Leggings with a wide waistband up at the waist, down to the ankles."
+    },
+    {
+      "name": "seamless_leggings",
+      "label": "Seamless leggings",
+      "family": "pants",
+      "options": {
+        "rise": "high",
+        "length": "full",
+        "style": "seamless",
+        "sides": "closed"
+      },
+      "fabric": "stretch",
+      "colour": "#6a7fd8",
+      "says": "High-waisted seamless knit leggings: a ribbed waistband, a scrunch seam behind and knit zones."
+    },
+    {
+      "name": "capri_leggings",
+      "label": "Capri leggings",
+      "family": "pants",
+      "options": {
+        "rise": "high",
+        "length": "capri",
+        "style": "plain",
+        "sides": "closed"
+      },
+      "fabric": "stretch",
+      "colour": "#3a3d48",
+      "says": "High-waisted leggings to mid-calf."
+    },
+    {
+      "name": "bike_shorts",
+      "label": "Bike shorts",
+      "family": "pants",
+      "options": {
+        "rise": "high",
+        "length": "bike",
+        "style": "plain",
+        "sides": "closed"
+      },
+      "fabric": "stretch",
+      "colour": "#1d1d22",
+      "says": "High-waisted shorts to mid-thigh."
+    },
+    {
+      "name": "booty_shorts",
+      "label": "Booty shorts",
+      "family": "pants",
+      "options": {
+        "rise": "regular",
+        "length": "cheeky",
+        "style": "seamless",
+        "sides": "closed"
+      },
+      "fabric": "stretch",
+      "colour": "#1d1d22",
+      "says": "Very short seamless shorts cut high over the buttocks."
+    },
+    {
+      "name": "dolphin_shorts",
+      "label": "Dolphin shorts",
+      "family": "pants",
+      "options": {
+        "rise": "high",
+        "length": "micro",
+        "style": "sport",
+        "sides": "split"
+      },
+      "fabric": "satin",
+      "colour": "#2457d6",
+      "trims": {
+        "leg": "#f4f4f2"
+      },
+      "says": "High-waisted short shorts split up each side, with contrast binding."
+    },
+    {
+      "name": "skinny_jeans",
+      "label": "Skinny jeans",
+      "family": "pants",
+      "options": {
+        "rise": "regular",
+        "length": "full",
+        "style": "jeans",
+        "sides": "closed"
+      },
+      "fabric": "denim",
+      "colour": "#3c5478",
+      "says": "Skinny jeans: a fly and button, front and back pockets, a yoke, belt loops and gold topstitching."
+    },
+    {
+      "name": "leather_pants",
+      "label": "Leather pants",
+      "family": "pants",
+      "options": {
+        "rise": "high",
+        "length": "full",
+        "style": "jeans",
+        "sides": "closed"
+      },
+      "fabric": "leather",
+      "colour": "#1a1a1c",
+      "says": "High-waisted skin-tight leather pants made like jeans."
+    },
+    {
+      "name": "denim_shorts",
+      "label": "Denim shorts",
+      "family": "pants",
+      "options": {
+        "rise": "regular",
+        "length": "shorts",
+        "style": "jeans",
+        "sides": "closed"
+      },
+      "fabric": "denim",
+      "colour": "#5a78a3",
+      "says": "Short denim shorts made like jeans."
+    },
+    {
+      "name": "miniskirt",
+      "label": "Miniskirt",
+      "family": "miniskirt",
+      "fabric": "denim",
+      "colour": "#4a6890",
+      "says": "A short A-line skirt sitting on the hips."
+    },
+    {
+      "name": "joggers",
+      "label": "Joggers",
+      "family": "joggers",
+      "fabric": "fleece",
+      "colour": "#8a8a8e",
+      "says": "Relaxed joggers with cuffed ankles."
+    }
+  ]
+}

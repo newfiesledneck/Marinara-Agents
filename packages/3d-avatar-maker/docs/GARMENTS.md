@@ -1,0 +1,138 @@
+# Garments on the Realistic body
+
+How the Realistic body's clothes are made. It's one system, so that adding a garment, or a new kind of garment,
+reuses what is already here. Read it before adding or changing a garment. `AGENTS.md` has the commands, and
+`docs/PLAN.md` what's built.
+
+## The parts
+
+- **Family:** a garment built once, at its fullest. Pants, for example, are built high-waisted and down to the
+  ankles. A family names its **edges** (`top`, `leg`; later `neck`, `arm`, `hem`), and each edge is a line on
+  the body where the garment can be cut.
+- **Options:** the choices a family offers, each with a few **values**. Pants have rise, length, style and sides.
+  A value sets an edge's line, how an edge is finished, or which style picture is used.
+- **Preset:** a named item in the Clothes list: a family, values for its options, and a default fabric and
+  colour. Leggings, dolphin shorts, bike shorts, skinny jeans and leather pants are all presets of pants. After
+  picking a preset, any option can still be changed. Old item names stay as presets, so saved avatars open as
+  they were.
+- **Style picture:** baked once a family is built (`assets/scripts/detail.py`, a recipe in `make_realistic.py`
+  `_details`). It holds what's sewn in one place on the garment however it's cut: seams, pockets, a yoke, a
+  fly, rivets, a scrunch seam, knit zones. A style picture may depend on another option, as jeans' pockets
+  depend on the rise.
+- **Finish:** how a cut edge is sewn, drawn by the maker along wherever the edge falls (`src/realistic-finish.js`
+  `FINISHES`; the spec's `finishes` give each one's width and what it is). Examples: a coverstitched hem, a
+  sewn-on waistband, a ribbed band, a gathered elastic casing, a contrast binding, a bonded edge, a jeans
+  waistband. A finish has a width: that much of the garment, in from the edge, is its trim (the band), which can
+  take its own colour. A finish that `hugs` (an elastic or a waistband) draws its band onto the skin, easing out
+  over 3 cm past it, where the garment as built bridges a hollow (under the buttocks, which a cheeky leg crosses).
+- **Colours:**
+  - a garment's colour;
+  - optionally a second colour, with a blend: solid, or a gradient from the top to the bottom;
+  - optionally a colour for each edge's band (`trims`, `{ "leg": "#f4f4f2" }`); an edge not named has the
+    cloth's colour, a little darker.
+
+  All are vertex colours, so a saved file keeps them. A saved file also keeps the style picture's shading (as
+  its occlusion picture); its relief and thread colour are the maker's own.
+
+- **Fabric:** a weave, how big one picture is on the cloth (`tile`, metres), whether it shines, how **sheer** it
+  is, whether it's **cut** out where its picture is clear (lace, fishnet, mesh), and its stitching's `thread`
+  (`"gold"` on denim). A sheer or cut-out garment hides none of the skin under it: the skin and underwear show
+  through. Its band is the cloth doubled, and solid.
+
+  Each fabric is one picture, `kit/avatar/realistic-fabric-<name>.webp`: its weave in grey (about white, for the
+  colour chosen to lie over; how solid it is in its alpha), its relief and its roughness side by side. A package
+  lists at most 256 asset files, so three files a fabric would not fit. `make_realistic.py -- fabrics` writes
+  them from the sources in `from` (`[source, its own name]`: Poly Haven, ambientCG, 3dtextures.me, TextureCan,
+  cgbookcase, all CC0), finding each map by its file name; `"normal": "directx"` turns a DirectX normal map's
+  green over. Check which a new source uses: correlating the map's green with its height or opacity says.
+
+## One spec file
+
+`src/realistic-garments.json` holds the fabrics, the families (edges, options, finishes, style pictures) and
+the presets. Two programs read it: `make_realistic.py`, which builds each family's base and style pictures, and
+the maker, which cuts, finishes, colours and lists them. Nothing about a garment's options lives anywhere else.
+The regression test cuts every family in every combination of its options, so a value that doesn't work fails
+the build.
+
+### Edges
+
+Each edge is a primitive with parameters. It's measured on the body's base shape, in metres, from the body's
+**landmarks**. Blender's axes: x across (the figure's left is +x), y towards the back, z up.
+
+- The landmarks are measured by `make_realistic.py` `Figure` and written to
+  `assets/models/realistic-landmarks.json`, which is packed into the body's file.
+- Heights: ankle, knee, crotch, hips, navel, waist, armpit, shoulder.
+- Tables: the trunk's middle front to back by height (`middle`), each leg's middle by height (`legs`, evened out
+  over 7 cm where it's read: measured row by row it's a few millimetres off), and the ridge of the shoulders.
+
+A height is written `{"at": "navel", "by": -0.022}` (the navel's height, 2.2 cm lower), or
+`{"between": ["knee", "ankle"], "share": 0.45}` (45 % of the way from the knee down to the ankle).
+
+| Primitive | Keeps                     | Parameters                                                                                                                                                                                                                                                                                                                   |
+| --------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `level`   | below it (a top edge)     | its height; `dip` (metres lower at the middle in front, easing out over `dipWide`)                                                                                                                                                                                                                                           |
+| `leg`     | above it (round each leg) | its height; `front` and `back` (a cheeky cut: metres higher towards the hip in front and behind, rising from the crotch, so no cloth hangs under the buttocks); `side` and `sideWide` (a dolphin short's split: a rounded arch that high up the outside of each leg, `sideWide` metres round the leg either side of its top) |
+
+A cut is a field: for every point of the garment, how far it is inside the edge (under 0, outside), worked out
+from the primitive and divided by how steeply it changes along the cloth. Edges that run at a slant are
+measured in true metres too (with the normals of a seam's two sides made one, so a band runs on across it). The
+garment is split along where the field is 0, and again where it equals the finish's width (the trim's inner
+line). Where two edges meet, the nearer one counts. The cut runs straight across each of the base's triangles,
+so keep edges to curves wider than a couple of centimetres: splitting the triangles finer was tried, and the
+finer points, each tied to its own skin, jittered once the body was posed.
+
+### Options
+
+```json
+"rise": {
+  "label": "Rise",
+  "says": "Where the waistband sits.",
+  "values": [["high", "High rise", { "top": { "at": "waist", "by": 0 } }], ...]
+}
+```
+
+A value's patch is merged into the family's edges: `top` and `leg` set an edge's parameters. Two other keys
+apply to the whole garment:
+
+- `finish`: `{ "top": "band", "leg": "hem" }`, the finish for each edge;
+- `picture`: the style picture's name, which may name another option, as in `"jeans-{rise}"`.
+
+Patches are merged in the options' order, so a later option can override an earlier one.
+
+### Presets
+
+```json
+{ "name": "bike_shorts", "label": "Bike shorts", "family": "pants",
+  "options": { "rise": "high", "length": "bike", "style": "plain", "sides": "closed" },
+  "fabric": "stretch", "colour": "#1d1d22", "says": "High-waisted shorts to mid-thigh." }
+```
+
+## Adding a garment
+
+1. **A new preset of an existing family:** add it to `presets`. That's all.
+2. **A new option value:** add it to the family's option, with its patch. If it needs a new finish, add it to
+   the spec's `finishes` and draw it in `FINISHES` (`src/realistic-finish.js`). If it needs a new style picture, add a recipe to `_details`
+   and rebuild the clothes.
+3. **A new family:**
+   - Write its base recipe in `make_realistic.py`: the fullest cut, as a field like the others, with its seams
+     (`_seams`) and no hems. The maker finishes the edges.
+   - Add the family to the spec, with its edges, options, finishes, style pictures and at least one preset.
+   - A new kind of edge (a neckline, an armhole) needs a primitive in `src/realistic-cut.js` `EDGES`, measured
+     the way `make_realistic.py` draws it (`_unrolled` for necklines and armholes).
+   - Build: `-- clothes`, then pack with `node scripts/build-3d-avatar-maker-kit.mjs realistic`. Then run the
+     regression test, which cuts every combination, and look it over on the motions page with `look=`, from the
+     front, side and back.
+
+Always draw from how real garments are made. The reference notes, `clothes-references.md` in the shared notes
+folder, give where each edge sits, how wide each band is, and where the seams and stitches go.
+
+**A new fabric:** download its maps into its source's folder (`_planning/Wanderworld asset packs/Fabrics/<source>`,
+with a note of its licence), add it to the spec's `fabrics`, write it (`FABRICS_ONLY=<name>` with `-- fabrics`),
+pack, and credit it in `kit/CREDITS.md` and the README.
+
+## Garments that aren't families yet
+
+The bra, panties, tank top, crop top, minidress, miniskirt, T-shirt and joggers are each one fixed garment,
+built with their own hems. They're listed in the spec as families with no edges and no options. Converting one
+means rebuilding it at its fullest without hems and giving it edges and options. Tops, skirts and dresses are
+next, and the T-shirt and joggers (the character's own) stay as they are.

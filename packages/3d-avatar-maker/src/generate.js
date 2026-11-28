@@ -16,6 +16,8 @@ import {
   REALISTIC_BROWS,
   REALISTIC_CLOTHES,
   REALISTIC_COLOURS,
+  REALISTIC_GARMENTS,
+  garmentPreset,
   REALISTIC_FABRICS,
   REALISTIC_FIELDS,
   REALISTIC_SLOTS,
@@ -243,13 +245,24 @@ export function realisticMenu() {
       .join(", ")}: { colour, amount (0 to 1) } each, lipstick: { amount (0 to 1) } (its colour is colours.lips) }`,
     `stubble: { shape: ${STUBBLE.map(([value]) => value).join(", ")}, density (0 to 1), colour (left out: the hair's) }, or left out for none`,
     "toenails: false to leave the toenails unpainted when colours.nails is set",
-    `realWear: { slot: { item, colour, fabric } }, one garment in each slot (left out: none), colour "#rrggbb" and fabric (${REALISTIC_FABRICS.map(([value]) => value).join(", ")}) each left out for the garment's own:`,
+    `realWear: { slot: { item, options, colour, blend, colour2, trims, fabric } }, one garment in each slot (left out: none). colour "#rrggbb"; blend "solid" or "gradient" (fading from colour at the top to colour2 at the bottom); trims: { edge: "#rrggbb" } for an edge's band in a colour of its own; fabric one of ${REALISTIC_FABRICS.map(([value]) => value).join(", ")}; options a choice for each of the item's options below. Each left out for the garment's own:`,
     ...REALISTIC_SLOTS.map(
       ([slot]) =>
         `  ${slot}: ${REALISTIC_CLOTHES.filter(([, , of]) => of === slot)
           .map(([value, label, , , fabric]) => `${value} (${label}, ${fabric})`)
           .join(", ")}`,
     ),
+    // (Each family's options and its edges, once: its items share them.)
+    ...Object.entries(REALISTIC_GARMENTS.families)
+      .filter(([, family]) => family.options)
+      .map(
+        ([name, family]) =>
+          `  options of ${REALISTIC_CLOTHES.filter(([value]) => garmentPreset(value).family === name)
+            .map(([value]) => value)
+            .join(", ")}: ${Object.entries(family.options)
+            .map(([option, { values }]) => `${option} (${values.map(([value]) => value).join(", ")})`)
+            .join("; ")}; edges for trims: ${Object.keys(family.edges).join(", ")}`,
+      ),
   ].join("\n");
 }
 
@@ -282,6 +295,17 @@ export function lookForModel(look) {
     if (isRecord(out.makeup))
       out.makeup = Object.fromEntries(Object.entries(out.makeup).map(([layer, entry]) => [layer, withColour(entry)]));
     if (isRecord(out.stubble)) out.stubble = withColour(out.stubble);
+    if (isRecord(out.realWear))
+      out.realWear = Object.fromEntries(
+        Object.entries(out.realWear).map(([slot, entry]) => [
+          slot,
+          {
+            ...withColour(entry),
+            ...(Number.isInteger(entry.colour2) ? { colour2: hexText(entry.colour2) } : {}),
+            ...(isRecord(entry.trims) ? { trims: hexes(entry.trims) } : {}),
+          },
+        ]),
+      );
     return out;
   }
   const { fromPacks: _packs, preset: _preset, skinSet: _set, avatar: _avatar, ...rest } = look ?? {};

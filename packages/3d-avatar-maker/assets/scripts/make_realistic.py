@@ -18,8 +18,9 @@ Writes, for scripts/build-3d-avatar-maker-kit.mjs to pack:
 - assets/textures/realistic/realistic-paint-*.webp: where makeup, stubble and nail colour go on the skin
   (write_paints).
 - assets/models/realistic-cloth-<name>.glb: clothes cut and fitted on the body by tailor.py (GARMENTS), and the
-  character's own shirt and pants; and in the textures, realistic-fabric-<name>-*.webp: the fabrics, from Poly
-  Haven's (`FABRICS_DATA`, else `_planning/Wanderworld asset packs/Fabrics/Poly Haven`; write_fabrics).
+  character's own shirt and pants; and in the textures, realistic-fabric-<name>.webp: the fabrics, from CC0
+  sources (`FABRICS_DATA`, else `_planning/Wanderworld asset packs/Fabrics`; write_fabrics; `FABRICS_ONLY=lace,tulle`
+  writes a few).
 
 The character lives outside the repository: in `VITRUVIAN_DATA`, else in
 `_planning/Wanderworld asset packs/Vitruvian/CharMorph-Vitruvian-main` in this folder or any above it. The body's
@@ -1539,29 +1540,49 @@ def _leg_angle(F, x, y, z):
     return np.arctan2(y - cy, np.abs(x) - cx)
 
 
-def dolphin_shorts(F, P):
-    """Short shorts: a high waist, legs ending just under the buttocks, split up each side in a rounded arch."""
-    x, y, z = P[:, 0], P[:, 1], P[:, 2]
-    angle = _leg_angle(F, x, y, z)
-    side = np.clip(np.cos(angle), 0, 1) ** 4
-    leg = (CROTCH - 0.022) + 0.105 * side
-    return np.minimum(F.navel + 0.01 - z, z - leg)
+# The garments' spec, which the maker reads too (src/realistic-garments.json; docs/GARMENTS.md).
+with open(os.path.join(HERE, "..", "..", "src", "realistic-garments.json"), encoding="utf-8") as _spec:
+    SPEC = json.load(_spec)
 
 
-LEGGINGS_TOP = 0.022  # metres under the navel a pair of leggings' waistband ends, at the sides and behind
-LEGGINGS_DIP = 0.012  # and how much lower it dips at the middle in front, as a contoured band does
-LEGGINGS_BAND = 0.075  # how tall the waistband is, to the seam where it's sewn on
+def _landmark(F, name):
+    """A landmark's height on the base shape (the spec's names; the maker has the same, realistic-landmarks.json)."""
+    return {"ankle": F.ankle, "knee": F.knee, "crotch": F.crotch, "hips": F.hips, "navel": F.navel, "waist": F.waist,
+            "armpit": F.armpit, "shoulder": F.shoulder}[name]
 
 
-def leggings_top(F, P):
-    """The height of a pair of leggings' waistband top at each point: level, dipping gently at the middle in front."""
-    dip = LEGGINGS_DIP * _front(F, P[..., 1], P[..., 2]) * np.exp(-((P[..., 0] / 0.09) ** 2))
-    return F.navel - LEGGINGS_TOP - dip
+def _height(F, h):
+    """A spec height: {"at": landmark, "by": metres} or {"between": [a, b], "share": s} (src/realistic-cut.js heightOf)."""
+    if "between" in h:
+        a, b = (_landmark(F, name) for name in h["between"])
+        return a + (b - a) * h["share"]
+    return _landmark(F, h["at"]) + h.get("by", 0.0)
 
 
-def leggings(F, P):
+def _edge_with(edge, patch):
+    """An edge's parameters with a value's patch merged in: a patch naming a height ("at" or "between") replaces the
+    edge's whole height (src/realistic-cut.js edgeWith)."""
+    out = dict(edge)
+    if "at" in patch or "between" in patch:
+        for key in ("at", "by", "between", "share"):
+            out.pop(key, None)
+    out.update(patch)
+    return out
+
+
+def _level(F, edge, P):
+    """A `level` edge's height at each of `P`: level, `dip` lower at the middle in front, easing out over `dipWide`
+    across (src/realistic-cut.js EDGES.level)."""
+    dip = edge.get("dip", 0.0) * _front(F, P[..., 1], P[..., 2]) * np.exp(-((P[..., 0] / edge.get("dipWide", 0.09)) ** 2))
+    return _height(F, edge) - dip
+
+
+def pants(F, P):
+    """Pants at their fullest, which the maker cuts to the rise and length chosen: from just over the waist to just
+    under the ankles (the spec's `built`), no hems (the maker finishes the edges it cuts)."""
+    built = SPEC["families"]["pants"]["built"]
     z = P[:, 2]
-    return np.minimum(leggings_top(F, P) - z, z - (F.ankle + 0.035))
+    return np.minimum(_height(F, built["top"]) - z, z - _height(F, built["leg"]))
 
 
 def bodice(F, P):
@@ -1596,9 +1617,45 @@ def _seams(F, back=False, front=False, shoulders=False, inner_legs=False, sides=
     return out
 
 
+def _jeans(F, top_at, band_width, behind, infront, middle_seams=False):
+    """What's sewn on a jeans garment below its waistband (detail.py recipes): a back yoke and patch pockets, front
+    scoop pockets, a fly, belt loops, copper rivets and a button. `top_at(x, back)` is the waistband's top at `x`
+    across, in front or behind; the band is `band_width` deep. With `middle_seams` the garment has seams of its own
+    down the middle (pants), else the middle in front under the fly is drawn (a skirt)."""
+    z = lambda P: P[..., 2]
+    band = lambda x, back: top_at(x, back) - band_width
+    yoke_at = band(0.0, True) - 0.025
+    yoke = lambda P: z(P) - (yoke_at - 0.035 * np.clip(1 - np.abs(P[..., 0]) / 0.17, 0, 1))
+    pb = band(0.08, True)
+    pocket = [(0.035, pb - 0.06), (0.125, pb - 0.06), (0.125, pb - 0.165), (0.08, pb - 0.185), (0.035, pb - 0.165)]
+    fb = band(0.1, False)
+    side_x = F.side_x(fb - 0.06)
+    scoop = [(0.1, fb), (0.105, fb - 0.03), (0.125, fb - 0.06), (side_x + 0.02, fb - 0.075)]
+    cf = band(0.0, False)
+    fly = [(0.0, cf - 0.13), (0.03, cf - 0.115), (0.036, cf - 0.09), (0.036, cf)]
+    loop = lambda cx, back: detail.polyline(
+        [(cx - 0.005, top_at(cx, back)), (cx + 0.005, top_at(cx, back)), (cx + 0.005, top_at(cx, back) - band_width - 0.007),
+         (cx - 0.005, top_at(cx, back) - band_width - 0.007)],
+        behind if back else infront, closed=True, mirror=True)
+    out = [
+        ("line", dict(shape=lambda P: np.where(behind(P), yoke(P), 1.0), rows=(0.003, 0.009))),
+        ("patch", dict(shape=detail.polyline(pocket, behind, closed=True), rows=(0.002, 0.008))),
+        ("line", dict(shape=detail.polyline(scoop, infront), rows=(0.003, 0.009))),
+        ("line", dict(shape=detail.polyline(fly, infront, mirror=False), width=0, rows=(0.0, 0.006))),
+        *[("patch", dict(shape=loop(cx, back), lift=0.0012, rows=(0.0015,))) for cx, back in ((0.0, True), (0.12, True), (0.12, False))],
+        ("rivet", dict(points=[(0.1, fb - 0.004), (-0.1, fb - 0.004), (side_x + 0.015, fb - 0.07), (-side_x - 0.015, fb - 0.07)], side=infront)),
+        ("rivet", dict(points=[(0.0, top_at(0.0, False) - band_width / 2)], side=infront, radius=0.008)),
+    ]
+    if not middle_seams:
+        out.append(("line", dict(shape=detail.polyline([(0.0, cf - 0.13), (0.0, -1.0)], infront, mirror=False), rows=(0.003, -0.003))))
+    return out
+
+
 def _details(F):
     """Each tailored garment's detail recipe (detail.py), from how real ones are made (the reference notes: a
-    garment's bands and hems, its seams, the stitching beside them, pockets and the like), placed on this figure."""
+    garment's bands and hems, its seams, the stitching beside them, pockets and the like), placed on this figure.
+    A family's style pictures are named `<family>-<picture>` (the spec's `picture`s, docs/GARMENTS.md): only what's
+    sewn in one place however the maker cuts it; its edges are finished by the maker."""
     behind = lambda P: P[..., 1] > F.y_mid(P[..., 2])
     infront = lambda P: ~behind(P)
     z = lambda P: P[..., 2]
@@ -1608,17 +1665,8 @@ def _details(F):
     # fly, gold topstitching and copper rivets. Its top is the skirt's (make_clothes): 1.5 cm under the navel.)
     top = F.navel - 0.015
     band = top - 0.03
-    yoke = lambda P: z(P) - (band - 0.025 - 0.035 * np.clip(1 - np.abs(P[..., 0]) / 0.17, 0, 1))
-    side_x = F.side_x(band - 0.06)
-    pocket = [(0.035, band - 0.06), (0.125, band - 0.06), (0.125, band - 0.165), (0.08, band - 0.185), (0.035, band - 0.165)]
-    scoop = [(0.1, band), (0.105, band - 0.03), (0.125, band - 0.06), (side_x + 0.02, band - 0.075)]
-    fly = [(0.0, band - 0.13), (0.03, band - 0.115), (0.036, band - 0.09), (0.036, band)]
-    loops = [((0.0, True)), ((0.12, True)), ((0.12, False))]
-    loop = lambda cx, back: detail.polyline(
-        [(cx - 0.005, top), (cx + 0.005, top), (cx + 0.005, top - 0.045), (cx - 0.005, top - 0.045)],
-        behind if back else infront, closed=True, mirror=True)
     gold = ("stitch", dict(line="band", at=(0.0025,), where=lambda P: z(P) < band))
-    return {
+    out = {
         "bra": [seams,
                 ("elastic", dict(width=0.008, where=lambda P: z(P) < under_bust)),
                 ("stitch", dict(at=(0.0065,), length=0.002, gap=0.0008, where=lambda P: z(P) < under_bust)),
@@ -1630,45 +1678,64 @@ def _details(F):
                      ("elastic", dict(width=0.014, where=lambda P: z(P) < F.bust[2] - 0.07)),
                      ("fold", dict(width=0.014, lift=0.0003, where=lambda P: z(P) >= F.bust[2] - 0.07)),
                      ("stitch", dict(at=(0.004, 0.0105)))],
-        "dolphin_shorts": [seams, ("seam", dict(line="band", width=0.0009, depth=0.0004)),
-                           ("fold", dict(width=0.008, lift=0.0004)), ("stitch", dict(at=(0.0055,))),
-                           # (The waist's elastic casing, gathered in fine ripples.)
-                           ("rib", dict(width=0.045, spacing=0.007, depth=0.0003, where=lambda P: z(P) > F.navel - 0.05))],
-        "leggings": [seams,
-                     # (Flatlocked seams: a flat ladder of stitches either side.)
-                     ("stitch", dict(line="seam", at=(0.0025,), length=0.0015, gap=0.0009)),
-                     ("seam", dict(line="band", width=0.0009, depth=0.0004)),
-                     ("fold", dict(width=0.016, lift=0.0003)),
-                     ("stitch", dict(at=(0.012, 0.0165), where=lambda P: z(P) < 0.4)),
-                     # (The waistband: a band of the cloth doubled, sewn on LEGGINGS_BAND under its top with a
-                     # coverstitch either side of the seam, standing a little proud.)
-                     ("line", dict(shape=lambda P: z(P) - (leggings_top(F, P) - LEGGINGS_BAND), rows=(0.004, -0.004))),
-                     ("fold", dict(width=LEGGINGS_BAND, lift=0.0004, where=lambda P: z(P) > F.hips))],
         "miniskirt": [
             ("seam", dict(line="band", width=0.001, depth=0.0005)),
             ("fold", dict(width=0.03, lift=0.0004)),
             ("stitch", dict(at=(0.002,), where=lambda P: z(P) > band)), gold,
             ("stitch", dict(at=(0.012,), where=lambda P: z(P) < band - 0.1)),
-            ("line", dict(shape=lambda P: np.where(behind(P), yoke(P), 1.0), rows=(0.003, 0.009))),
             seams, ("stitch", dict(line="seam", at=(0.003, 0.0095), where=lambda P: z(P) < band)),
-            ("patch", dict(shape=detail.polyline(pocket, behind, closed=True), rows=(0.002, 0.008))),
-            ("line", dict(shape=detail.polyline(scoop, infront), rows=(0.003, 0.009))),
-            ("line", dict(shape=detail.polyline(fly, infront, mirror=False), width=0, rows=(0.0, 0.006))),
-            ("line", dict(shape=detail.polyline([(0.0, band - 0.13), (0.0, -1.0)], infront, mirror=False), rows=(0.003, -0.003))),
-            *[("patch", dict(shape=loop(cx, back), lift=0.0012, rows=(0.0015,))) for cx, back in loops],
-            ("rivet", dict(points=[(0.1, band - 0.004), (-0.1, band - 0.004), (side_x + 0.015, band - 0.07), (-side_x - 0.015, band - 0.07)], side=infront)),
-            ("rivet", dict(points=[(0.0, top - 0.015)], side=infront, radius=0.008)),
+            *_jeans(F, lambda x, back: top, 0.03, behind, infront),
         ],
         "minidress": [seams, ("fold", dict(width=0.008, lift=0.0004)),
                       # (Princess seams from the armhole over the bust to the waist, in front and behind.)
                       ("line", dict(shape=detail.polyline([(0.155, F.armpit - 0.01), (0.125, F.bust[2] + 0.04), (F.bust[0], F.bust[2]), (0.085, F.waist), (0.085, F.navel)], infront))),
                       ("line", dict(shape=detail.polyline([(0.15, F.armpit - 0.01), (0.1, F.bust[2]), (0.08, F.waist), (0.08, F.navel)], behind)))],
     }
+    # Pants (the spec's family). Panelled: seams down the middle, the sides and the inside of the legs, flatlocked
+    # (a flat ladder of stitches either side). Seamless knit: no seams drawn, a scrunch seam gathered down the middle
+    # behind over the buttocks, honeycomb knit zones under the buttocks and behind the knees, and a raised knit
+    # contour down the outside of each leg. Jeans: topstitched seams and what _jeans sews on, placed for each rise.
+    legs = lambda P: z(P) < F.crotch
+    outside = lambda P: np.abs(P[..., 0]) > F.thigh(P[..., 2])[0]
+    out["pants-plain"] = [seams, ("stitch", dict(line="seam", at=(0.0025,), length=0.0015, gap=0.0009))]
+    out["pants-seamless"] = [
+        ("ripple", dict(shape=lambda P: np.where(behind(P), np.abs(P[..., 0]), 1.0), width=0.03, spacing=0.008, depth=0.0005,
+                        where=lambda P: (z(P) > F.crotch - 0.01) & (z(P) < F.crotch + 0.17))),
+        ("knit", dict(spacing=0.004, depth=0.00025,
+                      where=lambda P: behind(P) & (((z(P) > F.knee - 0.05) & (z(P) < F.knee + 0.07)) | ((z(P) > F.crotch - 0.06) & (z(P) < F.crotch + 0.02) & outside(P))))),
+        ("seam", dict(line="seam", width=0.0015, depth=-0.0005, where=lambda P: legs(P) & outside(P))),
+    ]
+    pants = SPEC["families"]["pants"]
+    band_width = SPEC["finishes"]["jeans_band"]["width"]
+    for rise, _label, patch in pants["options"]["rise"]["values"]:
+        edge = _edge_with(pants["edges"]["top"], patch.get("top", {}))
+        top_at = lambda x, back, edge=edge: float(_level(F, edge, np.array([x, 0.5 if back else -0.5, _height(F, edge)])))
+        out[f"pants-jeans-{rise}"] = [seams, ("stitch", dict(line="seam", at=(0.003, 0.0095), where=lambda P: z(P) < F.navel)),
+                                      *_jeans(F, top_at, band_width, behind, infront, middle_seams=True)]
+    return out
+
+
+def _pictures(name):
+    """A family's style pictures (the spec's), each name with any option it names filled in: `jeans-{rise}` for every
+    rise. Empty for a garment that isn't a family with options."""
+    family = SPEC["families"].get(name, {})
+    options = family.get("options", {})
+    names = set()
+    for values in [[family.get("picture")]] + [[patch.get("picture") for _v, _l, patch in o["values"]] for o in options.values()]:
+        for picture in values:
+            if not picture:
+                continue
+            expanded = [picture]
+            for option, spec in options.items():
+                key = "{" + option + "}"
+                expanded = [e.replace(key, value) for e in expanded for value, _l, _p in spec["values"]] if any(key in e for e in expanded) else expanded
+            names.update(expanded)
+    return sorted(names)
 
 
 # Each garment: `make` (its recipe, a function of the figure and the skin's points giving how far inside it each
 # is; or "skirt" or "dress"), `layer` (LAYER_CLEAR), `pulls` (how taut: tailor.taut's passes), `seams` (_seams),
-# `trim` (how wide its bands and hems are, metres) and `fall` (for a top: how far its front comes back towards the
+# `trim` (how wide its bands and hems are, metres; None for a family the maker finishes) and `fall` (for a top: how far its front comes back towards the
 # body for each metre down from the bust, tailor.tented; None: it lies on the body, as underwear and a
 # compression top do).
 GARMENTS = {
@@ -1678,8 +1745,8 @@ GARMENTS = {
     # sides and over the shoulders.)
     "tank_top": dict(make=tank_top, layer=1, pulls=30, seams=dict(sides=True, shoulders=True), trim=0.011, fall=0.35),
     "crop_top": dict(make=crop_top, layer=1, pulls=30, seams=dict(sides=True, shoulders=True), trim=0.014),
-    "dolphin_shorts": dict(make=dolphin_shorts, layer=1, pulls=18, seams=dict(front=True, back=True, inner_legs=True, sides=True), trim=0.008),
-    "leggings": dict(make=leggings, layer=1, pulls=10, seams=dict(front=True, back=True, inner_legs=True, sides=True), trim=0.016),
+    # (A family: built at its fullest with no hems, its style pictures baked; the maker cuts and finishes it.)
+    "pants": dict(make=pants, layer=1, pulls=10, seams=dict(front=True, back=True, inner_legs=True, sides=True), trim=None),
     "miniskirt": dict(make="skirt", layer=2, pulls=0, seams=dict(back=True, sides=0.0), trim=0.03),
     "minidress": dict(make="dress", layer=2, pulls=30, seams=dict(back=True, sides=0.0, shoulders=True), trim=0.011, fall=0.5),
 }
@@ -1693,14 +1760,25 @@ SKIRT = dict(flare=0.025)
 DRESS = dict(flare=0.03)
 
 
-# The fabrics: Poly Haven's (CC0), read from `FABRICS_DATA`, else `_planning/Wanderworld asset packs/Fabrics/Poly
-# Haven` in this folder or any above it. Each is written as realistic-fabric-<name>-colour (its weave's light and
-# dark in grey, about white, for the maker to colour), -normal and -rough (roughness in green, as glTF has it).
-FABRICS = {"jersey": "cotton_jersey", "stretch": "bi_stretch", "satin": "crepe_satin", "denim": "denim_fabric_03",
-           "leather": "leather_white", "fleece": "jogging_melange"}
+# The fabrics (src/realistic-garments.json `fabrics`, all CC0): each read from its source's folder (`from`: Poly
+# Haven, ambientCG, 3dtextures.me, TextureCan or cgbookcase) in `FABRICS_DATA`, else `_planning/Wanderworld asset
+# packs/Fabrics` in this folder or any above it. Each is written as one picture, realistic-fabric-<name>, its three
+# side by side (one asset file, not three: a package lists at most 256): its weave's light and dark in grey, about
+# white, for the maker to colour (and where it's cut out, `cut`, how solid it is, as its alpha); its relief (an
+# OpenGL normal map: a DirectX one, `normal: "directx"`, has its green turned over); its roughness in green, as glTF
+# has it (src/kitfiles.js textureOf takes them apart).
+FABRICS = {fabric["name"]: fabric for fabric in SPEC["fabrics"]}
 FABRIC_SIZE = 512
 FABRIC_LIGHT = 0.9  # how light a fabric's colour picture is on the whole (so the colour chosen comes through)
 FABRIC_DEPTH = 0.9  # how much of its weave's own light and dark it keeps
+# Each map's file, by what its name holds (lower case), the first that matches; a source's packed AO, roughness
+# and metal picture (Poly Haven's arm) stands in for a roughness map, its green.
+FABRIC_MAPS = {
+    "colour": ("_color", "basecolor", "_diff_"),
+    "normal": ("normalgl", "nor_gl", "normal_opengl", "_normal"),
+    "rough": ("roughness", "_rough_", "_arm_"),
+    "opacity": ("opacity", "_mask"),
+}
 
 
 def fabrics_dir():
@@ -1709,13 +1787,23 @@ def fabrics_dir():
         return found
     here = HERE
     while True:
-        candidate = os.path.join(here, "_planning", "Wanderworld asset packs", "Fabrics", "Poly Haven")
+        candidate = os.path.join(here, "_planning", "Wanderworld asset packs", "Fabrics")
         if os.path.isdir(candidate):
             return candidate
         up = os.path.dirname(here)
         if up == here:
-            raise SystemExit("The fabrics not found: set FABRICS_DATA to the Poly Haven fabrics' folder")
+            raise SystemExit("The fabrics not found: set FABRICS_DATA to the folder of the fabrics' sources")
         here = up
+
+
+def fabric_map(folder, kind):
+    """The file in `folder` that is a fabric's `kind` of map (FABRIC_MAPS), or None."""
+    files = sorted(os.listdir(folder))
+    for key in FABRIC_MAPS[kind]:
+        for file in files:
+            if key in file.lower() and file.lower().endswith((".jpg", ".png")):
+                return os.path.join(folder, file)
+    return None
 
 
 def write_fabrics():
@@ -1730,19 +1818,48 @@ def write_fabrics():
         bpy.data.images.remove(image)
         return data.reshape(FABRIC_SIZE, FABRIC_SIZE, 4)
 
-    for name, theirs in FABRICS.items():
-        base = os.path.join(source, theirs, theirs)
-        colour = read(base + "_diff_1k.jpg")[:, :, :3]
-        grey = colour @ np.array([0.299, 0.587, 0.114])
-        grey = np.clip(FABRIC_LIGHT + (grey - grey.mean()) / max(grey.std(), 1e-6) * 0.08 * FABRIC_DEPTH, 0, 1)
-        save_picture(f"realistic-fabric-{name}-colour", np.repeat(grey[:, :, None], 3, axis=2), 86)
-        save_picture(f"realistic-fabric-{name}-normal", read(base + "_nor_gl_1k.jpg")[:, :, :3], 90)
-        arm = read(base + "_arm_1k.jpg")
+    only = set(filter(None, os.environ.get("FABRICS_ONLY", "").split(",")))
+    for name, fabric in FABRICS.items():
+        if only and name not in only:
+            continue
+        where, theirs = fabric["from"]
+        folder = os.path.join(source, where, theirs)
+        found = {kind: fabric_map(folder, kind) for kind in FABRIC_MAPS}
+        for kind in ("colour", "normal", "rough") + (("opacity",) if fabric.get("cut") else ()):
+            if not found[kind]:
+                raise SystemExit(f"fabric {name}: no {kind} map in {folder}")
+        solid = read(found["opacity"])[:, :, 0] if fabric.get("cut") else np.ones((FABRIC_SIZE, FABRIC_SIZE), np.float32)
+        grey = read(found["colour"])[:, :, :3] @ np.array([0.299, 0.587, 0.114])
+        # (Its light and dark measured where it is cloth, not where it's cut away.)
+        cloth = grey[solid > 0.5] if (solid > 0.5).any() else grey.ravel()
+        grey = np.clip(FABRIC_LIGHT + (grey - cloth.mean()) / max(cloth.std(), 1e-6) * 0.08 * FABRIC_DEPTH, 0, 1)
+        normal = read(found["normal"])[:, :, :3]
+        if fabric.get("normal") == "directx":
+            normal[:, :, 1] = 1 - normal[:, :, 1]
         rough = np.ones((FABRIC_SIZE, FABRIC_SIZE, 3), dtype=np.float32)
-        rough[:, :, 1] = arm[:, :, 1]
+        rough[:, :, 1] = read(found["rough"])[:, :, 1 if "_arm_" in found["rough"].lower() else 0]
         rough[:, :, 2] = 0
-        save_picture(f"realistic-fabric-{name}-rough", rough, 80)
-        log(f"fabric {name} ({theirs}): roughness {arm[:, :, 1].mean():.2f} on the whole")
+        parts = [np.repeat(grey[:, :, None], 3, axis=2), normal, rough]
+        if fabric.get("cut"):
+            parts = [np.concatenate([part, (solid if i == 0 else np.ones_like(solid))[:, :, None]], axis=2) for i, part in enumerate(parts)]
+        save_picture(f"realistic-fabric-{name}", np.concatenate(parts, axis=1), 88)
+        log(f"fabric {name} ({where} {theirs}): roughness {rough[:, :, 1].mean():.2f} on the whole"
+            + (f", {solid.mean():.0%} solid" if fabric.get("cut") else ""))
+
+
+def write_landmarks(F):
+    """The base shape's landmarks, as the maker cuts garments by them (src/realistic-cut.js; docs/GARMENTS.md):
+    assets/models/realistic-landmarks.json, packed into the body's file. Blender's axes, metres."""
+    r = lambda values: [round(float(v), 5) for v in values]
+    marks = {
+        "heights": {name: round(float(_landmark(F, name)), 5) for name in ("ankle", "knee", "crotch", "hips", "navel", "waist", "armpit", "shoulder")},
+        "middle": {"z": r(F.heights[::2]), "y": r(F.middle_y[::2])},
+        "legs": {"z": r(F.leg_heights), "x": r(F.leg_x), "y": r(F.leg_y)},
+        "ridge": {"x": r(F.ridge_x), "y": r(F.ridge_y), "z": r(F.ridge_z)},
+    }
+    with open(os.path.join(MODELS, "realistic-landmarks.json"), "w", encoding="utf-8", newline="\n") as out:
+        json.dump(marks, out, indent=1)
+    log("wrote realistic-landmarks.json")
 
 
 def make_clothes(C, joints, tails):
@@ -1788,6 +1905,7 @@ def make_clothes(C, joints, tails):
     shape = body.original  # (a garment's edges are drawn on the skin as it is)
     F = Figure(body, joints, C)
     F.bust = np.array([abs(tip[0]), tip[1], tip[2]])  # (the bust as it is, not as smoothed for cloth)
+    write_landmarks(F)
     rig = make_rig(joints, tails)
     materials = [plain_material("cloth", (0.8, 0.8, 0.8, 1.0), 0.8), plain_material("trim", (0.7, 0.7, 0.7, 1.0), 0.8)]
     only = [name for name in os.environ.get("CLOTHES_ONLY", "").split(",") if name]
@@ -1820,17 +1938,26 @@ def make_clothes(C, joints, tails):
             cloth = tailor.tidy(tailor.cut(body, made_by(F, shape), ("torso", "legs")))
             bridge = tent(fall) if fall is not None else bridges[BRIDGE_WIDE if pulls >= 25 else BRIDGE_CLOSE]
             cloth = tailor.taut(cloth, body, clear, pulls, bridge=bridge)
-            cloth = tailor.hem(cloth, trim)
+            if trim is not None:
+                cloth = tailor.hem(cloth, trim)
         # (Its seams cut through it as clean lines, where its pieces are sewn: the fabric is laid out piece by piece.)
         lines = _seams(F, **seams)
         cloth = tailor.seamed(cloth, lines)
         ob = tailor.blender_object(cloth, f"realistic-cloth-{name}", materials, 1.0 if made_by == "skirt" else 0.4)
         # (Its hems, bands, seams and stitching, as a picture on a second set of texture coordinates: detail.py.)
-        recipe = _details(F).get(name)
-        if recipe:
+        # (A family's: each of its style pictures, on the one layout. The maker draws its edges' finishes; the edges
+        # it cuts are its own, so no thickness is given to the ones it was built with, which it cuts away.)
+        recipes = _details(F)
+        pictures = _pictures(name)
+        if pictures:
             detail.atlas(ob)
-            save_picture(f"realistic-cloth-{name}-detail", detail.bake(ob, recipe, DETAIL_SIZE), DETAIL_QUALITY)
-        tailor.edges_thick(ob, 0.0011 if layer else 0.0008)
+            for picture in pictures:
+                save_picture(f"realistic-cloth-{name}-{picture}-detail", detail.bake(ob, recipes[f"{name}-{picture}"], DETAIL_SIZE), DETAIL_QUALITY)
+        elif name in recipes:
+            detail.atlas(ob)
+            save_picture(f"realistic-cloth-{name}-detail", detail.bake(ob, recipes[name], DETAIL_SIZE), DETAIL_QUALITY)
+        if trim is not None:
+            tailor.edges_thick(ob, 0.0011 if layer else 0.0008)
         skin_to(ob, rig, "pelvis")
         log(f"cloth {name}: {len(ob.data.vertices)} points, {len(ob.data.polygons)} faces")
         export(os.path.join(MODELS, f"realistic-cloth-{name}.glb"), [rig, ob])

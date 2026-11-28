@@ -422,7 +422,32 @@ def cut(body, depth, parts=("torso", "legs", "arms")):
     return cloth
 
 
-HOLE_SIDES = 100  # a hole in a cut garment with no more edges round it than this is filled (tidy)
+HOLE_ROUND = 0.08  # metres round: a hole in a cut garment shorter than this round is filled (fill_small_holes); its openings are longer
+
+
+def fill_small_holes(bm, longest=HOLE_ROUND):
+    """Fills each hole in `bm` (a loop of open edges) shorter than `longest` round: what a cut leaves in the skin's
+    hollows (the navel). A garment's openings, its neck, armholes, waist, legs and a panel's outline, are far longer,
+    and are left open."""
+    boundary = [e for e in bm.edges if e.is_boundary]
+    seen, small = set(), []
+    for start in boundary:
+        if start in seen:
+            continue
+        loop, stack = [], [start]
+        seen.add(start)
+        while stack:
+            e = stack.pop()
+            loop.append(e)
+            for v in e.verts:
+                for other in v.link_edges:
+                    if other.is_boundary and other not in seen:
+                        seen.add(other)
+                        stack.append(other)
+        if sum(e.calc_length() for e in loop) < longest:
+            small += loop
+    if small:
+        bmesh.ops.holes_fill(bm, edges=small, sides=0)
 
 
 def tidy(cloth, merge=0.0012, keep_largest=True):
@@ -439,7 +464,7 @@ def tidy(cloth, merge=0.0012, keep_largest=True):
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=merge)
     bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=merge * 0.25)
     # (Small holes filled: the skin has a few, at the navel, which would be hemmed as if they were openings.)
-    bmesh.ops.holes_fill(bm, edges=bm.edges, sides=HOLE_SIDES)
+    fill_small_holes(bm)
     bmesh.ops.triangulate(bm, faces=bm.faces)
     loose = [v for v in bm.verts if not v.link_faces]
     bmesh.ops.delete(bm, geom=loose, context="VERTS")
@@ -771,10 +796,13 @@ def blender_object(cloth, name, materials, keep=0.4):
     bm = bmesh.new()
     bm.from_mesh(mesh)
     on = bm.verts.layers.int.get("seam")
-    bmesh.ops.remove_doubles(bm, verts=[v for v in bm.verts if not (on and v[on])], dist=MERGE_FITTED)
+    # (Within each panel only: merged across a seam, two panels became one piece, laid out over each other.)
+    for piece in pieces(bm):
+        verts = list({v for f in piece for v in f.verts if not (on and v[on])})
+        bmesh.ops.remove_doubles(bm, verts=verts, dist=MERGE_FITTED)
     bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=MERGE_FITTED * 0.5)
     # (Any small hole that leaves filled: its edge would be hemmed, and turned in, shade dark.)
-    bmesh.ops.holes_fill(bm, edges=bm.edges, sides=HOLE_SIDES)
+    fill_small_holes(bm)
     bmesh.ops.triangulate(bm, faces=bm.faces)
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
     bm.to_mesh(mesh)
@@ -834,10 +862,54 @@ def unwrap(ob):
     ob.select_set(True)
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.unwrap(method="MINIMUM_STRETCH", margin=0.0)
+    bpy.ops.uv.unwrap(method="ANGLE_BASED", margin=0.0)
     bpy.ops.object.mode_set(mode="OBJECT")
     mend_unwrap(ob)
     align_pieces(ob)
+    folded(ob)
+
+
+def folded(ob):
+    """Logs each piece of `ob` whose layout folds over itself: the share of its area laid out the other way round."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    layer = bm.loops.layers.uv.active
+    for k, piece in enumerate(pieces(bm)):
+        signs = []
+        for f in piece:
+            a, b, c = (np.array(l[layer].uv[:]) for l in list(f.loops)[:3])
+            signs.append((np.sign((b - a)[0] * (c - a)[1] - (b - a)[1] * (c - a)[0]), f.calc_area()))
+        total = sum(area for _s, area in signs) or 1.0
+        main = 1.0 if sum(area for s, area in signs if s > 0) >= total / 2 else -1.0
+        flipped = sum(area for s, area in signs if s == -main) / total
+        over = overlapped([[np.array(l[layer].uv[:]) for l in list(f.loops)[:3]] for f in piece])
+        if flipped > 0.002 or over > 0.002:
+            print(f"{ob.name}: piece {k} of {len(piece)} faces ({total * 1e4:.0f} cm2): {flipped:.1%} folded over, {over:.1%} laid over itself")
+    bm.free()
+
+
+def overlapped(tris, size=256):
+    """The share of the area covered by triangles `tris` (each three 2D points) that more than one covers."""
+    pts = np.array([p for t in tris for p in t])
+    lo, span = pts.min(axis=0), max((pts.max(axis=0) - pts.min(axis=0)).max(), 1e-9)
+    count = np.zeros((size, size), dtype=np.int32)
+    for t in tris:
+        a, b, c = ((np.array(p) - lo) / span * (size - 1) for p in t)
+        x0, y0 = np.floor(np.minimum(np.minimum(a, b), c)).astype(int)
+        x1, y1 = np.ceil(np.maximum(np.maximum(a, b), c)).astype(int)
+        xs, ys = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+        v0, v1 = b - a, c - a
+        den = v0[0] * v1[1] - v1[0] * v0[1]
+        if abs(den) < 1e-12:
+            continue
+        px, py = xs - a[0], ys - a[1]
+        wb = (px * v1[1] - v1[0] * py) / den
+        wc = (v0[0] * py - px * v0[1]) / den
+        inside = (wb > 0.01) & (wc > 0.01) & (1 - wb - wc > 0.01)
+        ix, iy = np.clip(xs[inside].astype(int), 0, size - 1), np.clip(ys[inside].astype(int), 0, size - 1)
+        np.add.at(count, (iy, ix), 1)
+    covered = (count > 0).sum()
+    return float((count > 1).sum() / covered) if covered else 0.0
 
 
 def mend_unwrap(ob, most=8.0):

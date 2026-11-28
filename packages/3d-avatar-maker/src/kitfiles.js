@@ -13,6 +13,7 @@ import {
   NoColorSpace,
   Skeleton,
   SRGBColorSpace,
+  Texture,
   TextureLoader,
   Uint16BufferAttribute,
 } from "three";
@@ -49,6 +50,17 @@ export function loadUrl(url, what = url) {
 }
 
 /**
+ * A kit picture's pixels, to draw on (a garment's detail picture, realistic-finish.js): an ImageBitmap of the .webp
+ * of that name, or null where there's no browser to decode it (the regression test).
+ */
+export async function bitmapOf(name) {
+  if (typeof createImageBitmap !== "function" || typeof fetch !== "function") return null;
+  const answer = await fetch(urlOf(`${name}.webp`));
+  if (!answer.ok) return null;
+  return createImageBitmap(await answer.blob());
+}
+
+/**
  * A kit texture, loaded once and shared: the .webp of that name, or the picture of that name in `pictures`
  * (a bundle's, packed.js). `asData`: a picture of numbers (a normal or roughness map), not colours.
  */
@@ -64,6 +76,53 @@ export function texture(name, pictures = null, asData = false) {
     textures.set(name, map);
   }
   return textures.get(name);
+}
+
+const strips = new Map();
+/**
+ * One of `parts` pictures side by side in the kit's .webp `name` (a fabric's colour, relief and roughness, in one
+ * file to spare the package's asset paths), as a texture of its own, loaded once and shared: picture `part` (from
+ * 0, left to right). `asData` as for `texture`. Without a browser to take the file apart, a texture with no picture.
+ */
+export function textureOf(name, part, parts, asData = false) {
+  const key = `${name}#${part}`;
+  if (!textures.has(key)) {
+    const map = new Texture();
+    map.flipY = false; // (glTF texture coordinates; an ImageBitmap is never turned over anyway)
+    map.colorSpace = asData ? NoColorSpace : SRGBColorSpace;
+    map.name = `${name}-${part}`;
+    map.userData.shared = true;
+    textures.set(key, map);
+    if (typeof createImageBitmap === "function" && typeof fetch === "function") {
+      if (!strips.has(name)) {
+        // (Each picture cut from the file as it is: no colour management, alpha not multiplied in.)
+        const raw = { premultiplyAlpha: "none", colorSpaceConversion: "none" };
+        const made = fetch(urlOf(`${name}.webp`))
+          .then((answer) =>
+            answer.ok ? answer.blob() : Promise.reject(new Error(`GET ${name}.webp → ${answer.status}`)),
+          )
+          .then((blob) => createImageBitmap(blob, raw))
+          .then(async (whole) => {
+            const wide = whole.width / parts;
+            const cut = await Promise.all(
+              Array.from({ length: parts }, (_, k) => createImageBitmap(whole, k * wide, 0, wide, whole.height, raw)),
+            );
+            whole.close();
+            return cut;
+          });
+        made.catch(() => strips.delete(name));
+        strips.set(name, made);
+      }
+      strips
+        .get(name)
+        .then((cut) => {
+          map.image = cut[part];
+          map.needsUpdate = true;
+        })
+        .catch((error) => console.warn(`3D Avatar Maker: ${error.message}`));
+    }
+  }
+  return textures.get(key);
 }
 
 /** Resolves when every kit texture asked for so far has its picture (the exporter draws them). */
