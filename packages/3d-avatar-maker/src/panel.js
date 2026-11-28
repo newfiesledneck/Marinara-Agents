@@ -420,7 +420,7 @@ export function createPanel(actions) {
 
   /**
    * The controls for the parts that move on springs (physics.js), for any body: for each of `parts` (the
-   * look's fields: "hair", "bust", "butt") a tick box that makes it move or leaves it still, and while it
+   * look's fields: "hair", "bust", "butt", "skirt") a tick box that makes it move or leaves it still, and while it
    * moves a slider for how far, with the amount it's made with in the middle.
    */
   const movement = (filled, parts) =>
@@ -659,6 +659,11 @@ export function createPanel(actions) {
               : null,
           ];
         }),
+      ),
+      group(
+        "Movement",
+        "The miniskirt, and the minidress below the waist, hang from the hips and swing; the rest follow the skin.",
+        ...movement(filled, ["skirt"]),
       ),
       group(
         "Painted underwear",
@@ -1179,6 +1184,11 @@ export function createPanel(actions) {
               ),
             );
           }),
+        ),
+        group(
+          "Movement",
+          "Skirts, dresses, robes, coats and cloaks hang from the waist and swing; trousers, shorts and leggings follow the legs.",
+          ...movement(filled, ["skirt"]),
         ),
       ];
     },

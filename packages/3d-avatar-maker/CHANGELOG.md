@@ -1,5 +1,10 @@
 # 3D Avatar Maker release notes
 
+## 0.1.33 — 2026-11-28
+
+- The Realistic body's miniskirt and minidress swing as it moves. Where the skirt stands off the body, towards the hem, it swings out and settles. Where it lies on the hips and thighs, it moves with them. Seated or crouching, it stays over the thighs and buttocks.
+- Skirts have their own switch and amount under **Movement** on the Clothes tab, on every body. Switched off, a skirt moves with the body as it's fitted.
+
 ## 0.1.32 — 2026-11-28
 
 - The Realistic body bends better at the hips. Its hips and thighs now move as the Vitruvian Project (CC0) weights this same character, so a raised or turned leg no longer folds the waist or drags a buttock with it. Its buttocks' bounce hangs from the hips, as on the other bodies.

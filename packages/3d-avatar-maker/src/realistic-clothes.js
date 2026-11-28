@@ -4,6 +4,8 @@
 // and weighted to the bones as that skin is (the bust's and buttocks' springs too): one garment fits every shape
 // and moves with the body. Garments are worn inner to outer, each kept a little off the skin and off what's under
 // it, and the skin well under a garment isn't drawn, so it can't show through the cloth however the body moves.
+// A skirt, and a dress below the waist (HANGING), hangs and swings as the other bodies' do: on chains of bones from
+// the hips (hair.js hangPlan and rigChains), which springs.js swings and the legs under it push.
 import {
   BufferAttribute,
   BufferGeometry,
@@ -17,11 +19,15 @@ import {
   SRGBColorSpace,
   Uint16BufferAttribute,
   Vector2,
+  Vector3,
 } from "three";
 import { CARRY_NEAREST, carry, nearestOf } from "./carry.js";
 import { keepClear, skinCloud } from "./drape.js";
+import { CLOTH, hangPlan, rigChains } from "./hair.js";
 import { geometryOf, load, texture } from "./kitfiles.js";
 import { REALISTIC_CLOTHES, REALISTIC_FABRICS, REALISTIC_SLOTS } from "./looks.js";
+import { jointAt } from "./physics.js";
+import { CLOTH_JOINT } from "./springs.js";
 
 const clothFile = (name) => `realistic-cloth-${name}.pack.png`;
 /** Metres each layer lies off the skin (looks.js REALISTIC_CLOTHES' layer; make_realistic.py LAYER_CLEAR). */
@@ -52,6 +58,17 @@ const TRIM_SHADE = 0.88; // how bright a garment's hems and bands are, of its co
 // Metres: points this close are one. A garment's cloth and trim meet at its seams, each packed in its own box, so
 // the two copies of a seam's point can be a few thousandths of a millimetre apart.
 const WELD = 0.0001;
+/** The garments whose cloth hangs from the hips and swings (looks.js REALISTIC_CLOTHES): the rest follow the skin. */
+export const HANGING = new Set(["miniskirt", "minidress"]);
+// Where hanging cloth leaves the body: at the waist, this share of the hips-to-knees length above the hip joints
+// (avatar.js HANG_FROM, for the other bodies), or 3 cm under the garment's top where that is lower (hair.js).
+const HANG_FROM = 0.3;
+// Metres off the skin (as made): cloth this close follows the skin, and from here to SWINGS it goes over to its
+// chains. A fitted skirt lies on the hips and the tops of the thighs and only stands off them towards its hem;
+// on chains there, a thigh lifting under it came through the cloth between two chains.
+const FOLLOWS = 0.016;
+const SWINGS = 0.035;
+const SWING_EVEN = 8; // times each point's share on the chains is evened out with the cloth round it
 
 const isSkin = (mesh) => mesh.part.startsWith("skin_");
 
@@ -291,9 +308,12 @@ function fabricMaps([name, , tile]) {
  * The garments worn, made and put on the figure being built. `garments` (garmentsOf), `body` (the kit's body),
  * `shaped` (a Map of each skin mesh to { position, normal } as the sliders shape it), `made` (a Map of each skin mesh to
  * its skinned mesh, its weights and bones as they are worn: the springs' too), `covered` (coveredSkin), `root`
- * (the figure's root, to add them to). Gives { meshes, dispose }.
+ * (the figure's root, to add them to), `rig` (the figure's bones by name, in the pose it's built in: a hanging
+ * garment's chains are added to it) and `skirt` (physics.js's { on, amount } for hanging cloth). Gives { meshes,
+ * springs (the hanging cloth's, for springs.js), dressed (the cloth that doesn't hang, as springs.js bodyColliders
+ * takes it: what it is worn over is that much thicker), dispose }.
  */
-export function wear({ garments, body, shaped, made, covered, root }) {
+export function wear({ garments, body, shaped, made, covered, root, rig, skirt }) {
   const skin = skinOf(body);
   // (How far each point of the skin the sliders moved, evened out over the skin round it: cloth follows the
   // breasts and hips as they grow, not the nipples or the navel within them, which it spans.)
@@ -353,6 +373,12 @@ export function wear({ garments, body, shaped, made, covered, root }) {
   const under = []; // the clouds of the garments already worn, for the next to keep off
   const meshes = [];
   const owned = [];
+  const springs = [];
+  const dressed = [];
+  const names = bones.map((bone) => bone.name);
+  const heightOf = (name) => rig.get(name)?.getWorldPosition(new Vector3()).y;
+  const [hip, knee] = [heightOf("thigh_l"), heightOf("calf_l")];
+  const centre = rig.get("pelvis")?.getWorldPosition(new Vector3());
   for (const garment of garments) {
     const { kit } = garment;
     const position = kit.position.slice();
@@ -366,7 +392,56 @@ export function wear({ garments, body, shaped, made, covered, root }) {
       if (kit.same[p] !== p) for (let c = 0; c < 3; c++) position[p * 3 + c] = position[kit.same[p] * 3 + c];
     const cloud = skinCloud([{ position, normal: kit.normal, keep: () => true }], 0);
     if (cloud) under.push(cloud);
-    const { skinIndex, skinWeight } = weightsOf(kit, joint, weight, bones);
+    let { skinIndex, skinWeight } = weightsOf(kit, joint, weight, bones);
+    // A skirt's cloth under the waist on chains from the hips, weighted to them by how far under the waist it
+    // hangs and where round the hips it is (hair.js hangPlan); the chains' bones placed in it as it rests here.
+    // (Cloth that moves mostly with the buttocks' springs is on the body, as much as the hips' and legs' is.)
+    const plan =
+      HANGING.has(garment.name) && skirt?.on && centre && hip !== undefined && knee !== undefined
+        ? hangPlan(
+            {
+              attributes: {
+                position: { array: position },
+                skinIndex: { array: skinIndex },
+                skinWeight: { array: skinWeight },
+              },
+            },
+            names,
+            {
+              ...CLOTH,
+              body: new Set([...CLOTH.body, "glute_l", "glute_r"]),
+              line: hip + HANG_FROM * (hip - knee),
+              centre,
+              from: "pelvis",
+              name: `cloth_${garment.name}`,
+              title: REALISTIC_CLOTHES.find(([name]) => name === garment.name)?.[1] ?? garment.name,
+            },
+          )
+        : null;
+    const chains = plan ? rigChains(plan, { joints: names }, position, rig) : null;
+    if (chains) {
+      const own = { skinIndex, skinWeight };
+      ({ skinIndex, skinWeight } = swingWeights(kit, own, plan));
+      // (Each chain swings towards where the skin would carry its cloth, not straight down from the hips: a fitted
+      // skirt lies on the thighs of a seated figure and is stretched over the buttocks in a crouch.)
+      chains.springs.forEach((spring, c) =>
+        springs.push({
+          ...spring,
+          joint: jointAt(CLOTH_JOINT, skirt.amount),
+          meets: "cloth",
+          ring: chains,
+          follows: plan.chains[c].bands
+            .slice(1)
+            .map((band, k) => followOf(band, own, bones, inverses, spring.bones[k + 1])),
+        }),
+      );
+    } else dressed.push({ position, skinIndex, skinWeight, joints: names });
+    const skeleton = chains
+      ? [
+          [...bones, ...chains.bones],
+          [...inverses, ...chains.inverses],
+        ]
+      : [bones, inverses];
     const maps = fabricMaps(garment.fabric);
     for (const mesh of kit.meshes) {
       const geometry = new BufferGeometry();
@@ -401,7 +476,7 @@ export function wear({ garments, body, shaped, made, covered, root }) {
       drawn.name = `cloth-${garment.name}${mesh.part === "trim" ? "-trim" : ""}`;
       drawn.frustumCulled = false; // (its box is the rest pose's; an animation moves it out of it)
       root.add(drawn);
-      drawn.bind(new Skeleton(bones, inverses), new Matrix4());
+      drawn.bind(new Skeleton(...skeleton), new Matrix4());
       meshes.push(drawn);
       owned.push(() => {
         geometry.dispose();
@@ -409,7 +484,72 @@ export function wear({ garments, body, shaped, made, covered, root }) {
       });
     }
   }
-  return { meshes, dispose: () => owned.forEach((letGo) => letGo()) };
+  return { meshes, springs, dressed, dispose: () => owned.forEach((letGo) => letGo()) };
+}
+
+/**
+ * Where the skin would carry a chain's joint (springs.js `follows`): the joint `tip` as it rests, and the bones
+ * that would carry it, each with its inverse bind matrix and its share: the weights the cloth round it (`band`)
+ * has of its own (`own`, weightsOf's, on `bones`), added up, at most four. Null for a band with no cloth in it.
+ */
+function followOf(band, own, bones, inverses, tip) {
+  if (!band.length || !tip) return null;
+  const sum = new Map();
+  for (const p of band)
+    for (let c = 0; c < 4; c++) {
+      const w = own.skinWeight[p * 4 + c];
+      if (w) sum.set(own.skinIndex[p * 4 + c], (sum.get(own.skinIndex[p * 4 + c]) ?? 0) + w);
+    }
+  const top = [...sum].sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const total = top.reduce((all, [, w]) => all + w, 0) || 1;
+  return {
+    at: tip.getWorldPosition(new Vector3()),
+    bones: top.map(([b]) => bones[b]),
+    inverses: top.map(([b]) => inverses[b]),
+    shares: top.map(([, w]) => w / total),
+  };
+}
+
+/**
+ * A hanging garment's weights: each point's own (`own`, weightsOf's, on the skin's bones) and its chains' (`plan`,
+ * hair.js hangPlan's, which name the chains' bones after the skin's) blended by how far it stands off the skin
+ * (FOLLOWS to SWINGS), that share evened out over the cloth round it so the cloth goes over smoothly. At most four
+ * bones a point. Gives { skinIndex, skinWeight }.
+ */
+function swingWeights(kit, own, plan) {
+  const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+  let share = Float32Array.from(kit.off, (off) => ease((off - FOLLOWS) / (SWINGS - FOLLOWS)));
+  for (let pass = 0; pass < SWING_EVEN; pass++) {
+    const next = share.slice();
+    for (let p = 0; p < kit.count; p++) {
+      const around = kit.near[p];
+      if (kit.same[p] !== p || !around.length) continue;
+      let sum = 0;
+      for (const q of around) sum += share[q];
+      next[p] = share[p] * 0.5 + (sum / around.length) * 0.5;
+    }
+    share = next;
+  }
+  const [index, weight] = [plan.skinIndex.array, plan.skinWeight.array];
+  const skinIndex = new Uint16Array(kit.count * 4);
+  const skinWeight = new Float32Array(kit.count * 4);
+  const mix = new Map();
+  for (let p = 0; p < kit.count; p++) {
+    const s = share[kit.same[p]];
+    mix.clear();
+    for (let c = 0; c < 4; c++) {
+      const [a, b] = [own.skinIndex[p * 4 + c], index[p * 4 + c]];
+      mix.set(a, (mix.get(a) ?? 0) + own.skinWeight[p * 4 + c] * (1 - s));
+      mix.set(b, (mix.get(b) ?? 0) + weight[p * 4 + c] * s);
+    }
+    const top = [...mix].sort((x, y) => y[1] - x[1]).slice(0, 4);
+    const total = top.reduce((sum, [, w]) => sum + w, 0) || 1;
+    top.forEach(([bone, w], c) => {
+      skinIndex[p * 4 + c] = bone;
+      skinWeight[p * 4 + c] = w / total;
+    });
+  }
+  return { skinIndex, skinWeight };
 }
 
 /**

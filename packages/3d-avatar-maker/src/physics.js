@@ -1,6 +1,6 @@
 // Which parts of an avatar move on springs, and how much: the look's `physics` record.
 //
-//   physics: { hair: { on, amount }, bust: { on, amount }, butt: { on, amount } }
+//   physics: { hair: { on, amount }, bust: { on, amount }, butt: { on, amount }, skirt: { on, amount } }
 //
 // Every part is optional. A part left out is on at amount 1, which is how an avatar made before this record
 // behaves, so an older look opens as it was. With a part off, its bones and springs aren't made at all:
@@ -9,13 +9,15 @@
 // amount, and a saved VRM carries the same settings the preview swings with.
 //
 // The parts themselves: hair.js and realistic-physics.js (hair on chains), bust.js (a bone in each breast),
-// glutes.js (a bone in each buttock); springs.js swings them all.
+// glutes.js (a bone in each buttock), hair.js again for skirts (cloth on chains: avatar.js and
+// realistic-clothes.js hang it); springs.js swings them all.
 
 /** The parts that can move: [the look's field, its name, what moves]. */
 export const PHYSICS_PARTS = [
   ["hair", "Hair", "Hair that hangs below the head swings as the head and body move."],
   ["bust", "Bust", "The breasts sway a little as the body moves, and the arms push them."],
   ["butt", "Buttocks", "The buttocks shake a little as the hips move."],
+  ["skirt", "Skirts", "A skirt, and a dress below the waist, swings as the hips turn and the legs push it."],
 ];
 /** The amount's range, and the amount a part has unless the look says otherwise. */
 export const PHYSICS_AMOUNT = [0, 2];

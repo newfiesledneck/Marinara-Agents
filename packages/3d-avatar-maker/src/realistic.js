@@ -789,7 +789,17 @@ export async function createRealistic(look = {}) {
     });
   }
   if (garments.length) {
-    const clothes = wear({ garments, body, shaped: shapedSkin, made: madeSkin, covered, root });
+    const clothes = wear({
+      garments,
+      body,
+      shaped: shapedSkin,
+      made: madeSkin,
+      covered,
+      root,
+      rig: bones,
+      skirt: filled.physics.skirt,
+    });
+    soft.wearClothes(clothes);
     owned.push(clothes.dispose);
   }
   // The hair, the brows and a beard: strands from files of their own, carried by the skin the sliders moved.

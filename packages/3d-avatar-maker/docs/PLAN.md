@@ -1247,6 +1247,31 @@ not lining the lids.
 - Not yet: skirts still don't swing, and in a deep squat a skirt's back hangs low; a pixel of the dolphin shorts'
   waistband can show through a tank top at the small of the back.
 
+## Built: skirts that swing on the Realistic body, and a switch for skirts (0.1.33)
+
+The user asked for the Realistic body's skirts to swing.
+
+- **Chains, as on the other bodies.** `realistic-clothes.js` hangs the miniskirt, and the minidress below the
+  waist (`HANGING`), on hair.js chains from the hips: 16 round, from the waist (`HANG_FROM`) or 3 cm under the
+  garment's top. Only cloth that stands off the skin goes over to them: none within 1.6 cm, all from 3.5 cm
+  (`FOLLOWS`, `SWINGS`), evened out over the cloth (`swingWeights`). With the whole skirt on chains, a thigh
+  lifting under it came through between two of them, since this skirt lies only a centimetre or so off the
+  hips and thighs and stands off them only towards its hem.
+- **The chains follow the skin** (preview only, springs.js `follows`). Hanging straight down from the hips, as
+  a loose skirt does, a fitted one hung off the thighs of a seated figure and away from the buttocks in a
+  crouch. Each joint now swings towards where the skin would carry the cloth round it (`followOf`: those
+  points' own weights, added up) and stretches or shrinks to reach it (0.6 to 1.8 times, `FOLLOW_STRETCH`), so
+  seated, the skirt lies over the thighs as before, and dancing, the hem still swings out and settles. Such
+  chains aren't pushed by the legs (`carried`): both thighs lifted the front middle chains, which bunched the
+  front into the lap. A saved VRM swings them as the other bodies' skirts: from the hips.
+- **A switch for skirts** (`physics.skirt`, physics.js), on both kinds of body, under **Movement** on the
+  Clothes tab: off, a skirt follows the body as fitted and has no chains; the amount sets how far it swings.
+- Looked over on the motions page: the miniskirt and the minidress walking, dancing, turning, sitting,
+  sitting on the ground and crouching, from the front, side and back; switched off, as in 0.1.32.
+- Not yet: skin shows through the minidress at the tops of the thighs when seated or crouching (as it did
+  before this change); the back of a skirt spreads under a seated figure where the seat would be; at the
+  bottom of a crouch, cloth can stand out over a thigh for a moment.
+
 ## Next, in order
 
 1. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and

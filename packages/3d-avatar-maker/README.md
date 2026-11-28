@@ -106,11 +106,11 @@ bodies, which stay as they are with everything made for them. So far it has:
 Generate and Revise avatar work on it with a menu of its own: its sliders, skin tone, hair, eyes, brows,
 makeup, stubble, beard, nails and clothes.
 
-## Movement: hair, bust and buttocks
+## Movement: hair, bust, buttocks and skirts
 
-Long hair swings, and the bust and the buttocks move a little as the body does, in the preview and in a saved
-VRM, on all three bodies. Each has its own controls under **Movement**: the bust and buttocks on the Body tab,
-the hair on the Hair tab.
+Long hair and skirts swing, and the bust and the buttocks move a little as the body does, in the preview and in
+a saved VRM, on all three bodies. Each has its own controls under **Movement**: the bust and buttocks on the
+Body tab, the hair on the Hair tab, skirts on the Clothes tab.
 
 - The tick box turns a part's movement off. Its spring bones are then left out of the avatar and its saved
   file.
@@ -122,6 +122,10 @@ A build has a bust to move once it stands out: a female build, or a raised breas
 The Realistic body's hair is also draped over the body as you shape it: on wider shoulders or a fuller chest
 it lies on top of the skin and hangs on from there, and when it swings it meets the shoulders, arms and chest
 it rests on.
+
+On the Realistic body, the miniskirt and the minidress's skirt swing where they stand off the body, towards the
+hem; where they lie close on the hips and thighs they move with the skin. In the preview they also follow the
+legs, so seated the skirt lies over the thighs. A saved VRM swings them from the hips.
 
 ## Wardrobe packs
 

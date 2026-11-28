@@ -3401,6 +3401,36 @@ for (const figure of Object.values(made)) figure.dispose();
         each.skeleton.bones.every((bone) => bone.parent),
         `${each.name}: bound to the body's own bones`,
       );
+    // A skirt hangs on chains from the hips (physics.js `skirt`) that swing towards where the skin would carry its
+    // cloth (springs.js `follows`), and rest where it's fitted: with the body still, nothing moves. A tank top
+    // doesn't hang; with the switch off, a skirt doesn't either.
+    const skirtSprings = outfit.springs.filter((spring) => spring.name.startsWith("Miniskirt"));
+    assert.ok(skirtSprings.length >= 8, `the miniskirt swings on ${skirtSprings.length} chains`);
+    assert.ok(
+      skirtSprings.every(
+        (spring) =>
+          spring.meets === "cloth" && spring.bones[0].parent.name === "pelvis" && spring.follows.some(Boolean),
+      ),
+      "each hangs from the hips and follows the skin",
+    );
+    assert.ok(!outfit.springs.some((spring) => spring.name.startsWith("Tank")), "a tank top doesn't hang");
+    {
+      const { createSprings } = await import("../packages/3d-avatar-maker/src/springs.js");
+      const tips = () =>
+        skirtSprings.flatMap((spring) => spring.bones.map((bone) => bone.getWorldPosition(new Vector3())));
+      const before = tips();
+      const swinging = createSprings(outfit);
+      for (let frame = 0; frame < 30; frame++) swinging.step(1 / 30);
+      const most = Math.max(...tips().map((tip, i) => tip.distanceTo(before[i])));
+      assert.ok(most < 0.002, `a still skirt rests as fitted (moved ${(most * 1000).toFixed(1)} mm)`);
+    }
+    const unswung = await createAvatar(
+      { ...dressed({ bottom: { item: "miniskirt" } }), physics: { skirt: { on: false } } },
+      "Test",
+      "auto",
+    );
+    assert.ok(!unswung.springs.some((spring) => spring.meets === "cloth"), "with skirts off, nothing hangs");
+    unswung.dispose();
     outfit.dispose();
     // Over a heavy, muscular build, inner to outer, every garment stays outside the skin: counted by rays cast at
     // the skin's own triangles, all of them, from a figure of the same shape with nothing worn.
@@ -3570,7 +3600,7 @@ for (const figure of Object.values(made)) figure.dispose();
   const usual = { on: true, amount: 1 };
   assert.deepEqual(
     physicsOf({}),
-    { hair: usual, bust: usual, butt: usual },
+    { hair: usual, bust: usual, butt: usual, skirt: usual },
     "a look that says nothing has every part on",
   );
   assert.equal(checkLook({ body: "female" }).physics, undefined, "and keeps no physics field");

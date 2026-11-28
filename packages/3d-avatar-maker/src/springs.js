@@ -2,10 +2,11 @@
 // tail, swinging as the body moves, kept out of the body by colliders. (The Realistic body's are made in
 // realistic-physics.js; the look's switch and amount for the hair, bust and buttocks are physics.js's.) The settings and colliders are VRM 1.0's (`VRMC_springBone`): the
 // saved VRM carries them (exporter.js), and the preview swings them here the way three-vrm (the Engine's VRM
-// model) does, so what the maker shows is what a VRM app shows. In two things the preview does more, for
-// its animations, which move the legs as a chat never does: a breast pressed by an arm is squashed, and
-// hanging cloth is carried by the legs under it and tied side to side (createSprings), where a VRM app only
-// pushes each chain away from its colliders.
+// model) does, so what the maker shows is what a VRM app shows. In three things the preview does more, for
+// its animations, which move the legs as a chat never does: a breast pressed by an arm is squashed, hanging
+// cloth is carried by the legs under it and tied side to side (createSprings), where a VRM app only pushes
+// each chain away from its colliders, and a fitted skirt's chains (the Realistic body's: a spring's `follows`)
+// swing towards where the skin would carry the cloth, where a VRM app's hang from the hips.
 import { Matrix4, Quaternion, Vector3 } from "three";
 import { relaxedPose, tPose, restPose } from "./figure.js";
 
@@ -76,6 +77,8 @@ const LEG_ASIDE = 0.1; // metres aside of a leg over which that eases to nothing
 const RING_STRETCH = 1.1;
 const RING_EVEN = 0.5;
 const RING_PASSES = 2;
+// How far a fitted skirt's chain (a spring's `follows`) may shrink and stretch, of its length as built.
+const FOLLOW_STRETCH = [0.6, 1.8];
 const TURN_MOST = 0.35; // radians the arms may turn a breast in the preview; pressed further, it squashes
 
 /**
@@ -316,6 +319,7 @@ export function fitColliders(figure, { resting = false } = {}) {
 
 const initial = new Matrix4();
 const back = new Matrix4();
+const blendOne = new Matrix4();
 const turn = new Quaternion();
 const toward = new Vector3();
 const facing = new Quaternion();
@@ -384,13 +388,22 @@ export function createSprings(figure) {
     const chain = [];
     spring.bones.slice(0, -1).forEach((bone, i) => {
       bone.quaternion.copy(figure.rest.get(bone.name) ?? bone.quaternion);
+      // (Where the next joint is, in this bone's space, as built: a skirt's chain stretches as it swings.)
+      const next = spring.bones[i + 1];
+      const child = (figure.restAt?.get(next.name) ?? next.position).clone();
+      if (spring.follows) bone.position.copy(figure.restAt?.get(bone.name) ?? bone.position);
       bone.updateMatrix();
-      const child = spring.bones[i + 1].position.clone(); // (where the next joint is, in this bone's space)
       chain.push({
         bone,
         settings: spring.joint,
         colliders,
         root: spring.meets === "cloth" ? spring.bones[0] : null, // (a chain of cloth: pushed out from the body)
+        // (Where the skin would carry its tip, which it swings towards and stretches to: { at, bones, inverses,
+        // shares }, or null; the bone its tip is (`childBone`), and the joint of that bone (`after`).)
+        follows: spring.follows?.[i] ?? null,
+        childBone: next,
+        after: null,
+        restLength: 0,
         squashes: !!spring.squash,
         restAt: bone.position.clone(),
         local: bone.matrix.clone(),
@@ -415,6 +428,7 @@ export function createSprings(figure) {
         beside: [],
       });
     });
+    chain.forEach((joint, i) => (joint.after = chain[i + 1] ?? null));
     joints.push(...chain);
     if (spring.meets === "cloth" && spring.ring) {
       if (!pieces.has(spring.ring)) pieces.set(spring.ring, []);
@@ -479,7 +493,8 @@ export function createSprings(figure) {
       // (Out from the body, for this chain: from the bone it hangs from to its root, level.)
       const out = joint.root.getWorldPosition(new Vector3()).sub(joint.root.parent.getWorldPosition(new Vector3()));
       out.setY(0).normalize();
-      joint.carried = legs.flatMap(({ bone, from, to }) => {
+      // (Not a fitted skirt's: where the skin would carry it already has the legs in it.)
+      joint.carried = (joint.follows ? [] : legs).flatMap(({ bone, from, to }) => {
         const span = line.copy(to).sub(from);
         const along = offset.copy(tip).sub(from).dot(span) / (span.lengthSq() || 1);
         const t = Math.max(0, Math.min(1, along));
@@ -526,13 +541,30 @@ export function createSprings(figure) {
         bone.scale.setScalar(1);
         bone.position.copy(joint.restAt);
       }
+      if (joint.follows) stretch(joint, 1);
       bone.updateMatrixWorld(true);
       joint.tip.copy(joint.child).applyMatrix4(bone.matrixWorld);
       joint.last.copy(joint.tip);
       joint.length = joint.tip.distanceTo(bone.getWorldPosition(a));
+      joint.restLength = joint.length;
       joint.scale = joint.length / (joint.child.length() || 1);
     }
   }
+  /** Where the skin's bones carry a resting point (`follows`: { at, bones, inverses, shares }) now, into `e`. */
+  const carriedTo = new Vector3();
+  const followed = ({ at: rest, bones, inverses, shares }) => {
+    e.set(0, 0, 0);
+    bones.forEach((bone, k) => {
+      blendOne.multiplyMatrices(bone.matrixWorld, inverses[k]);
+      e.addScaledVector(carriedTo.copy(rest).applyMatrix4(blendOne), shares[k]);
+    });
+    return e;
+  };
+  /** A joint's bone made `by` times as long as built: its tip's bone moved along it, and that joint's rest with it. */
+  const stretch = (joint, by) => {
+    joint.childBone.position.copy(joint.child).multiplyScalar(by);
+    joint.after?.local.setPosition(joint.childBone.position);
+  };
   const keepLength = (joint) => joint.next.sub(joint.at).normalize().multiplyScalar(joint.length).add(joint.at);
 
   /** Where a joint's tip goes this frame left to itself (`joint.next`): carried on, drawn back and down. */
@@ -541,7 +573,14 @@ export function createSprings(figure) {
     joint.initial.multiplyMatrices(bone.parent.matrixWorld, joint.local);
     at.setFromMatrixPosition(joint.initial); // (the joint, where its parent holds it)
     const rest = joint.aim.copy(joint.child).applyMatrix4(joint.initial).sub(at).normalize();
-    if (joint.hangs) rest.copy(joint.hangs).applyQuaternion(joint.root.parent.getWorldQuaternion(facing));
+    if (joint.follows) {
+      // (Towards where the skin would carry its tip, and as long as that is from here: seated, the cloth over the
+      // thighs is stretched as the skin under it is.)
+      followed(joint.follows).sub(at);
+      const [least, most] = FOLLOW_STRETCH;
+      joint.length = joint.restLength * Math.max(least, Math.min(most, e.length() / joint.restLength));
+      rest.copy(e).normalize();
+    } else if (joint.hangs) rest.copy(joint.hangs).applyQuaternion(joint.root.parent.getWorldQuaternion(facing));
     gravity.fromArray(settings.gravityDir).normalize();
     next
       .copy(joint.tip)
@@ -668,6 +707,7 @@ export function createSprings(figure) {
     turn.setFromUnitVectors(joint.axis, toward.copy(next).applyMatrix4(back).normalize());
     bone.quaternion.copy(joint.rest).multiply(turn);
     if (joint.squashes) squash(joint, next);
+    if (joint.follows) stretch(joint, joint.length / joint.restLength);
     bone.updateMatrix();
     bone.matrixWorld.multiplyMatrices(bone.parent.matrixWorld, bone.matrix);
     for (const child of bone.children) child.updateMatrixWorld(true);
