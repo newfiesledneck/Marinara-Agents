@@ -120,6 +120,16 @@ async function main() {
   const figure = await createAvatar(look, "Sheet", "auto");
   scene.add(figure.object);
   globalThis.sheetFigure = figure; // (to look at from the browser's console)
+  // (`detail=0`: the Realistic body's clothes without their detail pictures, to tell what they draw from the cloth's shape.)
+  if (asked.get("detail") === "0")
+    for (const mesh of figure.meshes)
+      if (mesh.name.startsWith("cloth-")) {
+        mesh.material.bumpMap = null;
+        mesh.material.aoMap = null;
+        mesh.material.onBeforeCompile = () => {};
+        mesh.material.customProgramCacheKey = () => "plain";
+        mesh.material.needsUpdate = true;
+      }
   relaxedPose(figure, 0);
   const springs = createSprings(figure); // (hair, hanging cloth, the bust and a tail, as in the preview)
   await texturesReady();

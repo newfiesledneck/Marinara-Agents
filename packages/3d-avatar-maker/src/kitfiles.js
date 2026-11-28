@@ -102,6 +102,15 @@ export function geometryOf(mesh) {
   geometry.setAttribute("position", new BufferAttribute(position, 3));
   geometry.setAttribute("normal", new BufferAttribute(normal, 3));
   if (uv) geometry.setAttribute("uv", new BufferAttribute(uv, 2));
+  // (A second set: a Realistic garment's detail picture's, make_realistic.py detail.py.)
+  if (mesh.uv1)
+    geometry.setAttribute(
+      "uv1",
+      new BufferAttribute(
+        Float32Array.from(view(Uint16Array, mesh.uv1), (value) => value / 65535),
+        2,
+      ),
+    );
   geometry.setAttribute("skinIndex", new Uint16BufferAttribute(Uint16Array.from(view(Uint8Array, mesh.joints)), 4));
   // Each vertex's four weights made to add up to one again: rounded to bytes they can be a few 255ths out.
   const weights = Float32Array.from(view(Uint8Array, mesh.weights));

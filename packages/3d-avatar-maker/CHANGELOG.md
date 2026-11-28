@@ -1,5 +1,13 @@
 # 3D Avatar Maker release notes
 
+## 0.1.34 — 2026-11-28
+
+- The Realistic body's clothes are cut cleaner. Necklines, armholes and hems are smooth curves, and straps run smoothly over the shoulders instead of rising up the neck.
+- They have the details real clothes are sewn with: hems folded and stitched, binding at the neckline and armholes, side seams, elastic on the underwear, and flatlocked seams on the leggings. The miniskirt has a jeans waistband with belt loops, a fly, front and back pockets, a back yoke, gold topstitching and copper rivets. The minidress has princess seams.
+- Tops fall straight from the bust as real ones do, instead of following the skin under it.
+- Nipples and the navel no longer show through tops as points or dimples.
+- A top's hem lies smoothly over the waistband under it.
+
 ## 0.1.33 — 2026-11-28
 
 - The Realistic body's miniskirt and minidress swing as it moves. Where the skirt stands off the body, towards the hem, it swings out and settles. Where it lies on the hips and thighs, it moves with them. Seated or crouching, it stays over the thighs and buttocks.

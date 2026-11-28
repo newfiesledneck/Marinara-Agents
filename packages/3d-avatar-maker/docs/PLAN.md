@@ -1272,6 +1272,41 @@ The user asked for the Realistic body's skirts to swing.
   before this change); the back of a skirt spreads under a seated figure where the seat would be; at the
   bottom of a crouch, cloth can stand out over a thigh for a moment.
 
+## Built: cleaner, detailed clothes on the Realistic body (0.1.34)
+
+The user asked for more clothes and more detailed, realistic ones, each from reference pictures; while looking
+they pointed out wobbly armholes, odd points at the shoulder tops, and nipples and the navel showing through.
+The reference notes (every existing and planned garment: edges against the body's landmarks, seams, band widths,
+stitching, hardware, how it sits) are `clothes-references.md` in the shared notes folder. This release redoes the
+existing ten; the twenty new garments the user chose come next.
+
+- **Clean edges** (`tailor.py`). A hem band's inner line is cut through the triangles along an evened distance
+  from the edge (`edge_distance`, `split_at`), not taken from whole triangles. Edges, band lines and seams are
+  kept as cut when the mesh is made lighter (the decimate's vertex group). Points the fitting pulled together are
+  merged, and slivers collapsed.
+- **Smooth necklines and armholes** (`make_realistic.py`). They're drawn on the body unrolled over the ridge of the
+  shoulders (`_unrolled`): a rounded U for the neck, an ellipse for the armhole, so each runs straight over the
+  shoulder; nothing reaches above the ridge (`RIDGE_OVER`), so a strap doesn't climb the neck.
+- **Seams** are cut as clean lines where a garment's panels are sewn (`_seams`, `tailor.seamed`), and the panels
+  kept apart: each is unwrapped on its own, so the fabric's weave lies evenly (`mend_unwrap` fixes the few
+  triangles an unwrap fails on). Fabric coordinates are now in units of 4 m (`UV_METRES`; the kit wraps them to 0…1).
+- **Detail pictures** (`detail.py`): a second set of texture coordinates lays the panels out in one square, and
+  a 2048-pixel picture is baked from distances to the edges, bands and seams: folds, stitches, elastic, seams,
+  ribbing, and pockets, lines and rivets placed on the body (`_details`). The maker draws it as occlusion (which a
+  saved file keeps), a bump over the fabric's weave, and thread colour (gold on denim). The kit packs the second
+  coordinates (`uv1`).
+- **How tops hang** (`tailor.tented`): the cloth is kept off a copy of the body whose front is brought out to the
+  front of its outline at each height and down from the bust, coming back only `fall` for each metre down.
+- **Nipples and the navel**: a slit the cut left at each nipple stopped them being pulled taut (only openings 15 cm
+  round count as edges now: `OPENING`); the nipple tips and navel are smoothed for cloth (`NIPPLE_ROUND`,
+  `SMOOTH_ROUND`); a small patch of skin all round which is hidden is hidden too (`ENCLOSED`). Widening the patch
+  laid on the breast's curve flattened the breast's underside (the user saw it point up); kept at 2.4 cm.
+- A garment's push out over one worn under it is evened over the cloth (`evenPush`), so a hem lies smoothly over
+  a waistband.
+- Looked over on the motions page, front, side and back, turning: every garment; `detail=0` is new.
+- Not yet: the twenty new garments; lace, rib, mesh and sheer fabrics (sources found, CC0: 3dtextures.me lace,
+  ambientCG, cgbookcase, TextureCan; none downloaded yet).
+
 ## Next, in order
 
 1. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and

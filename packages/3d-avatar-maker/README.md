@@ -253,7 +253,8 @@ use and share however you like, with no credit required:
   Polygon by Olaf Delgado-Friedrichs, with SirMaxim, Upliner, AgentA1CR, Benjamin McDonnell and Mindfront;
   adapted in Blender by ThatOneCan, used as data. Its eyelashes and its hip and thigh weights are from the
   [Vitruvian Project](https://withinamnesia.itch.io/vitruvian-project-cc0) (CC0), the same character rigged for
-  Blender. Its beards, sixteen of its hair styles and eight of its garments were made by ThatOneCan (CC0); its T-shirt and joggers are the character's own (by Hope, CC0);
+  Blender. Its beards, sixteen of its hair styles and eight of its garments, with their hems, seams and stitching,
+  were made by ThatOneCan (CC0); its T-shirt and joggers are the character's own (by Hope, CC0);
   and its eye pictures are the other bodies' (MakeHuman's and the community's, credited above).
 - The Realistic body's fabrics are [Poly Haven](https://polyhaven.com)'s (CC0): cotton_jersey, bi_stretch,
   crepe_satin, denim_fabric_03, leather_white and jogging_melange.
@@ -278,8 +279,8 @@ its own copy of those files and code. A look saved from Wanderworld's Look card 
   character (kept outside the repository; `VITRUVIAN_DATA` says where, and `VITRUVIAN_PROJECT` where the
   Vitruvian Project's file is, for the hips' weights and the lashes), `node
 scripts/build-3d-avatar-maker-kit.mjs realistic` packs them, and `src/realistic.js` builds it in the maker.
-  Its clothes are cut by `assets/scripts/tailor.py` (`-- clothes`; the fabrics `-- fabrics`, from `FABRICS_DATA`)
-  and worn by `src/realistic-clothes.js`.
+  Its clothes are cut by `assets/scripts/tailor.py` (`-- clothes`; the fabrics `-- fabrics`, from `FABRICS_DATA`),
+  their hems, seams and stitching drawn by `assets/scripts/detail.py`, and worn by `src/realistic-clothes.js`.
 - Preview animations: `src/motions.js` plays them; `node scripts/build-3d-avatar-maker-clips.mjs <UAL1.glb>
 <UAL2.glb>` makes `src/clips/ual.json` from Quaternius's two libraries.
 - Wardrobe packs: fitted by `assets/scripts/make_mh_packs.py` from `assets/packs.json`, built by

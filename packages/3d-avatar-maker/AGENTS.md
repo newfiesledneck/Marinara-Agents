@@ -83,9 +83,13 @@ clothes are cut and fitted on its base shape by `assets/scripts/tailor.py` from 
 (`-- clothes`; `CLOTHES_ONLY=bra,tank_top` builds a few), the character's own shirt and pants made lighter beside
 them; `-- fabrics` writes the fabric pictures from Poly Haven's (`FABRICS_DATA`, else
 `_planning/Wanderworld asset packs/Fabrics/Poly Haven`). A new garment is also listed in `REALISTIC_CLOTHES` in
-`src/looks.js`; `src/realistic-clothes.js` wears it. Look clothes over on the motions page with `look=` (a look
-with `realWear`). Draw a garment's edges from how real ones are made (where seams, straps and bands go), and
-check it up close from the front, side and back. `src/realistic.js` builds that
+`src/looks.js`; `src/realistic-clothes.js` wears it. Its hems, bands, seams, stitching, pockets and rivets are a
+picture of its own, `realistic-cloth-<name>-detail` (`assets/scripts/detail.py`, a recipe each in
+`make_realistic.py` `_details`), drawn on a second set of texture coordinates. Look clothes over on the motions
+page with `look=` (a look with `realWear`; `detail=0` leaves the detail pictures off). Draw a garment's edges from
+how real ones are made (where seams, straps and bands go: the reference notes are `clothes-references.md` in the
+shared notes folder), as smooth curves on the body unrolled over the shoulders (`_unrolled`), and check it up
+close from the front, side and back. `src/realistic.js` builds that
 body in the maker; nothing in it reads the other bodies' files, and `BODIES` in `src/looks.js` stays the
 kit's two, which the clothes, hair and presets are made for. Its sliders are named in three places that must
 agree: `SLIDERS` in the script, `REALISTIC_SHAPES` in `src/looks.js`, and the keys in its packed file.
