@@ -92,12 +92,20 @@ bodies, which stay as they are with everything made for them. So far it has:
 - Hair that swings (the long styles; the bob at its ends), and a bust and buttocks that move a little as the
   body does, each with its own switch and amount under **Movement** (below).
 
-- Clothes of its own, on its Clothes tab: one garment each for bra, panties, top and bottom, each in a colour
-  and fabric you choose.
+- Clothes of its own, on its Clothes tab: one garment each for bra, panties, top and bottom.
   - Bra and panties: a plunge bra and cheeky panties.
   - Tops: a tank top, a crop top, a T-shirt and a minidress.
-  - Bottoms: dolphin shorts, leggings, a miniskirt and joggers.
-  - Fabrics: cotton jersey, stretch, satin, denim, leather and fleece.
+  - Bottoms: leggings (regular, high-waisted, seamless and capri), bike shorts, booty shorts, dolphin shorts,
+    skinny jeans, leather pants, denim shorts, a miniskirt and joggers.
+  - The pants are one garment with choices: rise (high, regular, low), length (full, 7/8, capri, knee, bike, short
+    shorts, micro, cheeky), style (panelled, seamless knit, jeans with a fly, pockets and topstitching, or sporty
+    with binding) and sides (closed, or split up each side in an arch). Pick an item, then change any of them.
+  - Colours: one, or fading from one at the top to another at the bottom; a waistband or binding can have a colour
+    of its own.
+  - Fabrics: 26 of them. Cotton jersey, stretch, satin, smooth sportswear, scuba and fleece. Four denims. Knits
+    (fine, stretch, sweater, chunky, loopy wool) and a loose-weave check. Leather: plain, smooth and pebbled. Sheer
+    georgette and tulle. And cut-out ones: fishnet, sport mesh, and three laces. The skin and underwear show
+    through the sheer and cut-out fabrics.
 
   They're made for this body: each follows the shape sliders and moves with the body, the bust and buttocks
   too. The skin under fitted clothes isn't drawn, so it can't show through. The Male and Female bodies' clothes
@@ -253,11 +261,18 @@ use and share however you like, with no credit required:
   Polygon by Olaf Delgado-Friedrichs, with SirMaxim, Upliner, AgentA1CR, Benjamin McDonnell and Mindfront;
   adapted in Blender by ThatOneCan, used as data. Its eyelashes and its hip and thigh weights are from the
   [Vitruvian Project](https://withinamnesia.itch.io/vitruvian-project-cc0) (CC0), the same character rigged for
-  Blender. Its beards, sixteen of its hair styles and eight of its garments, with their hems, seams and stitching,
-  were made by ThatOneCan (CC0); its T-shirt and joggers are the character's own (by Hope, CC0);
+  Blender. Its beards, sixteen of its hair styles and seven of its garments (the pants in all their cuts among
+  them), with their hems, seams, stitching and finishes, were made by ThatOneCan (CC0); its T-shirt and joggers are the character's own (by Hope, CC0);
   and its eye pictures are the other bodies' (MakeHuman's and the community's, credited above).
-- The Realistic body's fabrics are [Poly Haven](https://polyhaven.com)'s (CC0): cotton_jersey, bi_stretch,
-  crepe_satin, denim_fabric_03, leather_white and jogging_melange.
+- The Realistic body's fabrics are CC0 textures, made grey for the colour you choose by ThatOneCan:
+  - [Poly Haven](https://polyhaven.com): cotton_jersey, bi_stretch, crepe_satin, denim_fabric_03,
+    leather_white, jogging_melange, scuba_suede and crepe_georgette;
+  - [ambientCG](https://ambientcg.com): Fabric068, Fabric069, Fabric070, Fabric077, Fabric085, Fabric087,
+    Leather026 and Leather031;
+  - [3dtextures.me](https://3dtextures.me): Lace_001, Fabric_Lace_007, Fabric_Lace_016, Fabric_Lace_036,
+    Fabric_Knitted_004 and Fabric_Mesh_002;
+  - [TextureCan](https://www.texturecan.com): fabric_0019 and fabric_0035;
+  - [cgbookcase](https://www.cgbookcase.com): Jeans 01 and Tulle 01 Small.
 
 - Most of the preview's animations are clips from Quaternius's Universal Animation Library and Universal
   Animation Library 2 (CC0). They play in the preview only; a saved file doesn't carry them.
@@ -279,8 +294,10 @@ its own copy of those files and code. A look saved from Wanderworld's Look card 
   character (kept outside the repository; `VITRUVIAN_DATA` says where, and `VITRUVIAN_PROJECT` where the
   Vitruvian Project's file is, for the hips' weights and the lashes), `node
 scripts/build-3d-avatar-maker-kit.mjs realistic` packs them, and `src/realistic.js` builds it in the maker.
-  Its clothes are cut by `assets/scripts/tailor.py` (`-- clothes`; the fabrics `-- fabrics`, from `FABRICS_DATA`),
-  their hems, seams and stitching drawn by `assets/scripts/detail.py`, and worn by `src/realistic-clothes.js`.
+  Its clothes are all in one spec, `src/realistic-garments.json` ([docs/GARMENTS.md](docs/GARMENTS.md) explains
+  it). They're built by `assets/scripts/tailor.py` (`-- clothes`; the fabrics `-- fabrics`, from `FABRICS_DATA`),
+  their seams and stitching drawn by `assets/scripts/detail.py`, cut to the options chosen by
+  `src/realistic-cut.js`, finished by `src/realistic-finish.js` and worn by `src/realistic-clothes.js`.
 - Preview animations: `src/motions.js` plays them; `node scripts/build-3d-avatar-maker-clips.mjs <UAL1.glb>
 <UAL2.glb>` makes `src/clips/ual.json` from Quaternius's two libraries.
 - Wardrobe packs: fitted by `assets/scripts/make_mh_packs.py` from `assets/packs.json`, built by

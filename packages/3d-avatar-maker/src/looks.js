@@ -14,6 +14,7 @@
 // (Their gender is kept apart, save.bodies, and gives the body unless the look has one of its own,
 // `body`: the base avatar's fields are below, by BODIES.)
 import { checkPhysics } from "./physics.js";
+import GARMENTS from "./realistic-garments.json" with { type: "json" };
 
 /** Outfits, and the colours each comes in: [value (the kit's texture name), label]. */
 export const OUTFITS = {
@@ -260,8 +261,8 @@ export function checkLook(raw) {
   if (REALISTIC_BEARDS.some(([style]) => style === raw.realBeard)) look.realBeard = raw.realBeard;
   // (Its painted underwear is on unless this is set.)
   if (raw.realBare === true) look.realBare = true;
-  // Its clothes: { slot: { item, colour, fabric } }, each a garment of that slot's, its colour and fabric its own
-  // if given.
+  // Its clothes: { slot: { item, options, colour, colour2, blend, trims, fabric } }, each a garment of that slot's,
+  // its options, colours and fabric its own if given (docs/GARMENTS.md).
   if (isRecord(raw.realWear)) {
     const worn = {};
     for (const [slot] of REALISTIC_SLOTS) {
@@ -271,6 +272,24 @@ export function checkLook(raw) {
       worn[slot] = { item: item[0] };
       if (isColour(entry.colour)) worn[slot].colour = entry.colour;
       if (REALISTIC_FABRICS.some(([fabric]) => fabric === entry.fabric)) worn[slot].fabric = entry.fabric;
+      // (Its family's options, only values it has; a second colour and how it's laid over the first; a trim colour.)
+      if (isRecord(entry.options)) {
+        const options = {};
+        for (const [option, { values }] of optionsOf(garmentPreset(item[0]).family))
+          if (values.some(([value]) => value === entry.options[option])) options[option] = entry.options[option];
+        if (Object.keys(options).length) worn[slot].options = options;
+      }
+      if (isColour(entry.colour2)) worn[slot].colour2 = entry.colour2;
+      if (REALISTIC_BLENDS.some(([blend]) => blend === entry.blend)) worn[slot].blend = entry.blend;
+      // (Each edge's band its own colour: only the edges its family has.)
+      if (isRecord(entry.trims)) {
+        const edges = Object.keys(REALISTIC_GARMENTS.families[garmentPreset(item[0]).family].edges ?? {});
+        const trims = Object.fromEntries(
+          edges.filter((edge) => isColour(entry.trims[edge])).map((edge) => [edge, entry.trims[edge]]),
+        );
+        // (Kept even when empty: then none of its edges has a colour of its own, though its preset's had.)
+        worn[slot].trims = trims;
+      }
     }
     if (Object.keys(worn).length) look.realWear = worn;
   }
@@ -1093,50 +1112,66 @@ export const REALISTIC_BEARDS = [
   ],
   ["mutton_chops", "Mutton chops", "Whiskers down the cheeks to the jaw, the chin and lip bare."],
 ];
+// The Realistic body's garments, fabrics and presets are all in one spec, realistic-garments.json (docs/GARMENTS.md),
+// which assets/scripts/make_realistic.py reads too. The tables below are drawn from it.
+/** The whole spec: { fabrics, slots, families, presets }. */
+export const REALISTIC_GARMENTS = GARMENTS;
 /**
- * The fabrics the Realistic body's clothes are made of (kit/avatar/realistic-fabric-<name>-colour, -normal and
- * -rough: Poly Haven's, CC0, its weave in grey for the colour chosen to lie over): [name, label, metres of
- * cloth one picture covers, whether it shines like satin].
+ * The fabrics the Realistic body's clothes are made of (kit/avatar/realistic-fabric-<name>: its weave in grey for
+ * the colour chosen to lie over, its relief and its roughness side by side, CC0): [name, label, metres of cloth one
+ * picture covers, whether it shines like satin, how sheer it is (0 opaque, 1 all but clear), whether it's cut
+ * out where its picture is clear (lace, fishnet, mesh: as far as the picture is, so holes too fine to draw from
+ * afar are a haze, not gone), its stitching's thread ("gold" on denim; null: the cloth's own colour, a little
+ * darker)].
  */
-export const REALISTIC_FABRICS = [
-  ["jersey", "Cotton jersey", 0.26, false],
-  ["stretch", "Stretch (activewear)", 0.26, false],
-  ["satin", "Satin", 0.26, true],
-  ["denim", "Denim", 0.27, false],
-  ["leather", "Leather", 0.3, true],
-  ["fleece", "Fleece", 0.27, false],
-];
+export const REALISTIC_FABRICS = GARMENTS.fabrics.map((fabric) => [
+  fabric.name,
+  fabric.label,
+  fabric.tile,
+  fabric.shine,
+  fabric.sheer,
+  fabric.cut ?? false,
+  fabric.thread ?? null,
+]);
 /** Where the Realistic body's clothes are worn, inner to outer: [slot, label]. One garment in each. */
-export const REALISTIC_SLOTS = [
-  ["bra", "Bra"],
-  ["panties", "Panties"],
-  ["top", "Top"],
-  ["bottom", "Bottom"],
-];
+export const REALISTIC_SLOTS = GARMENTS.slots;
 /**
- * The Realistic body's clothes (kit/avatar/realistic-cloth-<name>: made on it by assets/scripts/make_realistic.py
- * and tailor.py, the T-shirt and joggers the Vitruvian character's own): [name, label, slot, layer (0 lies
- * on the skin, 1 over that, 2 over that), its fabric unless chosen, its colour unless chosen, what it is].
+ * The Realistic body's clothes, as listed (the spec's presets): [name, label, slot, layer (0 lies on the skin, 1
+ * over that, 2 over that), its fabric unless chosen, its colour unless chosen, what it is]. Each is a family's
+ * (presetOf) with its options set; most families are one garment with none.
  */
-export const REALISTIC_CLOTHES = [
-  ["bra", "Plunge bra", "bra", 0, "satin", 0x1c1b22, "A plunge bra: moulded cups, a band under them and thin straps."],
-  ["panties", "Cheeky panties", "panties", 0, "satin", 0x1c1b22, "Low-cut panties that leave the lower buttocks bare."],
-  ["tank_top", "Tank top", "top", 1, "jersey", 0xf1efe9, "A fitted tank top with a scoop neck, down to the hips."],
-  ["crop_top", "Crop top", "top", 1, "jersey", 0x2b2b30, "A fitted sleeveless crop top ending under the bust."],
-  ["tshirt", "T-shirt", "top", 2, "jersey", 0x7d8fa6, "A short-sleeved crew-neck T-shirt with a relaxed fit."],
-  ["minidress", "Minidress", "top", 2, "stretch", 0x8e1f2f, "A sleeveless fitted minidress with a scoop neck."],
-  [
-    "dolphin_shorts",
-    "Dolphin shorts",
-    "bottom",
-    1,
-    "stretch",
-    0xe4567a,
-    "High-waisted short shorts split up each side.",
-  ],
-  ["leggings", "Leggings", "bottom", 1, "stretch", 0x1d1d22, "High-waisted leggings down to the ankles."],
-  ["miniskirt", "Miniskirt", "bottom", 2, "denim", 0x4a6890, "A short A-line skirt sitting on the hips."],
-  ["joggers", "Joggers", "bottom", 2, "fleece", 0x8a8a8e, "Relaxed joggers with cuffed ankles."],
+export const REALISTIC_CLOTHES = GARMENTS.presets.map((preset) => {
+  const family = GARMENTS.families[preset.family];
+  return [
+    preset.name,
+    preset.label,
+    family.slot,
+    family.layer,
+    preset.fabric,
+    Number.parseInt(preset.colour.slice(1), 16),
+    preset.says,
+  ];
+});
+/** A garment preset by name (the spec's), or undefined. */
+export const garmentPreset = (name) => GARMENTS.presets.find((preset) => preset.name === name);
+/** A family's options as [option, { label, says, values: [[value, label, patch]] }], in the spec's order. */
+export const optionsOf = (family) => Object.entries(GARMENTS.families[family]?.options ?? {});
+/**
+ * The options a worn garment has: its preset's, each changed where `chosen` names one of that option's values,
+ * for every option its family has. `{}` for a family with none.
+ */
+export function wornOptions(preset, chosen = {}) {
+  const out = {};
+  for (const [option, { values }] of optionsOf(preset.family)) {
+    const value = chosen?.[option];
+    out[option] = values.some(([name]) => name === value) ? value : (preset.options?.[option] ?? values[0][0]);
+  }
+  return out;
+}
+/** How a garment's second colour is laid over its first: [blend, label]. */
+export const REALISTIC_BLENDS = [
+  ["solid", "One colour"],
+  ["gradient", "Fading top to bottom"],
 ];
 /** The Realistic body's hair: strand styles turned into ribbons (kit/avatar/realistic-hair-<style>). */
 export const REALISTIC_HAIR = [
@@ -2522,7 +2557,16 @@ const designPaints = (raw) => ({
     ? Object.fromEntries(
         Object.entries(raw.makeup).map(([layer, entry]) => [
           layer,
-          isRecord(entry) ? { ...entry, colour: designColour(entry.colour) } : entry,
+          isRecord(entry)
+            ? {
+                ...entry,
+                colour: designColour(entry.colour),
+                colour2: designColour(entry.colour2),
+                trims: isRecord(entry.trims)
+                  ? Object.fromEntries(Object.entries(entry.trims).map(([edge, hex]) => [edge, designColour(hex)]))
+                  : undefined,
+              }
+            : entry,
         ]),
       )
     : undefined,
@@ -2564,7 +2608,16 @@ export function readRealisticDesign(raw) {
     ? Object.fromEntries(
         Object.entries(raw.realWear).map(([slot, entry]) => [
           slot,
-          isRecord(entry) ? { ...entry, colour: designColour(entry.colour) } : entry,
+          isRecord(entry)
+            ? {
+                ...entry,
+                colour: designColour(entry.colour),
+                colour2: designColour(entry.colour2),
+                trims: isRecord(entry.trims)
+                  ? Object.fromEntries(Object.entries(entry.trims).map(([edge, hex]) => [edge, designColour(hex)]))
+                  : undefined,
+              }
+            : entry,
         ]),
       )
     : undefined;

@@ -45,20 +45,30 @@ Upliner (the original Antonia rigging), AgentA1CR (node help, eyebrow conversion
 - `avatar/realistic-hair-bob.pack.png`, `-slicked`, `-back`, `-eve`: four of the character's strand hair
   styles, each strand turned into a narrow ribbon; and `avatar/realistic-hair-<style>-scalp.webp`, where the
   scalp lies under each, which the maker paints in the hair's colour.
-- `avatar/realistic-cloth-bra.pack.png`, `-panties`, `-tank_top`, `-crop_top`, `-minidress`, `-dolphin_shorts`,
-  `-leggings`, `-miniskirt`: clothes cut and fitted on the character's shape by ThatOneCan
-  (`assets/scripts/tailor.py`, the recipes in `make_realistic.py` `GARMENTS`; CC0), and their detail pictures,
-  `avatar/realistic-cloth-<name>-detail.webp`: hems, seams, stitching, pockets and rivets drawn by ThatOneCan
-  (`assets/scripts/detail.py`; CC0).
+- `avatar/realistic-cloth-bra.pack.png`, `-panties`, `-tank_top`, `-crop_top`, `-minidress`, `-pants`,
+  `-miniskirt`: clothes cut and fitted on the character's shape by ThatOneCan (`assets/scripts/tailor.py`, the
+  recipes in `make_realistic.py` `GARMENTS`; CC0; the pants built at their fullest, for the maker to cut), and
+  their detail pictures, `avatar/realistic-cloth-<name>-detail.webp` and `-<name>-<style>-detail.webp`: seams,
+  stitching, pockets, yokes and rivets drawn by ThatOneCan (`assets/scripts/detail.py`; CC0).
 - `avatar/realistic-cloth-tshirt.pack.png`, `-joggers`: the character's own shirt and pants (its `assets/Shirt.blend`
   and `Pants.blend`, by Hope; CC0), made lighter and given texture coordinates in metres by ThatOneCan.
 
-## Fabrics: Poly Haven (CC0)
+## Fabrics (CC0)
 
-`avatar/realistic-fabric-<name>-colour.webp`, `-normal.webp`, `-rough.webp`: Poly Haven's textures
-(https://polyhaven.com, CC0: "Our assets are all licensed as CC0"), made smaller and the colour turned to its
-weave's grey by ThatOneCan (`make_realistic.py` `write_fabrics`): `jersey` is cotton_jersey, `stretch` bi_stretch,
-`satin` crepe_satin, `denim` denim_fabric_03, `leather` leather_white and `fleece` jogging_melange.
+`avatar/realistic-fabric-<name>.webp`: each fabric's colour, normal and roughness maps side by side, made smaller,
+the colour turned to its weave's grey (and, for the cut-out ones, how solid it is put in its alpha) by ThatOneCan
+(`make_realistic.py` `write_fabrics`). From, by name (`src/realistic-garments.json` `fabrics`):
+
+- [Poly Haven](https://polyhaven.com) (CC0: "Our assets are all licensed as CC0"): `jersey` cotton_jersey,
+  `stretch` bi_stretch, `satin` crepe_satin, `denim` denim_fabric_03, `leather` leather_white, `fleece`
+  jogging_melange, `scuba` scuba_suede, `georgette` crepe_georgette.
+- [ambientCG](https://ambientcg.com) (CC0 1.0): `denim_raw` Fabric069, `denim_twill` Fabric077, `sport` Fabric070,
+  `chunky_knit` Fabric068, `wool_loop` Fabric085, `check` Fabric087, `leather_smooth` Leather026,
+  `leather_pebbled` Leather031.
+- [3dtextures.me](https://3dtextures.me) (CC0): `lace` Lace_001, `fishnet` Fabric_Lace_007, `net_lace`
+  Fabric_Lace_016, `lace_sheer` Fabric_Lace_036, `stretch_knit` Fabric_Knitted_004, `sport_mesh` Fabric_Mesh_002.
+- [TextureCan](https://www.texturecan.com) (CC0 1.0): `fine_knit` fabric_0019, `sweater` fabric_0035.
+- [cgbookcase](https://www.cgbookcase.com) (CC0): `denim_washed` Jeans 01, `tulle` Tulle 01 Small.
 
 ## From MakeHuman (CC0), fitted in Blender by ThatOneCan
 

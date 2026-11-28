@@ -4,7 +4,7 @@
 // and weighted to the bones as that skin is (the bust's and buttocks' springs too): one garment fits every shape
 // and moves with the body. Garments are worn inner to outer, each kept a little off the skin and off what's under
 // it, and the skin well under a garment isn't drawn, so it can't show through the cloth however the body moves.
-// A skirt, and a dress below the waist (HANGING), hangs and swings as the other bodies' do: on chains of bones from
+// A skirt, and a dress below the waist (a family that `hangs`: realistic-garments.json), hangs and swings as the other bodies' do: on chains of bones from
 // the hips (hair.js hangPlan and rigChains), which springs.js swings and the legs under it push.
 import {
   BufferAttribute,
@@ -23,10 +23,12 @@ import {
   Vector3,
 } from "three";
 import { CARRY_NEAREST, carry, nearestOf } from "./carry.js";
-import { keepClear, skinCloud } from "./drape.js";
+import { hugSkin, keepClear, skinCloud } from "./drape.js";
 import { CLOTH, hangPlan, rigChains } from "./hair.js";
-import { geometryOf, load, texture } from "./kitfiles.js";
-import { REALISTIC_CLOTHES, REALISTIC_FABRICS, REALISTIC_SLOTS } from "./looks.js";
+import { geometryOf, load, textureOf } from "./kitfiles.js";
+import { garmentPreset, REALISTIC_FABRICS, REALISTIC_GARMENTS, REALISTIC_SLOTS, wornOptions } from "./looks.js";
+import { cutMeshes, variantOf } from "./realistic-cut.js";
+import { finishedPicture } from "./realistic-finish.js";
 import { jointAt } from "./physics.js";
 import { CLOTH_JOINT } from "./springs.js";
 
@@ -62,8 +64,6 @@ const TRIM_SHADE = 0.88; // how bright a garment's hems and bands are, of its co
 // Metres: points this close are one. A garment's cloth and trim meet at its seams, each packed in its own box, so
 // the two copies of a seam's point can be a few thousandths of a millimetre apart.
 const WELD = 0.0001;
-/** The garments whose cloth hangs from the hips and swings (looks.js REALISTIC_CLOTHES): the rest follow the skin. */
-export const HANGING = new Set(["miniskirt", "minidress"]);
 // Where hanging cloth leaves the body: at the waist, this share of the hips-to-knees length above the hip joints
 // (avatar.js HANG_FROM, for the other bodies), or 3 cm under the garment's top where that is lower (hair.js).
 const HANG_FROM = 0.3;
@@ -72,36 +72,59 @@ const HANG_FROM = 0.3;
 // on chains there, a thigh lifting under it came through the cloth between two chains.
 const FOLLOWS = 0.016;
 const SWINGS = 0.035;
-const SWING_EVEN = 8;
-const PUSH_EVEN = 6; // times a garment's push out over what's under it is evened over the cloth round it (evenPush) // times each point's share on the chains is evened out with the cloth round it
+const SWING_EVEN = 8; // times each point's share on the chains is evened out with the cloth round it
+// Metres past a hugging finish's band over which the cloth goes from hugging the skin to lying as made (hugSkin).
+const HUG_EASE = 0.03;
+const PUSH_EVEN = 6; // times a garment's push out over what's under it is evened over the cloth round it (evenPush)
 
 // Metres of cloth in a unit of a garment's texture coordinates (tailor.py UV_METRES): the kit keeps them between 0
 // and 1, so a garment's pieces are laid out in units this big.
 const CLOTH_UV_METRES = 4;
 // A garment's detail picture (withDetail): how dark its shading may be, how strongly its height bumps the cloth,
-// and its thread: gold on these fabrics, else this share of the cloth's colour.
+// and its thread: gold where the fabric says (the denims), else this share of the cloth's colour.
 const DETAIL_SHADE = 1;
 const DETAIL_BUMP = 1.2;
-const GOLD_THREAD = new Set(["denim"]);
 const GOLD = 0xc8902e;
 const THREAD_SHADE = 0.82;
+const CUT_AWAY = 0.02; // how clear a cut-out fabric's picture is where nothing of it is drawn
 
 const isSkin = (mesh) => mesh.part.startsWith("skin_");
 
-/** What a look wears, inner to outer: [{ slot, name, layer, fabric (its row), colour }]. */
+const hexOf = (text) => Number.parseInt(text.slice(1), 16);
+/**
+ * What a look wears, inner to outer (docs/GARMENTS.md): [{ slot, name (its preset), label, family, hangs, layer,
+ * options (each of its family's), variant (realistic-cut.js variantOf: null for a garment as built), fabric (its
+ * row), colour, colour2 (fading to it top to bottom; null: one colour), trims (each edge's band its own colour,
+ * { edge: colour }; an edge not named: the cloth's, a little darker) }].
+ */
 export function wornOf(look) {
   const out = [];
   for (const [slot] of REALISTIC_SLOTS) {
     const entry = look.realWear?.[slot];
-    const row = REALISTIC_CLOTHES.find(([name, , of]) => of === slot && name === entry?.item);
-    if (!row) continue;
-    const [name, , , layer, fabric, colour] = row;
+    const preset = garmentPreset(entry?.item);
+    const family = preset && REALISTIC_GARMENTS.families[preset.family];
+    if (!family || family.slot !== slot) continue;
+    const options = wornOptions(preset, entry.options);
+    const colour = Number.isInteger(entry.colour) ? entry.colour : hexOf(preset.colour);
     out.push({
       slot,
-      name,
-      layer,
-      fabric: REALISTIC_FABRICS.find(([kind]) => kind === (entry.fabric ?? fabric)) ?? REALISTIC_FABRICS[0],
-      colour: Number.isInteger(entry.colour) ? entry.colour : colour,
+      name: preset.name,
+      label: preset.label,
+      family: preset.family,
+      hangs: !!family.hangs,
+      layer: family.layer,
+      options,
+      variant: variantOf(preset.family, options),
+      fabric: REALISTIC_FABRICS.find(([kind]) => kind === (entry.fabric ?? preset.fabric)) ?? REALISTIC_FABRICS[0],
+      colour,
+      colour2: entry.blend === "gradient" && Number.isInteger(entry.colour2) ? entry.colour2 : null,
+      trims: Object.fromEntries(
+        Object.keys(family.edges ?? {}).flatMap((edge) => {
+          // (The garment's own, once it has any, even none; else its preset's.)
+          if (entry.trims) return Number.isInteger(entry.trims[edge]) ? [[edge, entry.trims[edge]]] : [];
+          return preset.trims?.[edge] ? [[edge, hexOf(preset.trims[edge])]] : [];
+        }),
+      ),
     });
   }
   // (Within a layer a top goes over what's worn below: a tank top over leggings, a T-shirt over joggers.)
@@ -166,111 +189,143 @@ function skinOf(body) {
 }
 
 const kits = new Map();
+const KITS_KEPT = 12; // garments (each variant one) kept ready, the last used
 /**
- * A garment from the kit, read once and shared: its meshes (its cloth and its trim, as the kit splits them by
- * material) end to end, and for every point the skin it is tied to, how far that skin is, its neighbours across
- * both meshes and how far it is in from the garment's edges.
+ * A garment from the kit, read once and kept: a family's file, cut to `variant` (realistic-cut.js cutMeshes; null:
+ * as built). Its meshes (its cloth and its trim) end to end, and for every point the skin it is tied to, how far
+ * that skin is, its neighbours across both meshes and how far it is in from the garment's edges.
  */
-function garmentKit(body, name) {
-  if (!kits.has(name))
-    kits.set(
-      name,
-      load(clothFile(name)).then((packed) => {
-        const skin = skinOf(body);
-        const meshes = [];
-        let count = 0;
-        for (const each of packed.meshes) {
-          const geometry = geometryOf(each);
-          meshes.push({ part: each.part, geometry, start: count });
-          count += geometry.attributes.position.count;
+function garmentKit(body, family, variant) {
+  const key = variant?.key ?? family;
+  if (kits.has(key)) {
+    const kept = kits.get(key);
+    kits.delete(key);
+    kits.set(key, kept); // (the last used, last out)
+    return kept;
+  }
+  kits.set(
+    key,
+    load(clothFile(family)).then((packed) => {
+      const skin = skinOf(body);
+      const parts = packed.meshes.map((each) => ({ part: each.part, geometry: geometryOf(each) }));
+      const meshes = [];
+      let count = 0;
+      for (const { part, geometry } of variant ? cutMeshes(parts, variant, body.file.landmarks) : parts) {
+        meshes.push({ part, geometry, start: count });
+        count += geometry.attributes.position.count;
+      }
+      const position = new Float32Array(count * 3);
+      const normal = new Float32Array(count * 3);
+      for (const mesh of meshes) {
+        position.set(mesh.geometry.attributes.position.array, mesh.start * 3);
+        normal.set(mesh.geometry.attributes.normal.array, mesh.start * 3);
+      }
+      const tied = nearestOf(position, skin.position, REACH);
+      // (How far each point is from the skin it's tied to: tight cloth hides the skin, loose cloth hangs.)
+      const off = new Float32Array(count);
+      for (let p = 0; p < count; p++) {
+        const v = tied.ids[p * CARRY_NEAREST];
+        off[p] = Math.hypot(
+          position[p * 3] - skin.position[v * 3],
+          position[p * 3 + 1] - skin.position[v * 3 + 1],
+          position[p * 3 + 2] - skin.position[v * 3 + 2],
+        );
+      }
+      // (One point where the cloth and its trim meet, so the two are one garment for its edges and weights.)
+      const same = new Int32Array(count);
+      const cells = new Map(); // (a cell WELD wide → the first points in it)
+      const cellOf = (x, y, z) => `${x},${y},${z}`;
+      for (let p = 0; p < count; p++) {
+        const [x, y, z] = [0, 1, 2].map((c) => Math.floor(position[p * 3 + c] / WELD));
+        same[p] = p;
+        search: for (let dx = -1; dx <= 1; dx++)
+          for (let dy = -1; dy <= 1; dy++)
+            for (let dz = -1; dz <= 1; dz++)
+              for (const q of cells.get(cellOf(x + dx, y + dy, z + dz)) ?? [])
+                if (
+                  Math.hypot(
+                    position[p * 3] - position[q * 3],
+                    position[p * 3 + 1] - position[q * 3 + 1],
+                    position[p * 3 + 2] - position[q * 3 + 2],
+                  ) < WELD
+                ) {
+                  same[p] = q;
+                  break search;
+                }
+        if (same[p] === p) {
+          const key = cellOf(x, y, z);
+          if (!cells.has(key)) cells.set(key, []);
+          cells.get(key).push(p);
         }
-        const position = new Float32Array(count * 3);
-        const normal = new Float32Array(count * 3);
+      }
+      const near = Array.from({ length: count }, () => new Set());
+      const edges = new Map(); // an edge (its two welded points) → how many triangles have it
+      for (const mesh of meshes) {
+        const index = mesh.geometry.index.array;
+        for (let t = 0; t < index.length; t += 3)
+          for (let k = 0; k < 3; k++) {
+            const a = same[mesh.start + index[t + k]];
+            const b = same[mesh.start + index[t + ((k + 1) % 3)]];
+            near[a].add(b);
+            near[b].add(a);
+            const key = a < b ? `${a},${b}` : `${b},${a}`;
+            edges.set(key, (edges.get(key) ?? 0) + 1);
+          }
+      }
+      // (How far in from an open edge each point is, along the cloth: a few hops out from the edges are enough.)
+      const inside = new Float32Array(count).fill(Infinity);
+      for (const [key, uses] of edges) if (uses === 1) for (const p of key.split(",")) inside[Number(p)] = 0;
+      const length = (a, b) =>
+        Math.hypot(
+          position[a * 3] - position[b * 3],
+          position[a * 3 + 1] - position[b * 3 + 1],
+          position[a * 3 + 2] - position[b * 3 + 2],
+        );
+      for (let pass = 0; pass < 8; pass++)
+        for (let p = 0; p < count; p++) {
+          if (same[p] !== p) continue;
+          for (const q of near[p]) inside[p] = Math.min(inside[p], inside[q] + length(p, q));
+        }
+      // (How much each point hugs the skin: all of it in a band whose finish hugs (an elastic or a waistband),
+      // easing out over HUG_EASE past it; none elsewhere, or in a garment as built.)
+      const hug = new Float32Array(count);
+      if (variant) {
+        const finishes = Object.keys(variant.edges).map((edge) => REALISTIC_GARMENTS.finishes[variant.finish[edge]]);
         for (const mesh of meshes) {
-          position.set(mesh.geometry.attributes.position.array, mesh.start * 3);
-          normal.set(mesh.geometry.attributes.normal.array, mesh.start * 3);
-        }
-        const tied = nearestOf(position, skin.position, REACH);
-        // (How far each point is from the skin it's tied to: tight cloth hides the skin, loose cloth hangs.)
-        const off = new Float32Array(count);
-        for (let p = 0; p < count; p++) {
-          const v = tied.ids[p * CARRY_NEAREST];
-          off[p] = Math.hypot(
-            position[p * 3] - skin.position[v * 3],
-            position[p * 3 + 1] - skin.position[v * 3 + 1],
-            position[p * 3 + 2] - skin.position[v * 3 + 2],
-          );
-        }
-        // (One point where the cloth and its trim meet, so the two are one garment for its edges and weights.)
-        const same = new Int32Array(count);
-        const cells = new Map(); // (a cell WELD wide → the first points in it)
-        const cellOf = (x, y, z) => `${x},${y},${z}`;
-        for (let p = 0; p < count; p++) {
-          const [x, y, z] = [0, 1, 2].map((c) => Math.floor(position[p * 3 + c] / WELD));
-          same[p] = p;
-          search: for (let dx = -1; dx <= 1; dx++)
-            for (let dy = -1; dy <= 1; dy++)
-              for (let dz = -1; dz <= 1; dz++)
-                for (const q of cells.get(cellOf(x + dx, y + dy, z + dz)) ?? [])
-                  if (
-                    Math.hypot(
-                      position[p * 3] - position[q * 3],
-                      position[p * 3 + 1] - position[q * 3 + 1],
-                      position[p * 3 + 2] - position[q * 3 + 2],
-                    ) < WELD
-                  ) {
-                    same[p] = q;
-                    break search;
-                  }
-          if (same[p] === p) {
-            const key = cellOf(x, y, z);
-            if (!cells.has(key)) cells.set(key, []);
-            cells.get(key).push(p);
+          const hem = mesh.geometry.attributes.hem.array;
+          for (let p = 0; p < mesh.geometry.attributes.position.count; p++) {
+            const finish = finishes[hem[p * 3 + 2]];
+            if (!finish.hugs) continue;
+            const t = Math.min(1, Math.max(0, (hem[p * 3] - finish.width) / HUG_EASE));
+            hug[mesh.start + p] = 1 - t * t * (3 - 2 * t);
           }
         }
-        const near = Array.from({ length: count }, () => new Set());
-        const edges = new Map(); // an edge (its two welded points) → how many triangles have it
-        for (const mesh of meshes) {
-          const index = mesh.geometry.index.array;
-          for (let t = 0; t < index.length; t += 3)
-            for (let k = 0; k < 3; k++) {
-              const a = same[mesh.start + index[t + k]];
-              const b = same[mesh.start + index[t + ((k + 1) % 3)]];
-              near[a].add(b);
-              near[b].add(a);
-              const key = a < b ? `${a},${b}` : `${b},${a}`;
-              edges.set(key, (edges.get(key) ?? 0) + 1);
-            }
-        }
-        // (How far in from an open edge each point is, along the cloth: a few hops out from the edges are enough.)
-        const inside = new Float32Array(count).fill(Infinity);
-        for (const [key, uses] of edges) if (uses === 1) for (const p of key.split(",")) inside[Number(p)] = 0;
-        const length = (a, b) =>
-          Math.hypot(
-            position[a * 3] - position[b * 3],
-            position[a * 3 + 1] - position[b * 3 + 1],
-            position[a * 3 + 2] - position[b * 3 + 2],
-          );
-        for (let pass = 0; pass < 8; pass++)
-          for (let p = 0; p < count; p++) {
-            if (same[p] !== p) continue;
-            for (const q of near[p]) inside[p] = Math.min(inside[p], inside[q] + length(p, q));
-          }
-        return {
-          name,
-          meshes,
-          count,
-          position,
-          normal,
-          tied,
-          off,
-          same,
-          near: near.map((set) => [...set]),
-          inside: Float32Array.from(same, (p) => inside[p]),
-        };
-      }),
-    );
-  return kits.get(name);
+      }
+      // (Its top and bottom, as made: a second colour fades between them.)
+      let [top, bottom] = [-Infinity, Infinity];
+      for (let p = 0; p < count; p++) {
+        top = Math.max(top, position[p * 3 + 1]);
+        bottom = Math.min(bottom, position[p * 3 + 1]);
+      }
+      return {
+        name: family,
+        hug,
+        top,
+        bottom,
+        meshes,
+        count,
+        position,
+        normal,
+        tied,
+        off,
+        same,
+        near: near.map((set) => [...set]),
+        inside: Float32Array.from(same, (p) => inside[p]),
+      };
+    }),
+  );
+  if (kits.size > KITS_KEPT) kits.delete(kits.keys().next().value);
+  return kits.get(key);
 }
 
 /**
@@ -280,8 +335,23 @@ function garmentKit(body, name) {
 export async function garmentsOf(body, look) {
   const out = [];
   for (const worn of wornOf(look)) {
-    const kit = await garmentKit(body, worn.name).catch(() => null);
-    if (kit) out.push({ ...worn, kit });
+    const kit = await garmentKit(body, worn.family, worn.variant).catch((error) => {
+      console.warn(`3D Avatar Maker: the ${worn.name} couldn't be made`, error);
+      return null;
+    });
+    if (!kit) continue;
+    // (Its detail picture: its family's style picture, or its own; a cut garment's with its edges' finishes drawn on.)
+    const detail = kit.meshes.some(({ geometry }) => geometry.attributes.uv1)
+      ? await finishedPicture(
+          worn.variant?.key ?? worn.family,
+          worn.variant
+            ? `realistic-cloth-${worn.family}-${worn.variant.picture}-detail`
+            : `realistic-cloth-${worn.family}-detail`,
+          worn.variant ? kit.meshes : [],
+          worn.variant ? Object.keys(worn.variant.edges).map((edge) => worn.variant.finish[edge]) : [],
+        )
+      : null;
+    out.push({ ...worn, kit, detail });
   }
   return out;
 }
@@ -299,7 +369,9 @@ export function coveredSkin(body, garments) {
   // (Never the skin a garment's edge is tied to: where the skin's points lie a centimetre apart, cloth well in from
   // a hem can be nearest to skin just past it, which, left undrawn, showed as notches of nothing under the hem.)
   const edge = new Uint8Array(skin.total);
-  garments.forEach(({ kit }, g) => {
+  garments.forEach(({ kit, fabric }, g) => {
+    // (A sheer or cut-out garment hides nothing: the skin shows through it.)
+    if (fabric[4] > 0 || fabric[5]) return;
     for (let p = 0; p < kit.count; p++) {
       if (kit.inside[p] < HIDE_IN / 2)
         for (let k = 0; k < CARRY_NEAREST; k++) edge[kit.tied.ids[p * CARRY_NEAREST + k]] = 1;
@@ -368,19 +440,22 @@ export function uncovered(index, covered) {
   return new BufferAttribute(new array.constructor(kept), 1);
 }
 
-/** A fabric's three pictures, shared, repeating once every so many metres of cloth (looks.js REALISTIC_FABRICS). */
+/**
+ * A fabric's three pictures (one file, side by side: kitfiles.js textureOf), shared, repeating once every so many
+ * metres of cloth (looks.js REALISTIC_FABRICS).
+ */
 function fabricMaps([name, , tile]) {
   const maps = {
-    map: texture(`realistic-fabric-${name}-colour`),
-    normalMap: texture(`realistic-fabric-${name}-normal`, null, true),
-    roughnessMap: texture(`realistic-fabric-${name}-rough`, null, true),
+    map: textureOf(`realistic-fabric-${name}`, 0, 3),
+    normalMap: textureOf(`realistic-fabric-${name}`, 1, 3, true),
+    roughnessMap: textureOf(`realistic-fabric-${name}`, 2, 3, true),
   };
   for (const map of Object.values(maps))
     if (map.wrapS !== RepeatWrapping) {
       map.wrapS = RepeatWrapping;
       map.wrapT = RepeatWrapping;
       map.repeat.set(CLOTH_UV_METRES / tile, CLOTH_UV_METRES / tile);
-      map.needsUpdate = true;
+      if (map.image) map.needsUpdate = true;
     }
   return maps;
 }
@@ -392,18 +467,20 @@ function fabricMaps([name, , tile]) {
  * where thread lies on top, in its thread's colour (gold on denim, else a little darker than the cloth).
  */
 function withDetail(material, garment) {
-  const detail = texture(`realistic-cloth-${garment.name}-detail`, null, true);
+  const { detail } = garment;
   detail.channel = 1;
   material.aoMap = detail;
   material.aoMapIntensity = DETAIL_SHADE;
   material.bumpMap = detail;
   material.bumpScale = DETAIL_BUMP;
-  const thread = GOLD_THREAD.has(garment.fabric[0])
-    ? new Color().setHex(GOLD, SRGBColorSpace)
-    : new Color().setHex(garment.colour, SRGBColorSpace).multiplyScalar(THREAD_SHADE);
+  // (Gold on denim; else the cloth's own colour where the thread lies, a little darker: with a fading second
+  // colour, the colour under it.)
+  const gold = garment.fabric[6] === "gold";
+  const thread = new Color().setHex(GOLD, SRGBColorSpace);
   material.onBeforeCompile = (shader) => {
     shader.uniforms.threadColour = { value: thread };
-    shader.fragmentShader = `uniform vec3 threadColour;\n${shader.fragmentShader}`
+    shader.uniforms.threadOwn = { value: gold ? 0 : THREAD_SHADE };
+    shader.fragmentShader = `uniform vec3 threadColour;\nuniform float threadOwn;\n${shader.fragmentShader}`
       // (Height from the picture's green: three reads a bump map's red.)
       .replace("#include <bumpmap_pars_fragment>", ShaderChunk.bumpmap_pars_fragment.replaceAll(").x", ").y"))
       // (The bump over the fabric's normal map: three draws one or the other.)
@@ -412,8 +489,8 @@ function withDetail(material, garment) {
         "#include <normal_fragment_maps>\nnormal = perturbNormalArb( - vViewPosition, normal, dHdxy_fwd(), faceDirection );",
       )
       .replace(
-        "#include <map_fragment>",
-        "#include <map_fragment>\ndiffuseColor.rgb = mix( diffuseColor.rgb, threadColour, texture2D( bumpMap, vBumpMapUv ).z );",
+        "#include <color_fragment>",
+        "#include <color_fragment>\ndiffuseColor.rgb = mix( diffuseColor.rgb, threadOwn > 0.0 ? diffuseColor.rgb * threadOwn : threadColour, texture2D( bumpMap, vBumpMapUv ).z );",
       );
   };
   material.customProgramCacheKey = () => "realistic-cloth-detail";
@@ -485,6 +562,7 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
     );
   const skinCloudNow = skinOfCovered(false);
   const hiddenCloud = skinOfCovered(true);
+  let allSkin = null; // (all of the skin, made when a garment hugs it)
   const under = []; // the clouds of the garments already worn, for the next to keep off
   const meshes = [];
   const owned = [];
@@ -498,6 +576,11 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
     const { kit } = garment;
     const position = kit.position.slice();
     carry(position, kit.tied, moved, 1);
+    // (Its hugging bands drawn onto the skin, drawn or hidden, where the garment was made to bridge a hollow.)
+    if (kit.hug.some((share) => share > 0)) {
+      allSkin ??= skinCloud(skin.meshes.map((mesh) => ({ ...shaped.get(mesh), keep: () => true })));
+      if (allSkin) hugSkin(position, allSkin, LAYER_CLEAR[garment.layer], kit.hug);
+    }
     // (Any skin under the garment counts here: there's no hole in what's hidden for a point to be misjudged by. The
     // push evened over the cloth round it, as for a garment under it below: a nipple or the navel's rim pushed
     // the cloth out over it point by point, a small bump that showed through.)
@@ -525,7 +608,7 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
     // hangs and where round the hips it is (hair.js hangPlan); the chains' bones placed in it as it rests here.
     // (Cloth that moves mostly with the buttocks' springs is on the body, as much as the hips' and legs' is.)
     const plan =
-      HANGING.has(garment.name) && skirt?.on && centre && hip !== undefined && knee !== undefined
+      garment.hangs && skirt?.on && centre && hip !== undefined && knee !== undefined
         ? hangPlan(
             {
               attributes: {
@@ -542,7 +625,7 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
               centre,
               from: "pelvis",
               name: `cloth_${garment.name}`,
-              title: REALISTIC_CLOTHES.find(([name]) => name === garment.name)?.[1] ?? garment.name,
+              title: garment.label,
             },
           )
         : null;
@@ -589,19 +672,50 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
         new BufferAttribute(skinWeight.slice(mesh.start * 4, (mesh.start + count) * 4), 4),
       );
       geometry.setIndex(mesh.geometry.index);
-      const colour = new Color().setHex(garment.colour, SRGBColorSpace);
-      if (mesh.part === "trim") colour.multiplyScalar(TRIM_SHADE);
+      // Its colours, point by point (a saved file keeps them): the cloth's, fading to its second colour from its
+      // top to its bottom where it has one; a band of its trim its edge's own colour, else the cloth's a little darker.
+      const colours = new Float32Array(count * 3);
+      const [first, second, at] = [
+        new Color().setHex(garment.colour, SRGBColorSpace),
+        garment.colour2 === null ? null : new Color().setHex(garment.colour2, SRGBColorSpace),
+        new Color(),
+      ];
+      const trims = Object.keys(garment.variant?.edges ?? {}).map((edge) =>
+        Number.isInteger(garment.trims[edge]) ? new Color().setHex(garment.trims[edge], SRGBColorSpace) : null,
+      );
+      const edgeOf = mesh.geometry.attributes.hem?.array;
+      for (let p = 0; p < count; p++) {
+        const trimColour = mesh.part === "trim" && edgeOf ? trims[edgeOf[p * 3 + 2]] : null;
+        if (trimColour) at.copy(trimColour);
+        else {
+          const up = kit.position[(mesh.start + p) * 3 + 1];
+          at.copy(first);
+          if (second) at.lerp(second, Math.min(1, Math.max(0, (kit.top - up) / (kit.top - kit.bottom || 1))));
+          if (mesh.part === "trim") at.multiplyScalar(TRIM_SHADE);
+        }
+        colours.set([at.r, at.g, at.b], p * 3);
+      }
+      geometry.setAttribute("color", new BufferAttribute(colours, 3));
+      // (A sheer fabric lets what's under it show, and a cut-out one (lace, fishnet) has holes, or is see-through
+      // as far as its picture is: the skin under either isn't hidden, coveredSkin. A band or binding is the cloth
+      // doubled, and solid.)
+      const [, , , , sheer, cut] = garment.fabric;
+      const solid = mesh.part === "trim";
       const material = new MeshStandardMaterial({
         name: `cloth_${garment.name}${mesh.part === "trim" ? "_trim" : ""}`,
-        color: colour,
+        vertexColors: true,
         ...maps,
         // (glTF texture coordinates, and no tangents on the mesh: the map's up is the other way, as for the skin.)
         normalScale: new Vector2(1, -1),
         roughness: 1,
         metalness: 0,
         side: DoubleSide,
+        // (Cut-out cloth blended as far as its picture is clear, not cut at a threshold: lace and fishnet threads are
+        // finer than a pixel from afar, where their picture's smaller copies are all half clear.)
+        ...((sheer > 0 || cut) && !solid ? { transparent: true, opacity: 1 - sheer, depthWrite: false } : {}),
+        ...(cut && !solid ? { alphaTest: CUT_AWAY } : {}),
       });
-      if (geometry.attributes.uv1) withDetail(material, garment);
+      if (geometry.attributes.uv1 && garment.detail) withDetail(material, garment);
       const drawn = new SkinnedMesh(geometry, material);
       drawn.name = `cloth-${garment.name}${mesh.part === "trim" ? "-trim" : ""}`;
       drawn.frustumCulled = false; // (its box is the rest pose's; an animation moves it out of it)

@@ -1,5 +1,13 @@
 # 3D Avatar Maker release notes
 
+## 0.1.36 — 2026-11-28
+
+- The Realistic body's pants come in many cuts. Pick leggings, bike, booty or dolphin shorts, skinny jeans, leather pants or denim shorts, then change the rise, the length, the style (panelled, seamless knit, jeans, or sporty with binding) and whether the sides are split.
+- Booty shorts are cut up towards the hips in front and behind, with no cloth hanging between the thighs. Dolphin shorts are shorter, with a broad rounded split up each side. Short hems run evenly across the side seams.
+- A garment can fade from one colour at the top to another at the bottom, and a waistband or binding can have a colour of its own.
+- 26 fabrics, up from six: more denims, knits, a check, more leathers, scuba, sheer georgette and tulle, fishnet, sport mesh and three laces. The skin and underwear show through the sheer and cut-out ones. All are CC0.
+- Saved files now keep the clothes' seams, pockets and hems as shading. Before this, only the maker showed them.
+
 ## 0.1.35 — 2026-11-28
 
 - The bare midriff between a crop top and leggings shows again. Only skin that a garment covers is hidden.

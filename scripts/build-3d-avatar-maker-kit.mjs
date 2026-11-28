@@ -1400,6 +1400,10 @@ function realistic(dir, out) {
       keys,
       sliders: beside.sliders,
       jointMoves: beside.jointMoves,
+      // (The base shape's landmarks, which the maker cuts garments by: make_realistic.py write_landmarks.)
+      ...(existsSync(join(dir, "realistic-landmarks.json"))
+        ? { landmarks: JSON.parse(readFileSync(join(dir, "realistic-landmarks.json"), "utf8")) }
+        : {}),
       ...body,
     },
     MESH_KINDS,

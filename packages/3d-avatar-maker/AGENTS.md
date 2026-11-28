@@ -81,12 +81,17 @@ listed in `REALISTIC_HAIR` in `src/looks.js`. Look a style over on the motions p
 and `/motions?body=realistic&beards=full,goatee&keys=aa:1` draws them, with the mouth open if asked. Its
 clothes are cut and fitted on its base shape by `assets/scripts/tailor.py` from the recipes in `GARMENTS`
 (`-- clothes`; `CLOTHES_ONLY=bra,tank_top` builds a few), the character's own shirt and pants made lighter beside
-them; `-- fabrics` writes the fabric pictures from Poly Haven's (`FABRICS_DATA`, else
-`_planning/Wanderworld asset packs/Fabrics/Poly Haven`). A new garment is also listed in `REALISTIC_CLOTHES` in
-`src/looks.js`; `src/realistic-clothes.js` wears it. Its hems, bands, seams, stitching, pockets and rivets are a
-picture of its own, `realistic-cloth-<name>-detail` (`assets/scripts/detail.py`, a recipe each in
-`make_realistic.py` `_details`), drawn on a second set of texture coordinates. Look clothes over on the motions
-page with `look=` (a look with `realWear`; `detail=0` leaves the detail pictures off). Draw a garment's edges from
+them; `-- fabrics` writes the fabric pictures, one file each, from CC0 sources (`FABRICS_DATA`, else
+`_planning/Wanderworld asset packs/Fabrics`; `FABRICS_ONLY=lace,tulle` writes a few). The garments, their
+options, fabrics and the items listed are all in one spec, `src/realistic-garments.json`: read
+`docs/GARMENTS.md` before adding or changing one. Most garments are families, built once at their fullest and
+cut by the maker to the options chosen (`src/realistic-cut.js`, finished by `src/realistic-finish.js`);
+`src/realistic-clothes.js` wears them. Their seams, stitching, pockets and rivets are a style picture,
+`realistic-cloth-<family>-<picture>-detail` (`assets/scripts/detail.py`, a recipe each in `make_realistic.py`
+`_details`), drawn on a second set of texture coordinates; the maker draws each cut edge's finish onto a copy of
+it. The package lists at most 256 asset files, so keep an eye on the kit's count. Look clothes over on the motions
+page with `look=` (a look with `realWear`; `detail=0` leaves the detail pictures off, `view=hips-side`,
+`hips-back` or `feet` looks closer, and `save=1` also saves the figure as a `.glb` for the check page). Draw a garment's edges from
 how real ones are made (where seams, straps and bands go: the reference notes are `clothes-references.md` in the
 shared notes folder), as smooth curves on the body unrolled over the shoulders (`_unrolled`), and check it up
 close from the front, side and back. `src/realistic.js` builds that

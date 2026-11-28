@@ -10,7 +10,8 @@
 // face of the Face list in place of the animations, and `keys=aa,oh:0.5` the face's own keys, each alone.
 // `hairs=bob,eve` draws the Realistic body's hair styles instead, one a row, from each of `views`.
 // `outfit` names a ready-made outfit (Modern casual unless said); `look` is a look as JSON, over that;
-// `packs=0` leaves the wardrobe packs out.
+// `packs=0` leaves the wardrobe packs out. `save=1` also saves the figure as the maker would, as a .glb of the
+// sheet's name, to open on the check page (/viewer?file=/dev/out/<name>.glb).
 //
 // For development only; not part of the package.
 import {
@@ -23,6 +24,7 @@ import {
   WebGLRenderer,
 } from "three";
 import { createAvatar } from "../src/avatar.js";
+import { exportGlb } from "../src/exporter.js";
 import { animateFace, FACE_MODES, setFace } from "../src/face.js";
 import { relaxedPose } from "../src/figure.js";
 import { setKitBase, texturesReady } from "../src/kitfiles.js";
@@ -215,6 +217,11 @@ async function main() {
   said.textContent = `Kept ${name} in dev/out/.`;
   document.body.append(sheet);
   window.sheetFigure = figure; // (to look into from the console)
+  // (`save=1`: the figure as last drawn saved as the maker saves it, beside the sheet, for the check page.)
+  if (asked.get("save")) {
+    const { bytes } = await exportGlb(figure, { look });
+    await fetch(`/dev/out/${name.replace(/\.png$/u, ".glb")}`, { method: "POST", body: bytes });
+  }
   window.sheetDone = name;
 }
 

@@ -1293,7 +1293,7 @@ existing ten; the twenty new garments the user chose come next.
 - **Detail pictures** (`detail.py`): a second set of texture coordinates lays the panels out in one square, and
   a 2048-pixel picture is baked from distances to the edges, bands and seams: folds, stitches, elastic, seams,
   ribbing, and pockets, lines and rivets placed on the body (`_details`). The maker draws it as occlusion (which a
-  saved file keeps), a bump over the fabric's weave, and thread colour (gold on denim). The kit packs the second
+  saved file keeps from 0.1.36 on: before then the exporter left it out), a bump over the fabric's weave, and thread colour (gold on denim). The kit packs the second
   coordinates (`uv1`).
 - **How tops hang** (`tailor.tented`): the cloth is kept off a copy of the body whose front is brought out to the
   front of its outline at each height and down from the bust, coming back only `fall` for each metre down.
@@ -1326,29 +1326,81 @@ the navel instead of a proper waistband (they sent a picture of real ones).
   cuts are exact (`blender_object`), with minimum stretch.
 - The motions page gains `view=feet`.
 
+## Built: garment families, colours and 26 fabrics (0.1.36)
+
+The user asked for many fabrics, colours they can mix, and garments reused as a base for others (leggings at
+every rise and length, seamless, jeans and leather pants from the same pants), some of them sheer, in a system
+that makes later garments easier to build. They sent pictures of real ones (ombré and high-waisted leggings,
+leather pants, dolphin and booty shorts) and marked up what was still wrong as it went.
+
+- **One spec** (`src/realistic-garments.json`, explained in `docs/GARMENTS.md`): fabrics, finishes, families and
+  presets. `looks.js`, `realistic-cut.js` and `make_realistic.py` all read it.
+- **Pants are one family**, built high-waisted to the ankles. The maker cuts them by four options: rise, length,
+  style and sides, 192 combinations (`realistic-cut.js`). Each cut is a field, divided by its slope along the
+  cloth, so that a band is as wide on a slant as on the level. Each edge's finish is drawn onto a copy of the
+  style picture (`realistic-finish.js`, a CanvasTexture). The leggings and dolphin shorts are now presets of it, so
+  saved looks open as they were. Eighteen items in all.
+- **The leg edge** (`EDGES.leg`). A cheeky cut rises from the crotch towards each hip, in front (`front`) and
+  behind (`back`, curving up under the buttock, with the cleft's cloth lifted a little so none hangs between the
+  thighs). A dolphin split (`side`) is a rounded arch, 7 cm round the leg either side, with its foot eased into
+  the hem. The legs' table is evened out over 7 cm, because its few millimetres of jitter zigzagged the arch, and
+  a seam's two sides share one normal, so the band runs on across it. Splitting the triangles finer along an edge
+  was tried and dropped: the finer points, each tied to its own skin, jittered once posed.
+- **Hugging finishes**: a band whose finish `hugs` is drawn onto the skin (`drape.js` `hugSkin`), as an elastic
+  is.
+- **Colours**: a second colour fading top to bottom, and a colour for each edge's band. They're all vertex
+  colours.
+- **Fabrics**: 26, from Poly Haven, ambientCG, 3dtextures.me, TextureCan and cgbookcase (all CC0). Each is one
+  file holding its three maps side by side (`kitfiles.js` `textureOf` takes them apart), because the package
+  may list only 256 asset files. Sheer ones (georgette, tulle) and cut-out ones (fishnet, mesh, laces) are
+  blended as far as their picture is clear, so fishnet too fine to draw from afar is a haze, not gone. The skin
+  under them isn't hidden. DirectX normal maps (cgbookcase's, Fabric_Lace_036) were found by correlating each
+  map's green with its height or opacity, and their green is turned over.
+- **Saved files** keep each garment's style picture as occlusion (`exporter.js` passes `aoMap` on), with the
+  vertex colours and sheerness.
+- **Clothes tab**: a select for each option, the colour blend and second colour, and a box and colour for each
+  band. Generate's menu lists the options, blends and band colours.
+- **Tests**: every pants combination is cut and checked (cloth and trim, waistband at its rise, legs ending at their
+  length), along with a check for the cloth under a cheeky cut's buttocks, the dolphin split's height, and the
+  saved colour. The heavy-build panties allowance went from 12% to 13%: they were at 28 of 235 points before,
+  and 29 now, with the new leggings over them changing what skin is hidden.
+- The motions page gains `save=1`, which saves the figure as a `.glb` for the check page.
+
 ## Next, in order
 
-1. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and
+1. **Hair that rests in its style.** Draped hair swings holding its draped shape. It should fall in its own
+   style and rest over the shoulders only where they're under it, falling back as they move away.
+2. **Tops, skirts and dresses as families.** Tops: necklines (scoop, V, deep V, square), crop and knotted under
+   the bust, straps and sleeves. Skirts: lengths. Dresses: lengths, necklines, shoulders, sleeves. Each needs a
+   neckline and armhole edge (`_unrolled`).
+3. **Retire the MakeHuman bodies** from the maker (the user's ask), keeping a backup and perhaps their
+   accessories.
+
+4. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and
    the hair swinging.
-2. **Smaller saved files.** three's exporter writes each face key for every vertex of the body; sparse
+5. **Smaller saved files.** three's exporter writes each face key for every vertex of the body; sparse
    accessors (only the vertices a key moves) would take a few megabytes off each file. A VRM thumbnail
    picture in the meta.
-3. **Faces on what's worn.** Hair, hats, masks and other clothes don't follow the face's keys yet (a face
+6. **Faces on what's worn.** Hair, hats, masks and other clothes don't follow the face's keys yet (a face
    mask doesn't open with the mouth); the maker could carry them from the skin as it does the sliders.
-4. **More expressions.** Visemes beyond VRM's five vowels, a wink and a smirk as custom expressions.
-5. **Colliders that allow for what's worn:** a cloak over a dress swings on its own chains through the
+7. **More expressions.** Visemes beyond VRM's five vowels, a wink and a smirk as custom expressions.
+8. **Colliders that allow for what's worn:** a cloak over a dress swings on its own chains through the
    dress's, and hair passes into a thick cloak.
-6. **More to change:** a grip for a hand that holds something (the sword, microphone, racket and bag sit in an
+9. **More to change:** a grip for a hand that holds something (the sword, microphone, racket and bag sit in an
    open hand, and the guitar's neck floats where a hand would hold it); a held piece for the other hand (each is
    fitted for one); skin texture layers (freckles, scars, tattoos) painted as the makeup is; patterns and
    pictures on clothing; more face sliders.
-7. **Generate avatar, tried on real models.** Check how well a few connections (with and without sight)
+10. **Generate avatar, tried on real models.** Check how well a few connections (with and without sight)
    follow the menu, and tune the instructions or the menu's wording from what they get wrong.
-8. **Anime style.** A head for each body built for it, eye pictures, a hair set, flat shading with an
+11. **Anime style.** A head for each body built for it, eye pictures, a hair set, flat shading with an
    outline (MToon, VRM only). The body below the neck and all clothing are shared.
 
 ## Known rough edges
 
+- The Realistic body's clothes: a saved file keeps a garment's seams and pockets as shading only, without the
+  maker's relief or thread colour (no gold topstitching). A garment's edges are cut straight across the base's
+  triangles, so a tight curve on one is drawn as short straight pieces. Under the booty shorts' cheeky back, the
+  body's painted underwear shows below the cloth unless it's switched off.
 - The Realistic body: painted nails and lips are as glossy as bare ones (paint goes on the colour picture only); the lashes keep their open-eye angle on a shut lid (they move with it but don't turn); long hair passes through a body made much heavier than the one it was
   styled on; the hairline is a cap with a soft edge, which shows as a band where a style is swept back from
   it; the eye's clear front is drawn 30% solid, so the iris is a little darker than its picture.

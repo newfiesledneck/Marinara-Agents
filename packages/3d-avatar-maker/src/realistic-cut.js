@@ -1,0 +1,392 @@
+// Cutting a garment family to the variant chosen (docs/GARMENTS.md). A family is built once at its fullest
+// (assets/scripts/make_realistic.py); its options say where its edges run (EDGES, with parameters from
+// realistic-garments.json) and how each is finished (FINISHES). Here the base garment is cut along its edges,
+// cleanly, through its triangles, and a band in from each edge is split off as its trim; each point is told how
+// far it is from its edge and how far along it, for the finish to be drawn (`finishPicture`).
+//
+// Everything is measured on the base shape, in Blender's axes (x across, y towards the back, z up; metres), from
+// the body's landmarks (assets/models/realistic-landmarks.json, packed into the body's file as `landmarks`).
+// A garment file's points are glTF's: (x, up, forward), so Blender's (x, y, z) is (x, -forward, up).
+import { BufferAttribute, BufferGeometry, Uint16BufferAttribute, Uint32BufferAttribute } from "three";
+import GARMENTS from "./realistic-garments.json" with { type: "json" };
+
+const smoothstep = (e0, e1, x) => {
+  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+};
+
+/** A value of a table ({ z: [...], [key]: [...] }) at height `z`, straight between its rows, held at its ends. */
+function interp(table, key, z) {
+  const zs = table.z;
+  const values = table[key];
+  if (z <= zs[0]) return values[0];
+  if (z >= zs.at(-1)) return values.at(-1);
+  let lo = 0;
+  let hi = zs.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (zs[mid] <= z) lo = mid;
+    else hi = mid;
+  }
+  return values[lo] + ((values[hi] - values[lo]) * (z - zs[lo])) / (zs[hi] - zs[lo]);
+}
+
+/** A spec height (make_realistic.py `_height`): { at, by } or { between: [a, b], share }, on these landmarks. */
+export function heightOf(marks, h) {
+  if (h.between) {
+    const [a, b] = h.between.map((name) => marks.heights[name]);
+    return a + (b - a) * h.share;
+  }
+  return marks.heights[h.at] + (h.by ?? 0);
+}
+
+/** An edge's parameters with a patch merged in (make_realistic.py `_edge_with`): a new height replaces the old. */
+export function edgeWith(edge, patch) {
+  const out = { ...edge };
+  if ("at" in patch || "between" in patch) for (const key of ["at", "by", "between", "share"]) delete out[key];
+  return Object.assign(out, patch);
+}
+
+// A leg edge's shapes (EDGES.leg), metres. A cheeky cut's rise goes from its front height to its back height over
+// BACK_EASE either side of the legs' middle (front to back), and from the crotch outwards reaches two thirds of its
+// height BACK_SPREAD out from the middle behind (curving up under the buttock), FRONT_SPREAD in front (nearer a
+// straight line from the crotch up to the hip).
+const BACK_EASE = 0.025;
+const BACK_SPREAD = 0.05;
+const FRONT_SPREAD = 0.09;
+// Behind the crotch (CLEFT_FROM to CLEFT_TO behind the legs' middle) the rise is as it is CLEFT out from the middle:
+// the cloth across the cleft ends at the fold under the buttocks, not hanging below it, while the gusset stays.
+const CLEFT = 0.022;
+const CLEFT_FROM = 0.02;
+const CLEFT_TO = 0.06;
+// A split's arch: SPLIT_WIDE round the leg either side of its top, unless the edge says; its foot rounded off
+// into the hem (SPLIT_FOOT: the larger, the rounder and the more of the arch's height is left at its foot).
+const SPLIT_WIDE = 0.07;
+const SPLIT_FOOT = 0.15;
+
+const LEGS_EVEN = 3; // rows of the legs' table (a centimetre each) either side each row is evened out with
+const smoothed = new WeakMap();
+/**
+ * The landmarks' `legs` table (each leg's middle, measured row by row: a few millimetres off from one row to the
+ * next) evened out, each row the weighted mean of LEGS_EVEN rows either side (held at the ends): a line measured
+ * round the legs (a split's arch, a cheeky rise) would otherwise zigzag with it.
+ */
+function smoothLegs(marks) {
+  if (!smoothed.has(marks)) {
+    const { z, x, y } = marks.legs;
+    const even = (values) =>
+      values.map((_, i) => {
+        let sum = 0;
+        let weight = 0;
+        for (let k = -LEGS_EVEN; k <= LEGS_EVEN; k++) {
+          const w = LEGS_EVEN + 1 - Math.abs(k);
+          sum += values[Math.min(values.length - 1, Math.max(0, i + k))] * w;
+          weight += w;
+        }
+        return sum / weight;
+      });
+    smoothed.set(marks, { z, x: even(x), y: even(y) });
+  }
+  return smoothed.get(marks);
+}
+
+/** 0 behind the trunk's middle, 1 in front, easing across the sides (make_realistic.py `_front`). */
+const frontOf = (marks, y, z) => 1 - smoothstep(-0.03, 0.03, y - interp(marks.middle, "y", z));
+
+/**
+ * The kinds of edge: each, given the landmarks and an edge's parameters, gives `inside(x, y, z)` (metres inside
+ * the edge, under 0 outside; not yet true metres along the cloth: `fieldOf` makes them so) and `along(x, y, z)`
+ * (how far round the body the point is, metres, for a finish's stitches).
+ */
+export const EDGES = {
+  // A level line round the body, dipping at the middle in front: a waistband. Keeps what's under it.
+  level(marks, edge) {
+    const height = heightOf(marks, edge);
+    const dip = edge.dip ?? 0;
+    const wide = edge.dipWide ?? 0.09;
+    return {
+      inside: (x, y, z) => height - dip * frontOf(marks, y, z) * Math.exp(-((x / wide) ** 2)) - z,
+      along: (x, y, z) => {
+        const dy = y - interp(marks.middle, "y", z);
+        return Math.atan2(x, -dy) * Math.hypot(x, dy);
+      },
+    };
+  },
+  // A line round each leg at its height, with rises: a cheeky cut's, `front` and `back`, rising from the crotch
+  // out towards each hip, in front and across each buttock behind (steeply by the crotch, levelling out towards
+  // the hip: from behind, a line from the crotch up and out, so no cloth is left under the buttock between the
+  // thighs); and `side`, a dolphin short's split, a rounded arch up the outside of each leg, `sideWide` metres round
+  // the leg either side of its top, its foot eased into the hem. Keeps what's over it.
+  leg(marks, edge) {
+    const height = heightOf(marks, edge);
+    const side = edge.side ?? 0;
+    const sideWide = edge.sideWide ?? SPLIT_WIDE;
+    const back = edge.back ?? 0;
+    const front = edge.front ?? 0;
+    const legs = smoothLegs(marks);
+    const legX = (z) => interp(legs, "x", z);
+    const legY = (z) => interp(legs, "y", z);
+    const angleOf = (x, y, z) => Math.atan2(y - legY(z), Math.abs(x) - legX(z));
+    // (An arch's height, 0 to 1, `s` metres round the leg from its top: a half ellipse, its foot rounded off.)
+    const arch = (s) => {
+      const g = 1 - (s / sideWide) ** 2;
+      return Math.sqrt((g + Math.hypot(g, SPLIT_FOOT)) / 2);
+    };
+    return {
+      inside: (x, y, z) => {
+        const behind = smoothstep(-BACK_EASE, BACK_EASE, y - legY(z));
+        // (And behind the crotch, where the cloth bridges the cleft, a little even at the middle.)
+        const cleft = CLEFT * smoothstep(CLEFT_FROM, CLEFT_TO, y - legY(z));
+        const rise =
+          front * (1 - behind) * (1 - Math.exp(-Math.abs(x) / FRONT_SPREAD)) +
+          back * behind * (1 - Math.exp(-(Math.abs(x) + cleft) / BACK_SPREAD));
+        const split = side ? side * arch(angleOf(x, y, z) * Math.hypot(Math.abs(x) - legX(z), y - legY(z))) : 0;
+        return z - (height + rise + split);
+      },
+      along: (x, y, z) => angleOf(x, y, z) * Math.hypot(Math.abs(x) - legX(z), y - legY(z)),
+    };
+  },
+};
+
+/** The finishes (the spec's `finishes`: their widths), in the order their numbers are given to points. */
+export const FINISH_NAMES = Object.keys(GARMENTS.finishes);
+
+/**
+ * A family's variant for `options` (each option's value, as looks.js wornOptions gives them): { key, edges (each
+ * edge's parameters, its patches merged), finish (each edge's finish), picture (its style picture's name, any
+ * option it names filled in) }, or null for a family with no edges (one garment, as built).
+ */
+export function variantOf(familyName, options = {}) {
+  const family = GARMENTS.families[familyName];
+  if (!family?.edges) return null;
+  const edges = Object.fromEntries(Object.entries(family.edges).map(([name, edge]) => [name, { ...edge }]));
+  let finish = { ...family.finish };
+  let picture = family.picture;
+  for (const [option, { values }] of Object.entries(family.options ?? {})) {
+    const patch = (values.find(([value]) => value === options[option]) ?? values[0])[2];
+    for (const [key, part] of Object.entries(patch)) {
+      if (key === "finish") finish = { ...finish, ...part };
+      else if (key === "picture") picture = part;
+      else edges[key] = edgeWith(edges[key], part);
+    }
+  }
+  const filled = picture.replace(/\{(\w+)\}/gu, (_, option) => options[option] ?? family.options[option].values[0][0]);
+  const key = `${familyName}:${Object.keys(family.options ?? {})
+    .map((option) => `${option}=${options[option] ?? ""}`)
+    .join(",")}`;
+  return { key, family: familyName, edges, finish, picture: filled };
+}
+
+const STEP = 0.003; // metres: how far apart a field is sampled to measure how steeply it changes along the cloth
+const LEAST_SLOPE = 0.25; // a field never counts as changing more slowly than this, metre for metre
+
+/**
+ * Each point's distance inside an edge along the cloth (metres): the edge's `inside`, divided by how steeply it
+ * changes along the surface there (its gradient with the part across the surface taken out). So an edge running
+ * at a slant, a dolphin short's arch, is measured in true metres too.
+ */
+function fieldOf(kind, position, normal) {
+  const count = position.length / 3;
+  const out = new Float32Array(count);
+  const along = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const [x, y, z] = [position[i * 3], -position[i * 3 + 2], position[i * 3 + 1]];
+    const [nx, ny, nz] = [normal[i * 3], -normal[i * 3 + 2], normal[i * 3 + 1]];
+    const f = kind.inside(x, y, z);
+    let gx = (kind.inside(x + STEP, y, z) - kind.inside(x - STEP, y, z)) / (2 * STEP);
+    let gy = (kind.inside(x, y + STEP, z) - kind.inside(x, y - STEP, z)) / (2 * STEP);
+    let gz = (kind.inside(x, y, z + STEP) - kind.inside(x, y, z - STEP)) / (2 * STEP);
+    const n = Math.hypot(nx, ny, nz) || 1;
+    const across = (gx * nx + gy * ny + gz * nz) / n;
+    gx -= (across * nx) / n;
+    gy -= (across * ny) / n;
+    gz -= (across * nz) / n;
+    out[i] = f / Math.max(LEAST_SLOPE, Math.hypot(gx, gy, gz));
+    along[i] = kind.along(x, y, z);
+  }
+  return { field: out, along };
+}
+
+const WELD = 1e-4; // metres: points nearer than this are one point of the cloth, cut apart at a seam
+
+/**
+ * `normal` (one a point of `position`) with the points at one place given one normal, their sum's direction: a
+ * seam's two sides, each panel's normal leaning its own way, are measured alike, so a band runs on across it.
+ */
+function weldedNormals(position, normal) {
+  const sums = new Map();
+  const keyOf = (i) =>
+    `${Math.round(position[i * 3] / WELD)},${Math.round(position[i * 3 + 1] / WELD)},${Math.round(position[i * 3 + 2] / WELD)}`;
+  const count = position.length / 3;
+  for (let i = 0; i < count; i++) {
+    const key = keyOf(i);
+    const sum = sums.get(key) ?? [0, 0, 0];
+    for (let c = 0; c < 3; c++) sum[c] += normal[i * 3 + c];
+    sums.set(key, sum);
+  }
+  const out = new Float32Array(normal.length);
+  for (let i = 0; i < count; i++) out.set(sums.get(keyOf(i)), i * 3);
+  return out;
+}
+
+/**
+ * A triangle soup split along where `values` (a number per point) is `level`: every triangle it crosses cut in
+ * three along the line, the new points made between the two they lie on (every attribute in `soup.attributes`,
+ * and every per-point list in `soup.fields`, in between too; skin weights, which can't be, from the nearer).
+ * Gives the soup with its triangles' `under` (whether each lies under the level).
+ */
+/** A new point of `soup`, `t` of the way from point `i` to point `j` (skin weights from the nearer); its number. */
+function pointBetween(soup, i, j, t) {
+  const at = soup.count++;
+  for (const { size, list, nearest } of Object.values(soup.attributes))
+    for (let c = 0; c < size; c++)
+      list.push(
+        nearest
+          ? list[(t < 0.5 ? i : j) * size + c]
+          : list[i * size + c] + (list[j * size + c] - list[i * size + c]) * t,
+      );
+  for (const list of Object.values(soup.fields)) list.push(list[i] + (list[j] - list[i]) * t);
+  return at;
+}
+
+const edgeKey = (i, j) => (i < j ? i * 0x100000 + j : j * 0x100000 + i);
+
+function splitAt(soup, values, level) {
+  const crossings = new Map();
+  const crossing = (i, j) => {
+    const key = edgeKey(i, j);
+    if (!crossings.has(key)) {
+      const t = Math.min(1, Math.max(0, (values[i] - level) / (values[i] - values[j])));
+      crossings.set(key, pointBetween(soup, i, j, t));
+      values.push(level);
+    }
+    return crossings.get(key);
+  };
+  const tris = [];
+  const under = [];
+  for (let t = 0; t < soup.tris.length; t += 3) {
+    const ids = [soup.tris[t], soup.tris[t + 1], soup.tris[t + 2]];
+    const below = ids.map((v) => values[v] < level);
+    const n = below.filter(Boolean).length;
+    if (n === 0 || n === 3) {
+      tris.push(...ids);
+      under.push(n === 3);
+      continue;
+    }
+    // (The one point on its own side, and the two on the other: a triangle and a quad's two.)
+    const k = n === 1 ? below.indexOf(true) : below.indexOf(false);
+    const [a, b, c] = [ids[k], ids[(k + 1) % 3], ids[(k + 2) % 3]];
+    const [ab, ac] = [crossing(a, b), crossing(a, c)];
+    const alone = n === 1;
+    tris.push(a, ab, ac, ab, b, c, ab, c, ac);
+    under.push(alone, !alone, !alone);
+  }
+  soup.tris = tris;
+  return under;
+}
+
+/** A soup's triangles where `keep` (one a triangle) holds, as an indexed BufferGeometry of only the points they use. */
+function geometryFrom(soup, keep) {
+  const remap = new Int32Array(soup.count).fill(-1);
+  const index = [];
+  let next = 0;
+  for (let t = 0; t < soup.tris.length / 3; t++) {
+    if (!keep[t]) continue;
+    for (let k = 0; k < 3; k++) {
+      const v = soup.tris[t * 3 + k];
+      if (remap[v] < 0) remap[v] = next++;
+      index.push(remap[v]);
+    }
+  }
+  if (!index.length) return null;
+  const geometry = new BufferGeometry();
+  for (const [name, { size, list, Type, normalized }] of Object.entries(soup.attributes)) {
+    const array = new Type(next * size);
+    for (let v = 0; v < soup.count; v++)
+      if (remap[v] >= 0) for (let c = 0; c < size; c++) array[remap[v] * size + c] = list[v * size + c];
+    if (name === "normal")
+      for (let v = 0; v < next; v++) {
+        const l = Math.hypot(array[v * 3], array[v * 3 + 1], array[v * 3 + 2]) || 1;
+        for (let c = 0; c < 3; c++) array[v * 3 + c] /= l;
+      }
+    const attribute =
+      name === "skinIndex" ? new Uint16BufferAttribute(array, size) : new BufferAttribute(array, size, normalized);
+    geometry.setAttribute(name, attribute);
+  }
+  geometry.setIndex(next > 65535 ? new Uint32BufferAttribute(index, 1) : new Uint16BufferAttribute(index, 1));
+  return geometry;
+}
+
+/**
+ * The base garment's meshes (`meshes`: [{ part, geometry }], as kitfiles.js geometryOf reads them) cut to
+ * `variant` (variantOf) on the body's landmarks `marks`. Gives [{ part: "cloth" | "trim", geometry }]: the cloth,
+ * and the trim (each edge's band, its finish's width in from it). Each point of either has a `hem` attribute:
+ * (how far it is in from its nearest edge along the cloth, metres; how far along that edge; that edge's number,
+ * in the order of `variant.edges`).
+ */
+export function cutMeshes(meshes, variant, marks) {
+  const kinds = Object.entries(variant.edges).map(([name, edge]) => [name, EDGES[edge.type](marks, edge)]);
+  const widths = kinds.map(([name]) => GARMENTS.finishes[variant.finish[name]].width);
+  // One soup of every base mesh's points and triangles.
+  const soup = { count: 0, tris: [], attributes: {}, fields: {} };
+  const names = ["position", "normal", "uv", "uv1", "skinIndex", "skinWeight"];
+  for (const name of names) {
+    const sample = meshes[0].geometry.attributes[name];
+    if (sample)
+      soup.attributes[name] = {
+        size: sample.itemSize,
+        list: [],
+        Type: sample.array.constructor,
+        normalized: sample.normalized,
+        nearest: name === "skinIndex" || name === "skinWeight",
+      };
+  }
+  for (const { geometry } of meshes) {
+    for (const [name, slot] of Object.entries(soup.attributes)) {
+      const array = geometry.attributes[name]?.array;
+      if (!array) throw new Error(`realistic-cut: a mesh of the garment has no ${name}`);
+      for (let i = 0; i < array.length; i++) slot.list.push(array[i]);
+    }
+    const index = geometry.index.array;
+    for (let i = 0; i < index.length; i++) soup.tris.push(index[i] + soup.count);
+    soup.count += geometry.attributes.position.count;
+  }
+  // Each edge's field, in true metres, and how far along it each point is.
+  const position = Float32Array.from(soup.attributes.position.list);
+  const normal = weldedNormals(position, Float32Array.from(soup.attributes.normal.list));
+  kinds.forEach(([name, kind]) => {
+    const { field, along } = fieldOf(kind, position, normal);
+    soup.fields[`in_${name}`] = Array.from(field);
+    soup.fields[`along_${name}`] = Array.from(along);
+  });
+  // Where the garment is (the nearest edge's field over 0), and where its trim is (inside some edge's band).
+  const inside = () =>
+    Array.from({ length: soup.count }, (_, v) => Math.min(...kinds.map(([name]) => soup.fields[`in_${name}`][v])));
+  const band = () =>
+    Array.from({ length: soup.count }, (_, v) =>
+      Math.min(...kinds.map(([name], e) => soup.fields[`in_${name}`][v] - widths[e])),
+    );
+  const outside = splitAt(soup, inside(), 0);
+  soup.tris = soup.tris.filter((_, i) => !outside[Math.floor(i / 3)]);
+  const trim = splitAt(soup, band(), 0);
+  // Each point's nearest edge: its field, along it, which edge.
+  const hem = [];
+  for (let v = 0; v < soup.count; v++) {
+    let best = 0;
+    kinds.forEach(([name], e) => {
+      if (soup.fields[`in_${name}`][v] < soup.fields[`in_${kinds[best][0]}`][v]) best = e;
+    });
+    const name = kinds[best][0];
+    hem.push(soup.fields[`in_${name}`][v], soup.fields[`along_${name}`][v], best);
+  }
+  soup.attributes.hem = { size: 3, list: hem, Type: Float32Array, normalized: false };
+  const out = [];
+  const cloth = geometryFrom(
+    soup,
+    trim.map((under) => !under),
+  );
+  const trimmed = geometryFrom(soup, trim);
+  if (cloth) out.push({ part: "cloth", geometry: cloth });
+  if (trimmed) out.push({ part: "trim", geometry: trimmed });
+  return out;
+}

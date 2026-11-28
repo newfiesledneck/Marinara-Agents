@@ -3357,7 +3357,7 @@ for (const figure of Object.values(made)) figure.dispose();
     const drawnTriangles = (of, name) => mesh(of, name).geometry.index.count / 3;
     const bare = await createAvatar(dressed(undefined), "Test", "auto");
     for (const [name, label, slot, layer] of looks.REALISTIC_CLOTHES) {
-      const kit = join(kitRoot, "avatar", `realistic-cloth-${name}.pack.png`);
+      const kit = join(kitRoot, "avatar", `realistic-cloth-${looks.garmentPreset(name).family}.pack.png`);
       assert.ok((await readFile(kit)).length > 1000, `the kit has the ${label}`);
       const figure = await createAvatar(dressed({ [slot]: { item: name } }), "Test", "auto");
       const cloth = mesh(figure, `cloth-${name}`);
@@ -3385,12 +3385,15 @@ for (const figure of Object.values(made)) figure.dispose();
       "auto",
     );
     const tank = mesh(outfit, "cloth-tank_top");
-    assert.equal(
-      tank.material.color.getHexString(),
-      new Color().setHex(0x334455, SRGBColorSpace).getHexString(),
+    // (Its colour is the cloth's own, point by point: a second colour can fade into it, and a band have its own.)
+    const want = new Color().setHex(0x334455, SRGBColorSpace);
+    const tint = tank.geometry.attributes.color;
+    assert.ok(
+      tank.material.vertexColors &&
+        Math.abs(tint.getX(0) - want.r) + Math.abs(tint.getY(0) - want.g) + Math.abs(tint.getZ(0) - want.b) < 1e-3,
       "in its own colour",
     );
-    assert.match(tank.material.map.name, /realistic-fabric-satin-colour/u, "and its own fabric");
+    assert.match(tank.material.map.name, /realistic-fabric-satin-0/u, "and its own fabric");
     assert.ok(
       mesh(outfit, "cloth-miniskirt").material.map.name.includes("denim"),
       "a garment's own fabric unless chosen",
@@ -3455,6 +3458,86 @@ for (const figure of Object.values(made)) figure.dispose();
       "the navel under a tank top isn't drawn",
     );
     outfit.dispose();
+    // Every cut of the pants family (realistic-cut.js, docs/GARMENTS.md): each choice of rise, length, style and
+    // sides gives cloth and a trim, its waistband at its rise and its legs ending no lower than their length (at
+    // it, for a length with no rise). A cheeky cut leaves no cloth hanging under the buttocks between the thighs,
+    // and a dolphin short's split rises up the outside of each leg.
+    {
+      const { cutMeshes, heightOf, variantOf } = await import("../packages/3d-avatar-maker/src/realistic-cut.js");
+      const { geometryOf, load } = await import("../packages/3d-avatar-maker/src/kitfiles.js");
+      const marks = (await load("realistic-body.pack.png")).landmarks;
+      assert.ok(marks?.heights?.crotch > 0, "the Realistic body's file has its landmarks");
+      const parts = (await load("realistic-cloth-pants.pack.png")).meshes.map((each) => ({
+        part: each.part,
+        geometry: geometryOf(each),
+      }));
+      const { options } = looks.REALISTIC_GARMENTS.families.pants;
+      const every = Object.entries(options).reduce(
+        (all, [option, { values }]) =>
+          all.flatMap((chosen) => values.map(([value]) => ({ ...chosen, [option]: value }))),
+        [{}],
+      );
+      // (A cut's points in Blender's axes, as the landmarks are: x across, y towards the back, z up.)
+      const pointsOf = (cut) =>
+        cut.flatMap(({ geometry }) => {
+          const { position } = geometry.attributes;
+          return Array.from({ length: position.count }, (_, i) => [
+            position.getX(i),
+            -position.getZ(i),
+            position.getY(i),
+          ]);
+        });
+      for (const chosen of every) {
+        const variant = variantOf("pants", chosen);
+        const cut = cutMeshes(parts, variant, marks);
+        const named = Object.values(chosen).join(", ");
+        assert.deepEqual(
+          cut.map(({ part }) => part),
+          ["cloth", "trim"],
+          `pants (${named}): cut into cloth and its trim`,
+        );
+        const zs = pointsOf(cut).map(([, , z]) => z);
+        const [top, low] = [Math.max(...zs), Math.min(...zs)];
+        const rise = heightOf(marks, variant.edges.top);
+        const length = heightOf(marks, variant.edges.leg);
+        assert.ok(Math.abs(top - rise) < 0.004, `pants (${named}): its waistband at its rise (${top.toFixed(3)} m)`);
+        const { side = 0, front = 0, back = 0 } = variant.edges.leg;
+        assert.ok(low > length - 0.002, `pants (${named}): its legs end no lower than their length`);
+        if (!side && !front && !back)
+          assert.ok(low < length + 0.003, `pants (${named}): its legs end at their length (${low.toFixed(3)} m)`);
+      }
+      const middleY = (z) => {
+        const { z: rows, y } = marks.middle;
+        let best = 0;
+        for (let i = 1; i < rows.length; i++) if (Math.abs(rows[i] - z) < Math.abs(rows[best] - z)) best = i;
+        return y[best];
+      };
+      const { crotch } = marks.heights;
+      const cheeky = pointsOf(
+        cutMeshes(
+          parts,
+          variantOf("pants", { rise: "regular", length: "cheeky", style: "plain", sides: "closed" }),
+          marks,
+        ),
+      );
+      const hanging = cheeky.filter(([x, y, z]) => Math.abs(x) > 0.03 && y - middleY(z) > 0.03 && z < crotch + 0.02);
+      assert.equal(hanging.length, 0, "booty shorts: no cloth under the buttocks between the thighs");
+      const front = cheeky.filter(([x, y, z]) => Math.abs(x) > 0.12 && y - middleY(z) < -0.03);
+      assert.ok(
+        Math.min(...front.map(([, , z]) => z)) > crotch + 0.05,
+        "booty shorts: cut up towards the hip in front as well",
+      );
+      const legs = (sides) =>
+        pointsOf(cutMeshes(parts, variantOf("pants", { rise: "high", length: "micro", style: "sport", sides }), marks));
+      const outside = (points) =>
+        Math.min(
+          ...points.filter(([x, y, z]) => Math.abs(x) > 0.15 && Math.abs(y - middleY(z)) < 0.03).map(([, , z]) => z),
+        );
+      assert.ok(
+        outside(legs("split")) - outside(legs("closed")) > 0.05,
+        "dolphin shorts: split up the outside of each leg",
+      );
+    }
     // Over a heavy, muscular build, inner to outer, every garment stays outside the skin: counted by rays cast at
     // the skin's own triangles, all of them, from a figure of the same shape with nothing worn.
     const heavyShape = { gender: 1, fat: 1, muscular: 1, breasts: 1 };
@@ -3501,7 +3584,9 @@ for (const figure of Object.values(made)) figure.dispose();
           if (insideAt(at.clone().addScaledVector(along, 0.0025)) && !insideAt(at.clone().addScaledVector(along, 0.01)))
             inside++;
         }
-        const most = cloth.name.startsWith("cloth-panties") ? 0.12 : 0.04;
+        // (Panties: about one in eight points, the parts between the legs; 28 of 235 at 0.1.35, 29 with 0.1.36's
+        // leggings over them, which change what skin is hidden and so where the panties are kept off it.)
+        const most = cloth.name.startsWith("cloth-panties") ? 0.13 : 0.04;
         assert.ok(
           inside <= counted * most,
           `realistic: the ${cloth.name} lies over a heavy build (${inside} of ${counted} points under the skin)`,

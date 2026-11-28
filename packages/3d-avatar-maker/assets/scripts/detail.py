@@ -21,6 +21,7 @@ import bpy
 import numpy as np
 
 DEPTH = 0.0015  # metres of height either way of the picture's green
+MOST_OVERLAP = 0.005  # the share of a detail picture's cloth that may be covered twice (atlas) before the build stops
 
 
 def atlas(ob, margin=0.006):
@@ -64,6 +65,10 @@ def atlas(ob, margin=0.006):
                 if turn:
                     u, v = v, size[1] - u  # (size is the turned box: its height is the piece's width)
                 l[layer].uv = (margin + (px + u) * scale, margin + (py + v) * scale)
+    # (Nothing laid over anything else: a garment's picture would show one panel's pockets on another.)
+    over = tailor.overlapped([[np.array(l[layer].uv[:]) for l in list(f.loops)[:3]] for f in bm.faces], 512)
+    if over > MOST_OVERLAP:
+        raise SystemExit(f"{ob.name}: {over:.1%} of its detail picture is laid over twice; a piece of it folds or two pieces are joined")
     bm.to_mesh(mesh)
     bm.free()
     mesh.uv_layers.active = mesh.uv_layers[0]
@@ -268,6 +273,25 @@ def _rivet(f, h, d, t, points, side, radius=0.0035):
         t += (r < radius * 0.95) * 0.9
 
 
+def _ripple(f, h, d, t, shape, width=0.03, spacing=0.008, depth=0.0005):
+    """Cloth gathered along a line (a scrunch seam): ripples across it, every `spacing` up the body, fading out
+    `width` either side of the line (`shape`: each pixel's distance from it)."""
+    near = np.exp(-((shape(f["pos"]) / width) ** 2))
+    wave = np.cos(f["pos"][..., 2] / spacing * 2 * math.pi)
+    h += depth * near * wave
+    d += 0.12 * near * (1 - wave) / 2
+
+
+def _knit(f, h, d, t, spacing=0.004, depth=0.00025):
+    """A honeycomb knit zone (breathable panels knitted into seamless garments): small dimples in staggered rows."""
+    pos = f["pos"]
+    across = (pos[..., 0] + pos[..., 1]) / spacing * 2 * math.pi
+    up = pos[..., 2] / spacing * 2 * math.pi
+    dimple = np.clip(np.cos(across) * np.cos(up) + np.cos(across + math.pi) * np.cos(up + math.pi), -1, 1)
+    h -= depth * np.clip(dimple, 0, 1)
+    d += 0.12 * np.clip(dimple, 0, 1)
+
+
 def polyline(points, side, closed=False, mirror=True):
     """A shape for _patch or _line: the pixels' distance from a line through `points` ((x, z) each, seen from in
     front or behind as `side` says), signed for a `closed` outline (under 0 inside). `mirror`: on both sides of the
@@ -302,6 +326,8 @@ DETAIL = {
     "patch": _patch,
     "line": _line,
     "rivet": _rivet,
+    "ripple": _ripple,
+    "knit": _knit,
 }
 
 
