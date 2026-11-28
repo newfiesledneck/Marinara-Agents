@@ -1357,13 +1357,16 @@ What changed:
   skin's picture or the plain material. Sheen (`KHR_materials_sheen`, which glTF can hold) was tried too and laid
   a pink, powdery veil over the face. **A little shine** (`SKIN_ROUGHNESS` 0.92 of what the picture says) gives
   the forehead, nose and cheekbones a soft highlight; 0.8 looked oily.
-- **Ten ready-made faces** (`looks.js` `REALISTIC_PRESETS`, in `BUILT_IN_PRESETS`): the women share an oval face
-  (a narrower jaw, a shorter and narrower chin, high cheekbones, a smaller straight nose, fuller lips with a
-  clear Cupid's bow, the eyes a little larger and tilted up), the men a leaner one with a wider, sharper jaw, and
-  each is changed from there, with the features sliders for descent. The freckled redhead is built from the
-  user's portrait. Eye size past about 0.5 makes the eyes bulge, and the lid sliders open them into a stare;
-  chin length past -0.6 leaves a kink at the jaw. The goatee and moustache read as stuck on, so the men use the
-  short beard and stubble.
+- **Ten ready-made faces** (`looks.js` `REALISTIC_PRESETS`, in `BUILT_IN_PRESETS`), each with a face shape of
+  its own: an oval, fine face (the freckled redhead, built from the user's portrait), a round, flat one, a long
+  one with strong cheekbones, a long, narrow one with large eyes, a heart-shaped one, a square one in her
+  forties; a slim, boyish man, a broad, heavy one, a long, chiselled one and a narrow one with a strong nose.
+  At first the women shared one face shape and the men another, with small changes, and the user saw the same
+  person with different skin and hair: each face slider moves a face only a little, even at its end, and the
+  features sliders do too. A shape comes from many sliders together, the strong ones (build, age, head width,
+  eye size and spacing, nose and chin length) far along. Eye size past about 0.5 makes the eyes bulge, and the
+  lid sliders open them into a stare; chin length past -0.6 on a narrow chin leaves a kink at the jaw. The
+  goatee and moustache read as stuck on, so the men use the short beard and stubble.
 - The faces page (`/faces`, `dev/faces.js`) draws looks close up from the front and three-quarters under the
   stage's own lights: the Realistic presets unless `looks=` or `from=` (a file in `dev/out/`) says. `saved=1`
   draws beside each the avatar saved as a GLB and read back with three's GLTFLoader, to check the file looks as
