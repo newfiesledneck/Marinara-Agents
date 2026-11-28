@@ -504,7 +504,7 @@ export function createPanel(actions) {
         }),
         slider({
           name: "Natural colour",
-          says: "The blood under the skin: rosy cheeks, a little colour on the nose, ears and chin, and the lips' own rose. It shows less on a darker skin, as it does in life. At the left end the skin is its picture's own, greyer colour.",
+          says: "The blood under the skin: all of it a little warmer, rosy cheeks, a little colour on the nose, ears and chin, and the lips' own rose. It shows less on a darker skin, as it does in life. It is part of the skin's picture, so a saved avatar looks the same. At the left end the skin is its picture's own, greyer colour.",
           ends: ["None", "Rosy"],
           least: 0,
           most: 1,

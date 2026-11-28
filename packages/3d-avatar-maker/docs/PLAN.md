@@ -1350,10 +1350,13 @@ What changed:
   skin (`FLUSH_DARK`). **Freckles** (`realFreckles`) are 900 dots of every size, the same every time, thickest
   over the nose and upper cheeks. Both go on under stubble and makeup, and are in a saved file's skin picture.
   A Blender rebuild wasn't needed.
-- **Light into the skin** (`SKIN_WRAP`): the skin's material lets direct light wrap a little past where it would
-  stop on a solid surface, red furthest (0.5, 0.22, 0.14), so the edge of a shadow is warm. Only the preview's
-  lights see it; a saved file has the plain material. **A little shine** (`SKIN_ROUGHNESS` 0.92 of what the
-  picture says) gives the forehead, nose and cheekbones a soft highlight; 0.8 looked oily.
+- **Warmer skin** (`WARMTH_COLOURS`, through `made-all`): with the flush, every part of the skin gets a little
+  warmer colour, its light and dark kept, so the face, neck and body still meet in one colour. A first try let
+  light wrap round the skin in a shader (red furthest), but only the preview had it: a saved file looked greyer
+  than the maker showed. The user's rule is that the maker shows what the file is, so everything here is in the
+  skin's picture or the plain material. Sheen (`KHR_materials_sheen`, which glTF can hold) was tried too and laid
+  a pink, powdery veil over the face. **A little shine** (`SKIN_ROUGHNESS` 0.92 of what the picture says) gives
+  the forehead, nose and cheekbones a soft highlight; 0.8 looked oily.
 - **Ten ready-made faces** (`looks.js` `REALISTIC_PRESETS`, in `BUILT_IN_PRESETS`): the women share an oval face
   (a narrower jaw, a shorter and narrower chin, high cheekbones, a smaller straight nose, fuller lips with a
   clear Cupid's bow, the eyes a little larger and tilted up), the men a leaner one with a wider, sharper jaw, and
@@ -1362,7 +1365,9 @@ What changed:
   chin length past -0.6 leaves a kink at the jaw. The goatee and moustache read as stuck on, so the men use the
   short beard and stubble.
 - The faces page (`/faces`, `dev/faces.js`) draws looks close up from the front and three-quarters under the
-  stage's own lights: the Realistic presets unless `looks=` or `from=` (a file in `dev/out/`) says.
+  stage's own lights: the Realistic presets unless `looks=` or `from=` (a file in `dev/out/`) says. `saved=1`
+  draws beside each the avatar saved as a GLB and read back with three's GLTFLoader, to check the file looks as
+  the maker shows it; `lights=engine` lights them as the Engine's 3D Avatars agent does.
 
 ## Next, in order
 

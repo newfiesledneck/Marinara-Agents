@@ -3080,8 +3080,13 @@ for (const figure of Object.values(made)) figure.dispose();
     const own = (look) => paintsOf("head", { realHair: "none", ...look }, hair);
     assert.deepEqual(
       own({}).map((paint) => paint.mask),
-      ["made-flush", "realistic-paint-lips"],
-      "a plain look has the flush on its cheeks and its lips",
+      ["made-all", "made-flush", "realistic-paint-lips"],
+      "a plain look has its skin a little warmer, and the flush on its cheeks and its lips",
+    );
+    assert.deepEqual(
+      paintsOf("legs", {}, hair).map((paint) => paint.mask),
+      ["made-all"],
+      "the rest of the skin is as warm, so the parts meet in one colour",
     );
     assert.deepEqual(own({ realFlush: 0 }), [], "and none when it is turned off");
     assert.deepEqual(
@@ -3089,8 +3094,8 @@ for (const figure of Object.values(made)) figure.dispose();
       ["made-freckles", "realistic-paint-stubble"],
       "freckles go on under the rest",
     );
-    assert.ok(own({ realTone: 1 })[0].strength < own({ realTone: 0 })[0].strength, "the flush shows less on dark skin");
-    assert.ok(own({ realFlush: 1 })[0].strength > own({ realFlush: 0.3 })[0].strength, "more flush is stronger");
+    assert.ok(own({ realTone: 1 })[1].strength < own({ realTone: 0 })[1].strength, "the flush shows less on dark skin");
+    assert.ok(own({ realFlush: 1 })[1].strength > own({ realFlush: 0.3 })[1].strength, "more flush is stronger");
     const held = checkLook({ body: REALISTIC, realFlush: 3, realFreckles: -1 });
     assert.equal(held.realFlush, 1, "the flush is held to 0…1");
     assert.equal(held.realFreckles, 0, "and so are freckles");

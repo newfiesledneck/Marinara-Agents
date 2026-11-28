@@ -67,10 +67,10 @@ bodies, which stay as they are with everything made for them. So far it has:
   forehead and brow, eyes, nose, cheeks, mouth, chin and jaw, ears, regional features) and mix freely. A
   Fantasy group has pointed ears, slit pupils, fangs, sharp teeth, a forked tongue and no nose.
 - A skin tone slider on the Skin and eyes tab, from its light skin to its dark one, and two more for the skin's
-  own colour: **Natural colour**, the blood under the skin (rosy cheeks, a little on the nose, ears and chin, and
-  the lips' own rose; on to start with, less of it on a darker skin), and **Freckles** across the nose and
-  cheeks. In the preview light also reaches a little way into the skin, red furthest, so its shadows are soft
-  and warm rather than grey.
+  own colour: **Natural colour**, the blood under the skin (all of it a little warmer, rosy cheeks, a little on
+  the nose, ears and chin, and the lips' own rose; on to start with, less of it on a darker skin), and
+  **Freckles** across the nose and cheeks. Both are painted into the skin's picture, so a saved avatar looks as
+  the maker shows it.
 - Ten ready-made faces on the Start tab, each named "Realistic: …": six women (a freckled redhead with elf
   ears; East Asian, African, South Asian and Hispanic features; a blonde in her forties) and four men (a young
   man, a bearded man; African and Middle Eastern features). Each sets the sliders, skin, eyes, brows, hair and a

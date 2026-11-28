@@ -18,7 +18,6 @@ import {
   Matrix4,
   MeshStandardMaterial,
   RGBAFormat,
-  ShaderChunk,
   Skeleton,
   SkinnedMesh,
   SRGBColorSpace,
@@ -80,14 +79,18 @@ const TINTS = {
   eyeshadow: [0.85, 0.5],
   blush: [0.6, 0.2],
   nails: [0.96, 0.8],
-  flush: [0.75, 0.3],
+  flush: [0.85, 0.3],
+  warmth: [0.5, 0],
   freckles: [0.9, 0.55],
 };
 /**
  * The skin's own colour, laid on as the other paints are (`realFlush`, `realFreckles`): the blood under it
  * (cheeks, nose, ears, chin and lips), and freckles over the nose and cheeks, each a colour over a dark and a
- * light skin, blended by the tone.
+ * light skin, blended by the tone. With the flush, all the skin is a little warmer (WARMTH_COLOURS, its colour
+ * only, not its light and dark): the kit's skin pictures are greyer than living skin. Each is in the skin's
+ * picture, so a saved file has it too.
  */
+const WARMTH_COLOURS = [0xe0987c, 0x6e3a28];
 const FLUSH_COLOURS = [0xd8685e, 0x7a3a30];
 const LIP_FLUSH_COLOURS = [0xc85a66, 0x6a3236]; // (the lips: rose, rather than the cheeks' red)
 const FLUSH_DARK = 0.55; // how much less the flush shows on the dark skin than on the light (it shows less through more melanin)
@@ -104,33 +107,11 @@ const STUBBLE_PAINT = {
 const STUBBLE_SHADE = 0.7; // how bright stubble is, of the hair's colour: short hairs and their shadow
 const CORNEA_SOLID = 0.3; // how much of the clear front of the eye's glint is kept (it's drawn see-through)
 /**
- * How far light wraps round the skin past where it would stop on a solid surface, in red, green and blue: light
- * goes into skin and comes out a little further on, red furthest, so its shadows are soft and warm at their
- * edge rather than grey. (A cheap stand-in for light under the skin; only the preview's lights, not a saved file.)
+ * How rough the skin is, of what its picture says: a little less, so the forehead, nose and cheekbones catch a
+ * soft shine. (The skin's material is a plain standard one, as a saved file has it: what the maker shows is what
+ * another app shows under the same light.)
  */
-const SKIN_WRAP = [0.5, 0.22, 0.14];
-/** How rough the skin is, of what its picture says: a little less, so the forehead, nose and cheekbones catch a soft shine. */
 const SKIN_ROUGHNESS = 0.92;
-const DIFFUSE_LINE =
-  "reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - F );";
-
-/** The skin's material made to let light into it (SKIN_WRAP). */
-function wrapLight(material) {
-  if (!ShaderChunk.lights_physical_pars_fragment.includes(DIFFUSE_LINE)) return material; // (another three.js: as it was)
-  material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <lights_physical_pars_fragment>",
-      ShaderChunk.lights_physical_pars_fragment.replace(
-        DIFFUSE_LINE,
-        `vec3 skinWrap = vec3( ${SKIN_WRAP.map((value) => value.toFixed(3)).join(", ")} );
-        vec3 skinLit = saturate( ( vec3( dot( geometryNormal, directLight.direction ) ) + skinWrap ) / ( 1.0 + skinWrap ) );
-        reflectedLight.directDiffuse += skinLit * directLight.color * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - F );`,
-      ),
-    );
-  };
-  material.customProgramCacheKey = () => "realistic-skin";
-  return material;
-}
 
 /** A packed mesh's shape keys as floats: { key: { ids, delta, normal } } (scripts/build-3d-avatar-maker-kit.mjs packMesh). */
 function morphsOf(mesh) {
@@ -523,6 +504,15 @@ function maskCanvas() {
 }
 
 const MADE = {
+  // (Everywhere: a paint laid over the whole of a part.)
+  "made-all": async () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 4;
+    const pen = canvas.getContext("2d");
+    pen.fillStyle = "#fff";
+    pen.fillRect(0, 0, 4, 4);
+    return canvas;
+  },
   // (The flush; the lips have theirs through the kit's lips mask, as the lipstick has.)
   "made-flush": async () => {
     const [canvas, pen] = maskCanvas();
@@ -578,6 +568,14 @@ const cssOf = (colour, times = 1) => `#${colour.clone().multiplyScalar(times).ge
 /** A look's colour (a number) as "#rrggbb". */
 const hexOf = (colour) => `#${colour.toString(16).padStart(6, "0")}`;
 
+/** A tint of `kind` (TINTS) through `mask`, in `colour` ("#rrggbb"), `amount` of its full strength. */
+const tintOf = (kind, mask, colour, amount) => ({
+  mask,
+  colour,
+  strength: TINTS[kind][0] * amount,
+  body: TINTS[kind][1],
+});
+
 /**
  * What the look paints over a part of the skin (skinMap's `paints`), each through a picture of where in the
  * kit (assets/scripts/make_realistic.py scalp_paint, write_paints). `hair` is the hair's colour.
@@ -587,21 +585,22 @@ const hexOf = (colour) => `#${colour.toString(16).padStart(6, "0")}`;
  *   eyeshadow and eyeliner, each a colour and an amount) and the lips (`colours.lips`, as strong as
  *   `makeup.lipstick.amount`, full unless said).
  * - The arms and legs: the nails in `colours.nails`; the toenails unless `toenails` is false.
+ * - Every part, first: the skin's own colour, a little warmer with `realFlush`; on the head its flush and
+ *   freckles (`realFreckles`) too.
  */
 export function paintsOf(part, look, hair) {
   const paints = [];
   const makeup = look.makeup ?? {};
+  // (The skin's own colour first, under everything painted on it: the whole skin a little warmer, and on the
+  // head the flush and freckles.)
+  const tone = look.realTone ?? 0;
+  const flush = (look.realFlush ?? REALISTIC_FLUSH_USUAL) * (1 - FLUSH_DARK * Math.min(1, tone));
   const tint = (kind, mask, colour, amount = 1, made = false) =>
-    paints.push({
-      mask: made ? mask : `realistic-paint-${mask}`,
-      colour: made ? colour : hexOf(colour),
-      strength: TINTS[kind][0] * amount,
-      body: TINTS[kind][1],
-    });
+    paints.push(
+      made ? tintOf(kind, mask, colour, amount) : tintOf(kind, `realistic-paint-${mask}`, hexOf(colour), amount),
+    );
+  if (flush > 0) paints.push(tintOf("warmth", "made-all", toneColour(WARMTH_COLOURS, tone), flush));
   if (part === "head") {
-    // (The skin's own colour first, under everything painted on it.)
-    const tone = look.realTone ?? 0;
-    const flush = (look.realFlush ?? REALISTIC_FLUSH_USUAL) * (1 - FLUSH_DARK * Math.min(1, tone));
     if (flush > 0) {
       tint("flush", "made-flush", toneColour(FLUSH_COLOURS, tone), flush, true);
       tint("flush", "realistic-paint-lips", toneColour(LIP_FLUSH_COLOURS, tone), flush * 1.2, true);
@@ -692,18 +691,16 @@ async function materialFor(mesh, look, hair) {
     const name = part.slice("skin_".length);
     const cover = coverOf(name, look);
     const skin = await skinMap(name, look.realTone ?? 0, cover, paintsOf(name, look, hair));
-    const material = wrapLight(
-      new MeshStandardMaterial({
-        name: part,
-        map: skin.map,
-        normalMap: dataMap(`realistic-skin-${name}-normal${cover}`),
-        // (glTF texture coordinates, and no tangents on the mesh: the map's up is the other way, as three's own loader has it.)
-        normalScale: new Vector2(1, -1),
-        roughnessMap: dataMap(`realistic-skin-${name}-rough${cover}`),
-        roughness: SKIN_ROUGHNESS,
-        metalness: 0,
-      }),
-    );
+    const material = new MeshStandardMaterial({
+      name: part,
+      map: skin.map,
+      normalMap: dataMap(`realistic-skin-${name}-normal${cover}`),
+      // (glTF texture coordinates, and no tangents on the mesh: the map's up is the other way, as three's own loader has it.)
+      normalScale: new Vector2(1, -1),
+      roughnessMap: dataMap(`realistic-skin-${name}-rough${cover}`),
+      roughness: SKIN_ROUGHNESS,
+      metalness: 0,
+    });
     return { material, letGo: skin.letGo };
   }
   const base = { name: part, roughness: ROUGHNESS[part] ?? 0.6, metalness: 0 };
