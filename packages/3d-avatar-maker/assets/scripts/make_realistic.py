@@ -1598,7 +1598,11 @@ def bra(F, P):
 
 
 def panties_fit(F, P):
-    return panties(P)[0]
+    """Panties at their fullest, which the maker cuts to the waist and cut chosen (the spec's `panties` family): from
+    over the navel down to a ring round each thigh a hand's width under the crotch (the spec's `built`), no hems."""
+    built = SPEC["families"]["panties"]["built"]
+    z = P[:, 2]
+    return np.minimum(_height(F, built["top"]) - z, z - (F.crotch - built["legs"]["down"]))
 
 
 def _leg_angle(F, x, y, z):
@@ -1638,10 +1642,16 @@ def _edge_with(edge, patch):
 
 
 def _level(F, edge, P):
-    """A `level` edge's height at each of `P`: level, `dip` lower at the middle in front, easing out over `dipWide`
-    across (src/realistic-cut.js EDGES.level)."""
-    dip = edge.get("dip", 0.0) * _front(F, P[..., 1], P[..., 2]) * np.exp(-((P[..., 0] / edge.get("dipWide", 0.09)) ** 2))
-    return _height(F, edge) - dip
+    """A `level` edge's height at each of `P`: level, `dip` lower at the middle in front and `backDip` behind,
+    easing out over `dipWide` across, and `hipRise` higher over each hip (src/realistic-cut.js EDGES.level)."""
+    front = _front(F, P[..., 1], P[..., 2])
+    middle = np.exp(-((P[..., 0] / edge.get("dipWide", 0.09)) ** 2))
+    dip = (edge.get("dip", 0.0) * front + edge.get("backDip", 0.0) * (1 - front)) * middle
+    rise = edge.get("hipRise", 0.0) * smoothstep(HIP_RISE_FROM[0], HIP_RISE_FROM[1], np.abs(P[..., 0]))
+    return _height(F, edge) + rise - dip
+
+
+HIP_RISE_FROM = (0.03, 0.15)  # metres across over which a waistband's `hipRise` comes in (src/realistic-cut.js)
 
 
 def pants(F, P):
@@ -1842,7 +1852,6 @@ def _details(F):
                 ("elastic", dict(width=0.008, where=lambda P: z(P) < under_bust)),
                 ("stitch", dict(at=(0.0065,), length=0.002, gap=0.0008, where=lambda P: z(P) < under_bust)),
                 ("fold", dict(width=0.006, lift=0.0003, where=lambda P: z(P) >= under_bust))],
-        "panties": [seams, ("elastic", dict(width=0.009)), ("stitch", dict(at=(0.0075,), length=0.002, gap=0.0008))],
     }
     # Pants (the spec's family). Panelled: seams down the middle, the sides and the inside of the legs, flatlocked
     # (a flat ladder of stitches either side). Seamless knit: no seams drawn, a scrunch seam gathered down the middle
@@ -1854,6 +1863,8 @@ def _details(F):
     # Tops (the spec's family): jersey seamed at the sides, over the shoulders, round the armholes and under the
     # sleeves, overlocked inside, so only a soft seam line shows; the maker draws its edges' bands.
     out["top-plain"] = [seams]
+    # Panties (the spec's family): seamed at the sides, overlocked inside; the maker draws the edges' finishes.
+    out["panties-plain"] = [seams]
     # Dresses (the spec's family): a top's seams over the bodice, princess seams from the armholes over the bust to
     # the waist in front and behind, and the skirt's sides and back.
     out["dress-plain"] = [seams,
@@ -1910,7 +1921,9 @@ def _pictures(name):
 # compression top do).
 GARMENTS = {
     "bra": dict(make=bra, layer=0, pulls=40, seams=dict(front=True, back=True, sides=True), trim=0.009),
-    "panties": dict(make=panties_fit, layer=0, pulls=18, seams=dict(sides=True), trim=0.007),
+    # (Panties: one family, built at their fullest as boxer briefs reaching over the navel; the maker cuts the leg
+    # openings along the crease of the leg.)
+    "panties": dict(make=panties_fit, layer=0, pulls=18, seams=dict(front=True, back=True, inner_legs=True, sides=True), trim=None),
     # (A family: built at its fullest with no hems, its style pictures baked; the maker cuts and finishes it.)
     "pants": dict(make=pants, layer=1, pulls=10, seams=dict(front=True, back=True, inner_legs=True, sides=True), trim=None),
     # (Tops: one family, cut from the trunk and the arms; sewn at the sides and over the shoulders, its sleeves set in

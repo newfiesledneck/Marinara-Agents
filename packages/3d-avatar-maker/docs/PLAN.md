@@ -1697,10 +1697,31 @@ crotch coming through in a crouch.
   midriff still drawn); on the motions page micro shorts over panties on a fuller build standing, walking, dancing,
   sitting and crouching. Left: in the deepest crouch a fleck at the bottom of the cleft.
 
+## Built: panties as a family (0.1.46)
+
+The user found the panties too low on the inner thigh, like shorts, and sent pictures of real ones and of styles
+(thong, tanga, Brazilian, bikini, hipster, high-cut, briefs, boyshorts, strings) and of waistbands that sit up on
+the hips.
+
+- **The leg line** follows the crease of the leg from a narrow gusset (`opening`, `docs/GARMENTS.md`): 5 cm out in
+  front, a bikini's is 4.5 cm over the crotch (the old one's 2 cm). The gusset ends 12 mm over the crotch, on the
+  body, not hanging between the thighs.
+- **Choices:** waist, waistband shape, ten cuts, band or string sides, four edges (one a lace trim). Thirteen
+  presets; the old cheeky panties keep their name.
+- **What's hidden under them:** skin is hidden by the cloth over it measured from the skin's surface (`above`), not
+  its nearest point (1.5 cm apart on the buttocks, which made panties seem 9 mm off and hide none of it); a point of
+  the skin no cloth is nearest to is hidden when most of its neighbours are (`FILL_AROUND`), and underwear hides the
+  skin from 8 mm in from its edges (`HIDE_IN_UNDER`), not 15. A garment's gaps of a few millimetres where seams
+  cross aren't counted as its edges (`OPENING`), and points on its open edges within 3 mm are one (`SEAM_CLOSE`).
+- **Checked:** every cut (183) in the regression test, its waistband at its waist, a bikini's leg line up the crease,
+  a thong's buttocks bare, boxer briefs down the thigh; each preset from the front, three-quarters and behind.
+- **Left:** with Censor off, a few flecks of skin still show through the back of some cuts; a small tab at the
+  gusset from three-quarters; the painted underwear (Censor) keeps its old leg line.
+
 ## Next, in order
 
-1. **Panties as a family** (cut along the crease of the leg; thong, cheeky, bikini, high-cut, brief, boyshort,
-   boxer briefs; rise; elastic, lace, bonded or bound edges), then **bras** the same way.
+1. **Bras as a family** (the reference pictures: plunge, balconette, demi, full cup, triangle, bralette, bandeau,
+   strapless, sports, longline), then the flecks above.
 2. **Splits** for anything with a hem: a sharp slit or a rounded arch, from a notch to the hip, at the sides,
    front or back.
 3. **The Outfit tab by item:** Leggings, Pants, Skirt, Joggers and so on, each item's styles and options under it,

@@ -287,6 +287,17 @@
       "hugs": false,
       "width": 0.03,
       "says": "A deep hem turned under and blind-stitched: a fold, no stitches showing."
+    },
+    "elastic": {
+      "hugs": true,
+      "width": 0.009,
+      "says": "A soft elastic sewn round the edge, gathered a little, stitched in a zigzag."
+    },
+    "lace_trim": {
+      "hugs": true,
+      "width": 0.022,
+      "fabric": "lace",
+      "says": "A band of lace with a scalloped edge, sewn on: the cloth shows through where the lace is open."
     }
   },
   "slots": [
@@ -302,7 +313,331 @@
     },
     "panties": {
       "slot": "panties",
-      "layer": 0
+      "layer": 0,
+      "built": {
+        "top": {
+          "at": "navel",
+          "by": 0.03
+        },
+        "legs": {
+          "down": 0.14
+        }
+      },
+      "edges": {
+        "top": {
+          "type": "level",
+          "label": "Waistband",
+          "at": "hips",
+          "by": 0.09
+        },
+        "legs": {
+          "type": "opening",
+          "label": "Leg openings",
+          "gusset": 0.018,
+          "front": 0.5,
+          "back": 0.7,
+          "backGusset": 0.03,
+          "drop": 0.012,
+          "down": 0,
+          "side": 0.065
+        }
+      },
+      "finish": {
+        "top": "elastic",
+        "legs": "elastic"
+      },
+      "picture": "plain",
+      "options": {
+        "style": {
+          "label": "Edges",
+          "says": "How its edges are finished: a soft elastic, a scalloped lace trim, cut clean and bonded, or a binding in the trim colour.",
+          "values": [
+            [
+              "elastic",
+              "Elastic",
+              {
+                "finish": {
+                  "top": "elastic",
+                  "legs": "elastic"
+                }
+              }
+            ],
+            [
+              "lace",
+              "Lace trim",
+              {
+                "finish": {
+                  "top": "lace_trim",
+                  "legs": "lace_trim"
+                }
+              }
+            ],
+            [
+              "bonded",
+              "Clean-cut, bonded",
+              {
+                "finish": {
+                  "top": "bonded",
+                  "legs": "bonded"
+                }
+              }
+            ],
+            [
+              "bound",
+              "Binding",
+              {
+                "finish": {
+                  "top": "binding",
+                  "legs": "binding"
+                }
+              }
+            ]
+          ]
+        },
+        "rise": {
+          "label": "Waist",
+          "says": "Where the waistband sits: low on the hips, between the hips and the navel, or up at the navel.",
+          "values": [
+            [
+              "low",
+              "Low-rise",
+              {
+                "top": {
+                  "at": "hips",
+                  "by": 0.09
+                }
+              }
+            ],
+            [
+              "mid",
+              "Mid-rise",
+              {
+                "top": {
+                  "at": "navel",
+                  "by": -0.07
+                }
+              }
+            ],
+            [
+              "high",
+              "High-waisted",
+              {
+                "top": {
+                  "at": "navel",
+                  "by": 0.015
+                }
+              }
+            ]
+          ]
+        },
+        "waistband": {
+          "label": "Waistband shape",
+          "says": "How the waistband runs round: level, dipping a little in front, or up over the hips and dipping at the middle in front and behind.",
+          "values": [
+            [
+              "straight",
+              "Straight",
+              {
+                "top": {
+                  "dip": 0,
+                  "backDip": 0,
+                  "hipRise": 0
+                }
+              }
+            ],
+            [
+              "curved",
+              "Curved",
+              {
+                "top": {
+                  "dip": 0.015,
+                  "backDip": 0,
+                  "hipRise": 0
+                }
+              }
+            ],
+            [
+              "hips",
+              "High on the hips",
+              {
+                "top": {
+                  "dip": 0.012,
+                  "backDip": 0.012,
+                  "hipRise": 0.03
+                }
+              }
+            ]
+          ]
+        },
+        "cut": {
+          "label": "Cut",
+          "says": "How much they cover: each leg opening runs from a narrow gusset up the crease of the leg to the hip, and behind across the buttocks (a thong's leaves only a strip); boyshorts and boxer briefs go round the top of each thigh.",
+          "values": [
+            [
+              "thong",
+              "Thong",
+              {
+                "legs": {
+                  "gusset": 0.016,
+                  "front": 0.45,
+                  "back": 0.12,
+                  "backGusset": 0.006,
+                  "down": 0,
+                  "side": 0.09,
+                  "drop": 0.012
+                }
+              }
+            ],
+            [
+              "tanga",
+              "Tanga",
+              {
+                "legs": {
+                  "gusset": 0.017,
+                  "side": 0.06,
+                  "front": 0.45,
+                  "back": 0.35,
+                  "backGusset": 0.015,
+                  "down": 0,
+                  "drop": 0.012
+                }
+              }
+            ],
+            [
+              "brazilian",
+              "Brazilian",
+              {
+                "legs": {
+                  "gusset": 0.018,
+                  "side": 0.07,
+                  "front": 0.45,
+                  "back": 0.5,
+                  "backGusset": 0.022,
+                  "down": 0,
+                  "drop": 0.012
+                }
+              }
+            ],
+            [
+              "cheeky",
+              "Cheeky",
+              {
+                "legs": {
+                  "gusset": 0.018,
+                  "front": 0.5,
+                  "back": 0.7,
+                  "backGusset": 0.03,
+                  "down": 0,
+                  "side": 0.065,
+                  "drop": 0.012
+                }
+              }
+            ],
+            [
+              "bikini",
+              "Bikini",
+              {
+                "legs": {
+                  "gusset": 0.018,
+                  "front": 0.45,
+                  "back": 1.1,
+                  "backGusset": 0.03,
+                  "down": 0,
+                  "side": 0.06,
+                  "drop": 0.012
+                }
+              }
+            ],
+            [
+              "high_cut",
+              "High-cut",
+              {
+                "legs": {
+                  "gusset": 0.017,
+                  "front": 0.35,
+                  "back": 0.9,
+                  "backGusset": 0.025,
+                  "down": 0,
+                  "side": 0.1,
+                  "drop": 0.012
+                }
+              }
+            ],
+            [
+              "hipster",
+              "Hipster",
+              {
+                "legs": {
+                  "gusset": 0.02,
+                  "side": 0.03,
+                  "front": 0.7,
+                  "back": 1.4,
+                  "backGusset": 0.04,
+                  "down": 0,
+                  "drop": 0.012
+                }
+              }
+            ],
+            [
+              "brief",
+              "Brief",
+              {
+                "legs": {
+                  "gusset": 0.02,
+                  "front": 0.6,
+                  "back": 1.8,
+                  "backGusset": 0.04,
+                  "down": 0,
+                  "side": 0.045,
+                  "drop": 0.012
+                }
+              }
+            ],
+            [
+              "boyshort",
+              "Boyshorts",
+              {
+                "legs": {
+                  "down": 0.03
+                }
+              }
+            ],
+            [
+              "boxer",
+              "Boxer briefs",
+              {
+                "legs": {
+                  "down": 0.11
+                }
+              }
+            ]
+          ]
+        },
+        "sides": {
+          "label": "Sides",
+          "says": "At the hips: a band of the cloth, or a string, the leg openings running up to the waistband.",
+          "values": [
+            [
+              "band",
+              "Fabric band",
+              {
+                "legs": {
+                  "string": false
+                }
+              }
+            ],
+            [
+              "string",
+              "String",
+              {
+                "legs": {
+                  "string": true
+                }
+              }
+            ]
+          ]
+        }
+      }
     },
     "top": {
       "slot": "top",
@@ -1563,9 +1898,196 @@
       "name": "panties",
       "label": "Cheeky panties",
       "family": "panties",
+      "options": {
+        "style": "elastic",
+        "rise": "low",
+        "cut": "cheeky",
+        "waistband": "straight",
+        "sides": "band"
+      },
       "fabric": "satin",
       "colour": "#1c1b22",
-      "says": "Low-cut panties that leave the lower buttocks bare."
+      "says": "Low-rise panties that leave the lower buttocks bare."
+    },
+    {
+      "name": "bikini_panties",
+      "label": "Bikini panties",
+      "family": "panties",
+      "options": {
+        "style": "elastic",
+        "rise": "low",
+        "cut": "bikini",
+        "waistband": "curved",
+        "sides": "band"
+      },
+      "fabric": "jersey",
+      "colour": "#e8d8d0",
+      "says": "Low-rise bikini panties: the leg line along the crease to the hip, the buttocks covered."
+    },
+    {
+      "name": "lace_panties",
+      "label": "Lace-trimmed panties",
+      "family": "panties",
+      "options": {
+        "style": "lace",
+        "rise": "mid",
+        "cut": "cheeky",
+        "waistband": "curved",
+        "sides": "band"
+      },
+      "fabric": "jersey",
+      "colour": "#1f4a3a",
+      "says": "Cheeky panties with a scalloped lace band at the waist and legs."
+    },
+    {
+      "name": "thong",
+      "label": "Thong",
+      "family": "panties",
+      "options": {
+        "style": "elastic",
+        "rise": "low",
+        "cut": "thong",
+        "waistband": "hips",
+        "sides": "band"
+      },
+      "fabric": "satin",
+      "colour": "#7a1f2b",
+      "says": "A thong: a narrow strip behind, high at the sides."
+    },
+    {
+      "name": "high_cut_panties",
+      "label": "High-cut panties",
+      "family": "panties",
+      "options": {
+        "style": "bonded",
+        "rise": "mid",
+        "cut": "high_cut",
+        "waistband": "hips",
+        "sides": "band"
+      },
+      "fabric": "stretch",
+      "colour": "#2a2a30",
+      "says": "Panties cut high at the hip, with clean bonded edges."
+    },
+    {
+      "name": "briefs",
+      "label": "Briefs",
+      "family": "panties",
+      "options": {
+        "style": "elastic",
+        "rise": "high",
+        "cut": "brief",
+        "waistband": "straight",
+        "sides": "band"
+      },
+      "fabric": "jersey",
+      "colour": "#d8c8c0",
+      "says": "High-waisted briefs, the buttocks fully covered."
+    },
+    {
+      "name": "boyshorts",
+      "label": "Boyshorts",
+      "family": "panties",
+      "options": {
+        "style": "lace",
+        "rise": "low",
+        "cut": "boyshort",
+        "waistband": "straight",
+        "sides": "band"
+      },
+      "fabric": "jersey",
+      "colour": "#3a2f4a",
+      "says": "Boyshorts: round the top of each thigh, under the buttocks."
+    },
+    {
+      "name": "boxer_briefs",
+      "label": "Boxer briefs",
+      "family": "panties",
+      "options": {
+        "style": "elastic",
+        "rise": "mid",
+        "cut": "boxer",
+        "waistband": "straight",
+        "sides": "band"
+      },
+      "fabric": "stretch",
+      "colour": "#24303f",
+      "says": "Boxer briefs with short legs down the thighs."
+    },
+    {
+      "name": "string_bikini",
+      "label": "String bikini panties",
+      "family": "panties",
+      "options": {
+        "style": "elastic",
+        "rise": "low",
+        "waistband": "hips",
+        "cut": "bikini",
+        "sides": "string"
+      },
+      "fabric": "jersey",
+      "colour": "#c23a5a",
+      "says": "Bikini panties on strings at the hips."
+    },
+    {
+      "name": "g_string",
+      "label": "G-string",
+      "family": "panties",
+      "options": {
+        "style": "elastic",
+        "rise": "low",
+        "waistband": "hips",
+        "cut": "thong",
+        "sides": "string"
+      },
+      "fabric": "satin",
+      "colour": "#111114",
+      "says": "A thong on strings at the hips."
+    },
+    {
+      "name": "tanga",
+      "label": "Tanga",
+      "family": "panties",
+      "options": {
+        "style": "lace",
+        "rise": "low",
+        "waistband": "curved",
+        "cut": "tanga",
+        "sides": "band"
+      },
+      "fabric": "satin",
+      "colour": "#5a2a3a",
+      "says": "Between a bikini and a thong behind, with a lace trim."
+    },
+    {
+      "name": "brazilian",
+      "label": "Brazilian panties",
+      "family": "panties",
+      "options": {
+        "style": "elastic",
+        "rise": "mid",
+        "waistband": "curved",
+        "cut": "brazilian",
+        "sides": "band"
+      },
+      "fabric": "jersey",
+      "colour": "#7a2a3a",
+      "says": "Cut half way across the buttocks behind."
+    },
+    {
+      "name": "hipster",
+      "label": "Hipster panties",
+      "family": "panties",
+      "options": {
+        "style": "elastic",
+        "rise": "low",
+        "waistband": "straight",
+        "cut": "hipster",
+        "sides": "band"
+      },
+      "fabric": "jersey",
+      "colour": "#c89a8a",
+      "says": "Low on the hips with wide sides and full cover behind."
     },
     {
       "name": "tank_top",

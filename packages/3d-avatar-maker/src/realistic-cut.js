@@ -159,6 +159,9 @@ function onArm(marks, x, y, z) {
   return Math.hypot(Math.abs(x) - Math.abs(nx), y - ny, z - nz) < ARM_NEAR;
 }
 
+const HIP_RISE_FROM = [0.03, 0.15]; // metres across over which a waistband's `hipRise` comes in (EDGES.level)
+const SIDE_UNDER = 0.015; // metres under the waistband a pair of panties' leg openings reach at the hip, at most
+const STRING_UNDER = 0.004; // and with strings at the sides (`string`): the waistband's band is all that's left there
 const STRAP_OUT_MOST = 0.145; // metres from the middle an armhole may leave the shoulders' ridge, at most
 const ARM_ROUND = 0.045; // metres: about an arm's radius, which turns an angle round it into a distance along a sleeve's hem
 
@@ -173,10 +176,22 @@ export const EDGES = {
   level(marks, edge) {
     const height = heightOf(marks, edge);
     const dip = edge.dip ?? 0;
+    const backDip = edge.backDip ?? 0;
+    const hipRise = edge.hipRise ?? 0;
     const wide = edge.dipWide ?? 0.09;
     const sign = edge.keep === "above" ? -1 : 1;
+    // (Lower at the middle in front by `dip` and behind by `backDip`, easing out over `wide`; higher over each hip
+    // by `hipRise`, from HIP_RISE_FROM across: a waistband that sits up on the hips.)
+    const shape = (x, y, z) => {
+      const middle = Math.exp(-((x / wide) ** 2));
+      const front = frontOf(marks, y, z);
+      return (
+        hipRise * smoothstep(HIP_RISE_FROM[0], HIP_RISE_FROM[1], Math.abs(x)) -
+        (dip * front + backDip * (1 - front)) * middle
+      );
+    };
     return {
-      inside: (x, y, z) => sign * (height - dip * frontOf(marks, y, z) * Math.exp(-((x / wide) ** 2)) - z),
+      inside: (x, y, z) => sign * (height + shape(x, y, z) - z),
       along: (x, y, z) => {
         const dy = y - interp(marks.middle, "y", z);
         return Math.atan2(x, -dy) * Math.hypot(x, dy);
@@ -236,6 +251,37 @@ export const EDGES = {
         const [ax, v] = unrolled(marks, x, y, z);
         return Math.sign(x || 1) * Math.atan2(v / (v < 0 ? front : back), ax / width) * width;
       },
+    };
+  },
+  // A pair of panties' leg openings. Each runs from a narrow gusset between the legs (`gusset`: metres either side
+  // of the middle it stays at the crotch, `drop` under it) up the crease of the leg to the hip, `side` metres over
+  // the hips there (no higher than SIDE_UNDER under the waistband, `edges.top`), and behind across the buttocks: how it rises is a curve, `front` and `back` its power
+  // (under 1 it rises steeply from the gusset and follows the crease; over 1 it stays low and covers the buttocks),
+  // `backGusset` how wide the strip behind is where it starts (a thong's narrow); with `string`, up to the waistband
+  // at the hip, so only its band is left there, a string. With `down`, a level line round
+  // each thigh that far under the crotch instead (boyshorts, boxer briefs). Keeps what's over it.
+  opening(marks, edge, edges) {
+    const crotch = marks.heights.crotch;
+    const down = edge.down ?? 0;
+    if (down > 0) return EDGES.level(marks, { at: "crotch", by: -down, keep: "above" });
+    const top = edges?.top ? heightOf(marks, edges.top) + (edges.top.hipRise ?? 0) : Infinity;
+    const side = edge.string
+      ? top - STRING_UNDER
+      : Math.min(marks.heights.hips + (edge.side ?? 0.065), top - SIDE_UNDER);
+    const sideX = interp(marks.sides, "x", side);
+    const base = crotch + (edge.drop ?? 0);
+    const rise = (ax, gusset, power) =>
+      (side - base) * Math.min(1, Math.max(0, (ax - gusset) / (sideX - gusset))) ** power;
+    const level = EDGES.level(marks, { at: "crotch" });
+    return {
+      inside: (x, y, z) => {
+        const ax = Math.abs(x);
+        const f = frontOf(marks, y, z);
+        const front = rise(ax, edge.gusset ?? 0.018, edge.front ?? 0.5);
+        const back = rise(ax, edge.backGusset ?? edge.gusset ?? 0.018, edge.back ?? 0.7);
+        return z - (base + back + (front - back) * f);
+      },
+      along: level.along,
     };
   },
   // An armhole or a sleeve's hem (make_realistic.py `_sleeve`). With `sleeve` 0 the arms are bare: the armhole runs

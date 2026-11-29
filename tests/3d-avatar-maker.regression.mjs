@@ -2166,6 +2166,54 @@ for (const figure of Object.values(made)) figure.dispose();
         "skirts: a pleated one is pleated round its hem",
       );
 
+      // Panties: every waist, waistband shape, cut and sides, and each edge style, gives cloth and a trim, its
+      // waistband at its waist (higher over the hips when it sits up on them). The leg openings follow the crease of
+      // the leg: 5 cm out from the middle in front, a bikini's edge is 3 cm and more over the crotch, not running down
+      // the inner thigh; a thong leaves the buttocks bare 6 cm out; boxer briefs reach down the thigh.
+      const panties = (await load("realistic-cloth-panties.pack.png")).meshes.map((each) => ({
+        part: each.part,
+        geometry: geometryOf(each),
+      }));
+      const pantiesOf = (options) => pointsOf(cutMeshes(panties, variantOf("panties", options), marks));
+      for (const chosen of combinations(looks.REALISTIC_GARMENTS.families.panties.options)) {
+        const variant = variantOf("panties", chosen);
+        const cut = cutMeshes(panties, variant, marks);
+        const named = Object.values(chosen).join(", ");
+        assert.deepEqual(
+          cut.map(({ part }) => part),
+          ["cloth", "trim"],
+          `panties (${named}): cut into cloth and its trim`,
+        );
+        const top = Math.max(...pointsOf(cut).map(([, , z]) => z));
+        const waist = heightOf(marks, variant.edges.top);
+        assert.ok(
+          top > waist - 0.004 && top < waist + (variant.edges.top.hipRise ?? 0) + 0.004,
+          `panties (${named}): its waistband at its waist (${top.toFixed(3)} m)`,
+        );
+      }
+      const base = { style: "elastic", rise: "low", waistband: "straight", sides: "band" };
+      const lowestAt = (points, x, behind) =>
+        Math.min(
+          ...points
+            .filter(
+              ([px, py, pz]) =>
+                Math.abs(Math.abs(px) - x) < 0.004 && (behind ? py - middleY(pz) > 0.03 : py - middleY(pz) < -0.02),
+            )
+            .map(([, , z]) => z),
+        );
+      assert.ok(
+        lowestAt(pantiesOf({ ...base, cut: "bikini" }), 0.05, false) > crotch + 0.03,
+        "panties: a bikini's leg line follows the crease, not the inner thigh",
+      );
+      assert.ok(
+        lowestAt(pantiesOf({ ...base, cut: "thong" }), 0.06, true) > crotch + 0.07,
+        "panties: a thong leaves the buttocks bare",
+      );
+      assert.ok(
+        Math.min(...pantiesOf({ ...base, cut: "boxer" }).map(([, , z]) => z)) < crotch - 0.08,
+        "panties: boxer briefs reach down the thigh",
+      );
+
       // Dresses: a top's bodice with a skirt sewn on at the waist, a base for each cut. The neckline and sleeves
       // are a long way from the hem, so every neckline and sleeve is cut at one length and cut, and every length and
       // cut with one neckline and sleeve; then each edge style. Each gives cloth and a trim, its hem at its length,
