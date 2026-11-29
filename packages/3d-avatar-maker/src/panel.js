@@ -33,6 +33,7 @@ import {
   TINT,
 } from "./looks.js";
 import { PHYSICS_AMOUNT, PHYSICS_PARTS, physicsOf } from "./physics.js";
+import { thumbStyle } from "./thumbs.js";
 import { hexNumber, hexText } from "./util.js";
 
 /** The terms a VRM file carries (exporter.js vrmTerms), in the words Marinara Engine's 3D Avatars agent shows. */
@@ -65,14 +66,14 @@ const TERM_FLAGS = [
   ["allowAntisocialOrHateUsage", "hateful or antisocial use"],
 ];
 
+/** The maker's tabs, across the top: [tab, label]. Generate and Save have no categories of their own. */
 export const TABS = [
-  ["start", "Start"],
-  ["generate", "Generate"],
-  ["body", "Body"],
+  ["presets", "Presets"],
   ["face", "Face"],
-  ["skin", "Skin and eyes"],
   ["hair", "Hair"],
-  ["clothes", "Clothes"],
+  ["body", "Body"],
+  ["outfit", "Outfit"],
+  ["generate", "Generate"],
   ["save", "Save"],
 ];
 
@@ -112,10 +113,23 @@ function select(options, value, onPick, label) {
 }
 
 /**
- * A slider on a track from `least` to `most`, with what its ends are under it. `onInput` hears every move
- * (the figure follows the thumb), with the value the look keeps.
+ * A slider on a track from `least` to `most`, with what its ends are under it and a number box beside it.
+ * `onInput` hears every move (the figure follows the thumb), with the value the look keeps. The box shows the
+ * track's place as `toBox` gives it (a hundredth of the track each, so −100 to 100 or 0 to 100); a number typed
+ * in it is read back by `fromBox`, kept to the track's ends and applied as a drag would be.
  */
-function slider({ name, says, ends, least, most, step = 0.01, at, onInput }) {
+function slider({
+  name,
+  says,
+  ends,
+  least,
+  most,
+  step = 0.01,
+  at,
+  onInput,
+  toBox = (value) => Math.round(value * 100),
+  fromBox = (typed) => typed / 100,
+}) {
   const id = nextId();
   const control = h("input", {
     id,
@@ -125,7 +139,31 @@ function slider({ name, says, ends, least, most, step = 0.01, at, onInput }) {
     step,
     value: at,
     "aria-describedby": `${id}-says`,
-    oninput: () => onInput(Number(control.value)),
+    oninput: () => {
+      box.value = toBox(Number(control.value));
+      onInput(Number(control.value));
+    },
+  });
+  const box = h("input", {
+    type: "number",
+    class: "value",
+    min: toBox(least),
+    max: toBox(most),
+    step: 1,
+    value: toBox(at),
+    "aria-label": `${name}: value`,
+    title: `${name}: type a value from ${toBox(least)} to ${toBox(most)}`,
+    onchange: () => {
+      const typed = Number(box.value);
+      if (box.value.trim() === "" || !Number.isFinite(typed)) {
+        box.value = toBox(Number(control.value));
+        return;
+      }
+      const value = Math.min(most, Math.max(least, fromBox(typed)));
+      control.value = value;
+      box.value = toBox(value);
+      onInput(value);
+    },
   });
   return h(
     "div",
@@ -134,8 +172,33 @@ function slider({ name, says, ends, least, most, step = 0.01, at, onInput }) {
     h(
       "div",
       {},
-      control,
+      h("div", { class: "slide" }, control, box),
       h("div", { class: "ends", id: `${id}-says` }, h("span", {}, ends?.[0] ?? ""), h("span", {}, ends?.[1] ?? "")),
+    ),
+  );
+}
+
+/**
+ * A grid of pictures to pick from: `items` are [value, label, what it is], each tile showing tile `value` of
+ * `kind` (thumbs.js) with its label under it; the one at `current` is shown picked.
+ */
+function grid(kind, items, current, onPick, label, small = false) {
+  return h(
+    "div",
+    { class: `grid${small ? " small" : ""}`, role: "group", "aria-label": label },
+    ...items.map(([value, text, says]) =>
+      h(
+        "button",
+        {
+          type: "button",
+          class: "tile",
+          title: says ? `${text}: ${says}` : text,
+          "aria-pressed": String(value === current),
+          onclick: () => onPick(value),
+        },
+        h("span", { class: "pic", style: thumbStyle(kind, value) || undefined, "aria-hidden": "true" }),
+        h("span", { class: "label" }, text),
+      ),
     ),
   );
 }
@@ -172,20 +235,40 @@ function colours(name, list, current, onPick, says = "") {
 }
 
 const group = (title, says, ...children) =>
-  h("section", { class: "group" }, h("h2", {}, title), says ? h("p", { class: "says" }, says) : null, ...children);
+  h("section", { class: "group" }, h("h3", {}, title), says ? h("p", { class: "says" }, says) : null, ...children);
+
+/** What every slider category says first: how its sliders read. */
+const SLIDERS_SAY =
+  "A slider with two ends has the model's own shape in the middle; the others start at the left. Sliders can be mixed freely.";
+
+/** The body's slider groups on `tab` ("face" or "body"), in REALISTIC_SHAPES' order: [[title, entries], …]. */
+function shapeGroups(tab) {
+  const groups = new Map();
+  for (const entry of REALISTIC_SHAPES.filter((each) => each[2] === tab))
+    groups.set(entry[6], [...(groups.get(entry[6]) ?? []), entry]);
+  return [...groups];
+}
+
+/** The order the outfit's places are listed in: the outer garments first. */
+const OUTFIT_ORDER = ["top", "bottom", "bra", "panties"];
 
 /**
- * The panel: { element, render(info), setStatus(text, bad) }. `info` is { look (as chosen), filled (every
- * field filled in), choices (what the kit has for this body), tab, exported (the last export's numbers) }.
- * `actions` are the Save tab's and the header's doings: { onChange, onTab, onNew, onOpen, onSaveLook,
- * onExport }.
+ * The panel: { tabs, side, element, render(info), setStatus(text, bad) }: the tab bar, the left column (the
+ * tab's categories and the chosen one's pictures) and the right one (its controls), for main.js to lay out
+ * round the stage. `info` is { look (as chosen), filled (every field filled in), choices (what the kit has
+ * for this body), tab, exported (the last export's numbers) }. `actions` are the Save tab's and the header's
+ * doings: { onChange, onTab, onNew, onOpen, onSaveLook, onExport }.
  */
 export function createPanel(actions) {
-  const tabs = h("div", { class: "tabs", role: "tablist", "aria-label": "Avatar sections" });
-  const body = h("div", { class: "body", role: "tabpanel", tabIndex: 0 });
-  const element = h("section", { class: "panel", "aria-label": "Avatar controls" }, tabs, body);
+  const tabs = h("nav", { class: "tabs", role: "tablist", "aria-label": "Avatar sections" });
+  const side = h("section", { class: "side", "aria-label": "Categories and choices" });
+  const element = h("section", { class: "panel", role: "tabpanel", tabIndex: 0, "aria-label": "Avatar controls" });
   let status = { text: "", bad: false };
   let statusLine = null;
+  // (The category chosen on each tab, kept while the maker is open, and what was drawn last.)
+  const picked = new Map();
+  let shown = null;
+  let lastInfo = null;
 
   // (`redraw` false: the control that changed stays as it is, so a slider being dragged keeps the pointer.)
   const change = (patch, redraw = true) => actions.onChange(patch, { redraw });
@@ -241,74 +324,57 @@ export function createPanel(actions) {
     return rows;
   };
 
-  /** The makeup's controls (looks.js MAKEUP_LAYERS): a preset, then each layer's colour and strength. */
-  const makeupGroup = (look, filled) =>
-    group(
-      "Makeup",
-      "On any skin. Each layer is a colour and a strength; at none, the skin is as it is.",
-      row(
-        "Preset",
-        select(
-          [["", "Choose one…"], ["none", "No makeup"], ...MAKEUP_PRESETS.map(([value, label]) => [value, label])],
-          "",
-          (value) => {
-            if (!value) return;
-            const { makeup, lips } = makeupPreset(value);
-            change({ makeup: { $set: makeup }, colours: { lips } });
+  /** The makeup's controls (looks.js MAKEUP_LAYERS): each layer's colour and strength (the presets are a grid). */
+  const makeupRows = (look, filled) => [
+    ...MAKEUP_LAYERS.flatMap(([layer, label, says, list, usual]) => {
+      // (The lipstick's colour is the lips' colour, colours.lips; its strength is makeup.lipstick.)
+      const lipstick = layer === "lipstick";
+      const colour = lipstick ? look.colours?.lips : filled.makeup[layer]?.colour;
+      const amount =
+        colour === undefined ? 0 : lipstick ? (filled.makeup.lipstick?.amount ?? 1) : filled.makeup[layer].amount;
+      const set = (hex, strength) =>
+        lipstick
+          ? {
+              colours: { lips: strength ? hex : undefined },
+              makeup: { lipstick: strength && strength < 1 ? { amount: strength } : undefined },
+            }
+          : { makeup: { [layer]: strength ? { colour: hex, amount: strength } : undefined } };
+      // (The colour and strength as they are now: a slider being dragged doesn't redraw the panel.)
+      let now = { hex: colour ?? list[0][0], strength: amount };
+      const strength = slider({
+        name: `${label} strength`,
+        says: `How strongly the ${label.toLowerCase()} shows, from none to full.`,
+        ends: ["None", "Full"],
+        least: 0,
+        most: 1,
+        at: amount,
+        onInput: (value) => {
+          now = { ...now, strength: value };
+          change(set(now.hex, value), false);
+        },
+      });
+      return [
+        colours(
+          label,
+          list,
+          colour,
+          (hex, redraw) => {
+            // (Picking a colour while there's none puts it on at its usual strength.)
+            const was = now.strength;
+            now = { hex, strength: was || usual };
+            change(set(hex, now.strength), redraw || !was);
           },
-          "Makeup preset",
+          says,
         ),
-        "Ready-made makeup. It sets every layer below, which stay adjustable.",
-      ),
-      ...MAKEUP_LAYERS.flatMap(([layer, label, says, list, usual]) => {
-        // (The lipstick's colour is the lips' colour, colours.lips; its strength is makeup.lipstick.)
-        const lipstick = layer === "lipstick";
-        const colour = lipstick ? look.colours?.lips : filled.makeup[layer]?.colour;
-        const amount =
-          colour === undefined ? 0 : lipstick ? (filled.makeup.lipstick?.amount ?? 1) : filled.makeup[layer].amount;
-        const set = (hex, strength) =>
-          lipstick
-            ? {
-                colours: { lips: strength ? hex : undefined },
-                makeup: { lipstick: strength && strength < 1 ? { amount: strength } : undefined },
-              }
-            : { makeup: { [layer]: strength ? { colour: hex, amount: strength } : undefined } };
-        // (The colour and strength as they are now: a slider being dragged doesn't redraw the panel.)
-        let now = { hex: colour ?? list[0][0], strength: amount };
-        const strength = slider({
-          name: `${label} strength`,
-          says: `How strongly the ${label.toLowerCase()} shows, from none to full.`,
-          ends: ["None", "Full"],
-          least: 0,
-          most: 1,
-          at: amount,
-          onInput: (value) => {
-            now = { ...now, strength: value };
-            change(set(now.hex, value), false);
-          },
-        });
-        return [
-          colours(
-            label,
-            list,
-            colour,
-            (hex, redraw) => {
-              // (Picking a colour while there's none puts it on at its usual strength.)
-              const was = now.strength;
-              now = { hex, strength: was || usual };
-              change(set(hex, now.strength), redraw || !was);
-            },
-            says,
-          ),
-          strength,
-        ];
-      }),
-      h(
-        "button",
-        { type: "button", onclick: () => change({ makeup: undefined, colours: { lips: undefined } }) },
-        "No makeup (the skin's own lips)",
-      ),
-    );
+        strength,
+      ];
+    }),
+    h(
+      "button",
+      { type: "button", onclick: () => change({ makeup: undefined, colours: { lips: undefined } }) },
+      "No makeup (the skin's own lips)",
+    ),
+  ];
 
   /** The nails' colour, and back to the skin's own: the rows every body's Nails group ends with. */
   const nailColourRows = (filled) => [
@@ -327,23 +393,23 @@ export function createPanel(actions) {
   ];
 
   /**
-   * A tab's sliders of the Realistic body, a group for each group its list names (looks.js REALISTIC_SHAPES),
-   * in the list's order. The first says how the sliders read.
+   * A tab's slider groups of the Realistic body as categories (looks.js REALISTIC_SHAPES), each able to go
+   * back to the body's own shape. `more` adds to a group by title: { first: [controls], reset: patch, grid }.
    */
-  const realGroups = (tab, filled) => {
-    const groups = new Map();
-    for (const entry of REALISTIC_SHAPES.filter((each) => each[2] === tab))
-      groups.set(entry[6], [...(groups.get(entry[6]) ?? []), entry]);
-    return [...groups].map(([title, entries], at) =>
-      group(
-        title,
-        at
-          ? ""
-          : "A slider with two ends has the model's own shape in the middle; the others start at the left. Sliders can be mixed freely.",
-        ...entries.map((entry) => realSlider(entry, filled)),
-      ),
-    );
-  };
+  const shapeCategories = (tab, filled, more = {}) =>
+    shapeGroups(tab).map(([title, entries]) => ({
+      id: title,
+      label: title,
+      build: () => ({
+        says: SLIDERS_SAY,
+        grid: more[title]?.grid?.() ?? null,
+        controls: [...(more[title]?.first?.() ?? []), ...entries.map((entry) => realSlider(entry, filled))],
+        reset: {
+          ...more[title]?.reset,
+          realShape: Object.fromEntries(entries.map(([key]) => [key, undefined])),
+        },
+      }),
+    }));
 
   /** One of the Realistic body's sliders (looks.js REALISTIC_SHAPES). */
   const realSlider = ([key, label, , says, ends, both], filled) =>
@@ -395,239 +461,66 @@ export function createPanel(actions) {
       ];
     });
 
-  /**
-   * The Realistic body's tabs, in place of the other bodies' (the Start, Generate and Save tabs are shared):
-   * its own sliders, its skin's tone and its hair. It has no clothes yet, and says so.
-   */
-  const realistic = {
-    body: ({ look, filled }) => [
-      group(
-        "Body",
-        "",
-        middleSlider({
-          name: "Height",
-          says: "The whole figure, taller or shorter.",
-          ends: ["Short", "Tall"],
-          least: HEIGHTS[0],
-          most: HEIGHTS[1],
-          at: filled.height,
-          onInput: (value) => change({ height: value }, false),
-        }),
-      ),
-      ...realGroups("body", filled),
-      group(
-        "Movement",
-        "The bust and the buttocks move a little as the body does, in the preview and in a saved VRM. A build has a bust to move once it stands out: a female build, or the Breast size slider on any build.",
-        ...movement(filled, ["bust", "butt"]),
-      ),
-    ],
-    face: ({ filled }) => [...realGroups("face", filled)],
-    skin: ({ look, filled }) => [
-      group(
-        "Skin",
-        "This body has a light skin and a dark one; the slider blends between them. More skins come later.",
-        slider({
-          name: "Skin tone",
-          says: "From the light skin to the dark one.",
-          ends: ["Light", "Dark"],
-          least: 0,
-          most: 1,
-          at: filled.realTone ?? 0,
-          onInput: (at) => change({ realTone: at }, false),
-        }),
-        slider({
-          name: "Natural colour",
-          says: "The blood under the skin: all of it a little warmer, rosy cheeks, a little colour on the nose, ears and chin, and the lips' own rose. It shows less on a darker skin, as it does in life. It is part of the skin's picture, so a saved avatar looks the same. At the left end the skin is its picture's own, greyer colour.",
-          ends: ["None", "Rosy"],
-          least: 0,
-          most: 1,
-          at: filled.realFlush ?? REALISTIC_FLUSH_USUAL,
-          onInput: (at) => change({ realFlush: at }, false),
-        }),
-        slider({
-          name: "Freckles",
-          says: "Freckles across the nose and the upper cheeks: how many show, and how dark. Browner on a darker skin.",
-          ends: ["None", "Many"],
-          least: 0,
-          most: 1,
-          at: filled.realFreckles ?? 0,
-          onInput: (at) => change({ realFreckles: at }, false),
-        }),
-      ),
-      group(
-        "Eyes",
-        "",
-        row(
-          "Eyes",
-          select(
-            [[TINT, "A colour of your own"], ...EYE_PICTURES],
-            filled.eyePicture,
-            (value) => change({ eyePicture: value }),
-            "Eyes",
-          ),
-          "An eye picture, or the model's own iris in any colour.",
+  /** The item picked on a grid, by name, with what it is: the first line of its controls. */
+  const pickedLine = (label, says) =>
+    label ? h("p", { class: "picked" }, h("strong", {}, label), says ? ` ${says}` : "") : null;
+
+  /** One place of the outfit (looks.js REALISTIC_SLOTS): its garments as pictures, and the one worn's controls. */
+  const garment = (slot, label, filled) => {
+    const worn = filled.realWear?.[slot];
+    const item = REALISTIC_CLOTHES.find(([name]) => name === worn?.item);
+    const put = (entry, redraw = true) => change({ realWear: { [slot]: entry } }, redraw);
+    const preset = item ? garmentPreset(item[0]) : null;
+    const family = preset ? REALISTIC_GARMENTS.families[preset.family] : null;
+    const chosen = preset ? wornOptions(preset, worn.options) : {};
+    return {
+      says: "Made for this body and fitted to its shape: each follows the sliders and moves with the body, and the skin under it isn't drawn, so it can't show through. One garment in each place; each has its own colour and fabric, and many have choices of their own (rise, length, style).",
+      grid: {
+        element: grid(
+          "clothes",
+          [
+            ["", "None", `Nothing worn as the ${label.toLowerCase()}.`],
+            ...REALISTIC_CLOTHES.filter(([, , of]) => of === slot).map(([name, text, , , , , says]) => [
+              name,
+              text,
+              says,
+            ]),
+          ],
+          item?.[0] ?? "",
+          (value) => put(value ? { item: value } : undefined),
+          label,
         ),
-        filled.eyePicture === TINT
-          ? colours("Eye colour", EYE_COLOURS, filled.colours?.eyes ?? EYE_COLOURS[1][0], (hex, redraw) =>
-              change({ colours: { eyes: hex } }, redraw),
-            )
-          : null,
-      ),
-      makeupGroup(look, filled),
-      group(
-        "Nails",
-        "Nail colour is painted on the nails themselves. Left alone, they are the skin's own.",
-        ...nailColourRows(filled),
-        h(
-          "label",
-          { class: "check" },
-          h("input", {
-            type: "checkbox",
-            checked: filled.toenails !== false,
-            onchange: (event) => change({ toenails: event.target.checked ? undefined : false }),
-          }),
-          " Colour the toenails too",
-        ),
-      ),
-    ],
-    hair: ({ filled }) => [
-      group(
-        "Hair",
-        "Each style is made of thousands of separate strands.",
-        row(
-          "Style",
-          select(REALISTIC_HAIR, filled.realHair, (value) => change({ realHair: value }), "Hair style"),
-          "",
-        ),
-        colours(
-          "Hair colour",
-          HAIR_COLOURS,
-          filled.hairTint ?? HAIR_COLOURS[filled.hairColour ?? 0]?.[0],
-          (hex, redraw) => change({ hairTint: hex, hairColour: undefined }, redraw),
-        ),
-      ),
-      group(
-        "Brows and lashes",
-        "The brows are separate hairs too, in fourteen styles. The lashes take the brows' colour, darker.",
-        row(
-          "Brows",
-          select(
-            Array.from({ length: REALISTIC_BROWS }, (_, i) => [String(i + 1), `Style ${i + 1}`]),
-            String(filled.realBrows),
-            (value) => change({ realBrows: Number(value) }),
-            "Brow style",
-          ),
-        ),
-        colours(
-          "Brow colour",
-          HAIR_COLOURS,
-          filled.colours?.brows,
-          (hex, redraw) => change({ colours: { brows: hex } }, redraw),
-          "Left alone, the brows are the hair's colour, a little darker.",
-        ),
-        Number.isInteger(filled.colours?.brows)
-          ? h(
-              "button",
-              { type: "button", onclick: () => change({ colours: { brows: undefined } }) },
-              "Brows in the hair's colour",
-            )
-          : null,
-      ),
-      group(
-        "Facial hair",
-        "A beard is separate hairs, as the hair is, and moves with the face. Stubble is painted on the skin, under a beard or alone.",
-        row(
-          "Beard",
-          select(
-            REALISTIC_BEARDS.map(([value, label]) => [value, label]),
-            filled.realBeard ?? "none",
-            (value) => change({ realBeard: value === "none" ? undefined : value }),
-            "Beard",
-          ),
-          REALISTIC_BEARDS.find(([value]) => value === (filled.realBeard ?? "none"))?.[2] ?? "",
-        ),
-        filled.realBeard && filled.realBeard !== "none"
-          ? colours(
-              "Beard colour",
-              HAIR_COLOURS,
-              filled.colours?.beard,
-              (hex, redraw) => change({ colours: { beard: hex } }, redraw),
-              "Left alone, the beard is the hair's colour, a little darker.",
-            )
-          : null,
-        Number.isInteger(filled.colours?.beard)
-          ? h(
-              "button",
-              { type: "button", onclick: () => change({ colours: { beard: undefined } }) },
-              "Beard in the hair's colour",
-            )
-          : null,
-        ...stubbleRows(filled),
-      ),
-      group(
-        "Movement",
-        "Hair that hangs below the head swings: the long styles, the tails and the braid, and a bob a little at its ends. Short styles and the bun stay as they are. The roots stay on the scalp.",
-        ...movement(filled, ["hair"]),
-      ),
-    ],
-    clothes: ({ filled }) => [
-      group(
-        "Clothes",
-        "Made for this body and fitted to its shape: each follows the sliders and moves with the body, and the skin under it isn't drawn, so it can't show through. One garment in each place; each has its own colour and fabric, and many have choices of their own (rise, length, style).",
-        ...REALISTIC_SLOTS.flatMap(([slot, label]) => {
-          const worn = filled.realWear?.[slot];
-          const item = REALISTIC_CLOTHES.find(([name]) => name === worn?.item);
-          const put = (entry, redraw = true) => change({ realWear: { [slot]: entry } }, redraw);
-          const preset = item ? garmentPreset(item[0]) : null;
-          const family = preset ? REALISTIC_GARMENTS.families[preset.family] : null;
-          const chosen = preset ? wornOptions(preset, worn.options) : {};
-          return [
-            row(
-              label,
-              select(
-                [
-                  ["", "None"],
-                  ...REALISTIC_CLOTHES.filter(([, , of]) => of === slot).map(([name, text]) => [name, text]),
-                ],
-                item?.[0] ?? "",
-                (value) => put(value ? { item: value } : undefined),
-                label,
-              ),
-              item?.[6] ?? "",
-            ),
+      },
+      controls: item
+        ? [
+            pickedLine(item[1], item[6]),
             // (Its family's choices, each a list: realistic-garments.json, docs/GARMENTS.md.)
-            ...(preset
-              ? optionsOf(preset.family).map(([option, { label: name, says, values }]) =>
-                  row(
-                    name,
-                    select(
-                      values.map(([value, text]) => [value, text]),
-                      chosen[option],
-                      (value) => put({ ...worn, options: { ...worn.options, [option]: value } }),
-                      `${label}: ${name}`,
-                    ),
-                    says,
-                  ),
-                )
-              : []),
-            item
-              ? colours(`${label} colour`, CLOTH_COLOURS, worn.colour ?? item[5], (hex, redraw) =>
-                  put({ ...worn, colour: hex }, redraw),
-                )
-              : null,
-            item
-              ? row(
-                  `${label} colour blend`,
-                  select(
-                    REALISTIC_BLENDS,
-                    worn.blend ?? "solid",
-                    (value) => put({ ...worn, blend: value === "solid" ? undefined : value }),
-                    `${label} colour blend`,
-                  ),
-                  "One colour, or fading from it at the top to a second colour at the bottom.",
-                )
-              : null,
-            item && worn.blend === "gradient"
+            ...optionsOf(preset.family).map(([option, { label: name, says, values }]) =>
+              row(
+                name,
+                select(
+                  values.map(([value, text]) => [value, text]),
+                  chosen[option],
+                  (value) => put({ ...worn, options: { ...worn.options, [option]: value } }),
+                  `${label}: ${name}`,
+                ),
+                says,
+              ),
+            ),
+            colours(`${label} colour`, CLOTH_COLOURS, worn.colour ?? item[5], (hex, redraw) =>
+              put({ ...worn, colour: hex }, redraw),
+            ),
+            row(
+              `${label} colour blend`,
+              select(
+                REALISTIC_BLENDS,
+                worn.blend ?? "solid",
+                (value) => put({ ...worn, blend: value === "solid" ? undefined : value }),
+                `${label} colour blend`,
+              ),
+              "One colour, or fading from it at the top to a second colour at the bottom.",
+            ),
+            worn.blend === "gradient"
               ? colours(`${label} second colour`, CLOTH_COLOURS, worn.colour2 ?? item[5], (hex, redraw) =>
                   put({ ...worn, colour2: hex }, redraw),
                 )
@@ -660,72 +553,349 @@ export function createPanel(actions) {
                 own !== null ? colours(`${label}: ${band} colour`, CLOTH_COLOURS, own, set) : null,
               ];
             }),
-            item
-              ? row(
-                  `${label} fabric`,
-                  select(
-                    REALISTIC_FABRICS.map(([name, text]) => [name, text]),
-                    worn.fabric ?? item[4],
-                    (value) => put({ ...worn, fabric: value }),
-                    `${label} fabric`,
+            group(
+              `${label} fabric`,
+              "What it's made of: its weave, how much it shines, and for a sheer one how much shows through it (the skin and underwear under a sheer garment are drawn).",
+              grid(
+                "fabrics",
+                REALISTIC_FABRICS.map(([name, text]) => [name, text]),
+                worn.fabric ?? item[4],
+                (value) => put({ ...worn, fabric: value }),
+                `${label} fabric`,
+                true,
+              ),
+            ),
+          ]
+        : [
+            h(
+              "p",
+              { class: "says" },
+              `Nothing is worn as the ${label.toLowerCase()}. Pick a garment from the pictures.`,
+            ),
+          ],
+    };
+  };
+
+  /**
+   * Each tab's categories, as [{ id, label, build }]. `build()` gives what the chosen one shows: { title (its
+   * label unless given), says, grid (pictures to pick from, for the left column: { says, element }), controls
+   * (the right column's), reset (a patch that puts its sliders back, for its "Reset these" button) }. Generate
+   * and Save have none: their `sections` fill the right column.
+   */
+  const CATEGORIES = {
+    presets: () => [
+      {
+        id: "presets",
+        label: "Ready-made looks",
+        build: () => ({
+          title: "Start from a ready-made look",
+          says: "A preset sets the body, its face and shape, its skin, eyes, brows, hair and a little makeup. Everything can be changed afterwards.",
+          grid: {
+            says: "Pick one to start a new avatar from it.",
+            element: grid(
+              "presets",
+              BUILT_IN_PRESETS.map((preset, at) => [String(at), preset.name]),
+              null,
+              (value) => actions.onNew(BUILT_IN_PRESETS[Number(value)].look),
+              "Start from a preset",
+            ),
+          },
+          controls: [
+            h(
+              "div",
+              { class: "swatches" },
+              h(
+                "button",
+                {
+                  type: "button",
+                  title: "Starts again from the body as it was made",
+                  onclick: () => actions.onNew({ body: REALISTIC }),
+                },
+                "New avatar",
+              ),
+            ),
+            group(
+              "Where this avatar is",
+              "Your work is kept in this browser as you go. Use the Save tab to keep it as a file.",
+            ),
+          ],
+        }),
+      },
+    ],
+
+    face: ({ look, filled }) => [
+      ...shapeCategories("face", filled, {
+        Eyes: {
+          grid: () => ({
+            says: "An eye picture, or the model's own iris in any colour.",
+            element: grid(
+              "eyes",
+              [[TINT, "A colour of your own"], ...EYE_PICTURES],
+              filled.eyePicture,
+              (value) => change({ eyePicture: value }),
+              "Eyes",
+            ),
+          }),
+          first: () =>
+            filled.eyePicture === TINT
+              ? [
+                  colours(
+                    "Eye colour",
+                    EYE_COLOURS,
+                    filled.colours?.eyes ?? EYE_COLOURS[1][0],
+                    (hex, redraw) => change({ colours: { eyes: hex } }, redraw),
+                    "The colour of the model's own iris.",
                   ),
-                  "What it's made of: its weave, how much it shines, and for a sheer one how much shows through it (the skin and underwear under a sheer garment are drawn).",
+                ]
+              : [],
+        },
+      }),
+      {
+        id: "brows",
+        label: "Brows",
+        build: () => ({
+          title: "Brows and lashes",
+          says: "The brows are separate hairs too, in fourteen styles. The lashes take the brows' colour, darker.",
+          grid: {
+            element: grid(
+              "brows",
+              Array.from({ length: REALISTIC_BROWS }, (_, i) => [String(i + 1), `Style ${i + 1}`]),
+              String(filled.realBrows),
+              (value) => change({ realBrows: Number(value) }),
+              "Brow style",
+            ),
+          },
+          controls: [
+            colours(
+              "Brow colour",
+              HAIR_COLOURS,
+              filled.colours?.brows,
+              (hex, redraw) => change({ colours: { brows: hex } }, redraw),
+              "Left alone, the brows are the hair's colour, a little darker.",
+            ),
+            Number.isInteger(filled.colours?.brows)
+              ? h(
+                  "button",
+                  { type: "button", onclick: () => change({ colours: { brows: undefined } }) },
+                  "Brows in the hair's colour",
                 )
               : null,
-          ];
+          ],
         }),
-      ),
-      group(
-        "Movement",
-        "The miniskirt, and the minidress below the waist, hang from the hips and swing; the rest follow the skin.",
-        ...movement(filled, ["skirt"]),
-      ),
-      group(
-        "Painted underwear",
-        "Dark underwear painted on the skin: cheeky panties and a strapless bra on a female build, boxer briefs on a male one. It is part of the skin's picture, so nothing can show through it, and it is saved with the avatar. Your choice here is remembered in this browser for the next new or generated avatar.",
-        h(
-          "label",
-          { class: "check" },
-          h("input", {
-            type: "checkbox",
-            checked: !filled.realBare,
-            onchange: (event) => change({ realBare: event.target.checked ? undefined : true }),
-          }),
-          " Painted underwear (untick for bare skin, as the model has it)",
-        ),
-      ),
+      },
+      {
+        id: "makeup",
+        label: "Makeup",
+        build: () => ({
+          says: "On any skin. Each layer is a colour and a strength; at none, the skin is as it is.",
+          grid: {
+            says: "Ready-made makeup. It sets every layer's colour and strength, which stay adjustable.",
+            element: grid(
+              "makeup",
+              [["none", "No makeup"], ...MAKEUP_PRESETS.map(([value, label]) => [value, label])],
+              null,
+              (value) => {
+                const { makeup, lips } = makeupPreset(value);
+                change({ makeup: { $set: makeup }, colours: { lips } });
+              },
+              "Makeup preset",
+            ),
+          },
+          controls: makeupRows(look, filled),
+        }),
+      },
+    ],
+
+    hair: ({ filled }) => [
+      {
+        id: "hairstyle",
+        label: "Hairstyle",
+        build: () => ({
+          says: "Each style is made of thousands of separate strands.",
+          grid: {
+            element: grid(
+              "hair",
+              REALISTIC_HAIR,
+              filled.realHair,
+              (value) => change({ realHair: value }),
+              "Hair style",
+            ),
+          },
+          controls: [
+            colours(
+              "Hair colour",
+              HAIR_COLOURS,
+              filled.hairTint ?? HAIR_COLOURS[filled.hairColour ?? 0]?.[0],
+              (hex, redraw) => change({ hairTint: hex, hairColour: undefined }, redraw),
+              "The colour of the hair, and unless they have one of their own, of the brows, beard and stubble.",
+            ),
+            group(
+              "Movement",
+              "Hair that hangs below the head swings: the long styles, the tails and the braid, and a bob a little at its ends. Short styles and the bun stay as they are. The roots stay on the scalp.",
+              ...movement(filled, ["hair"]),
+            ),
+          ],
+        }),
+      },
+      {
+        id: "facial",
+        label: "Facial hair",
+        build: () => {
+          const beard = REALISTIC_BEARDS.find(([value]) => value === (filled.realBeard ?? "none"));
+          return {
+            says: "A beard is separate hairs, as the hair is, and moves with the face. Stubble is painted on the skin, under a beard or alone.",
+            grid: {
+              element: grid(
+                "beards",
+                REALISTIC_BEARDS,
+                beard?.[0] ?? "none",
+                (value) => change({ realBeard: value === "none" ? undefined : value }),
+                "Beard",
+              ),
+            },
+            controls: [
+              pickedLine(beard?.[1], beard?.[2]),
+              filled.realBeard && filled.realBeard !== "none"
+                ? colours(
+                    "Beard colour",
+                    HAIR_COLOURS,
+                    filled.colours?.beard,
+                    (hex, redraw) => change({ colours: { beard: hex } }, redraw),
+                    "Left alone, the beard is the hair's colour, a little darker.",
+                  )
+                : null,
+              Number.isInteger(filled.colours?.beard)
+                ? h(
+                    "button",
+                    { type: "button", onclick: () => change({ colours: { beard: undefined } }) },
+                    "Beard in the hair's colour",
+                  )
+                : null,
+              ...stubbleRows(filled),
+            ],
+          };
+        },
+      },
+    ],
+
+    body: ({ filled }) => [
+      ...shapeCategories("body", filled, {
+        Build: {
+          first: () => [
+            middleSlider({
+              name: "Height",
+              says: "The whole figure, taller or shorter.",
+              ends: ["Short", "Tall"],
+              least: HEIGHTS[0],
+              most: HEIGHTS[1],
+              at: filled.height,
+              onInput: (value) => change({ height: value }, false),
+            }),
+          ],
+          reset: { height: 1 },
+        },
+      }),
+      {
+        id: "skin",
+        label: "Skin",
+        build: () => ({
+          says: "This body has a light skin and a dark one; the slider blends between them. More skins come later.",
+          controls: [
+            slider({
+              name: "Skin tone",
+              says: "From the light skin to the dark one.",
+              ends: ["Light", "Dark"],
+              least: 0,
+              most: 1,
+              at: filled.realTone ?? 0,
+              onInput: (at) => change({ realTone: at }, false),
+            }),
+            slider({
+              name: "Natural colour",
+              says: "The blood under the skin: all of it a little warmer, rosy cheeks, a little colour on the nose, ears and chin, and the lips' own rose. It shows less on a darker skin, as it does in life. It is part of the skin's picture, so a saved avatar looks the same. At the left end the skin is its picture's own, greyer colour.",
+              ends: ["None", "Rosy"],
+              least: 0,
+              most: 1,
+              at: filled.realFlush ?? REALISTIC_FLUSH_USUAL,
+              onInput: (at) => change({ realFlush: at }, false),
+            }),
+            slider({
+              name: "Freckles",
+              says: "Freckles across the nose and the upper cheeks: how many show, and how dark. Browner on a darker skin.",
+              ends: ["None", "Many"],
+              least: 0,
+              most: 1,
+              at: filled.realFreckles ?? 0,
+              onInput: (at) => change({ realFreckles: at }, false),
+            }),
+          ],
+        }),
+      },
+      {
+        id: "nails",
+        label: "Nails",
+        build: () => ({
+          says: "Nail colour is painted on the nails themselves. Left alone, they are the skin's own.",
+          controls: [
+            ...nailColourRows(filled),
+            h(
+              "label",
+              { class: "check" },
+              h("input", {
+                type: "checkbox",
+                checked: filled.toenails !== false,
+                onchange: (event) => change({ toenails: event.target.checked ? undefined : false }),
+              }),
+              " Colour the toenails too",
+            ),
+          ],
+        }),
+      },
+      {
+        id: "movement",
+        label: "Movement",
+        build: () => ({
+          says: "The bust and the buttocks move a little as the body does, in the preview and in a saved VRM. A build has a bust to move once it stands out: a female build, or the Breast size slider on any build.",
+          controls: movement(filled, ["bust", "butt"]),
+        }),
+      },
+    ],
+
+    outfit: ({ filled }) => [
+      ...[...REALISTIC_SLOTS]
+        .sort(([a], [b]) => (OUTFIT_ORDER.indexOf(a) + 1 || 99) - (OUTFIT_ORDER.indexOf(b) + 1 || 99))
+        .map(([slot, label]) => ({ id: slot, label, build: () => garment(slot, label, filled) })),
+      {
+        id: "movement",
+        label: "Movement",
+        build: () => ({
+          says: "The miniskirt, and the minidress below the waist, hang from the hips and swing; the rest follow the skin.",
+          controls: movement(filled, ["skirt"]),
+        }),
+      },
+      {
+        id: "painted",
+        label: "Painted underwear",
+        build: () => ({
+          says: "Dark underwear painted on the skin: cheeky panties and a strapless bra on a female build, boxer briefs on a male one. It is part of the skin's picture, so nothing can show through it, and it is saved with the avatar. Your choice here is remembered in this browser for the next new or generated avatar.",
+          controls: [
+            h(
+              "label",
+              { class: "check" },
+              h("input", {
+                type: "checkbox",
+                checked: !filled.realBare,
+                onchange: (event) => change({ realBare: event.target.checked ? undefined : true }),
+              }),
+              " Painted underwear (untick for bare skin, as the model has it)",
+            ),
+          ],
+        }),
+      },
     ],
   };
 
   const sections = {
-    start: () => [
-      group(
-        "Start from a ready-made look",
-        "A preset sets the body, its face and shape, its skin, eyes, brows, hair and a little makeup. Everything can be changed afterwards.",
-        row(
-          "Preset",
-          select(
-            [["", "Choose one…"], ...BUILT_IN_PRESETS.map((preset, i) => [String(i), preset.name])],
-            "",
-            (value) => {
-              const preset = BUILT_IN_PRESETS[Number(value)];
-              if (value !== "" && preset) actions.onNew(preset.look);
-            },
-            "Start from a preset",
-          ),
-        ),
-        h(
-          "div",
-          { class: "swatches" },
-          h("button", { type: "button", onclick: () => actions.onNew({ body: REALISTIC }) }, "New avatar"),
-        ),
-      ),
-      group(
-        "Where this avatar is",
-        "Your work is kept in this browser as you go. Use the Save tab to keep it as a file.",
-      ),
-    ],
-
     // (Generate avatar, generate.js: its controls keep what's typed in them, so they're made once.)
     generate: ({ generator }) => (generator ? [generator.element()] : []),
 
@@ -852,16 +1022,25 @@ export function createPanel(actions) {
     ],
   };
   let pictureSize = null;
-  const opened = new Set(["eyes"]); // the face's folding sections open now
+  const opened = new Set(); // the Save tab's folding sections open now
 
   /**
    * A slider for a size whose usual is 1 (height, limb lengths, head size): its track has 1 in the middle
-   * whatever its range each way, so a long reach down (a halfling's height) doesn't crowd the usual.
+   * whatever its range each way, so a long reach down (a halfling's height) doesn't crowd the usual. Its
+   * number box shows the size as a percentage of the usual.
    */
   function middleSlider({ least, most, at, onInput, ...rest }) {
     const toAt = (value) => (value < 1 ? -(1 - value) / (1 - least) : (value - 1) / (most - 1));
     const fromAt = (track) => Math.round((track < 0 ? 1 + track * (1 - least) : 1 + track * (most - 1)) * 1000) / 1000;
-    return slider({ ...rest, least: -1, most: 1, at: toAt(at), onInput: (track) => onInput(fromAt(track)) });
+    return slider({
+      ...rest,
+      least: -1,
+      most: 1,
+      at: toAt(at),
+      onInput: (track) => onInput(fromAt(track)),
+      toBox: (track) => Math.round(fromAt(track) * 100),
+      fromBox: (typed) => toAt(typed / 100),
+    });
   }
 
   /** A section that folds away, remembered open or shut while the maker is open. */
@@ -880,7 +1059,30 @@ export function createPanel(actions) {
     return section;
   }
 
+  /** A button for each of `list`'s categories, the one shown pressed; picking one draws the tab again. */
+  const categoryButtons = (tab, list, current) =>
+    h(
+      "div",
+      { class: "cats", role: "group", "aria-label": "Categories" },
+      ...list.map((each) =>
+        h(
+          "button",
+          {
+            type: "button",
+            class: "cat",
+            "aria-pressed": String(each === current),
+            onclick: () => {
+              picked.set(tab, each.id);
+              render(lastInfo);
+            },
+          },
+          each.label,
+        ),
+      ),
+    );
+
   function render(info) {
+    lastInfo = info;
     tabs.replaceChildren(
       ...TABS.map(([tab, label]) =>
         h(
@@ -896,16 +1098,63 @@ export function createPanel(actions) {
         ),
       ),
     );
-    body.setAttribute("aria-labelledby", `am-tab-${info.tab}`);
-    const scroll = body.scrollTop;
+    element.setAttribute("aria-labelledby", `am-tab-${info.tab}`);
     statusLine = h(
       "p",
       { class: `status${status.bad ? " bad" : ""}`, role: "status", "aria-live": "polite" },
       status.text,
     );
-    const section = realistic[info.tab] || sections[info.tab];
-    body.replaceChildren(statusLine, ...(info.filled && info.choices ? section(info) : []).filter(Boolean));
-    body.scrollTop = scroll;
+    const ready = Boolean(info.filled && info.choices);
+    const list = ready ? (CATEGORIES[info.tab]?.(info) ?? null) : null;
+    const category = list ? (list.find((each) => each.id === picked.get(info.tab)) ?? list[0]) : null;
+    // (Drawn again on the same category, the columns keep their scroll; on another, they start at the top.)
+    const key = `${info.tab}/${category?.id ?? ""}`;
+    const [sideScroll, scroll] = key === shown ? [side.scrollTop, element.scrollTop] : [0, 0];
+    shown = key;
+    side.hidden = !list;
+    element.classList.toggle("wide", !list);
+    if (!category) {
+      side.replaceChildren();
+      const section = ready ? sections[info.tab] : null;
+      element.replaceChildren(statusLine, ...(section ? section(info) : []).filter(Boolean));
+    } else {
+      const made = category.build();
+      side.replaceChildren(
+        ...[
+          list.length > 1 ? categoryButtons(info.tab, list, category) : null,
+          made.grid
+            ? h(
+                "div",
+                { class: "pick" },
+                made.grid.says ? h("p", { class: "says" }, made.grid.says) : null,
+                made.grid.element,
+              )
+            : null,
+        ].filter(Boolean),
+      );
+      element.replaceChildren(
+        ...[
+          statusLine,
+          h("h2", {}, made.title ?? category.label),
+          made.says ? h("p", { class: "says" }, made.says) : null,
+          ...made.controls,
+          made.reset
+            ? h(
+                "button",
+                {
+                  type: "button",
+                  class: "reset",
+                  title: "Puts every slider here back to the body's own shape",
+                  onclick: () => change(made.reset),
+                },
+                "Reset these",
+              )
+            : null,
+        ].filter(Boolean),
+      );
+    }
+    side.scrollTop = sideScroll;
+    element.scrollTop = scroll;
   }
 
   function setStatus(text, bad = false) {
@@ -916,5 +1165,5 @@ export function createPanel(actions) {
     }
   }
 
-  return { element, render, setStatus };
+  return { tabs, side, element, render, setStatus };
 }

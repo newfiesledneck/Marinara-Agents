@@ -1,5 +1,13 @@
 # 3D Avatar Maker release notes
 
+## 0.1.39 — 2026-11-28
+
+- A new layout. The tabs run across the top: Presets, Face, Hair, Body, Outfit, Generate and Save. Each tab lists its categories on the left, the avatar is in the middle, and the chosen category's controls are on the right.
+- Ready-made faces, hairstyles, beards, brows, makeup, eyes, garments and fabrics are picked from pictures.
+- Every slider has a box beside it with its value, which you can also type. **Reset these** puts a group of sliders back to the body's own shape.
+- On a phone, the avatar stays at the top and the choices scroll under it.
+- The maker takes its colours from your Engine theme, custom themes included, so it matches the rest of the app.
+
 ## 0.1.38 — 2026-11-28
 
 - The maker has one body now: the Realistic one. The MakeHuman Male and Female bodies are retired, with their hair, skins, races, clothes and outfits.

@@ -106,3 +106,8 @@ After a change to the animations, the clothes or the springs, look over the moti
 through every animation, frame by frame, on a sheet kept in `dev/out/`. `/motions?motions=walk,sit&view=legs`
 narrows it; `faces=1` draws the faces; `look=` (a look as JSON) dresses it. The notes at the top of
 `dev/motions.js` list the rest. `/faces` draws the ready-made faces close up.
+
+The pictures on the maker's grids come from picture sheets in the kit (`src/thumbs.js`). After adding a hair
+style, beard, garment, fabric, makeup preset or ready-made face, open `/thumbs` to draw the sheets again from the
+avatar (`/thumbs?kinds=hair,clothes` draws only those), look them over in `dev/out/`, copy the `.webp` files to
+`assets/textures/realistic/` and pack the kit.

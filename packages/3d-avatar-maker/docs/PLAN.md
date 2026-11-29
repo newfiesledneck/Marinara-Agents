@@ -1455,35 +1455,64 @@ live in packages of their own.
 - **The Start tab** has the ten ready-made faces and one **New avatar** button. Race presets wait until ears,
   horns and tails fit this body (the user's choice).
 
+## Built: tabs, picture grids and settings with their values (0.1.39)
+
+The user asked for a friendlier layout: tabs across the top, picture grids on the left, the avatar in the middle,
+and the chosen item's settings, with their values, on the right.
+
+- **Tabs across the top:** Presets, Face, Hair, Body, Outfit, Generate and Save, in place of Start, Generate, Body,
+  Face, Skin and eyes, Hair, Clothes and Save.
+- **Three columns** (`main.js` lays out what `panel.js` makes): on the left, the tab's categories and the chosen
+  one's pictures; the avatar in the middle; on the right, the category's title, what it is, its controls and, for
+  a group of sliders, **Reset these**, which puts them back to the body's own shape. Generate and Save have no
+  categories, so their controls take the right column, wider. On a narrow screen the avatar stays at the top and
+  the categories and controls scroll under it. The category chosen on each tab is kept while the maker is open.
+- **Categories:** Face has the face's slider groups (Eyes with the eye pictures), Brows and Makeup; Hair has
+  Hairstyle and Facial hair; Body has its slider groups (Build with Height first), Skin, Nails and Movement;
+  Outfit has Top, Bottom, Bra and Panties, then Movement and Painted underwear. Every control kept its words.
+- **A number box beside every slider:** −100 to 100 for a slider with two ends, 0 to 100 for one with one, and
+  the height as a percentage. A number typed in it is kept to the slider's ends and applied as a drag is.
+- **Pictures on the grids:** presets, hairstyles, beards, brows, makeup, garments and fabrics, each a tile of a
+  picture sheet in the kit (`realistic-thumbs-<kind>.webp`, 8 tiles of 128 pixels across, in the order
+  `src/thumbs.js` lists). `/thumbs` on the test page draws the sheets from the avatar itself (`dev/thumbs.js`):
+  head and shoulders for a preset, the first preset's face with each hairstyle, the bearded preset with each
+  beard, a close view of each brow style and each makeup preset, each garment alone on a plain build framed on
+  the garment, and each fabric's weave, lit by its relief, in one cloth colour. The eyes' grid shows the irises
+  of `realistic-eyes.webp`. The kit has 168 files.
+- The test checks the tabs, that each sheet lists every item of its list, that every item finds its tile, and that
+  each sheet in the kit is the size its list needs.
+- **The Engine's theme:** the maker's colours and rounding are the Engine theme's custom properties
+  (`--background`, `--card`, `--secondary`, `--border`, `--foreground`, `--muted-foreground`, `--primary`,
+  `--primary-foreground`, `--destructive`, `--warning`, `--radius`), which reach into its shadow root, so it
+  matches the user's app and any custom theme. The stage's glow is mixed from them too. Where a page has no theme
+  (the test page), the maker's own colours stand in, light or dark as the browser is set.
+
 ## Next, in order
 
-1. **A friendlier layout, like VRoid Studio's** (the user sent its screenshots): tabs across the top (Face,
-   Hairstyle, Body, Outfit, Accessories, Look), a grid of pictures of the presets and items on the left, the avatar
-   in the middle, and the chosen item's sliders, with their values, on the right.
-2. **A Look tab:** outline, rim light and shading, as VRoid's, each per part (hair, face, body, accessories). They
+1. **A Look tab:** outline, rim light and shading, as VRoid's, each per part (hair, face, body, accessories). They
    are MToon's settings, which a saved VRM carries.
-3. **Tops, skirts and dresses as families.** Tops: necklines (scoop, V, deep V, square), crop and knotted under
+2. **Tops, skirts and dresses as families.** Tops: necklines (scoop, V, deep V, square), crop and knotted under
    the bust, straps and sleeves. Skirts: lengths. Dresses: lengths, necklines, shoulders, sleeves. Each needs a
    neckline and armhole edge (`_unrolled`).
-4. **Fit the accessories to this body:** the Accessories pack's jewellery, glasses, hats, horns, tails, wings and
+3. **Fit the accessories to this body:** the Accessories pack's jewellery, glasses, hats, horns, tails, wings and
    things to hold (`assets/models/packs`), then race presets with them (pointed ears are already a slider).
-5. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and
+4. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and
    the hair swinging.
-6. **Smaller saved files.** three's exporter writes each face key for every vertex of the body; sparse
+5. **Smaller saved files.** three's exporter writes each face key for every vertex of the body; sparse
    accessors (only the vertices a key moves) would take a few megabytes off each file. A VRM thumbnail
    picture in the meta.
-7. **Faces on what's worn.** Hair, hats, masks and other clothes don't follow the face's keys yet (a face
+6. **Faces on what's worn.** Hair, hats, masks and other clothes don't follow the face's keys yet (a face
    mask doesn't open with the mouth); the maker could carry them from the skin as it does the sliders.
-8. **More expressions.** Visemes beyond VRM's five vowels, a wink and a smirk as custom expressions.
-9. **Colliders that allow for what's worn:** a cloak over a dress swings on its own chains through the
+7. **More expressions.** Visemes beyond VRM's five vowels, a wink and a smirk as custom expressions.
+8. **Colliders that allow for what's worn:** a cloak over a dress swings on its own chains through the
    dress's, and hair passes into a thick cloak.
-10. **More to change:** a grip for a hand that holds something (the sword, microphone, racket and bag sit in an
-    open hand, and the guitar's neck floats where a hand would hold it); a held piece for the other hand (each is
-    fitted for one); skin texture layers (scars, tattoos) painted as the makeup is; patterns and
-    pictures on clothing; more face sliders.
-11. **Generate avatar, tried on real models.** Check how well a few connections (with and without sight)
+9. **More to change:** a grip for a hand that holds something (the sword, microphone, racket and bag sit in an
+   open hand, and the guitar's neck floats where a hand would hold it); a held piece for the other hand (each is
+   fitted for one); skin texture layers (scars, tattoos) painted as the makeup is; patterns and
+   pictures on clothing; more face sliders.
+10. **Generate avatar, tried on real models.** Check how well a few connections (with and without sight)
     follow the menu, and tune the instructions or the menu's wording from what they get wrong.
-12. **Anime style.** A head for each body built for it, eye pictures, a hair set, flat shading with an
+11. **Anime style.** A head for each body built for it, eye pictures, a hair set, flat shading with an
     outline (MToon, VRM only). The body below the neck and all clothing are shared.
 
 ## Known rough edges
