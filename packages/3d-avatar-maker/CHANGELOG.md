@@ -1,5 +1,10 @@
 # 3D Avatar Maker release notes
 
+## 0.1.54 — 2026-11-29
+
+- Splits for anything with a hem: tops, skirts, dresses and pants can have a slit or a rounded arch, at the sides, the front or the back, from a small notch up to the hip.
+- The dolphin shorts keep their split sides, and saved looks with the old split sides open as before.
+
 ## 0.1.53 — 2026-11-29
 
 - Bras are one garment with choices: cups (plunge, balconette, demi, full cup, triangle, bandeau, sports), band (regular or longline), straps (regular, thin, wide, racerback or none) and edges (elastic, lace trim, bonded, binding).

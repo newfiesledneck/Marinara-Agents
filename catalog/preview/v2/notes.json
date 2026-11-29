@@ -4,6 +4,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.54",
+          "date": "2026-11-29",
+          "notes": "- Splits for anything with a hem: tops, skirts, dresses and pants can have a slit or a rounded arch, at the sides, the front or the back, from a small notch up to the hip.\n- The dolphin shorts keep their split sides, and saved looks with the old split sides open as before.",
+          "highlight": false
+        },
+        {
           "version": "0.1.53",
           "date": "2026-11-29",
           "notes": "- Bras are one garment with choices: cups (plunge, balconette, demi, full cup, triangle, bandeau, sports), band (regular or longline), straps (regular, thin, wide, racerback or none) and edges (elastic, lace trim, bonded, binding).\n- Ten ready-made bras, including a balconette, a bralette, a bandeau, a strapless bra, a sports bra and a longline bra. The plunge bra keeps its name.",
@@ -115,12 +121,6 @@
           "version": "0.1.35",
           "date": "2026-11-28",
           "notes": "- The bare midriff between a crop top and leggings shows again. Only skin that a garment covers is hidden.\n- The leggings' waistband sits below the navel, level, with a slight dip at the front, as a real waistband does. It's a wide band sewn on with a visible seam.\n- The leggings and dolphin shorts are made of front and back panels with side seams. Their fabric now lies evenly instead of in blotches.\n- Trouser and legging hems no longer show notches of missing skin under them.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.34",
-          "date": "2026-11-28",
-          "notes": "- The Realistic body's clothes are cut cleaner. Necklines, armholes and hems are smooth curves, and straps run smoothly over the shoulders instead of rising up the neck.\n- They have the details real clothes are sewn with: hems folded and stitched, binding at the neckline and armholes, side seams, elastic on the underwear, and flatlocked seams on the leggings. The miniskirt has a jeans waistband with belt loops, a fly, front and back pockets, a back yoke, gold topstitching and copper rivets. The minidress has princess seams.\n- Tops fall straight from the bust as real ones do, instead of following the skin under it.\n- Nipples and the navel no longer show through tops as points or dimples.\n- A top's hem lies smoothly over the waistband under it.",
           "highlight": false
         }
       ]

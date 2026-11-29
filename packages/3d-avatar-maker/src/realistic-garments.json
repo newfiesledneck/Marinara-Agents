@@ -1301,6 +1301,114 @@
               }
             ]
           ]
+        },
+        "split": {
+          "label": "Split",
+          "says": "A split up from the hem: none, a slit (a narrow cut, its edges nearly meeting) or a rounded arch, as dolphin shorts have.",
+          "values": [
+            [
+              "none",
+              "None",
+              {
+                "hem": {
+                  "splitShape": "none"
+                }
+              }
+            ],
+            [
+              "slit",
+              "Slit",
+              {
+                "hem": {
+                  "splitShape": "slit"
+                }
+              }
+            ],
+            [
+              "arch",
+              "Rounded arch",
+              {
+                "hem": {
+                  "splitShape": "arch"
+                }
+              }
+            ]
+          ]
+        },
+        "splitAt": {
+          "label": "Split at",
+          "says": "Where the split is: up each side, at the middle in front, or at the middle behind.",
+          "values": [
+            [
+              "sides",
+              "The sides",
+              {
+                "hem": {
+                  "splitAt": "sides"
+                }
+              }
+            ],
+            [
+              "front",
+              "The front",
+              {
+                "hem": {
+                  "splitAt": "front"
+                }
+              }
+            ],
+            [
+              "back",
+              "The back",
+              {
+                "hem": {
+                  "splitAt": "back"
+                }
+              }
+            ]
+          ]
+        },
+        "splitHeight": {
+          "label": "Split height",
+          "says": "How far up the split goes: a small notch, short, halfway, or up to the hip.",
+          "values": [
+            [
+              "short",
+              "Short",
+              {
+                "hem": {
+                  "splitHeight": 0.06
+                }
+              }
+            ],
+            [
+              "notch",
+              "A notch",
+              {
+                "hem": {
+                  "splitHeight": 0.025
+                }
+              }
+            ],
+            [
+              "mid",
+              "Halfway",
+              {
+                "hem": {
+                  "splitHeight": 0.14
+                }
+              }
+            ],
+            [
+              "hip",
+              "Up to the hip",
+              {
+                "hem": {
+                  "splitTo": "hips"
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -1714,6 +1822,114 @@
               }
             ]
           ]
+        },
+        "split": {
+          "label": "Split",
+          "says": "A split up from the hem: none, a slit (a narrow cut, its edges nearly meeting) or a rounded arch, as dolphin shorts have.",
+          "values": [
+            [
+              "none",
+              "None",
+              {
+                "hem": {
+                  "splitShape": "none"
+                }
+              }
+            ],
+            [
+              "slit",
+              "Slit",
+              {
+                "hem": {
+                  "splitShape": "slit"
+                }
+              }
+            ],
+            [
+              "arch",
+              "Rounded arch",
+              {
+                "hem": {
+                  "splitShape": "arch"
+                }
+              }
+            ]
+          ]
+        },
+        "splitAt": {
+          "label": "Split at",
+          "says": "Where the split is: up each side, at the middle in front, or at the middle behind.",
+          "values": [
+            [
+              "sides",
+              "The sides",
+              {
+                "hem": {
+                  "splitAt": "sides"
+                }
+              }
+            ],
+            [
+              "front",
+              "The front",
+              {
+                "hem": {
+                  "splitAt": "front"
+                }
+              }
+            ],
+            [
+              "back",
+              "The back",
+              {
+                "hem": {
+                  "splitAt": "back"
+                }
+              }
+            ]
+          ]
+        },
+        "splitHeight": {
+          "label": "Split height",
+          "says": "How far up the split goes: a small notch, short, halfway, or up to the hip.",
+          "values": [
+            [
+              "short",
+              "Short",
+              {
+                "hem": {
+                  "splitHeight": 0.06
+                }
+              }
+            ],
+            [
+              "notch",
+              "A notch",
+              {
+                "hem": {
+                  "splitHeight": 0.025
+                }
+              }
+            ],
+            [
+              "mid",
+              "Halfway",
+              {
+                "hem": {
+                  "splitHeight": 0.14
+                }
+              }
+            ],
+            [
+              "hip",
+              "Up to the hip",
+              {
+                "hem": {
+                  "splitTo": "hips"
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -1982,6 +2198,114 @@
                   "hem": "loose_hem"
                 },
                 "picture": "plain"
+              }
+            ]
+          ]
+        },
+        "split": {
+          "label": "Split",
+          "says": "A split up from the hem: none, a slit (a narrow cut, its edges nearly meeting) or a rounded arch, as dolphin shorts have.",
+          "values": [
+            [
+              "none",
+              "None",
+              {
+                "hem": {
+                  "splitShape": "none"
+                }
+              }
+            ],
+            [
+              "slit",
+              "Slit",
+              {
+                "hem": {
+                  "splitShape": "slit"
+                }
+              }
+            ],
+            [
+              "arch",
+              "Rounded arch",
+              {
+                "hem": {
+                  "splitShape": "arch"
+                }
+              }
+            ]
+          ]
+        },
+        "splitAt": {
+          "label": "Split at",
+          "says": "Where the split is: up each side, at the middle in front, or at the middle behind.",
+          "values": [
+            [
+              "sides",
+              "The sides",
+              {
+                "hem": {
+                  "splitAt": "sides"
+                }
+              }
+            ],
+            [
+              "front",
+              "The front",
+              {
+                "hem": {
+                  "splitAt": "front"
+                }
+              }
+            ],
+            [
+              "back",
+              "The back",
+              {
+                "hem": {
+                  "splitAt": "back"
+                }
+              }
+            ]
+          ]
+        },
+        "splitHeight": {
+          "label": "Split height",
+          "says": "How far up the split goes: a small notch, short, halfway, or up to the hip.",
+          "values": [
+            [
+              "short",
+              "Short",
+              {
+                "hem": {
+                  "splitHeight": 0.06
+                }
+              }
+            ],
+            [
+              "notch",
+              "A notch",
+              {
+                "hem": {
+                  "splitHeight": 0.025
+                }
+              }
+            ],
+            [
+              "mid",
+              "Halfway",
+              {
+                "hem": {
+                  "splitHeight": 0.14
+                }
+              }
+            ],
+            [
+              "hip",
+              "Up to the hip",
+              {
+                "hem": {
+                  "splitTo": "hips"
+                }
               }
             ]
           ]
@@ -2262,17 +2586,109 @@
             ]
           ]
         },
-        "sides": {
-          "label": "Sides",
-          "says": "Split up each side in a tall rounded arch, as dolphin shorts are. Made for the short lengths.",
+        "split": {
+          "label": "Split",
+          "says": "A split up from the hem: none, a slit (a narrow cut, its edges nearly meeting) or a rounded arch, as dolphin shorts have.",
           "values": [
-            ["closed", "Closed", {}],
             [
-              "split",
-              "Split up the sides",
+              "none",
+              "None",
               {
                 "leg": {
-                  "side": 0.075
+                  "splitShape": "none"
+                }
+              }
+            ],
+            [
+              "slit",
+              "Slit",
+              {
+                "leg": {
+                  "splitShape": "slit"
+                }
+              }
+            ],
+            [
+              "arch",
+              "Rounded arch",
+              {
+                "leg": {
+                  "splitShape": "arch"
+                }
+              }
+            ]
+          ]
+        },
+        "splitAt": {
+          "label": "Split at",
+          "says": "Where the split is: up each side, at the middle in front, or at the middle behind. On pants, round each leg.",
+          "values": [
+            [
+              "sides",
+              "The sides",
+              {
+                "leg": {
+                  "splitAt": "sides"
+                }
+              }
+            ],
+            [
+              "front",
+              "The front",
+              {
+                "leg": {
+                  "splitAt": "front"
+                }
+              }
+            ],
+            [
+              "back",
+              "The back",
+              {
+                "leg": {
+                  "splitAt": "back"
+                }
+              }
+            ]
+          ]
+        },
+        "splitHeight": {
+          "label": "Split height",
+          "says": "How far up the split goes: a small notch, short, halfway, or up to the hip.",
+          "values": [
+            [
+              "short",
+              "Short",
+              {
+                "leg": {
+                  "splitHeight": 0.06
+                }
+              }
+            ],
+            [
+              "notch",
+              "A notch",
+              {
+                "leg": {
+                  "splitHeight": 0.025
+                }
+              }
+            ],
+            [
+              "mid",
+              "Halfway",
+              {
+                "leg": {
+                  "splitHeight": 0.14
+                }
+              }
+            ],
+            [
+              "hip",
+              "Up to the hip",
+              {
+                "leg": {
+                  "splitTo": "hips"
                 }
               }
             ]
@@ -2874,8 +3290,7 @@
       "options": {
         "rise": "regular",
         "length": "full",
-        "style": "plain",
-        "sides": "closed"
+        "style": "plain"
       },
       "fabric": "stretch",
       "colour": "#1d1d22",
@@ -2888,8 +3303,7 @@
       "options": {
         "rise": "high",
         "length": "full",
-        "style": "plain",
-        "sides": "closed"
+        "style": "plain"
       },
       "fabric": "stretch",
       "colour": "#1d1d22",
@@ -2902,8 +3316,7 @@
       "options": {
         "rise": "high",
         "length": "full",
-        "style": "seamless",
-        "sides": "closed"
+        "style": "seamless"
       },
       "fabric": "stretch",
       "colour": "#6a7fd8",
@@ -2916,8 +3329,7 @@
       "options": {
         "rise": "high",
         "length": "capri",
-        "style": "plain",
-        "sides": "closed"
+        "style": "plain"
       },
       "fabric": "stretch",
       "colour": "#3a3d48",
@@ -2930,8 +3342,7 @@
       "options": {
         "rise": "high",
         "length": "bike",
-        "style": "plain",
-        "sides": "closed"
+        "style": "plain"
       },
       "fabric": "stretch",
       "colour": "#1d1d22",
@@ -2944,8 +3355,7 @@
       "options": {
         "rise": "regular",
         "length": "cheeky",
-        "style": "seamless",
-        "sides": "closed"
+        "style": "seamless"
       },
       "fabric": "stretch",
       "colour": "#1d1d22",
@@ -2959,7 +3369,9 @@
         "rise": "high",
         "length": "micro",
         "style": "sport",
-        "sides": "split"
+        "split": "arch",
+        "splitAt": "sides",
+        "splitHeight": "short"
       },
       "fabric": "satin",
       "colour": "#2457d6",
@@ -2975,8 +3387,7 @@
       "options": {
         "rise": "regular",
         "length": "full",
-        "style": "jeans",
-        "sides": "closed"
+        "style": "jeans"
       },
       "fabric": "denim",
       "colour": "#3c5478",
@@ -2989,8 +3400,7 @@
       "options": {
         "rise": "high",
         "length": "full",
-        "style": "jeans",
-        "sides": "closed"
+        "style": "jeans"
       },
       "fabric": "leather",
       "colour": "#1a1a1c",
@@ -3003,8 +3413,7 @@
       "options": {
         "rise": "regular",
         "length": "shorts",
-        "style": "jeans",
-        "sides": "closed"
+        "style": "jeans"
       },
       "fabric": "denim",
       "colour": "#5a78a3",
