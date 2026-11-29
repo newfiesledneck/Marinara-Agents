@@ -4,6 +4,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.51",
+          "date": "2026-11-29",
+          "notes": "- Edges and hems are clean: a garment's edges and the line where a band meets its cloth are smooth curves, not zigzags.\n- A Hem width slider under each cut garment makes its hems, bands and trims narrower or wider.\n- Lace on a string side stays whole: where a garment is string-thin its lace is drawn solid, easing into open lace, and narrow lace sides keep their lace without the scallops cutting through.",
+          "highlight": false
+        },
+        {
           "version": "0.1.50",
           "date": "2026-11-29",
           "notes": "- Panties cover the crotch again: a gusset strip runs under it from front to back, which 0.1.47 had cut away.\n- Booty shorts no longer hang a flap of cloth between the thighs behind.\n- Waistband shapes look as they say: Straight reads straight from the front, Curved dips to the middle, and High on the hips lifts the whole side of a pair of panties, keeping it as tall. Pants and skirts have the same Waistband shape choice as panties.\n- Dresses have a Fit too: skin-tight (close over the hips and thighs), fitted, relaxed and baggy, the bodice and skirt letting out together.",
@@ -115,12 +121,6 @@
           "version": "0.1.32",
           "date": "2026-11-28",
           "notes": "- The Realistic body bends better at the hips. Its hips and thighs now move as the Vitruvian Project (CC0) weights this same character, so a raised or turned leg no longer folds the waist or drags a buttock with it. Its buttocks' bounce hangs from the hips, as on the other bodies.\n- Its eyelashes are the Vitruvian Project's, set along the lids by hand. The lower ones are short and sparse.\n- Clothes on it no longer tear while it moves. The small holes where a hem or waistband met the cloth are closed, and a skirt's middle hangs from the hips instead of being pulled down between the legs.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.31",
-          "date": "2026-11-28",
-          "notes": "- The Realistic body has clothes: a plunge bra, cheeky panties, a tank top, a crop top, a T-shirt, a minidress, dolphin shorts, leggings, a miniskirt and joggers. Choose them on its Clothes tab, one each for bra, panties, top and bottom, each in a colour and fabric of your choosing.\n- They're made for this body and fitted to it: each follows the shape sliders and moves with the body, the bust and buttocks too, and the skin under fitted clothes isn't drawn, so it can't show through.\n- Six fabrics from Poly Haven (CC0): cotton jersey, stretch, satin, denim, leather and fleece.\n- The T-shirt and joggers are the Vitruvian character's own (CC0). The rest were made here, cut from the body's own shape.\n- Generate and Revise avatar can dress the Realistic body.",
           "highlight": false
         }
       ]

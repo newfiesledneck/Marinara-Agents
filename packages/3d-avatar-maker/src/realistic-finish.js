@@ -182,12 +182,12 @@ const KEPT = 8;
 /**
  * A cut garment's detail picture: its style picture (`name`, the kit's .webp) with the finishes of its edges drawn
  * on (`meshes`: realistic-cut.js cutMeshes', each point's `hem` and second texture coordinates; `finishes`: each
- * edge's finish, by the edges' numbers there), kept by `key`.
+ * edge's finish, by the edges' numbers there; `hemWidth`, how much wider than the finish says), kept by `key`.
  * The style picture alone where there's no browser to draw in.
  */
-export function finishedPicture(key, name, meshes, finishes = []) {
+export function finishedPicture(key, name, meshes, finishes = [], hemWidth = 1) {
   if (!pictures.has(key)) {
-    pictures.set(key, drawn(key, name, meshes, finishes));
+    pictures.set(key, drawn(key, name, meshes, finishes, hemWidth));
     // (The oldest let go; a figure still showing it has it drawn again from its canvas.)
     if (pictures.size > KEPT) {
       const [oldest, old] = pictures.entries().next().value;
@@ -198,7 +198,7 @@ export function finishedPicture(key, name, meshes, finishes = []) {
   return pictures.get(key);
 }
 
-async function drawn(key, name, meshes, finishes) {
+async function drawn(key, name, meshes, finishes, hemWidth) {
   const bitmap = typeof document === "undefined" ? null : await bitmapOf(name).catch(() => null);
   if (!bitmap) return texture(name, null, true);
   const canvas = document.createElement("canvas");
@@ -208,7 +208,7 @@ async function drawn(key, name, meshes, finishes) {
   context.drawImage(bitmap, 0, 0, PICTURE, PICTURE);
   const image = context.getImageData(0, 0, PICTURE, PICTURE);
   const px = image.data;
-  const widths = finishes.map((finish) => GARMENTS.finishes[finish].width);
+  const widths = finishes.map((finish) => GARMENTS.finishes[finish].width * hemWidth);
   for (const { geometry } of meshes) {
     const uv = geometry.attributes.uv1?.array;
     const hem = geometry.attributes.hem?.array;

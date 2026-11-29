@@ -13,7 +13,7 @@
 //     makeup: { eyeshadow: { colour, amount }, eyeliner, blush, lipstick: { amount } },  MAKEUP_LAYERS
 //     stubble: { shape, density, colour },  stubble painted on the skin (STUBBLE)
 //     toenails, realBare,              painted toenails or not; its painted underwear off
-//     realWear: { slot: { item, options, colour, colour2, blend, trims, fabric, thickness, hemThickness, fit } },
+//     realWear: { slot: { item, options, colour, colour2, blend, trims, fabric, thickness, hemThickness, hemWidth, fit } },
 //                                      its clothes (docs/GARMENTS.md)
 //     physics: { part: { on, amount } },  what moves on springs (physics.js)
 //     preset }                         the name of the preset it began from
@@ -105,6 +105,9 @@ export function checkLook(raw) {
         if (Number.isFinite(entry[field]))
           worn[slot][field] =
             Math.round(Math.max(CLOTH_THICKNESS[0], Math.min(CLOTH_THICKNESS[1], entry[field])) * 100) / 100;
+      // (And how wide its hems and bands are, a share of its finishes' own: HEM_WIDTH.)
+      if (Number.isFinite(entry.hemWidth))
+        worn[slot].hemWidth = Math.round(Math.max(HEM_WIDTH[0], Math.min(HEM_WIDTH[1], entry.hemWidth)) * 100) / 100;
       // (And how it fits, one of REALISTIC_FITS: a family's that has fits.)
       if (REALISTIC_FITS.some(([fit]) => fit === entry.fit)) worn[slot].fit = entry.fit;
       if (REALISTIC_BLENDS.some(([blend]) => blend === entry.blend)) worn[slot].blend = entry.blend;
@@ -968,6 +971,8 @@ export const REALISTIC_FABRICS = GARMENTS.fabrics.map((fabric) => [
  * share of the fabric's own thickness (a look's realWear `thickness` and `hemThickness`; 1 as made).
  */
 export const CLOTH_THICKNESS = [0.5, 4];
+/** How much narrower or wider a cut garment's hems and bands can be made than its finishes are (a look's realWear `hemWidth`; 1 as made). */
+export const HEM_WIDTH = [0.4, 2];
 /**
  * How a garment can fit, a family's that has fits (realistic-garments.json `fits`; make_realistic.py tight_moves,
  * settled_moves): [name, label, what it is]. Fitted is as the garment is made.

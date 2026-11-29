@@ -7,6 +7,7 @@ import {
   BUILT_IN_PRESETS,
   CLOTH_COLOURS,
   CLOTH_THICKNESS,
+  HEM_WIDTH,
   REALISTIC_FITS,
   EYE_COLOURS,
   EYE_PICTURES,
@@ -648,6 +649,19 @@ export function createPanel(actions) {
                 onReset: () => put({ ...worn, [field]: undefined }),
               }),
             ),
+            // (How wide its hems and bands are, a cut garment's: realistic-cut.js variantOf `hemWidth`.)
+            family?.edges
+              ? slider({
+                  name: `${label}: hem width`,
+                  says: "How wide its hems, bands and trims are, from the edge in. 100 is as its edges are made; narrower keeps them out of small parts, a string's side.",
+                  ends: ["Narrower", "Wider"],
+                  least: HEM_WIDTH[0],
+                  most: HEM_WIDTH[1],
+                  at: worn.hemWidth ?? 1,
+                  onInput: (value) => put({ ...worn, hemWidth: Math.round(value * 100) / 100 }, false),
+                  onReset: () => put({ ...worn, hemWidth: undefined }),
+                })
+              : null,
             // (How it fits, a family's that has fits: make_realistic.py tight_moves, settled_moves.)
             family?.fits
               ? row(

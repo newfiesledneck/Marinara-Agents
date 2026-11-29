@@ -2293,6 +2293,37 @@ for (const figure of Object.values(made)) figure.dispose();
         Math.min(...pantiesOf({ ...base, cut: "boxer" }).map(([, , z]) => z)) < crotch - 0.08,
         "panties: boxer briefs reach down the thigh",
       );
+      // (A narrower hem width makes its trim narrower; each point says how narrow the garment is there, so a string's
+      // lace is drawn whole: realistic-clothes.js withDetail.)
+      {
+        const lace = { ...base, style: "lace", cut: "cheeky", sides: "string" };
+        const trimOf = (hemWidth) => {
+          const out = cutMeshes(panties, variantOf("panties", lace, { hemWidth }), marks);
+          return out.find(({ part }) => part === "trim").geometry;
+        };
+        const [usualTrim, narrowTrim] = [trimOf(1), trimOf(0.5)];
+        const areaOf = (geometry) => {
+          const [p, index] = [geometry.attributes.position.array, geometry.index.array];
+          let sum = 0;
+          for (let t = 0; t < index.length; t += 3) {
+            const [a, b, c] = [0, 1, 2].map((k) => [0, 1, 2].map((d) => p[index[t + k] * 3 + d]));
+            const [u, v] = [b, c].map((q) => q.map((value, d) => value - a[d]));
+            sum += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2;
+          }
+          return sum;
+        };
+        assert.ok(
+          areaOf(narrowTrim) < areaOf(usualTrim) * 0.8,
+          `panties: a narrower hem width gives a narrower trim (${(areaOf(narrowTrim) * 1e4).toFixed(0)} of ${(areaOf(usualTrim) * 1e4).toFixed(0)} cm²)`,
+        );
+        const spans = Array.from(usualTrim.attributes.span.array);
+        assert.ok(Math.min(...spans) < 0.012, "panties: a string's side is measured as narrow");
+        assert.notEqual(
+          variantOf("panties", lace, { hemWidth: 0.5 }).key,
+          variantOf("panties", lace).key,
+          "panties: a hem width is a cut of its own",
+        );
+      }
       // (The gusset at the crotch's own middle, not lining the fold between the thighs; a G-string's string all the
       // way round the back, under a waistband that dips there; and the band at a low pair's hips whole, its cloth
       // cut along each edge in turn: cut by the nearer edge at each corner, triangles wider than the band fell out,
