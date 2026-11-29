@@ -1489,7 +1489,7 @@ and the chosen item's settings, with their values, on the right.
 
 ## Next, in order
 
-1. **A Look tab:** outline, rim light and shading, as VRoid's, each per part (hair, face, body, accessories). They
+1. **A Look tab:** outline, rim light and shading, each per part (hair, face, body, accessories). They
    are MToon's settings, which a saved VRM carries.
 2. **Tops, skirts and dresses as families.** Tops: necklines (scoop, V, deep V, square), crop and knotted under
    the bust, straps and sleeves. Skirts: lengths. Dresses: lengths, necklines, shoulders, sleeves. Each needs a
