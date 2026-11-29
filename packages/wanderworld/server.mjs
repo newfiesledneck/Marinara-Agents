@@ -1823,7 +1823,9 @@ const PICTURE_MOST = 4 * 1024 * 1024;
  * picture type, at most PICTURE_MOST bytes: nothing a card's text could point elsewhere.
  */
 export async function avatarPicture(path, read = engineResponse) {
-  const match = /^\/api\/avatars\/file\/([\w.-]{1,200}\.(png|jpe?g|webp|gif))$/iu.exec(String(path ?? "").split("?")[0]);
+  const match = /^\/api\/avatars\/file\/([\w.-]{1,200}\.(png|jpe?g|webp|gif))$/iu.exec(
+    String(path ?? "").split("?")[0],
+  );
   if (!match || match[1].includes("..")) return null;
   const response = await read(`/api/avatars/file/${encodeURIComponent(match[1])}`, { method: "GET" });
   const bytes = Buffer.from(await response.arrayBuffer());
@@ -2753,7 +2755,10 @@ Cover the whole day from 0 to 24 in order, hours in halves at most. "home" is at
             result = await ask(picture);
           } catch (error) {
             if (!picture) throw error;
-            logger.warn("[wanderworld] designing from a picture failed, so from words alone: %s", error?.message ?? error);
+            logger.warn(
+              "[wanderworld] designing from a picture failed, so from words alone: %s",
+              error?.message ?? error,
+            );
             seen = false;
             result = await ask(null);
           }

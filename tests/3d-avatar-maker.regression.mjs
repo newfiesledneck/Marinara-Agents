@@ -163,6 +163,53 @@ const VRM_REQUIRED = [
   }
 }
 
+// ── The maker's tabs, and the pictures on its grids (thumbs.js): every item has its tile on a sheet ──
+{
+  const { TABS } = await import("../packages/3d-avatar-maker/src/panel.js");
+  assert.deepEqual(
+    TABS.map(([tab]) => tab),
+    ["presets", "face", "hair", "body", "outfit", "generate", "save"],
+    "the tabs across the top, in order",
+  );
+  const { SHEET_ACROSS, SHEETS, TILE, thumbStyle } = await import("../packages/3d-avatar-maker/src/thumbs.js");
+  const values = (list) => list.map(([value]) => value);
+  assert.deepEqual(
+    SHEETS.presets,
+    looks.BUILT_IN_PRESETS.map((_, at) => String(at)),
+    "a tile for every preset",
+  );
+  assert.deepEqual(SHEETS.hair, values(looks.REALISTIC_HAIR), "a tile for every hair style");
+  assert.deepEqual(SHEETS.beards, values(looks.REALISTIC_BEARDS), "a tile for every beard");
+  assert.equal(SHEETS.brows.length, looks.REALISTIC_BROWS, "a tile for every brow style");
+  assert.deepEqual(SHEETS.makeup, ["none", ...values(looks.MAKEUP_PRESETS)], "a tile for every makeup preset");
+  assert.deepEqual(SHEETS.clothes, values(looks.REALISTIC_CLOTHES), "a tile for every garment");
+  assert.deepEqual(SHEETS.fabrics, values(looks.REALISTIC_FABRICS), "a tile for every fabric");
+  /** A WebP picture's width and height, from its header (lossy, lossless or extended). */
+  const webpSize = (bytes) => {
+    const chunk = bytes.toString("ascii", 12, 16);
+    if (chunk === "VP8X") return [1 + bytes.readUIntLE(24, 3), 1 + bytes.readUIntLE(27, 3)];
+    if (chunk === "VP8L") {
+      const bits = bytes.readUInt32LE(21);
+      return [1 + (bits & 0x3fff), 1 + ((bits >> 14) & 0x3fff)];
+    }
+    return [bytes.readUInt16LE(26) & 0x3fff, bytes.readUInt16LE(28) & 0x3fff];
+  };
+  for (const [kind, list] of Object.entries(SHEETS)) {
+    for (const value of list)
+      assert.match(thumbStyle(kind, value), /realistic-thumbs-.+background-position/u, `${kind}: ${value} has a tile`);
+    assert.equal(thumbStyle(kind, "no-such-item"), "", `${kind}: an unknown item has no tile`);
+    const size = webpSize(await readFile(join(kitRoot, "avatar", `realistic-thumbs-${kind}.webp`)));
+    assert.deepEqual(
+      size,
+      [SHEET_ACROSS * TILE, Math.ceil(list.length / SHEET_ACROSS) * TILE],
+      `${kind}: the sheet in the kit is laid out as the list is`,
+    );
+  }
+  for (const [eye] of [[looks.TINT], ...looks.EYE_PICTURES])
+    assert.match(thumbStyle("eyes", eye), /realistic-eyes\.webp/u, `the eyes' ${eye} has a tile`);
+  assert.match(thumbStyle("eyes", looks.TINT), /background-position:100% 100%/u, "the own iris is the last tile");
+}
+
 // ── A figure stands on the floor, on a full humanoid skeleton, in each pose ──
 /** A new look of a female or a male build, with `over` laid on it. */
 const startOf = (build, over = {}) =>

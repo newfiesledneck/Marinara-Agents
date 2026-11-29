@@ -64,7 +64,7 @@
         },
         "id": "3d-avatar-maker",
         "name": "3D Avatar Maker",
-        "version": "0.1.38",
+        "version": "0.1.39",
         "description": "Build a realistic 3D avatar for a character or persona on its own Home tab: start from a ready-made face, shape the body and face, pick skin, eyes, hair and clothes, then save it as a VRM or GLB file and import it under the 3D Avatars agent. No other software is needed. Alpha: the avatar blinks, talks, shows feelings and swings its hair; more is coming. Install it, then open Home → 3D Avatar Maker.",
         "engine": {
           "min": "2.4.6",
@@ -250,7 +250,14 @@
               "kit/avatar/realistic-skin-torso-normal.webp",
               "kit/avatar/realistic-skin-torso-rough-female.webp",
               "kit/avatar/realistic-skin-torso-rough-male.webp",
-              "kit/avatar/realistic-skin-torso-rough.webp"
+              "kit/avatar/realistic-skin-torso-rough.webp",
+              "kit/avatar/realistic-thumbs-beards.webp",
+              "kit/avatar/realistic-thumbs-brows.webp",
+              "kit/avatar/realistic-thumbs-clothes.webp",
+              "kit/avatar/realistic-thumbs-fabrics.webp",
+              "kit/avatar/realistic-thumbs-hair.webp",
+              "kit/avatar/realistic-thumbs-makeup.webp",
+              "kit/avatar/realistic-thumbs-presets.webp"
             ]
           }
         },
@@ -262,8 +269,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "6cf674ed8fbb6a522e2e06541ff91d24f2952b3f0254a6026ec588759c201a0e",
-            "bytes": 1304880
+            "sha256": "391b9ea0a7d275970d80690356d08bbdcb13ba2c28dfed20971744163af8b969",
+            "bytes": 1311515
           },
           {
             "path": "3d-avatar-maker-icon.webp",
@@ -1074,6 +1081,41 @@
             "path": "kit/avatar/realistic-skin-torso-rough.webp",
             "sha256": "cf2d795f7be99742060dff1d9bfc48e0cdce0959c9b783099d554d27403e1a0f",
             "bytes": 19674
+          },
+          {
+            "path": "kit/avatar/realistic-thumbs-beards.webp",
+            "sha256": "384d515d65c4b3a49408e2b89f218dfb06f1fce55c513bd441243943f8764ee5",
+            "bytes": 29302
+          },
+          {
+            "path": "kit/avatar/realistic-thumbs-brows.webp",
+            "sha256": "80253545bdb0d5311d3fd4738e041b2d81996022526e418cd13d9a2b767f3ed1",
+            "bytes": 30500
+          },
+          {
+            "path": "kit/avatar/realistic-thumbs-clothes.webp",
+            "sha256": "a5a3f263518e47274c383127f902e797fcef5d86904400260a83bf819a993f45",
+            "bytes": 49736
+          },
+          {
+            "path": "kit/avatar/realistic-thumbs-fabrics.webp",
+            "sha256": "615c7759f6d4a378717f8febb99a8519bda2781467d1ac66a38375be184f15df",
+            "bytes": 167962
+          },
+          {
+            "path": "kit/avatar/realistic-thumbs-hair.webp",
+            "sha256": "ae3b73e9afdcd3359d99b7057590031241c878a40306dc681c4fd20fbc2a9f19",
+            "bytes": 70294
+          },
+          {
+            "path": "kit/avatar/realistic-thumbs-makeup.webp",
+            "sha256": "21b0dce2bf12b58b5c1bd415ed4fa458759bb01221ce7c2e37b97942d35809a2",
+            "bytes": 27422
+          },
+          {
+            "path": "kit/avatar/realistic-thumbs-presets.webp",
+            "sha256": "05fb63e74340e9651c7ee0831bea6d8720b43f9bfe2854d1961d75c78c713e86",
+            "bytes": 28168
           }
         ],
         "permissions": [
@@ -1084,9 +1126,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/3d-avatar-maker.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/3d-avatar-maker-0.1.38.zip",
-        "sha256": "3364847b7099a96c907e64ad5abf9baf069cf052bd0638bd1869d560a301f85b",
-        "bytes": 31450203
+        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/3d-avatar-maker-0.1.39.zip",
+        "sha256": "5f405f8220304d0a4730daa4f689c024a019ef30e71dd1db88f159d0da1b498e",
+        "bytes": 31862883
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/3d-avatar-maker/README.md"
     },
@@ -6529,7 +6571,7 @@
         },
         "id": "wanderworld",
         "name": "Wanderworld",
-        "version": "0.7.63",
+        "version": "0.7.64",
         "description": "A walkable low-poly 3D world on its own Home tab: towns, farms and wild land made from a seed, lived in by your characters, who keep their own days. Walk it as your persona, talk to people with AI replies, start scenes, and illustrate the moment. Alpha. Install it, restart Marinara Engine when prompted, then open Home → Wanderworld.",
         "engine": {
           "min": "2.4.6",
@@ -6739,13 +6781,13 @@
           },
           {
             "path": "client.js",
-            "sha256": "270a4766e1d1d200b959d42522a93043d654d3d84f72f5a7784c0a0baea8ee2d",
+            "sha256": "26a163615b391649cf1d433d072259f7f0d51b07f717079a611a2f0c2c5f3cbd",
             "bytes": 3554906
           },
           {
             "path": "server.mjs",
-            "sha256": "8b4e23f877ba0264ffd062bde0e40da9925ae76b7ba91ec40d112f64d0f33f38",
-            "bytes": 193908
+            "sha256": "f3a955f85536ea892452775bc252a8c908b5b495da48c444cd5d3fd56d51e2b5",
+            "bytes": 193960
           },
           {
             "path": "wanderworld-icon.webp",
@@ -7625,9 +7667,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/wanderworld.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/wanderworld-0.7.63.zip",
-        "sha256": "1ced9ec8d061187ec4025d6212e1c707a03010085903ceaf04aa83ea9e8498dc",
-        "bytes": 82880777
+        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/wanderworld-0.7.64.zip",
+        "sha256": "f870500541617363cde3936f2a8fff161130cb6e6ccea9d67ca2836a48225d70",
+        "bytes": 82880829
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/wanderworld/README.md"
     },

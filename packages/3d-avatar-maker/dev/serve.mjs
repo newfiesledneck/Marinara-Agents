@@ -131,6 +131,12 @@ createServer(async (request, response) => {
       return send(200, TYPES[".html"], page);
     }
     if (path === "/faces.js") return send(200, TYPES[".js"], await bundle("packages/3d-avatar-maker/dev/faces.js"));
+    // The grid pictures page: draws the item grids' picture sheets from the avatar (dev/thumbs.js).
+    if (path === "/thumbs") {
+      const page = VIEWER.replace("/viewer.js", "/thumbs.js").replace("position: fixed; inset: 0;", "display: none;");
+      return send(200, TYPES[".html"], page);
+    }
+    if (path === "/thumbs.js") return send(200, TYPES[".js"], await bundle("packages/3d-avatar-maker/dev/thumbs.js"));
     if (path === "/viewer.js") return send(200, TYPES[".js"], await bundle("packages/3d-avatar-maker/dev/viewer.js"));
     // The test page can hand a saved file to the check page: POST /dev/out/<name> keeps it in dev/out/.
     if (path.startsWith("/dev/out/")) {
