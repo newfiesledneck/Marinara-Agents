@@ -15,7 +15,7 @@
         },
         "id": "3d-avatar-maker",
         "name": "3D Avatar Maker",
-        "version": "0.1.41",
+        "version": "0.1.42",
         "description": "Build a realistic 3D avatar for a character or persona on its own Home tab: start from a ready-made face, shape the body and face, pick skin, eyes, hair and clothes, then save it as a VRM or GLB file and import it under the 3D Avatars agent. No other software is needed. Alpha: the avatar blinks, talks, shows feelings and swings its hair; more is coming. Install it, then open Home → 3D Avatar Maker.",
         "engine": {
           "min": "2.4.6",
@@ -77,8 +77,6 @@
               "kit/avatar/realistic-cloth-joggers.pack.png",
               "kit/avatar/realistic-cloth-minidress-detail.webp",
               "kit/avatar/realistic-cloth-minidress.pack.png",
-              "kit/avatar/realistic-cloth-miniskirt-detail.webp",
-              "kit/avatar/realistic-cloth-miniskirt.pack.png",
               "kit/avatar/realistic-cloth-panties-detail.webp",
               "kit/avatar/realistic-cloth-panties.pack.png",
               "kit/avatar/realistic-cloth-pants-jeans-high-detail.webp",
@@ -87,6 +85,21 @@
               "kit/avatar/realistic-cloth-pants-plain-detail.webp",
               "kit/avatar/realistic-cloth-pants-seamless-detail.webp",
               "kit/avatar/realistic-cloth-pants.pack.png",
+              "kit/avatar/realistic-cloth-skirt-aline-jeans-high-detail.webp",
+              "kit/avatar/realistic-cloth-skirt-aline-jeans-low-detail.webp",
+              "kit/avatar/realistic-cloth-skirt-aline-jeans-mid-detail.webp",
+              "kit/avatar/realistic-cloth-skirt-aline-plain-detail.webp",
+              "kit/avatar/realistic-cloth-skirt-aline.pack.png",
+              "kit/avatar/realistic-cloth-skirt-pleated-jeans-high-detail.webp",
+              "kit/avatar/realistic-cloth-skirt-pleated-jeans-low-detail.webp",
+              "kit/avatar/realistic-cloth-skirt-pleated-jeans-mid-detail.webp",
+              "kit/avatar/realistic-cloth-skirt-pleated-plain-detail.webp",
+              "kit/avatar/realistic-cloth-skirt-pleated.pack.png",
+              "kit/avatar/realistic-cloth-skirt-straight-jeans-high-detail.webp",
+              "kit/avatar/realistic-cloth-skirt-straight-jeans-low-detail.webp",
+              "kit/avatar/realistic-cloth-skirt-straight-jeans-mid-detail.webp",
+              "kit/avatar/realistic-cloth-skirt-straight-plain-detail.webp",
+              "kit/avatar/realistic-cloth-skirt-straight.pack.png",
               "kit/avatar/realistic-cloth-top-plain-detail.webp",
               "kit/avatar/realistic-cloth-top.pack.png",
               "kit/avatar/realistic-cloth-tshirt.pack.png",
@@ -218,8 +231,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "3d6363fb6e47a26c6190e1ccc73563975f80ec74e9e99b96ee88b05500dda143",
-            "bytes": 1453038
+            "sha256": "b13dff33b187efd90a908f347df3402974382c814c7ce9b1d2ffd8b2855e2c99",
+            "bytes": 1460735
           },
           {
             "path": "3d-avatar-maker-icon.webp",
@@ -407,16 +420,6 @@
             "bytes": 183227
           },
           {
-            "path": "kit/avatar/realistic-cloth-miniskirt-detail.webp",
-            "sha256": "11207130bd627c223a5952fc99a8a2ed89d87ee66b777eb8e53d90fb3ddfa75c",
-            "bytes": 154518
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-miniskirt.pack.png",
-            "sha256": "bcf64dad6e33947f4c5446c0b25194a01edb84fb0bb6c123e4a911e93445bf2b",
-            "bytes": 75460
-          },
-          {
             "path": "kit/avatar/realistic-cloth-panties-detail.webp",
             "sha256": "afa3dd32860a02b50dfda65e37af78bfa62585e1c9bdc4d73c25daced2a3a309",
             "bytes": 104726
@@ -455,6 +458,81 @@
             "path": "kit/avatar/realistic-cloth-pants.pack.png",
             "sha256": "566d71241912e80ee181ee65480dcd2911985fe8909b665e02136195aeef526f",
             "bytes": 161390
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-skirt-aline-jeans-high-detail.webp",
+            "sha256": "9540998ccb32719446f8585eb8476be06a0b4fdc9f50da99d7262857c828ca8e",
+            "bytes": 79342
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-skirt-aline-jeans-low-detail.webp",
+            "sha256": "b8362e485299ac72e29357ccd7f49ced104cdf2297d32d1f2e40ac2751ca7389",
+            "bytes": 77788
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-skirt-aline-jeans-mid-detail.webp",
+            "sha256": "460ee261ef9253e8e1b22d9ffb6a97fb666295da0b3b7192933b2a66a05a01a6",
+            "bytes": 78816
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-skirt-aline-plain-detail.webp",
+            "sha256": "29d29ce91fdf6d4ba38f5dcddf8c7290ad8f8f2e886101eb8f1aadfc3e883e42",
+            "bytes": 26748
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-skirt-aline.pack.png",
+            "sha256": "cdc17bd0f59ecb7ccc72f12f1e656337e71737d4e67295251d173889d0eb8565",
+            "bytes": 112936
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-skirt-pleated-jeans-high-detail.webp",
+            "sha256": "571607bdea07b4fcf11337b91acd3611e35105bec929699dd968bb6724369dad",
+            "bytes": 76916
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-skirt-pleated-jeans-low-detail.webp",
+            "sha256": "a61a5863113f15852ee0675e5208091ee9ee33c85fcc5cbf5517f7c4431b216e",
+            "bytes": 75148
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-skirt-pleated-jeans-mid-detail.webp",
+            "sha256": "f99e950c84c91fb7cef24786b11f3ede13deb678e08ea426a5b0faac3d31de81",
+            "bytes": 75996
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-skirt-pleated-plain-detail.webp",
+            "sha256": "3b269ac79548be4681798a150ac7f60637495fb20bab541ba17f2f03e11fbb7c",
+            "bytes": 26596
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-skirt-pleated.pack.png",
+            "sha256": "bbe02d605081ff4cdc49b46a1c292286ea64e7fea282977abc67c66cb0404ab6",
+            "bytes": 172048
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-skirt-straight-jeans-high-detail.webp",
+            "sha256": "5b3428b4ff91a70f5c277da58ef55ae6f1f5c5009a7ea4e6915168e988ab8b4e",
+            "bytes": 140078
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-skirt-straight-jeans-low-detail.webp",
+            "sha256": "899791956520d4e261aafdd105803e375f7c105a032aafa084e6a4d3ea97a708",
+            "bytes": 134784
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-skirt-straight-jeans-mid-detail.webp",
+            "sha256": "4e2924817217a8a391d139454467c745ed97cefae0655656b005cba4f246b21d",
+            "bytes": 135734
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-skirt-straight-plain-detail.webp",
+            "sha256": "5fac2f321011e6ea6fc6f2bfe9973010fdeba3f3294f6e5b6b4bb69d18aff183",
+            "bytes": 32506
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-skirt-straight.pack.png",
+            "sha256": "3b82f58ba8edc6acbcb90fcad8cad070a04caebfcf99eada32a3d9b6c19a3c2e",
+            "bytes": 94930
           },
           {
             "path": "kit/avatar/realistic-cloth-top-plain-detail.webp",
@@ -1033,8 +1111,8 @@
           },
           {
             "path": "kit/avatar/realistic-thumbs-clothes.webp",
-            "sha256": "8c6b2f03d93684c45013ee4ace789617bc730870bfc31d53d3431b8640a73caf",
-            "bytes": 68274
+            "sha256": "d6654f7ae0369bdb042e19c21bcd08645930f24d2a6de2ea35f51d185c4ef06a",
+            "bytes": 84460
           },
           {
             "path": "kit/avatar/realistic-thumbs-fabrics.webp",
@@ -1065,9 +1143,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/3d-avatar-maker.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/3d-avatar-maker-0.1.41.zip",
-        "sha256": "790d57883393a270bd6f8efb4da1771394f5c9a94d1c3046b663806c922c74b4",
-        "bytes": 31805224
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/3d-avatar-maker-0.1.42.zip",
+        "sha256": "8c2490ad871a11054c720f5006b600f8202c795fc0c79b185896915afafe3f9b",
+        "bytes": 32945547
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/3d-avatar-maker/README.md"
     },

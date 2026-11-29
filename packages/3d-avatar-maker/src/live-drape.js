@@ -14,7 +14,7 @@
 // `drapeOffset`). A saved file can't do this (another app has only the springs), so it keeps the hair draped as the
 // body rests (the mesh's `position`; the style's own shape is its `styled`, which the exporter leaves out).
 import { Matrix3, Matrix4, Vector3 } from "three";
-import { drape, skinCloud } from "./drape.js";
+import { drape, keepClear, skinCloud } from "./drape.js";
 
 const GUIDES = 700; // strands draped each frame; the others follow them
 const SKIN_EVERY = 0.01; // metres: of the skin's points, one is kept for each cube this wide
@@ -256,6 +256,189 @@ export function liveDrape({ hair, styled, order, skins, head, over, clear }) {
       }
     }
     geometry.attributes.drapeOffset.needsUpdate = true;
+  }
+  return { update };
+}
+
+const CLOTH_REACH = 0.05; // metres: skin this far from a hanging garment's point can push it out (a knee come through)
+const CLOTH_SKIN_EVERY = 0.007; // metres: of the legs' and hands' skin, one point is kept for each cube this wide
+const LEG_BINS = 10; // pieces along each leg bone over which its thickness is measured (liveCloth)
+const LEG_SIDES = 16; // sides round each leg bone over which its thickness is measured (liveCloth)
+// Metres: skin further than this from a leg's line isn't that leg's (the buttocks, the feet, the other leg), and
+// the top of a thigh, LEG_FROM of the way down it, is left to the skin: the hips round it aren't round.
+const LEG_MOST = 0.1;
+const LEG_FROM = 0.3;
+
+/**
+ * A hanging garment (a skirt: realistic-clothes.js hangs it on chains) kept out of the legs and hands as they are
+ * now, frame by frame: the maker's preview only, as the hair's drape is. A skirt's cloth is carried by the skin and
+ * its chains as the body rests; a knee lifted in a stride, a seated thigh or a hand in the lap comes through it.
+ * So each frame the body has moved, every point of `meshes` (the garment's cloth and trim) where the bones put it
+ * is pushed out to `clear` off the skin of `skins` ([{ mesh, keep(x, y, z), round }]), as posed now, and what each
+ * was pushed by is added after it is skinned (`drapeOffset`). A saved file has only the springs, and leaves this out.
+ * The skin is only looked for a few centimetres round a point, and the nearest skin to a point inside a knee can
+ * be beside it, so cloth inside a leg is first pushed out from the line of its bone (`legs`: [[bone, the next bone
+ * down]]) to the leg's thickness there and on that side, measured from the skin of the sets marked `round`.
+ */
+export function liveCloth({ meshes, skins, legs, clear }) {
+  const pieces = meshes.map((mesh) => {
+    const { geometry } = mesh;
+    const bind = geometry.attributes.position.array;
+    const count = bind.length / 3;
+    geometry.setAttribute("drapeOffset", new geometry.attributes.position.constructor(new Float32Array(count * 3), 3));
+    geometry.userData.previewOnly = ["drapeOffset"];
+    for (const each of [mesh.material].flat()) {
+      const own = each.onBeforeCompile;
+      const ownKey = each.customProgramCacheKey;
+      each.onBeforeCompile = (shader, renderer) => {
+        own?.call(each, shader, renderer);
+        shader.vertexShader = `attribute vec3 drapeOffset;\n${shader.vertexShader}`.replace(
+          "#include <skinning_vertex>",
+          "#include <skinning_vertex>\ntransformed += drapeOffset;",
+        );
+      };
+      each.customProgramCacheKey = () => `${ownKey?.call(each) ?? ""}|live-cloth`;
+      each.needsUpdate = true;
+    }
+    const ids = Array.from({ length: count }, (_, i) => i);
+    return { mesh, bind, ids, now: new Float32Array(count * 3), pushed: new Float32Array(count * 3) };
+  });
+  const skinSets = skins.map(({ mesh, keep }) => {
+    const bind = mesh.geometry.attributes.position.array;
+    const taken = new Set();
+    const ids = [];
+    for (let v = 0; v < bind.length / 3; v++) {
+      const [x, y, z] = [bind[v * 3], bind[v * 3 + 1], bind[v * 3 + 2]];
+      if (!keep(x, y, z)) continue;
+      const cube = `${Math.floor(x / CLOTH_SKIN_EVERY)},${Math.floor(y / CLOTH_SKIN_EVERY)},${Math.floor(z / CLOTH_SKIN_EVERY)}`;
+      if (taken.has(cube)) continue;
+      taken.add(cube);
+      ids.push(v);
+    }
+    return {
+      mesh,
+      ids,
+      bind,
+      bindNormals: mesh.geometry.attributes.normal.array,
+      position: new Float32Array(ids.length * 3),
+      normal: new Float32Array(ids.length * 3),
+    };
+  });
+  const bones = [...new Set([...meshes, ...skins.map(({ mesh }) => mesh)].flatMap((mesh) => mesh.skeleton.bones))];
+  let last = null;
+  const toLocal = new Matrix3();
+  const off = new Vector3();
+  const lines = legs.map(([from]) => ({
+    thigh: from.name.startsWith("thigh"),
+    a: new Vector3(),
+    d: new Vector3(),
+    u: new Vector3(), // (across the leg, and `w` across it the other way: which way round it a point is)
+    w: new Vector3(),
+    sum: new Float32Array(LEG_BINS * LEG_SIDES),
+    n: new Uint32Array(LEG_BINS * LEG_SIDES),
+  }));
+  const rounds = skinSets.filter((_, k) => skins[k].round);
+
+  /**
+   * The leg line nearest (x, y, z) among `lines`: { line, t (the share along it), far (the distance from it), cell
+   * (its piece along the leg and side round it) }. As a capsule: past either end, from the joint there, so the front
+   * of a bent knee is the leg's too.
+   */
+  function nearestLine(x, y, z) {
+    let best = null;
+    for (const line of lines) {
+      const { a, d } = line;
+      const t = Math.max(0, Math.min(1, ((x - a.x) * d.x + (y - a.y) * d.y + (z - a.z) * d.z) / (d.lengthSq() || 1)));
+      const [ox, oy, oz] = [x - a.x - d.x * t, y - a.y - d.y * t, z - a.z - d.z * t];
+      const far = Math.hypot(ox, oy, oz);
+      if (best && far >= best.far) continue;
+      const round = Math.atan2(
+        ox * line.w.x + oy * line.w.y + oz * line.w.z,
+        ox * line.u.x + oy * line.u.y + oz * line.u.z,
+      );
+      const side = Math.min(LEG_SIDES - 1, Math.floor(((round + Math.PI) / (2 * Math.PI)) * LEG_SIDES));
+      const bin = Math.min(LEG_BINS - 1, Math.floor(t * LEG_BINS));
+      best = { line, t, far, ox, oy, oz, cell: bin * LEG_SIDES + side };
+    }
+    return best;
+  }
+
+  /**
+   * Each leg's thickness, as posed now: the mean distance of its skin from its line, piece by piece along it and
+   * side by side round it (a knee stands out in front, a thigh is wider than it is deep).
+   */
+  function measureLegs() {
+    legs.forEach(([from, to], k) => {
+      const line = lines[k];
+      line.a.setFromMatrixPosition(from.matrixWorld);
+      line.d.setFromMatrixPosition(to.matrixWorld).sub(line.a);
+      const along = line.d.clone().normalize();
+      line.u.setFromMatrixColumn(from.matrixWorld, 0);
+      line.u.addScaledVector(along, -line.u.dot(along)).normalize();
+      line.w.crossVectors(along, line.u);
+      line.sum.fill(0);
+      line.n.fill(0);
+    });
+    for (const { position } of rounds)
+      for (let p = 0; p < position.length; p += 3) {
+        const near = nearestLine(position[p], position[p + 1], position[p + 2]);
+        if (!near || near.far > LEG_MOST) continue;
+        near.line.sum[near.cell] += near.far;
+        near.line.n[near.cell]++;
+      }
+  }
+
+  /** Cloth inside a leg (nearer its line than its skin is there, on average) pushed out to it (`position`, in place). */
+  function outOfLegs(position) {
+    for (let p = 0; p < position.length; p += 3) {
+      const near = nearestLine(position[p], position[p + 1], position[p + 2]);
+      if (!near || near.far < 1e-6 || (near.line.thigh && near.t < LEG_FROM) || !near.line.n[near.cell]) continue;
+      const radius = near.line.sum[near.cell] / near.line.n[near.cell];
+      if (near.far >= radius) continue;
+      const by = radius / near.far - 1;
+      position[p] += near.ox * by;
+      position[p + 1] += near.oy * by;
+      position[p + 2] += near.oz * by;
+    }
+  }
+
+  function update() {
+    // (The bones where this frame's pose put them: their world matrices are otherwise brought up to date as it's
+    // drawn, after this, and a leg moving fast would be pushed against where it was a frame ago.)
+    let top = meshes[0];
+    while (top.parent) top = top.parent;
+    top.updateMatrixWorld(true);
+    let sum = 0;
+    for (const bone of bones) {
+      const e = bone.matrixWorld.elements;
+      sum += e[0] * 1.3 + e[5] * 1.7 + e[10] * 1.9 + e[12] * 3.1 + e[13] * 3.7 + e[14] * 4.3 + e[1] + e[6] + e[8];
+    }
+    if (last !== null && Math.abs(sum - last) < STILL) return;
+    last = sum;
+    for (const set of skinSets) posed(set.mesh, set.bind, set.ids, set.position, set.normal, set.bindNormals);
+    measureLegs();
+    const cloud = skinCloud(
+      skinSets.map(({ position, normal }) => ({ position, normal, keep: () => true })),
+      0,
+    );
+    for (const { mesh, bind, ids, now, pushed } of pieces) {
+      const offset = mesh.geometry.attributes.drapeOffset;
+      if (!cloud) {
+        offset.array.fill(0);
+        offset.needsUpdate = true;
+        continue;
+      }
+      posed(mesh, bind, ids, now);
+      pushed.set(now);
+      outOfLegs(pushed);
+      keepClear(pushed, cloud, clear, CLOTH_REACH);
+      toLocal.setFromMatrix4(mat.copy(mesh.matrixWorld).invert());
+      for (let p = 0; p < now.length; p += 3) {
+        off.set(pushed[p] - now[p], pushed[p + 1] - now[p + 1], pushed[p + 2] - now[p + 2]).applyMatrix3(toLocal);
+        off.toArray(offset.array, p);
+      }
+      offset.needsUpdate = true;
+    }
   }
   return { update };
 }

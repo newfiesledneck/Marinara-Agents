@@ -1751,25 +1751,12 @@ def _details(F):
     z = lambda P: P[..., 2]
     under_bust = F.bust[2] - 0.04
     seams = ("seam", dict(line="seam"))
-    # (The miniskirt: a jeans skirt's waistband, belt loops, back yoke and patch pockets, front scoop pockets, a
-    # fly, gold topstitching and copper rivets. Its top is the skirt's (make_clothes): 1.5 cm under the navel.)
-    top = F.navel - 0.015
-    band = top - 0.03
-    gold = ("stitch", dict(line="band", at=(0.0025,), where=lambda P: z(P) < band))
     out = {
         "bra": [seams,
                 ("elastic", dict(width=0.008, where=lambda P: z(P) < under_bust)),
                 ("stitch", dict(at=(0.0065,), length=0.002, gap=0.0008, where=lambda P: z(P) < under_bust)),
                 ("fold", dict(width=0.006, lift=0.0003, where=lambda P: z(P) >= under_bust))],
         "panties": [seams, ("elastic", dict(width=0.009)), ("stitch", dict(at=(0.0075,), length=0.002, gap=0.0008))],
-        "miniskirt": [
-            ("seam", dict(line="band", width=0.001, depth=0.0005)),
-            ("fold", dict(width=0.03, lift=0.0004)),
-            ("stitch", dict(at=(0.002,), where=lambda P: z(P) > band)), gold,
-            ("stitch", dict(at=(0.012,), where=lambda P: z(P) < band - 0.1)),
-            seams, ("stitch", dict(line="seam", at=(0.003, 0.0095), where=lambda P: z(P) < band)),
-            *_jeans(F, lambda x, back: top, 0.03, behind, infront),
-        ],
         "minidress": [seams, ("fold", dict(width=0.008, lift=0.0004)),
                       # (Princess seams from the armhole over the bust to the waist, in front and behind.)
                       ("line", dict(shape=detail.polyline([(0.155, F.armpit - 0.01), (0.125, F.bust[2] + 0.04), (F.bust[0], F.bust[2]), (0.085, F.waist), (0.085, F.navel)], infront))),
@@ -1799,6 +1786,15 @@ def _details(F):
         top_at = lambda x, back, edge=edge: float(_level(F, edge, np.array([x, 0.5 if back else -0.5, _height(F, edge)])))
         out[f"pants-jeans-{rise}"] = [seams, ("stitch", dict(line="seam", at=(0.003, 0.0095), where=lambda P: z(P) < F.navel)),
                                       *_jeans(F, top_at, band_width, behind, infront, middle_seams=True)]
+    # Skirts (the spec's family): seamed at the sides and down the middle behind; jeans ones topstitched, with what
+    # _jeans sews on (the middle in front under the fly drawn), placed for each waist.
+    out["skirt-plain"] = [seams]
+    skirt = SPEC["families"]["skirt"]
+    for rise, _label, patch in skirt["options"]["rise"]["values"]:
+        edge = _edge_with(skirt["edges"]["top"], patch.get("top", {}))
+        top_at = lambda x, back, edge=edge: float(_level(F, edge, np.array([x, 0.5 if back else -0.5, _height(F, edge)])))
+        out[f"skirt-jeans-{rise}"] = [seams, ("stitch", dict(line="seam", at=(0.003, 0.0095), where=lambda P, top=_height(F, edge): z(P) < top - band_width)),
+                                      *_jeans(F, top_at, band_width, behind, infront)]
     return out
 
 
@@ -1834,7 +1830,8 @@ GARMENTS = {
     # round the armholes and sewn along their undersides.)
     "top": dict(make=top, layer=1, pulls=30, seams=dict(sides=True, shoulders=True, arms=True), trim=None, fall=0.35,
                 parts=("torso", "arms", "legs")),
-    "miniskirt": dict(make="skirt", layer=2, pulls=0, seams=dict(back=True, sides=0.0), trim=0.03),
+    # (Skirts: one family, a ring skirt for each of its `bases` (the spec's: its cuts), from the waist to the ankles.)
+    "skirt": dict(make="skirt", layer=2, pulls=0, seams=dict(back=True, sides=0.0), trim=None),
     "minidress": dict(make="dress", layer=2, pulls=30, seams=dict(back=True, sides=0.0, shoulders=True), trim=0.011, fall=0.5),
 }
 INSEAM_UP = 0.06  # metres over the crotch the seams down the legs run, to meet the one down the middle (the cloth spans the crotch above it)
@@ -1843,8 +1840,9 @@ SMOOTH_ROUND = (0.015, 0.032)  # metres round the navel the skin is smoothed for
 NIPPLE_ROUND = (0.006, 0.014)  # metres round a nipple's tip the skin is smoothed for cloth: all of it, then fading out
 NIPPLE_SPAN, NAVEL_SPAN = 0.024, 0.02  # metres round a nipple's tip and the navel laid on the skin's curve round them
 BRIDGE_WIDE, BRIDGE_CLOSE = 60, 15  # times the body's hollows are filled for cloth to span them (tailor.filled, taut `bridge`)
-SKIRT = dict(flare=0.025)
 DRESS = dict(flare=0.03)
+SKIRT_AROUND = 120  # points round a skirt's ring
+PLEAT_POINTS = 6  # points round a skirt's ring for each of its pleats
 
 
 # The fabrics (src/realistic-garments.json `fabrics`, all CC0): each read from its source's folder (`from`: Poly
@@ -2009,6 +2007,30 @@ def make_clothes(C, joints, tails):
             tents[fall] = tailor.Body(tailor.filled(shape_tented, faces, passes=BRIDGE_WIDE), faces, parts, finer=0)
         return tents[fall]
 
+    recipes = _details(F)
+
+    def write_garment(file, name, cloth, layer, trim, keep=0.4):
+        """A garment's cloth written as realistic-cloth-<file>.glb (`name` its family or garment), with its detail
+        pictures: its hems, bands, seams and stitching on a second set of texture coordinates (detail.py). A family's
+        are each of its style pictures, on the one layout, as realistic-cloth-<file>-<picture>-detail. The maker draws
+        its edges' finishes; the edges it cuts are its own, so no thickness is given to the ones it was built with,
+        which it cuts away."""
+        ob = tailor.blender_object(cloth, f"realistic-cloth-{file}", materials, keep)
+        pictures = _pictures(name)
+        if pictures:
+            detail.atlas(ob)
+            for picture in pictures:
+                save_picture(f"realistic-cloth-{file}-{picture}-detail", detail.bake(ob, recipes[f"{name}-{picture}"], DETAIL_SIZE), DETAIL_QUALITY)
+        elif name in recipes:
+            detail.atlas(ob)
+            save_picture(f"realistic-cloth-{file}-detail", detail.bake(ob, recipes[name], DETAIL_SIZE), DETAIL_QUALITY)
+        if trim is not None:
+            tailor.edges_thick(ob, 0.0011 if layer else 0.0008)
+        skin_to(ob, rig, "pelvis")
+        log(f"cloth {file}: {len(ob.data.vertices)} points, {len(ob.data.polygons)} faces")
+        export(os.path.join(MODELS, f"realistic-cloth-{file}.glb"), [rig, ob])
+        bpy.data.objects.remove(ob)
+
     for name, garment in GARMENTS.items():
         if only and name not in only:
             continue
@@ -2016,8 +2038,20 @@ def make_clothes(C, joints, tails):
         fall = garment.get("fall")
         clear = LAYER_CLEAR[layer]
         if made_by == "skirt":
-            cloth = tailor.ring_skirt(body, F.navel - 0.015, CROTCH - 0.115, clear, **SKIRT)
-            cloth = tailor.hem(cloth, trim)
+            # (Each of the family's bases, its cuts: built from just over the waist to the ankles, as rings round
+            # the trunk, flaring by an angle so a shorter cut keeps its shape; pleated ones finer round.)
+            family = SPEC["families"][name]
+            built = family["built"]
+            for base, shape in family["bases"].items():
+                pleats = None
+                if shape.get("pleats"):
+                    start, end = (_height(F, h) for h in shape["open"])
+                    pleats = (shape["pleats"], shape["depth"], start, end)
+                cloth = tailor.ring_skirt(body, _height(F, built["top"]), _height(F, built["hem"]), clear, angle=shape["flare"],
+                                          around=shape["pleats"] * PLEAT_POINTS if pleats else SKIRT_AROUND, pleats=pleats)
+                cloth = tailor.seamed(cloth, _seams(F, **seams))
+                write_garment(f"{name}-{base}", name, cloth, layer, trim, keep=1.0)
+            continue
         elif made_by == "dress":
             top = tailor.tidy(tailor.cut(body, bodice(F, shape), ("torso", "legs")))
             top = tailor.taut(top, body, clear, pulls, bridge=tent(fall) if fall is not None else bridges[BRIDGE_WIDE])
@@ -2031,27 +2065,8 @@ def make_clothes(C, joints, tails):
             if trim is not None:
                 cloth = tailor.hem(cloth, trim)
         # (Its seams cut through it as clean lines, where its pieces are sewn: the fabric is laid out piece by piece.)
-        lines = _seams(F, **seams)
-        cloth = tailor.seamed(cloth, lines)
-        ob = tailor.blender_object(cloth, f"realistic-cloth-{name}", materials, 1.0 if made_by == "skirt" else 0.4)
-        # (Its hems, bands, seams and stitching, as a picture on a second set of texture coordinates: detail.py.)
-        # (A family's: each of its style pictures, on the one layout. The maker draws its edges' finishes; the edges
-        # it cuts are its own, so no thickness is given to the ones it was built with, which it cuts away.)
-        recipes = _details(F)
-        pictures = _pictures(name)
-        if pictures:
-            detail.atlas(ob)
-            for picture in pictures:
-                save_picture(f"realistic-cloth-{name}-{picture}-detail", detail.bake(ob, recipes[f"{name}-{picture}"], DETAIL_SIZE), DETAIL_QUALITY)
-        elif name in recipes:
-            detail.atlas(ob)
-            save_picture(f"realistic-cloth-{name}-detail", detail.bake(ob, recipes[name], DETAIL_SIZE), DETAIL_QUALITY)
-        if trim is not None:
-            tailor.edges_thick(ob, 0.0011 if layer else 0.0008)
-        skin_to(ob, rig, "pelvis")
-        log(f"cloth {name}: {len(ob.data.vertices)} points, {len(ob.data.polygons)} faces")
-        export(os.path.join(MODELS, f"realistic-cloth-{name}.glb"), [rig, ob])
-        bpy.data.objects.remove(ob)
+        cloth = tailor.seamed(cloth, _seams(F, **seams))
+        write_garment(name, name, cloth, layer, trim)
     # The character's own shirt and pants (CC0, by Hope, made on this shape): made lighter for the browser, and
     # their texture coordinates set in metres.
     for name, (theirs, ratio) in {"tshirt": ("Shirt", 0.16), "joggers": ("Pants", 0.16)}.items():

@@ -79,7 +79,8 @@ options, fabrics and the items listed are all in one spec, `src/realistic-garmen
 cut by the maker to the options chosen (`src/realistic-cut.js`, finished by `src/realistic-finish.js`);
 `src/realistic-clothes.js` wears them. Their seams, stitching, pockets and rivets are a style picture,
 `realistic-cloth-<family>-<picture>-detail` (`assets/scripts/detail.py`, a recipe each in `make_realistic.py`
-`_details`), drawn on a second set of texture coordinates; the maker draws each cut edge's finish onto a copy of
+`_details`; a family built once for each of its cuts, as skirts are, has `<family>-<cut>` in place of
+`<family>`), drawn on a second set of texture coordinates; the maker draws each cut edge's finish onto a copy of
 it. Look clothes over on the motions page with `look=` (a look with `realWear`; `detail=0` leaves the detail
 pictures off, `view=hips-side`, `hips-back` or `feet` looks closer, and `save=1` also saves the figure as a
 `.glb` for the check page). Draw a garment's edges from how real ones are made (where seams, straps and bands go:

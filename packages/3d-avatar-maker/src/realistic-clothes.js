@@ -205,7 +205,7 @@ function garmentKit(body, family, variant) {
   }
   kits.set(
     key,
-    load(clothFile(family)).then((packed) => {
+    load(clothFile(variant?.file ?? family)).then((packed) => {
       const skin = skinOf(body);
       const parts = packed.meshes.map((each) => ({ part: each.part, geometry: geometryOf(each) }));
       const meshes = [];
@@ -345,7 +345,7 @@ export async function garmentsOf(body, look) {
       ? await finishedPicture(
           worn.variant?.key ?? worn.family,
           worn.variant
-            ? `realistic-cloth-${worn.family}-${worn.variant.picture}-detail`
+            ? `realistic-cloth-${worn.variant.file}-${worn.variant.picture}-detail`
             : `realistic-cloth-${worn.family}-detail`,
           worn.variant ? kit.meshes : [],
           worn.variant ? Object.keys(worn.variant.edges).map((edge) => worn.variant.finish[edge]) : [],
@@ -565,6 +565,7 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
   let allSkin = null; // (all of the skin, made when a garment hugs it)
   const under = []; // the clouds of the garments already worn, for the next to keep off
   const meshes = [];
+  const hanging = []; // (the meshes of what hangs on chains: kept out of the legs in the preview, live-drape.js liveCloth)
   const owned = [];
   const springs = [];
   const dressed = [];
@@ -731,13 +732,14 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
         new Matrix4(),
       );
       meshes.push(drawn);
+      if (chains) hanging.push(drawn);
       owned.push(() => {
         geometry.dispose();
         material.dispose();
       });
     }
   }
-  return { meshes, springs, dressed, dispose: () => owned.forEach((letGo) => letGo()) };
+  return { meshes, hanging, springs, dressed, dispose: () => owned.forEach((letGo) => letGo()) };
 }
 
 /**

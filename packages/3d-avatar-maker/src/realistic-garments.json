@@ -277,6 +277,16 @@
       "hugs": false,
       "width": 0.016,
       "says": "Turned under and coverstitched in two rows, hanging free."
+    },
+    "skirt_band": {
+      "hugs": true,
+      "width": 0.032,
+      "says": "A sewn-on waistband, narrower than a pair of leggings': the cloth doubled, its seam coverstitched either side."
+    },
+    "blind_hem": {
+      "hugs": false,
+      "width": 0.03,
+      "says": "A deep hem turned under and blind-stitched: a fold, no stitches showing."
     }
   },
   "slots": [
@@ -656,10 +666,234 @@
       "layer": 2,
       "hangs": true
     },
-    "miniskirt": {
+    "skirt": {
       "slot": "bottom",
       "layer": 2,
-      "hangs": true
+      "hangs": true,
+      "built": {
+        "top": {
+          "at": "waist",
+          "by": 0.015
+        },
+        "hem": {
+          "at": "ankle",
+          "by": 0.025
+        }
+      },
+      "bases": {
+        "straight": {
+          "flare": 0
+        },
+        "aline": {
+          "flare": 0.2
+        },
+        "pleated": {
+          "flare": 0.2,
+          "pleats": 32,
+          "depth": 0.011,
+          "open": [
+            {
+              "at": "hips",
+              "by": 0.06
+            },
+            {
+              "at": "hips",
+              "by": -0.06
+            }
+          ]
+        }
+      },
+      "base": "aline",
+      "edges": {
+        "top": {
+          "type": "level",
+          "label": "Waistband",
+          "at": "navel",
+          "by": -0.015
+        },
+        "hem": {
+          "type": "level",
+          "label": "Hem",
+          "at": "crotch",
+          "by": -0.115,
+          "keep": "above"
+        }
+      },
+      "finish": {
+        "top": "skirt_band",
+        "hem": "blind_hem"
+      },
+      "picture": "plain",
+      "options": {
+        "rise": {
+          "label": "Waist",
+          "says": "Where the waistband sits: at the waist, just under the navel, or low on the hips.",
+          "values": [
+            [
+              "high",
+              "High-waisted",
+              {
+                "top": {
+                  "at": "waist",
+                  "by": 0
+                }
+              }
+            ],
+            [
+              "mid",
+              "Mid-rise",
+              {
+                "top": {
+                  "at": "navel",
+                  "by": -0.015
+                }
+              }
+            ],
+            [
+              "low",
+              "Low-rise",
+              {
+                "top": {
+                  "at": "navel",
+                  "by": -0.07
+                }
+              }
+            ]
+          ]
+        },
+        "length": {
+          "label": "Length",
+          "says": "Where the hem is.",
+          "values": [
+            [
+              "micro",
+              "Micro",
+              {
+                "hem": {
+                  "at": "crotch",
+                  "by": -0.06
+                }
+              }
+            ],
+            [
+              "mini",
+              "Mini",
+              {
+                "hem": {
+                  "at": "crotch",
+                  "by": -0.115
+                }
+              }
+            ],
+            [
+              "above_knee",
+              "Above the knee",
+              {
+                "hem": {
+                  "between": ["crotch", "knee"],
+                  "share": 0.6
+                }
+              }
+            ],
+            [
+              "knee",
+              "To the knee",
+              {
+                "hem": {
+                  "at": "knee",
+                  "by": -0.01
+                }
+              }
+            ],
+            [
+              "midi",
+              "Midi, mid-calf",
+              {
+                "hem": {
+                  "between": ["knee", "ankle"],
+                  "share": 0.5
+                }
+              }
+            ],
+            [
+              "maxi",
+              "Maxi, to the ankles",
+              {
+                "hem": {
+                  "at": "ankle",
+                  "by": 0.045
+                }
+              }
+            ]
+          ]
+        },
+        "cut": {
+          "label": "Cut",
+          "says": "Its shape: straight down from the hips, an A-line flaring out to the hem, or pleated all round (knife pleats, stitched down over the hips and opening below them).",
+          "values": [
+            [
+              "straight",
+              "Straight",
+              {
+                "base": "straight"
+              }
+            ],
+            [
+              "aline",
+              "A-line",
+              {
+                "base": "aline"
+              }
+            ],
+            [
+              "pleated",
+              "Pleated",
+              {
+                "base": "pleated"
+              }
+            ]
+          ]
+        },
+        "style": {
+          "label": "Style",
+          "says": "How it's made: tailored with a sewn-on waistband and a blind hem, jeans (fly, button, pockets, topstitching), or an elastic waist.",
+          "values": [
+            [
+              "tailored",
+              "Tailored",
+              {
+                "finish": {
+                  "top": "skirt_band",
+                  "hem": "blind_hem"
+                },
+                "picture": "plain"
+              }
+            ],
+            [
+              "jeans",
+              "Jeans",
+              {
+                "finish": {
+                  "top": "jeans_band",
+                  "hem": "jeans_hem"
+                },
+                "picture": "jeans-{rise}"
+              }
+            ],
+            [
+              "elastic",
+              "Elastic waist",
+              {
+                "finish": {
+                  "top": "casing",
+                  "hem": "loose_hem"
+                },
+                "picture": "plain"
+              }
+            ]
+          ]
+        }
+      }
     },
     "joggers": {
       "slot": "bottom",
@@ -1218,10 +1452,100 @@
     {
       "name": "miniskirt",
       "label": "Miniskirt",
-      "family": "miniskirt",
+      "family": "skirt",
+      "options": {
+        "rise": "mid",
+        "length": "mini",
+        "cut": "aline",
+        "style": "jeans"
+      },
       "fabric": "denim",
       "colour": "#4a6890",
-      "says": "A short A-line skirt sitting on the hips."
+      "says": "A short A-line jeans skirt sitting just under the navel."
+    },
+    {
+      "name": "micro_skirt",
+      "label": "Micro skirt",
+      "family": "skirt",
+      "options": {
+        "rise": "low",
+        "length": "micro",
+        "cut": "straight",
+        "style": "tailored"
+      },
+      "fabric": "stretch",
+      "colour": "#1d1d22",
+      "says": "A very short straight skirt, low on the hips."
+    },
+    {
+      "name": "pleated_miniskirt",
+      "label": "Pleated miniskirt",
+      "family": "skirt",
+      "options": {
+        "rise": "high",
+        "length": "mini",
+        "cut": "pleated",
+        "style": "tailored"
+      },
+      "fabric": "check",
+      "colour": "#2b3a5c",
+      "says": "A high-waisted miniskirt in knife pleats."
+    },
+    {
+      "name": "pencil_skirt",
+      "label": "Pencil skirt",
+      "family": "skirt",
+      "options": {
+        "rise": "high",
+        "length": "knee",
+        "cut": "straight",
+        "style": "tailored"
+      },
+      "fabric": "scuba",
+      "colour": "#26262b",
+      "says": "A high-waisted straight skirt to the knee."
+    },
+    {
+      "name": "aline_skirt",
+      "label": "A-line skirt",
+      "family": "skirt",
+      "options": {
+        "rise": "high",
+        "length": "above_knee",
+        "cut": "aline",
+        "style": "tailored"
+      },
+      "fabric": "leather_smooth",
+      "colour": "#8a3b2e",
+      "says": "A high-waisted A-line skirt to above the knee."
+    },
+    {
+      "name": "pleated_midi_skirt",
+      "label": "Pleated midi skirt",
+      "family": "skirt",
+      "options": {
+        "rise": "high",
+        "length": "midi",
+        "cut": "pleated",
+        "style": "elastic"
+      },
+      "fabric": "satin",
+      "colour": "#c9a96e",
+      "says": "A pleated skirt to mid-calf with an elastic waist."
+    },
+    {
+      "name": "maxi_skirt",
+      "label": "Maxi skirt",
+      "family": "skirt",
+      "options": {
+        "rise": "mid",
+        "length": "maxi",
+        "cut": "aline",
+        "style": "elastic"
+      },
+      "fabric": "jersey",
+      "colour": "#5d6b4a",
+      "says": "A flowing A-line skirt to the ankles with an elastic waist."
     },
     {
       "name": "joggers",

@@ -1548,8 +1548,9 @@ top). `docs/GARMENTS.md` (Tops) has how it's made.
   armhole's, so they cross. Where two seams only met, the panels stayed joined by a triangle and the layout
   folded over itself (14,000 of its triangles were thrown out); with them crossing, 82 are, as the pants' 74.
 - **Landmarks:** the bust's height, the trunk's width by height and the arm's line are in the body's file now.
-- **Checked:** every one of the 1,280 combinations cuts in the regression test, its hem where its length says;
-  straps leave the arms bare, each longer sleeve reaches further, each deeper neckline starts lower, and
+- **Checked:** every neckline, sleeve and length together (320 cuts), and each edge finish, cut in the regression
+  test, the hem where its length says; straps leave the arms bare, each longer sleeve reaches further, each deeper
+  neckline starts lower, and
   strapless leaves nothing over its line. On the motions page every preset was looked over from the front, the
   back and the side, and a long-sleeved top through waving, dancing, celebrating and crouching.
 
@@ -1584,10 +1585,42 @@ the chest were too weak as well. They also asked to be sure the model can only a
   feeds it 400 random answers (numbers out of range, wrong types, unknown fields and values) and checks that
   every look it gives is one `checkLook` leaves as it is, each slider within its range.
 
+## Built: skirts as a family, kept out of the legs as they move (0.1.42)
+
+The user asked for tops, skirts and dresses as families; skirts are the second release. One garment, `skirt`,
+cut to any of these:
+
+- **Waist:** high (at the waist), mid (just under the navel) or low on the hips.
+- **Length:** micro, mini, above the knee, to the knee, midi or maxi.
+- **Cut:** straight, A-line or pleated. A cut changes the skirt's shape, not only where it's cut, so each is a
+  base of its own (`bases` in the spec: `realistic-cloth-skirt-<cut>`), built from the waist to the ankles, and a
+  variant names the base it's cut from (`realistic-cut.js` `variantOf` `file`). The A-line flares 20 cm for each
+  metre under the hips, so every length has the same slope; the pleated one is the A-line in 32 knife pleats,
+  stitched flat over the hips and open 6 cm under them (`tailor.ring_skirt` `angle` and `pleats`).
+- **Style:** tailored (a 3.2 cm waistband, `skirt_band`, and a deep blind hem, `blind_hem`, new finishes), jeans
+  (the jeans waistband and hem, with the fly, pockets, yoke, belt loops and rivets drawn for each waist), or an
+  elastic waist with a free hem.
+
+The miniskirt is a preset of it, under its old name, so saved looks open as they were; the micro skirt, pleated
+miniskirt, pencil skirt, A-line skirt, pleated midi skirt and maxi skirt are new. `docs/GARMENTS.md` (Skirts) has
+how it's made.
+
+- **Kept out of the legs** (`live-drape.js` `liveCloth`, the preview's, as the hair's drape is). A skirt past the
+  thighs showed the knee through it walking, sitting and crouching: its cloth there is carried by both legs and
+  the hips, not by the knee. Each frame the body moves, every point of a hanging garment is pushed out of the legs
+  and the hands under the hips as they are now: first from each leg bone's line to the leg's own thickness on that
+  side (measured from the skin each frame, along the bone and round it, so a kneecap counts), then to 6 mm off the
+  skin. About 4.5 ms a frame. A saved file has the springs only, as before.
+- **Checked:** every waist, length and cut together, and each style (56 cuts), in the regression test, the
+  waistband at its waist and the hem at its length; an A-line is wider at the hem than a straight skirt and a
+  pleated one is pleated there; at rest the skirt lies as worn, and mid-stride no cloth is left inside the knee.
+  A pencil skirt is in the heavy build's outfits that must stay outside the skin. On the motions page each preset
+  was looked over standing, walking, dancing, sitting and crouching, and the jeans miniskirt close up in front and
+  behind.
+
 ## Next, in order
 
-1. **Skirts and dresses as families.** Skirts: lengths and cuts (straight, A-line, pleated), hanging and swinging
-   as the miniskirt does. Dresses: the tops' necklines and sleeves over a skirt's lengths. Then a top knotted
+1. **Dresses as a family:** the tops' necklines and sleeves over the skirts' lengths and cuts. Then a top knotted
    under the bust.
 2. **Fit the accessories to this body:** the Accessories pack's jewellery, glasses, hats, horns, tails, wings and
    things to hold (`assets/models/packs`), then race presets with them (pointed ears are already a slider).
@@ -1630,7 +1663,8 @@ the chest were too weak as well. They also asked to be sure the model can only a
 - Seen close from below, the upper teeth's shading changes in steps. From a chat's distance it reads as the
   mouth's shadow.
 - Hanging cloth is carried by the legs at its chains' joints only, and the cloth between two joints is as flat
-  as its mesh makes it. In a deep crouch a knee can come through a skirt.
+  as its mesh makes it. In the preview it's kept out of the legs, but in the deepest crouch a knee raised to the
+  waistband can still show through a skirt's top, which follows the hips.
 - A saved VRM in another app swings a skirt on plain springs: the leg pushes each chain aside, and comes
   through between them. In a chat the legs don't move, so it doesn't show there.
 - In a chat a VRM's fingers are straight (the Engine turns no finger bone), so the hands look stiff.

@@ -1,5 +1,12 @@
 # 3D Avatar Maker release notes
 
+## 0.1.42 — 2026-11-29
+
+- Skirts are one garment with choices, as the pants and tops are: waist (high, mid, low), length (micro to maxi), cut (straight, A-line, pleated) and style (tailored, jeans, elastic waist).
+- New skirts: a micro skirt, a pleated miniskirt, a pencil skirt, an A-line skirt, a pleated midi skirt and a maxi skirt. The miniskirt keeps its name, so saved looks open as they were.
+- In the preview, a skirt stays outside the legs and hands as the avatar walks, sits or dances, where a knee used to come through it.
+- Saving an avatar no longer waits ten seconds on a fabric picture that failed to load.
+
 ## 0.1.41 — 2026-11-29
 
 - Fitted tops are one garment with choices, as the pants are: neckline (crew, scoop, V, deep V, square, boat, strapless, off the shoulders), straps or sleeves (thin to wide straps; cap to long sleeves), length (under the bust to over the hips) and edges.

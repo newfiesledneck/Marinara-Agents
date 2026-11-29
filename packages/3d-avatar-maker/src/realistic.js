@@ -24,7 +24,7 @@ import {
 } from "three";
 import { CARRY_NEAREST, carry, nearestOf } from "./carry.js";
 import { drape, skinCloud, strandOrder } from "./drape.js";
-import { liveDrape } from "./live-drape.js";
+import { liveCloth, liveDrape } from "./live-drape.js";
 import { applyLook } from "./look.js";
 import { FACE_MOVES } from "./face.js";
 import { standFigure } from "./figure.js";
@@ -44,7 +44,7 @@ import {
   TINT,
 } from "./looks.js";
 import { physicsOf } from "./physics.js";
-import { coveredSkin, garmentsOf, uncovered, wear } from "./realistic-clothes.js";
+import { coveredSkin, garmentsOf, LAYER_CLEAR, uncovered, wear } from "./realistic-clothes.js";
 import { softParts } from "./realistic-physics.js";
 
 const BODY_FILE = "realistic-body.pack.png";
@@ -936,6 +936,7 @@ export async function createRealistic(look = {}) {
       letGo?.();
     });
   }
+  const hanging = []; // (a skirt's meshes, kept out of the legs as they move: live-drape.js liveCloth)
   if (garments.length) {
     const clothes = wear({
       garments,
@@ -949,6 +950,7 @@ export async function createRealistic(look = {}) {
     });
     soft.wearClothes(clothes);
     owned.push(clothes.dispose);
+    hanging.push(...clothes.hanging);
   }
   // The hair, the brows and a beard: strands from files of their own, carried by the skin the sliders moved.
   const headMove = new Float32Array(headMoved.length);
@@ -1000,16 +1002,36 @@ export async function createRealistic(look = {}) {
   owned.push(letLookGo);
   // The hair draped over the body as it is now, each frame (the preview's: live-drape.js), with the hair's Movement
   // switch: over the neck, shoulders, chest, back and arms.
+  const drapes = [];
   if (lives.length) {
     const near = (_x, y) => y < headAt.y + DRAPE_OVER * 2 && y > headAt.y - DRAPE_DOWN;
     const skinsNow = figure.meshes
       .filter((each) => ["skin_torso", "skin_arms", "skin_head"].includes(each.name))
       .map((each) => ({ mesh: each, keep: near }));
-    const drapes = lives.map((each) =>
-      liveDrape({ ...each, skins: skinsNow, head: bones.get("Head"), over: DRAPE_OVER, clear: DRAPE_CLEAR }),
-    );
-    figure.liveDrape = () => drapes.forEach((each) => each.update());
+    for (const each of lives)
+      drapes.push(
+        liveDrape({ ...each, skins: skinsNow, head: bones.get("Head"), over: DRAPE_OVER, clear: DRAPE_CLEAR }),
+      );
   }
+  // And a skirt kept out of the legs, and the hands under the hips, as they move (the preview's: live-drape.js).
+  if (hanging.length) {
+    const hips = bones.get("pelvis").getWorldPosition(new Vector3()).y;
+    const skinsNow = figure.meshes
+      .filter((each) => ["skin_legs", "skin_arms"].includes(each.name))
+      .map((each) => ({
+        mesh: each,
+        keep: (_x, y) => each.name === "skin_legs" || y < hips,
+        round: each.name === "skin_legs",
+      }));
+    const legs = ["l", "r"].flatMap((side) =>
+      [
+        ["thigh", "calf"],
+        ["calf", "foot"],
+      ].map(([from, to]) => [bones.get(`${from}_${side}`), bones.get(`${to}_${side}`)]),
+    );
+    drapes.push(liveCloth({ meshes: hanging, skins: skinsNow, legs, clear: LAYER_CLEAR[2] }));
+  }
+  if (drapes.length) figure.liveDrape = () => drapes.forEach((each) => each.update());
   figure.dispose = () => {
     for (const letGo of owned) letGo();
     for (const mesh of figure.meshes) mesh.skeleton?.dispose();

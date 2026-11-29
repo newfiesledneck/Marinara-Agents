@@ -78,10 +78,13 @@ file you save, and you import that file yourself.
     sleeves), length (under the bust, above the navel, to the waist, to the hips, over the hips) and edges (knit
     bands, ribbed bands, a binding in its own colour, or clean-cut).
   - Bottoms: leggings (regular, high-waisted, seamless and capri), bike shorts, booty shorts, dolphin shorts,
-    skinny jeans, leather pants, denim shorts, a miniskirt and joggers.
+    skinny jeans, leather pants, denim shorts, joggers, and skirts: a miniskirt, a micro skirt, a pleated
+    miniskirt, a pencil skirt, an A-line skirt, a pleated midi skirt and a maxi skirt.
   - The pants are one garment with choices: rise (high, regular, low), length (full, 7/8, capri, knee, bike, short
     shorts, micro, cheeky), style (panelled, seamless knit, jeans with a fly, pockets and topstitching, or sporty
     with binding) and sides (closed, or split up each side in an arch). Pick an item, then change any of them.
+  - The skirts are one garment with choices: waist (high, mid, low), length (micro, mini, above the knee, to the
+    knee, midi, maxi), cut (straight, A-line, pleated) and style (tailored, jeans, or an elastic waist).
   - Colours: one, or fading from one at the top to another at the bottom; a waistband or binding can have a colour
     of its own.
   - Fabrics: 26 of them. Cotton jersey, stretch, satin, smooth sportswear, scuba and fleece. Four denims. Knits
@@ -133,7 +136,7 @@ its movement on, the preview drapes it again as the body moves: it lies over a s
 it, and falls back into its style when that moves away. A saved file can't do this, as other apps have only
 the springs: there the hair rests draped as the body stands and swings on its chains.
 
-The miniskirt and the minidress's skirt swing where they stand off the body, towards the hem; where they lie
+The skirts and the minidress's skirt swing where they stand off the body, towards the hem; where they lie
 close on the hips and thighs they move with the skin. In the preview they also follow the legs, so seated the
 skirt lies over the thighs. A saved VRM swings them from the hips.
 
