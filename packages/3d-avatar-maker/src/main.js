@@ -11,9 +11,8 @@ import { exportGlb, exportVrm, FILE_FORMAT, lookInGlb, vrmTerms } from "./export
 import { FACE_MODES } from "./face.js";
 import { cardOf, createGenerator } from "./generate.js";
 import { PACKAGE_ID, setKitBase } from "./kitfiles.js";
-import { checkLook, missingNotes, NEUTRAL_LOOK, OUTFIT_PRESETS, outfitLook, REALISTIC, wornLook } from "./looks.js";
+import { checkLook, NEUTRAL_LOOK } from "./looks.js";
 import { MOTIONS } from "./motions.js";
-import { loadPacks } from "./packs.js";
 import { createPanel, h } from "./panel.js";
 import { createStage, POSES } from "./stage.js";
 import { STYLES } from "./styles.js";
@@ -90,14 +89,9 @@ const store = {
   },
 };
 
-/** A new avatar's look: the body's own shape, dressed in everyday modern clothes. */
+/** A new avatar's look: a female build, in its painted underwear unless the user last turned that off. */
 function startingLook(over = {}) {
-  // (The Realistic body has no clothes yet: it starts as a female build, in its painted underwear unless the
-  // user last turned that off.)
-  if (over.body === REALISTIC) return checkLook({ ...NEUTRAL_LOOK, realShape: { gender: 1 }, ...keptBare(), ...over });
-  const body = over.body === "male" ? "male" : "female";
-  const casual = OUTFIT_PRESETS.find((preset) => preset.name === "Modern casual");
-  return checkLook({ ...NEUTRAL_LOOK, body, ...(casual ? outfitLook(casual, body) : {}), ...over });
+  return checkLook({ ...NEUTRAL_LOOK, realShape: { gender: 1 }, ...keptBare(), ...over });
 }
 
 /** The painted underwear as the user last left it, as a look's field: off ({ realBare: true }), or nothing. */
@@ -269,10 +263,8 @@ function mount(element, props) {
 
   const panel = createPanel({
     onChange: (patch, { redraw }) => {
-      // (The painted underwear's switch is the user's standing choice: kept for the next new avatar, and
-      // for an avatar changed to the Realistic body.)
+      // (The painted underwear's switch is the user's standing choice: kept for the next new avatar.)
       if ("realBare" in patch) store.write(BARE_KEY, patch.realBare === true);
-      else if (patch.body === REALISTIC && state.look.body !== REALISTIC) patch = { ...keptBare(), ...patch };
       state.look = patched(state.look, patch);
       state.redraw ||= redraw;
       saveDraft();
@@ -308,7 +300,7 @@ function mount(element, props) {
   // Generate avatar (generate.js): off until the user turns it on, on its own tab.
   const generator = createGenerator({
     look: () => state.look,
-    fresh: (body) => startingLook({ body }),
+    fresh: () => startingLook(),
     views: () => stage.snapshots(),
     apply: (look, said) => {
       const before = state.look;
@@ -378,22 +370,21 @@ function mount(element, props) {
   async function rebuildFigure() {
     const turn = ++state.building;
     try {
-      const figure = await createAvatar(state.look, state.name || "avatar", "auto");
+      const figure = await createAvatar(state.look);
       if (turn !== state.building || destroyed) {
         figure.dispose();
         return;
       }
-      const bodyChanged = state.filled?.body !== figure.avatar.body;
+      const first = !state.choices;
       state.figure = figure;
       state.filled = figure.avatar;
-      if (bodyChanged || !state.choices) state.choices = await avatarChoices(figure.avatar.body);
+      if (first) state.choices = await avatarChoices();
       stage.show(figure);
       if (!stage.failed) {
-        // (What the look has that isn't shown, because its pack isn't installed, said under the picture.)
         note.className = "note";
-        note.textContent = missingNotes(state.look).join(" ");
+        note.textContent = "";
       }
-      if (state.redraw || bodyChanged) render();
+      if (state.redraw || first) render();
       state.redraw = false;
     } catch (error) {
       if (turn !== state.building) return;
@@ -424,7 +415,6 @@ function mount(element, props) {
     state.owner = state.owners.find((owner) => `${owner.type}:${owner.id}` === key) ?? null;
     const draft = store.read(DRAFT_KEY(state.owner));
     state.look = draft?.look ? checkLook(draft.look) : startingLook();
-    if (!state.look.body) state.look = startingLook(state.look);
     state.name = typeof draft?.name === "string" && draft.name ? draft.name : (state.owner?.name ?? "");
     nameInput.value = state.name;
     state.exported = null;
@@ -454,7 +444,7 @@ function mount(element, props) {
         );
         return;
       }
-      state.look = look.body ? look : startingLook(look);
+      state.look = look;
       if (typeof read.name === "string" && read.name) {
         state.name = read.name.slice(0, 60);
         nameInput.value = state.name;
@@ -473,8 +463,7 @@ function mount(element, props) {
     if (!state.figure) return;
     panel.setStatus("Saving the avatar…");
     try {
-      // (Only what's worn: a piece or hair style whose pack isn't installed stays in the draft and the look file.)
-      const options = { look: wornLook(state.look), name: state.name, maxTextureSize };
+      const options = { look: state.look, name: state.name, maxTextureSize };
       const { bytes, vertices, triangles } =
         format === "vrm"
           ? await exportVrm(state.figure, { ...options, terms: state.terms })
@@ -496,27 +485,20 @@ function mount(element, props) {
   fillOwners();
   nameInput.value = state.name;
   render();
-  // The wardrobe packs first (packs.js): a draft read before them would lose the pack pieces it wears. Then
-  // the free draft, so there is something to see while the Engine's lists load, and then whoever was being
+  // The free draft first, so there is something to see while the Engine's lists load, and then whoever was being
   // worked on last time (read now: showing the free draft notes it as the last one worked on).
   const last = store.read(LAST_KEY);
-  const listed = listOwners();
-  void loadPacks()
-    .then(() => {
-      if (destroyed) return null;
-      pickOwner("");
-      return listed;
-    })
-    .then((owners) => {
-      if (destroyed || !owners) return;
-      state.owners = owners;
-      const key = last ? `${last.type}:${last.id}` : "";
-      fillOwners();
-      if (key && owners.some((owner) => `${owner.type}:${owner.id}` === key)) {
-        ownerSelect.value = key;
-        pickOwner(key);
-      }
-    });
+  pickOwner("");
+  void listOwners().then((owners) => {
+    if (destroyed || !owners) return;
+    state.owners = owners;
+    const key = last ? `${last.type}:${last.id}` : "";
+    fillOwners();
+    if (key && owners.some((owner) => `${owner.type}:${owner.id}` === key)) {
+      ownerSelect.value = key;
+      pickOwner(key);
+    }
+  });
 
   return {
     destroy() {

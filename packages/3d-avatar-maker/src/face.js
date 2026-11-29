@@ -1,8 +1,8 @@
 // Face movement: the face's shape keys, named as VRM names its expressions, and the eyes' bones, which the
 // saved file carries (exporter.js) and the preview plays here.
 //
-// The keys come from the body's model (assets/scripts/make_avatar.py FACE_MOVES: mixes of MakeHuman's
-// expression units). The body mesh keeps them live as morph targets (avatar.js), each 0 to 1. The eyes turn
+// The keys come from the body's model (assets/scripts/make_realistic.py FACE_MOVES). The body mesh keeps them
+// live as morph targets (realistic.js), each 0 to 1. The eyes turn
 // on their bones, eye_l and eye_r, about each eyeball's centre.
 import { Quaternion, Vector3 } from "three";
 

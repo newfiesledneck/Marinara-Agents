@@ -1,5 +1,5 @@
-// The kit's files: the bodies, hair, skins and eyes (kit/avatar) and the clothing (kit/wardrobe), served by
-// the Engine as this package's assets. Each is fetched once and shared. A `.pack.png` is a packed kit file
+// The kit's files (kit/avatar): the body, its hair, skins, clothes and pictures, served by the Engine as this
+// package's assets. Each is fetched once and shared. A `.pack.png` is a packed kit file
 // (packed.js), not a picture.
 //
 // Began as a copy of Wanderworld's src/people.js (the parts the base avatar uses); this package keeps its
@@ -11,7 +11,6 @@ import {
   Group,
   Matrix4,
   NoColorSpace,
-  Skeleton,
   SRGBColorSpace,
   Texture,
   TextureLoader,
@@ -28,21 +27,17 @@ export function setKitBase(url, packageVersion = "") {
   base = url.endsWith("/") ? url : `${url}/`;
   version = packageVersion;
 }
-/** Clothing is in kit/wardrobe; everything else (bodies, hair, skins, eyes) in kit/avatar. */
-const dirOf = (name) => (name.startsWith("avatar-outfit") ? "wardrobe" : "avatar");
-export const urlOf = (name) => `${base}${dirOf(name)}/${name}${version ? `?v=${encodeURIComponent(version)}` : ""}`;
+export const urlOf = (name) => `${base}avatar/${name}${version ? `?v=${encodeURIComponent(version)}` : ""}`;
 
 const files = new Map();
 const textures = new Map();
 const loader = new TextureLoader();
 
 /** A kit file (packed, or JSON), fetched once and shared; a failed fetch is tried again next time. */
-export const load = (name) => loadUrl(urlOf(name), name);
-
-/** A packed or JSON file at `url` (a kit file, or a wardrobe pack's bundle), fetched once and shared. */
-export function loadUrl(url, what = url) {
+export function load(name) {
+  const url = urlOf(name);
   if (!files.has(url)) {
-    const made = fetchKit(url, what);
+    const made = fetchKit(url, name);
     made.catch(() => files.delete(url));
     files.set(url, made);
   }
@@ -210,26 +205,6 @@ export function rigOf(body) {
   return { root, bones };
 }
 
-/**
- * A part's skeleton: its joints on the body's bones, with its own inverse bind matrices (or `fallback`'s, a
- * body's, for a part that has none: one hung on a bone). `stretch` (joint name → Matrix4) reshapes a bone's
- * own vertices in its own space without its children (longer arms, a bigger head). `moved` (joint name →
- * Matrix4) is for a joint whose rest place was moved: the move undone, so its skin stays where it was.
- */
-export function skeletonFor(root, bones, part, stretch = null, fallback = null, moved = null) {
-  const partBones = part.joints.map((jointName) => bones.get(jointName) ?? root);
-  const inverses = part.joints.map((jointName, i) => {
-    const inverse = part.inverseBind
-      ? new Matrix4().fromArray(part.inverseBind, i * 16)
-      : new Matrix4().fromArray(fallback.inverseBind, Math.max(0, fallback.joints.indexOf(jointName)) * 16);
-    const back = moved?.get(jointName);
-    if (back) inverse.multiply(back);
-    const reshape = stretch?.get(jointName);
-    return reshape ? inverse.premultiply(reshape) : inverse;
-  });
-  return new Skeleton(partBones, inverses);
-}
-
 /** The body's bone for each humanoid bone, named as VRM names them (the Unreal mannequin's names in the kit). */
 export const HUMANOID_BONES = {
   hips: "pelvis",
@@ -275,11 +250,4 @@ for (const [side, s] of [
   HUMANOID_BONES[`${side}ThumbMetacarpal`] = `thumb_01_${s}`;
   HUMANOID_BONES[`${side}ThumbProximal`] = `thumb_02_${s}`;
   HUMANOID_BONES[`${side}ThumbDistal`] = `thumb_03_${s}`;
-}
-
-/** Which body someone has: the look's own choice, else the gender given, else one from their name. */
-export function sexFor(name, gender = "auto", chosen = {}, random = Math.random) {
-  if (chosen.body === "male" || chosen.body === "female") return { sex: chosen.body };
-  if (gender === "male" || gender === "female") return { sex: gender };
-  return { sex: random() < 0.5 ? "male" : "female" };
 }

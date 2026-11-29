@@ -1433,21 +1433,40 @@ as the avatar was built, and its bends were part of the hair from then on.
 - A style groomed to fan out over the shoulders (the wavy one) still does where nothing is under it: that's its
   groomed shape.
 
+## Built: one body, the MakeHuman bodies retired (0.1.38)
+
+The user asked to retire the MakeHuman Male and Female bodies and their clothes, keep a backup, keep the
+accessories (jewellery, glasses, horns and the other bone-fixed pieces) to fit to the Realistic body later, and
+have one **New avatar** button. The maker is mainly the body and its features now; clothes and accessories can
+live in packages of their own.
+
+- **Gone:** the two bodies, their hair, skins, races, anthro species, clothes and outfits, and everything that
+  built or read them: most of `avatar.js` (now a few lines that build the Realistic body), `packs.js`,
+  `layers.js`, `skin.js`, about half of `looks.js` and `panel.js`, the old menu in `generate.js`, the kit's
+  `avatar-*` and `wardrobe/` files, the Blender scripts and models they were made from, and the masks and packs
+  builders. The kit packer packs the Realistic body alone. The git history has all of it, up to commit
+  `bfae62064`.
+- **Old looks** (saved for the Male or Female body, or from Wanderworld) open on the Realistic body as a male or
+  female build, with their height, hair colour, eye picture, colours, makeup and stubble (`checkLook`).
+- **The wardrobe packs** are kept in the repository as the source for fitting their accessories to this body
+  (with their fitted models, `assets/models/packs`), but taken out of the catalog
+  (`scripts/catalog-incomplete.mjs` `INCOMPLETE_PACKAGE_IDS`), and the maker no longer reads them: every piece
+  in them fits only the retired bodies.
+- **The Start tab** has the ten ready-made faces and one **New avatar** button. Race presets wait until ears,
+  horns and tails fit this body (the user's choice).
+
 ## Next, in order
 
-1. **Retire the MakeHuman bodies** (the user's ask): the Male and Female bodies and the kit's own clothing go
-   (git history keeps them); the Accessories pack's jewellery, glasses, horns and other bone-fixed pieces stay, to
-   be fitted to the Realistic body. Our own Realistic presets for the races. One **New Avatar** button, for the
-   Realistic body (and later one for an anime preset). The maker is mainly the bodies and their features; clothes
-   and accessories can live in the wardrobe packs.
-2. **A friendlier layout, like VRoid Studio's** (the user sent its screenshots): tabs across the top (Face,
+1. **A friendlier layout, like VRoid Studio's** (the user sent its screenshots): tabs across the top (Face,
    Hairstyle, Body, Outfit, Accessories, Look), a grid of pictures of the presets and items on the left, the avatar
    in the middle, and the chosen item's sliders, with their values, on the right.
-3. **A Look tab:** outline, rim light and shading, as VRoid's, each per part (hair, face, body, accessories). They
+2. **A Look tab:** outline, rim light and shading, as VRoid's, each per part (hair, face, body, accessories). They
    are MToon's settings, which a saved VRM carries.
-4. **Tops, skirts and dresses as families.** Tops: necklines (scoop, V, deep V, square), crop and knotted under
+3. **Tops, skirts and dresses as families.** Tops: necklines (scoop, V, deep V, square), crop and knotted under
    the bust, straps and sleeves. Skirts: lengths. Dresses: lengths, necklines, shoulders, sleeves. Each needs a
    neckline and armhole edge (`_unrolled`).
+4. **Fit the accessories to this body:** the Accessories pack's jewellery, glasses, hats, horns, tails, wings and
+   things to hold (`assets/models/packs`), then race presets with them (pointed ears are already a slider).
 5. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and
    the hair swinging.
 6. **Smaller saved files.** three's exporter writes each face key for every vertex of the body; sparse
@@ -1469,64 +1488,32 @@ as the avatar was built, and its bends were part of the hair from then on.
 
 ## Known rough edges
 
-- The Realistic body's clothes: a saved file keeps a garment's seams and pockets as shading only, without the
-  maker's relief or thread colour (no gold topstitching). A garment's edges are cut straight across the base's
-  triangles, so a tight curve on one is drawn as short straight pieces. Under the booty shorts' cheeky back, the
-  body's painted underwear shows below the cloth unless it's switched off.
-- The Realistic body's faces: stubble is painted with a hard upper edge across the cheeks; a swept-back or
-  parted style shows the painted scalp at its hairline; the side part has a band of strands across the
-  forehead. The preview has no smile to give a ready-made face, which a portrait often has.
-- The Realistic body: painted nails and lips are as glossy as bare ones (paint goes on the colour picture only); the lashes keep their open-eye angle on a shut lid (they move with it but don't turn); long hair passes through a body made much heavier than the one it was
-  styled on; the hairline is a cap with a soft edge, which shows as a band where a style is swept back from
-  it; the eye's clear front is drawn 30% solid, so the iris is a little darker than its picture.
-
-- The Ranger outfit's leather armour shows gaps at the front on the male body.
-- Seen close from below, the upper teeth's shading changes in steps (each face takes one of three copies of
-  the picture). From a chat's distance it reads as the mouth's shadow.
-- A saved file has one picture for each piece worn. Packing them into one would make it smaller.
-- Hanging cloth is carried by the legs at its chains' joints only, and the cloth between two joints is as
-  flat as its mesh makes it. The kit's own Long skirt, Dress and Tunic are made of few, large panels, so a
-  lifted thigh still cuts through one however well its chains are carried; the packs' finer skirts and
-  dresses don't. In a deep crouch a knee can come through a long skirt. Seated, the back of a skirt hangs
-  through the seat, which isn't there. Two hanging pieces (a cloak over a dress, the kit's tunic over its
-  long skirt) pass through each other.
+- The clothes: a saved file keeps a garment's seams and pockets as shading only, without the maker's relief or
+  thread colour (no gold topstitching). A garment's edges are cut straight across the base's triangles, so a
+  tight curve on one is drawn as short straight pieces. Under the booty shorts' cheeky back, the body's painted
+  underwear shows below the cloth unless it's switched off.
+- The faces: stubble is painted with a hard upper edge across the cheeks; a swept-back or parted style shows the
+  painted scalp at its hairline; the side part has a band of strands across the forehead. The preview has no
+  smile to give a ready-made face, which a portrait often has.
+- Painted nails and lips are as glossy as bare ones (paint goes on the colour picture only); the lashes keep
+  their open-eye angle on a shut lid (they move with it but don't turn); long hair passes through a body made
+  much heavier than the one it was styled on (in a saved file: the preview drapes it again as the body moves);
+  the hairline is a cap with a soft edge, which shows as a band where a style is swept back from it; the eye's
+  clear front is drawn 30% solid, so the iris is a little darker than its picture. The wavy style fans out at
+  the shoulders where nothing is under it: its groomed shape.
+- Seen close from below, the upper teeth's shading changes in steps. From a chat's distance it reads as the
+  mouth's shadow.
+- Hanging cloth is carried by the legs at its chains' joints only, and the cloth between two joints is as flat
+  as its mesh makes it. In a deep crouch a knee can come through a skirt.
 - A saved VRM in another app swings a skirt on plain springs: the leg pushes each chain aside, and comes
   through between them. In a chat the legs don't move, so it doesn't show there.
 - In a chat a VRM's fingers are straight (the Engine turns no finger bone), so the hands look stiff.
 - The bust sways only a couple of millimetres in the Moving pose, as nothing in it bounces the body up and
   down. A VRM app that walks or jumps shows more.
-- Swinging hair can dip about 2 cm into the shoulders, where a lock resting on a shoulder leaves out that
-  shoulder's collider. The colliders fit the body, not what's worn, so hair can pass into a thick cloak.
-- The sides of a long style are found from the mesh, so a chain can follow an uneven path, and the two sides
-  of a symmetrical style can get chains of different lengths.
-- A hand that holds something stays open, as the maker has no grip pose yet. A held piece is fitted for one
-  hand; the other hand needs a piece of its own. In the relaxed pose the sword's blade and the racket's head
-  cross the front of the thigh, as they were modelled pointing forward from an A-pose hand.
-- A bracelet or anklet is made for the wrist or ankle its maker modelled it on (the bangle the right, the others
-  the left).
-- Slots cover slots, not regions: sandals and tall boots alike leave an anklet on, and a crop top and a
-  T-shirt alike leave a belly piercing on (where the shirt is drawn over it).
-- The animations know the body's bones, not what's worn: an arm can brush a bulky sleeve or armour. Long
-  hair trails out as the body turns, sits or crouches, as its springs are soft. The seat, the phone and the
-  cup the clips mime aren't shown, and the clips' fingers can close on nothing.
-- Underwear shown under clothes pokes through many clothes until the fitting allows for it, the kit's everyday
-  tee, jeans and trousers among them, which is why the setting started off until 0.1.13.
-  The suspender belt is a Belt piece, so a skirt doesn't hide it.
-
-- Layers are tucked as the avatar stands. Posed, each layer bends with its own weights, so near a bending
-  joint an inner layer can still come through by a millimetre or two.
-- A tucked layer may sink under the skin where it's under cloth. Under a see-through outer piece (lace) the
-  skin would show there instead of the layer.
-- The Blender-made trousers, shorts, leggings and skirts sit at the natural waist, 10 to 15 cm above where
-  the MakeHuman ones do.
-- On the heavy, muscular build, trouser legs still meet where the thighs press together, as the old fit did.
-- Thick bands round a sleeve can still flare on the heavy build: the galactic warrior uniform's elbow bands
-  do, so it stays out of the Clothes pack.
-- Full skirts hang a little narrower than in MakeHuman's pictures, where the legs stand apart.
+- The sides of a long style are found from the mesh, so a chain can follow an uneven path, and the two sides of
+  a symmetrical style can get chains of different lengths.
+- The animations know the body's bones, not what's worn. Long hair trails out as the body turns, sits or
+  crouches, as its springs are soft. The seat, the phone and the cup the clips mime aren't shown, and the clips'
+  fingers can close on nothing.
 - Drafts live in the browser only.
-- Makeup presets match their old skins' makeup but not every skin's tone: Toigo graded each made-up skin's
-  colours, the goth one much paler all over, and a preset paints only the face. An old male made-up look now
-  follows its age's light skin, where the made-up picture was a young one at any age. The lipstick multiplies
-  over the lips, so it can't be brighter than the lips it's on (the Classic red is a little duller).
-- The eyeshadow and blush go only where Toigo painted them; there's no lower-lid smudge or contour layer.
-- `avatar.js` still carries the anthro code paths and a crowd's low-detail triangle lists.
+- The lipstick multiplies over the lips, so it can't be brighter than the lips it's on.

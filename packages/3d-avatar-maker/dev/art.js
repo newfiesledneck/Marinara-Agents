@@ -7,22 +7,16 @@ import { DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, SRGBColorS
 import { createAvatar } from "../src/avatar.js";
 import { relaxedPose } from "../src/figure.js";
 import { setKitBase, texturesReady } from "../src/kitfiles.js";
-import { checkLook, NEUTRAL_LOOK, OUTFIT_PRESETS, outfitLook } from "../src/looks.js";
+import { BUILT_IN_PRESETS, checkLook, NEUTRAL_LOOK } from "../src/looks.js";
 
 setKitBase("/kit/");
 const said = document.getElementById("said");
-const outfit = (name, body) => outfitLook(OUTFIT_PRESETS.find((preset) => preset.name === name), body);
-const CAST = [
-  { name: "Mira", look: { body: "female", hair: "long", hairTint: 0x7a4a26, skin: "caucasian", ...outfit("Modern casual", "female") } },
-  {
-    name: "Aldric",
-    look: { body: "male", hair: "short", hairTint: 0x2b1d14, skin: "african", facialHair: "beard-01", ...outfit("Ranger", "male"), variants: {} },
-  },
-  {
-    name: "Wren",
-    look: { body: "female", race: "elf", shape: { ears: 1 }, hair: "braid", hairTint: 0xe0c890, skin: "asian", ...outfit("Mage", "female") },
-  },
-];
+// (Three of the ready-made faces, dressed: the first woman, the first man and another woman.)
+const dressed = { top: { item: "tank_top" }, bottom: { item: "skinny_jeans" } };
+const CAST = [0, 6, 2].map((at) => ({
+  name: BUILT_IN_PRESETS[at].name,
+  look: { ...BUILT_IN_PRESETS[at].look, realWear: dressed },
+}));
 
 const renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 renderer.outputColorSpace = SRGBColorSpace;
@@ -49,7 +43,14 @@ function shot(figure, width, height, { at, back, side = 0.25, fov = 26 }) {
 }
 
 const backdrop = (context, width, height) => {
-  const glow = context.createRadialGradient(width / 2, height * 0.4, 0, width / 2, height * 0.4, Math.max(width, height) * 0.75);
+  const glow = context.createRadialGradient(
+    width / 2,
+    height * 0.4,
+    0,
+    width / 2,
+    height * 0.4,
+    Math.max(width, height) * 0.75,
+  );
   glow.addColorStop(0, "#4a5878");
   glow.addColorStop(1, "#171a22");
   context.fillStyle = glow;

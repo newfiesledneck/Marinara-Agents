@@ -26,6 +26,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.38",
+          "date": "2026-11-28",
+          "notes": "- The maker has one body now: the Realistic one. The MakeHuman Male and Female bodies are retired, with their hair, skins, races, clothes and outfits.\n- The Start tab has the ten ready-made faces and one **New avatar** button.\n- A look saved for the Male or Female body opens on the Realistic body as a male or female build, keeping its height, hair colour, eyes, colours, makeup and stubble.\n- The two wardrobe packs are no longer listed, as their pieces fit only the retired bodies. The accessories in them (jewellery, glasses, hats, horns, tails and more) are to be fitted to the Realistic body.\n- Saving a VRM no longer moves the buttocks' bones in the preview, so a second save of the same avatar gives the same file.\n- The package is about 60 MB smaller (31 MB, from 92 MB).",
+          "highlight": false
+        },
+        {
           "version": "0.1.37",
           "date": "2026-11-28",
           "notes": "- Ten ready-made Realistic faces on the Start tab, six women and four men, each with a face shape of its own. They set the face, skin, eyes, brows, hair and a little makeup, and everything can be changed afterwards.\n- The Realistic skin has its own colour: a **Natural colour** slider (rosy cheeks, nose, ears and lips, on by default) and a **Freckles** slider. Both are part of the skin's picture, so a saved avatar looks the same. The skin also has a soft shine.\n- The Realistic hair no longer holds the body's shape as it moves. In the preview it lies over a shoulder or arm that's under it and falls back into its style when that moves away. A saved file still rests draped as the body stands.",
@@ -137,12 +143,6 @@
           "version": "0.1.19",
           "date": "2026-11-27",
           "notes": "- A third body to choose on the Body tab: **Realistic body (new, in progress)**. It is a different base model with scanned-looking skin, its own eyes, teeth and brows, and the same blinks, mouth shapes and feelings. It plays every preview animation and saves as a VRM or GLB like the others.\n- It has 39 shape sliders of its own (a male-to-female slider, build, age, and the face), a skin tone slider from light to dark, and four hair styles made of thousands of separate strands.\n- The Male and Female bodies are unchanged and keep everything made for them. The Realistic body has no clothes, underwear, eyelashes, eye colours or makeup yet, and its hair doesn't swing yet.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.18",
-          "date": "2026-11-26",
-          "notes": "- The preview is much lighter on the graphics card. It was drawn as often as the screen asked, 120 times a second and more on many screens; it's now drawn 30 times a second at rest and 60 while you turn the view or an animation plays.\n- Fixed: every change to the avatar left textures and buffers on the graphics card until the page was closed, so a long session kept using more.",
           "highlight": false
         }
       ]

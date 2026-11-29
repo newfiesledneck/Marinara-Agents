@@ -3,12 +3,9 @@
 //
 //   node packages/3d-avatar-maker/dev/serve.mjs [port]     (default 5197)
 //
-// Installed wardrobe packs are stood in for by the repo's packages/3d-avatar-maker-*/ folders (or those in
-// the folder AVATAR_PACKS names): each is listed as active, and its declared assets are served.
-//
 // It is for development only and is not part of the package the Engine installs.
 import { createServer } from "node:http";
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
@@ -16,7 +13,6 @@ import { build } from "esbuild";
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = resolve(packageRoot, "../..");
 const port = Number(process.argv[2] ?? process.env.PORT ?? 5197);
-const packsRoot = resolve(process.env.AVATAR_PACKS ?? join(repoRoot, "packages"));
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -80,42 +76,16 @@ const MOCK = {
  * What the maker sent is kept in dev/out/last-design-request.json to read.
  */
 const DESIGNED = {
-  body: "male",
-  age: "middle",
-  hair: "short",
+  height: 1.03,
+  realShape: { gender: -1, old: 0.5, fat: 0.3, muscular: 0.4, jaw: 0.6 },
+  realTone: 0.3,
+  realHair: "crop",
   hairTint: "#8a8a88",
-  facialHair: "beard-02",
-  shape: { jaw: 0.6, weight: 0.3, muscle: 0.4, nose: 0.3 },
+  realBeard: "full",
   colours: { eyes: "#4a6a8a" },
-  clothes: ["shirt", "trousers", "long_coat", "boots"],
-  clothColours: { long_coat: { cloth: "#1f2a4a" } },
+  realWear: { top: { item: "tshirt", colour: "#1f2a4a" }, bottom: { item: "joggers" } },
 };
-const REVISED = { hair: "slicked", shape: { cheekbones: 0.4 }, colours: { eyes: "#3a5a3a" } };
-
-/** The wardrobe packs, as the Engine lists installed packages: [{ id, version, status, readiness, manifest }]. */
-async function installedPacks() {
-  const names = (await readdir(packsRoot).catch(() => [])).filter((name) => /^3d-avatar-maker-[a-z0-9-]+$/u.test(name));
-  const packs = [];
-  for (const name of names) {
-    try {
-      const manifest = JSON.parse(await readFile(join(packsRoot, name, "manifest.json"), "utf8"));
-      if (manifest.id === name)
-        packs.push({ id: name, version: manifest.version, status: "active", readiness: "ready", manifest });
-    } catch {
-      // (A folder without a readable manifest isn't a pack.)
-    }
-  }
-  return packs;
-}
-
-/** A pack's asset file, as the Engine serves one: only a path its manifest declares, inside its folder. */
-async function packAsset(id, path) {
-  const pack = (await installedPacks()).find((each) => each.id === id);
-  if (!pack?.manifest.contributions?.assets?.paths?.includes(path)) return null;
-  const folder = join(packsRoot, id);
-  const file = normalize(join(folder, path));
-  return file.startsWith(folder + sep) ? file : null;
-}
+const REVISED = { realHair: "slicked", realShape: { cheekbones: 0.4 }, colours: { eyes: "#3a5a3a" } };
 
 async function bundle(entry = "packages/3d-avatar-maker/src/main.js") {
   const result = await build({
@@ -188,14 +158,6 @@ createServer(async (request, response) => {
       const revise = body.messages.some((message) => message.content.includes("The avatar's settings now"));
       const look = revise ? REVISED : DESIGNED;
       return send(200, TYPES[".json"], JSON.stringify({ content: `Here it is:\n${JSON.stringify(look)}`, runId: "x" }));
-    }
-    if (path === "/api/capability-packages/installed")
-      return send(200, TYPES[".json"], JSON.stringify(await installedPacks()));
-    const asset = /^\/api\/capability-packages\/([a-z0-9-]+)\/assets\/(.+)$/u.exec(path);
-    if (asset) {
-      const file = await packAsset(asset[1], asset[2]);
-      if (!file) return send(404, "text/plain", "Not found");
-      return send(200, TYPES[extname(file)] ?? "application/octet-stream", await readFile(file));
     }
     if (path.startsWith("/kit/")) {
       const file = normalize(join(packageRoot, path));

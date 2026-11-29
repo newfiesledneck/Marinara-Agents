@@ -1,30 +1,13 @@
-// The maker's controls: tabs of sliders, lists and colours, built from the look as filled in (avatar.js
-// avatarLook) and what the kit has for the body (avatar.js avatarChoices). Every control says what it
+// The maker's controls: tabs of sliders, lists and colours, built from the look as filled in (looks.js
+// checkLook) and what the kit has for the body (avatar.js avatarChoices). Every control says what it
 // changes, and each change goes out through `onChange(patch, { rebuild })`: a patch of the look (a part of
 // `shape`, `colours` and the like is merged, not replaced; `undefined` clears a choice).
 import {
-  AGES,
-  ALL_BODIES,
-  AVATAR_COLOURS,
   BARE,
-  BODIES,
-  BODY_DETAIL,
-  BODY_GROUPS,
   BUILT_IN_PRESETS,
   CLOTH_COLOURS,
-  CLOTH_PARTS,
-  CLOTH_SLOTS,
-  CLOTH_VARIANTS,
-  CLOTHES,
-  DYES,
   EYE_COLOURS,
   EYE_PICTURES,
-  FACE,
-  FACE_DETAIL,
-  FACE_GROUPS,
-  FACE_PRESETS,
-  fromTrack,
-  presetFields,
   HAIR_COLOURS,
   REALISTIC,
   REALISTIC_BEARDS,
@@ -40,41 +23,14 @@ import {
   REALISTIC_FLUSH_USUAL,
   REALISTIC_HAIR,
   REALISTIC_SHAPES,
-  HAIRSTYLES,
-  hasSlider,
   HEIGHTS,
-  HORN_COLOURS,
-  LIMBS,
   MAKEUP_LAYERS,
   MAKEUP_PRESETS,
   makeupPreset,
-  missingFromLook as missing,
-  missingNotes,
-  OUTFIT_PRESETS,
-  outfitLook,
-  packCredits,
-  PACK_HAIR,
-  PACK_PIECES,
-  RACE_PARTS,
+  NAIL_COLOURS,
   STUBBLE,
   STUBBLE_DENSITY,
-  RACE_SHAPES,
-  RACES,
-  racePreset,
-  SHAPES,
-  SKIN_TONES,
-  SKINS,
-  BROW_NAMES,
-  LASH_NAMES,
-  NAILS,
-  skinsFor,
-  STYLE_FIELDS,
-  STYLES,
-  sliderRange,
   TINT,
-  toTrack,
-  UNDERWEAR_BOTTOMS,
-  UNDERWEAR_TOPS,
 } from "./looks.js";
 import { PHYSICS_AMOUNT, PHYSICS_PARTS, physicsOf } from "./physics.js";
 import { hexNumber, hexText } from "./util.js";
@@ -137,7 +93,6 @@ export function h(tag, props = {}, ...children) {
 
 let ids = 0;
 const nextId = () => `am-${++ids}`;
-const labelOf = (list, value) => list.find(([key]) => key === value)?.[1] ?? value;
 
 /** A labelled row: the name on the left, the control (and a line under it) on the right. */
 function row(name, control, says = "") {
@@ -215,26 +170,6 @@ function colours(name, list, current, onPick, says = "") {
     h("div", {}, box, says ? h("div", { class: "ends" }, h("span", {}, says)) : null),
   );
 }
-
-/** A list's [value, label] choices, a pack's named for its pack where another choice has the same label. */
-const namedChoices = (choices) =>
-  choices.map(([value, label]) =>
-    Object.hasOwn(PACK_PIECES, value) && choices.some(([other, same]) => other !== value && same === label)
-      ? [value, `${label} (${PACK_PIECES[value].packName})`]
-      : [value, label],
-  );
-
-/** Where a pack's piece or hair style (id in list, looks.js PACK_PIECES or PACK_HAIR) is from, or null. */
-const fromPack = (list, id) => {
-  const pack = Object.hasOwn(list, id) ? list[id] : null;
-  return pack
-    ? h(
-        "p",
-        { class: "says" },
-        `From ${pack.packName}, by ${pack.author}${pack.credit ? ` (${pack.licence.replace(/-/gu, " ")})` : ""}.`,
-      )
-    : null;
-};
 
 const group = (title, says, ...children) =>
   h("section", { class: "group" }, h("h2", {}, title), says ? h("p", { class: "says" }, says) : null, ...children);
@@ -377,8 +312,12 @@ export function createPanel(actions) {
 
   /** The nails' colour, and back to the skin's own: the rows every body's Nails group ends with. */
   const nailColourRows = (filled) => [
-    ...AVATAR_COLOURS.filter(([field]) => field === "nails").map(([field, label, list, says]) =>
-      colours(label, list, filled.colours[field], (hex, redraw) => change({ colours: { [field]: hex } }, redraw), says),
+    colours(
+      "Nails",
+      NAIL_COLOURS,
+      filled.colours.nails,
+      (hex, redraw) => change({ colours: { nails: hex } }, redraw),
+      "Finger and toe nails.",
     ),
     h(
       "button",
@@ -405,12 +344,6 @@ export function createPanel(actions) {
       ),
     );
   };
-
-  /** The change that picks body `value`: the Realistic body, picked for the first time, starts as the build left. */
-  const toBody = (value, look, filled) =>
-    value === REALISTIC && !look?.realShape
-      ? { body: value, realShape: { gender: filled.body === "male" ? -1 : 1 } }
-      : { body: value };
 
   /** One of the Realistic body's sliders (looks.js REALISTIC_SHAPES). */
   const realSlider = ([key, label, , says, ends, both], filled) =>
@@ -471,11 +404,6 @@ export function createPanel(actions) {
       group(
         "Body",
         "",
-        row(
-          "Body",
-          select(ALL_BODIES, filled.body, (value) => change(toBody(value, look, filled)), "Body"),
-          "The Realistic body is new and still being built: it has its own sliders, skin and hair, and no clothes yet. The other two bodies are as they were, with everything made for them.",
-        ),
         middleSlider({
           name: "Height",
           says: "The whole figure, taller or shorter.",
@@ -770,10 +698,10 @@ export function createPanel(actions) {
   };
 
   const sections = {
-    start: ({ filled }) => [
+    start: () => [
       group(
         "Start from a ready-made look",
-        "A preset sets the body and its shape; a Realistic one also sets its face, skin, eyes, brows, hair and a little makeup. Everything can be changed afterwards.",
+        "A preset sets the body, its face and shape, its skin, eyes, brows, hair and a little makeup. Everything can be changed afterwards.",
         row(
           "Preset",
           select(
@@ -789,496 +717,17 @@ export function createPanel(actions) {
         h(
           "div",
           { class: "swatches" },
-          h("button", { type: "button", onclick: () => actions.onNew({ body: "female" }) }, "New female avatar"),
-          h("button", { type: "button", onclick: () => actions.onNew({ body: "male" }) }, "New male avatar"),
-          h(
-            "button",
-            { type: "button", onclick: () => actions.onNew({ body: REALISTIC }) },
-            "New realistic avatar (in progress)",
-          ),
-        ),
-      ),
-      group(
-        "Style",
-        "A starting point for the face and head. It sets the Face tab's sliders, so everything stays adjustable. An anime drawing style (flat shading and outlines) is planned for the saved file.",
-        row(
-          "Style",
-          select(
-            [["", "Choose one…"], ...STYLES.map(([value, label]) => [value, label])],
-            "",
-            (value) => {
-              const style = STYLES.find(([key]) => key === value);
-              if (!style) return;
-              const cleared = Object.fromEntries(STYLE_FIELDS.map((field) => [field, 0]));
-              change({ shape: { ...cleared, ...style[3].shape }, limbs: style[3].limbs });
-            },
-            "Style",
-          ),
-          STYLES.map(([, label, says]) => `${label}: ${says}`).join(" "),
+          h("button", { type: "button", onclick: () => actions.onNew({ body: REALISTIC }) }, "New avatar"),
         ),
       ),
       group(
         "Where this avatar is",
-        `Body: ${labelOf(ALL_BODIES, filled.body)}. Your work is kept in this browser as you go. Use the Save tab to keep it as a file.`,
+        "Your work is kept in this browser as you go. Use the Save tab to keep it as a file.",
       ),
     ],
 
     // (Generate avatar, generate.js: its controls keep what's typed in them, so they're made once.)
     generate: ({ generator }) => (generator ? [generator.element()] : []),
-
-    body: ({ look, filled, choices }) => [
-      group(
-        "Body",
-        "",
-        row(
-          "Body",
-          select(ALL_BODIES, filled.body, (value) => change(toBody(value, look, filled)), "Body"),
-          "Each body has its own hair fits, underwear and some clothes. The Realistic body is new and still being built: it has its own sliders, skin and hair, and no clothes yet.",
-        ),
-        row(
-          "Race",
-          select(
-            [
-              ["", "Choose one…"],
-              ...RACES.filter(([race]) => choices.races.includes(race)).map(([race, label]) => [race, label]),
-            ],
-            "",
-            (value) => {
-              if (!value) return;
-              const preset = racePreset(value, filled.body);
-              change({ ...preset, shape: preset.shape, limbs: preset.limbs, colours: preset.colours ?? {} });
-            },
-            "Start from a race",
-          ),
-          "A preset: it sets the race sliders below, height, limb lengths and that race's usual extras. Change any of them after.",
-        ),
-        row(
-          "Age",
-          select(AGES, filled.age, (value) => change({ age: value }), "Age"),
-          "Changes the body's shape and the skin picture.",
-        ),
-        middleSlider({
-          name: "Height",
-          says: "The whole figure, taller or shorter.",
-          ends: ["Short", "Tall"],
-          least: HEIGHTS[0],
-          most: HEIGHTS[1],
-          at: filled.height,
-          onInput: (value) => change({ height: value }, false),
-        }),
-      ),
-      foldable(
-        "race",
-        "Race features",
-        "Each race's build and face, mixed as you like. A race chosen above sets these.",
-        ...RACE_SHAPES.filter(([key]) => hasSlider(key, choices.keys, filled.body)).map((entry) =>
-          shapeSlider(entry, filled, choices),
-        ),
-      ),
-      group(
-        "Build",
-        "The middle of each slider is the body's own shape.",
-        ...SHAPES.filter(([key]) => hasSlider(key, choices.keys, filled.body)).map((entry) =>
-          shapeSlider(entry, filled, choices),
-        ),
-      ),
-      ...BODY_GROUPS.map(([part, title, says]) => {
-        const sliders = BODY_DETAIL.filter(
-          ([key, , , , , , belongs]) => belongs === part && hasSlider(key, choices.keys, filled.body),
-        );
-        if (!sliders.length) return null;
-        return foldable(
-          `body-${part}`,
-          title,
-          says,
-          ...sliders.map((entry) => shapeSlider(entry, filled, choices)),
-          h(
-            "button",
-            {
-              type: "button",
-              onclick: () => change({ shape: Object.fromEntries(sliders.map(([field]) => [field, 0])) }),
-            },
-            `Back to the ${title.toLowerCase()} as made`,
-          ),
-        );
-      }),
-      group(
-        "Proportions",
-        "",
-        ...LIMBS.map(([key, label, least, most, says, ends]) =>
-          middleSlider({
-            name: label,
-            says,
-            ends,
-            least,
-            most,
-            step: 0.005,
-            at: filled.limbs[key],
-            onInput: (value) => change({ limbs: { [key]: value } }, false),
-          }),
-        ),
-      ),
-      group(
-        "Movement",
-        "The bust and the buttocks move a little as the body does, in the preview and in a saved VRM, and the clothes over them move with them. A chest has a bust to move once it stands out: hers always, his only at its fullest.",
-        ...movement(filled, ["bust", "butt"]),
-      ),
-    ],
-
-    face: ({ filled, choices }) => [
-      group(
-        "Face shape",
-        "The face's overall shape. Each part of the face has more below.",
-        presetRow("shape", "Face outline"),
-        ...FACE.filter(([key]) => hasSlider(key, choices.keys, filled.body)).map((entry) =>
-          shapeSlider(entry, filled, choices),
-        ),
-      ),
-      ...FACE_GROUPS.map(([part, title, says]) => {
-        const sliders = FACE_DETAIL.filter(
-          ([key, , , , , , belongs]) => belongs === part && hasSlider(key, choices.keys, filled.body),
-        );
-        if (!sliders.length) return null;
-        return foldable(
-          part,
-          title,
-          says,
-          FACE_PRESETS[part] ? presetRow(part, "Ready-made") : null,
-          ...sliders.map((entry) => shapeSlider(entry, filled, choices)),
-          h(
-            "button",
-            {
-              type: "button",
-              onclick: () => change({ shape: Object.fromEntries(presetFields(part).map((field) => [field, 0])) }),
-            },
-            `Back to the ${title.toLowerCase()} as made`,
-          ),
-        );
-      }),
-      group(
-        "Brows and lashes",
-        "",
-        row(
-          "Brows",
-          select(
-            choices.brows.map((style) => [String(style), BROW_NAMES[style] ?? `Style ${style}`]),
-            String(filled.brows),
-            (value) => change({ brows: Number(value) }),
-            "Brow style",
-          ),
-        ),
-        row(
-          "Lashes",
-          select(
-            choices.lashes.map((style) => [String(style), LASH_NAMES[style] ?? `Style ${style}`]),
-            String(filled.lashes),
-            (value) => change({ lashes: Number(value) }),
-            "Lash style",
-          ),
-        ),
-        colours("Brow colour", HAIR_COLOURS, filled.colours.brows, (hex, redraw) =>
-          change({ colours: { brows: hex } }, redraw),
-        ),
-      ),
-      group(
-        "Accessories",
-        "Anyone can wear any of these, whatever their race.",
-        ...RACE_PARTS.filter(([field]) => (choices[field] ?? []).length).map(([field, list, label, says]) =>
-          row(
-            label,
-            select(
-              list.filter(([style]) => style === BARE || choices[field].includes(style)),
-              filled[field],
-              (value) => change({ [field]: value }),
-              label,
-            ),
-            says,
-          ),
-        ),
-        ...stubbleRows(filled),
-        filled.horns !== BARE
-          ? colours("Horn colour", HORN_COLOURS, filled.colours.horns, (hex, redraw) =>
-              change({ colours: { horns: hex } }, redraw),
-            )
-          : null,
-        choices.tail
-          ? row(
-              "Tail",
-              select(
-                [
-                  ["no", "No tail"],
-                  ["yes", "A tiefling's tail"],
-                ],
-                filled.tail ? "yes" : "no",
-                (value) => change({ tail: value === "yes" }),
-                "Tail",
-              ),
-            )
-          : null,
-      ),
-    ],
-
-    skin: ({ look, filled }) => [
-      group(
-        "Skin",
-        "",
-        row(
-          "Skin",
-          select(skinsFor(filled.body), filled.skin, (value) => change({ skin: value }), "Skin"),
-          "A skin picture, or the plain skin in a colour of your own.",
-        ),
-        filled.skin === "custom"
-          ? colours("Skin colour", SKIN_TONES, filled.colours.skin, (hex, redraw) =>
-              change({ skin: "custom", colours: { skin: hex } }, redraw),
-            )
-          : null,
-      ),
-      group(
-        "Eyes",
-        "",
-        row(
-          "Eyes",
-          select(
-            [[TINT, "A colour of your own"], ...EYE_PICTURES],
-            filled.eyePicture,
-            (value) => change({ eyePicture: value }),
-            "Eyes",
-          ),
-          "A pictured eye, or the grey iris in a colour.",
-        ),
-        filled.eyePicture === TINT
-          ? colours("Eye colour", EYE_COLOURS, filled.colours.eyes, (hex, redraw) =>
-              change({ colours: { eyes: hex } }, redraw),
-            )
-          : null,
-      ),
-      makeupGroup(look, filled),
-      group(
-        "Nails",
-        "Left alone, their colour follows the skin.",
-        row(
-          "Fingernails",
-          select(NAILS, filled.nails, (value) => change({ nails: value }), "Fingernails"),
-          "Their length, or none. Gloves hide them.",
-        ),
-        row(
-          "Toenails",
-          select(
-            [
-              ["on", "On"],
-              ["off", "Off"],
-            ],
-            filled.toenails ? "on" : "off",
-            (value) => change({ toenails: value === "on" }),
-            "Toenails",
-          ),
-          "Shoes hide them.",
-        ),
-        ...nailColourRows(filled),
-      ),
-    ],
-
-    hair: ({ look, filled, choices }) => [
-      group(
-        "Hair",
-        "",
-        missing(look).hair
-          ? h("p", { class: "says" }, missingNotes({ hair: look.hair, fromPacks: look.fromPacks }).join(" "))
-          : null,
-        row(
-          "Style",
-          select(
-            HAIRSTYLES.filter(([style]) => choices.hair.includes(style)),
-            filled.hair,
-            (value) => change({ hair: value }),
-            "Hair style",
-          ),
-          "A hood or helm that covers the head hides the hair.",
-        ),
-        fromPack(PACK_HAIR, filled.hair),
-        colours("Hair colour", HAIR_COLOURS, filled.hairColour, (hex, redraw) =>
-          change({ hairTint: hex, hairColour: undefined }, redraw),
-        ),
-      ),
-      group(
-        "Movement",
-        "Styles that hang below the head swing: the long ones, the ponytail, the braid and the bobs. A short cut stays as it is either way.",
-        ...movement(filled, ["hair"]),
-      ),
-    ],
-
-    clothes: ({ look, filled, choices }) => {
-      const gone = missing(look).clothes;
-      const bySlot = new Map(CLOTH_SLOTS.map(([slot]) => [slot, []]));
-      for (const entry of choices.clothes) bySlot.get(entry.slot)?.push(entry);
-      const worn = new Set(filled.clothes);
-      const wear = (slot, piece) => {
-        const kept = filled.clothes.filter((other) => bySlot.get(slot).every((entry) => entry.piece !== other));
-        change({ clothes: piece ? [...kept, piece] : kept });
-      };
-      return [
-        gone.length
-          ? group(
-              "Not shown",
-              "Pieces from a wardrobe pack that isn't installed. They stay in the look and come back when the pack is installed again; a saved avatar leaves them out.",
-              ...gone.map((piece) =>
-                h(
-                  "div",
-                  { class: "piece" },
-                  h("p", { class: "says" }, missingNotes({ clothes: [piece], fromPacks: look.fromPacks }).join(" ")),
-                  h(
-                    "button",
-                    {
-                      type: "button",
-                      onclick: () => change({ clothes: filled.clothes.filter((other) => other !== piece) }),
-                    },
-                    "Take it out of the look",
-                  ),
-                ),
-              ),
-            )
-          : null,
-        group(
-          "Ready-made outfits",
-          "Changes the clothes only.",
-          row(
-            "Outfit",
-            select(
-              [
-                ["", "Choose one…"],
-                ...OUTFIT_PRESETS.map((preset, i) => [String(i), preset.name]),
-                ["none", "Nothing on"],
-              ],
-              "",
-              (value) => {
-                if (value === "none") change({ clothes: [], clothColours: undefined, variants: undefined });
-                else if (value !== "") change(wholeOutfit(outfitLook(OUTFIT_PRESETS[Number(value)], filled.body)));
-              },
-              "Put on a ready-made outfit",
-            ),
-          ),
-        ),
-        group(
-          "Underwear",
-          "Always the innermost layer. Installed wardrobe packs add more to each list. A swimsuit or bodysuit worn on its own leaves it off.",
-          // (Underwear from a pack that isn't installed: kept in the look, not worn, as a piece is.)
-          ...missing(look).underwear.map((style) =>
-            h(
-              "div",
-              { class: "piece" },
-              h(
-                "p",
-                { class: "says" },
-                missingNotes({ underwear: { top: style }, fromPacks: look.fromPacks }).join(" "),
-              ),
-              h(
-                "button",
-                {
-                  type: "button",
-                  onclick: () =>
-                    change({ underwear: { [style === filled.underwear.top ? "top" : "bottom"]: undefined } }),
-                },
-                "Take it out of the look",
-              ),
-            ),
-          ),
-          choices.tops.length
-            ? row(
-                "Top",
-                select(
-                  namedChoices([[BARE, "None"], ...UNDERWEAR_TOPS.filter(([style]) => choices.tops.includes(style))]),
-                  filled.underwear.top,
-                  (value) => change({ underwear: { top: value } }),
-                  "Underwear top",
-                ),
-              )
-            : null,
-          fromPack(PACK_PIECES, filled.underwear.top),
-          row(
-            "Bottom",
-            select(
-              namedChoices([[BARE, "None"], ...UNDERWEAR_BOTTOMS.filter(([style]) => choices.bottoms.includes(style))]),
-              filled.underwear.bottom,
-              (value) => change({ underwear: { bottom: value } }),
-              "Underwear bottom",
-            ),
-          ),
-          fromPack(PACK_PIECES, filled.underwear.bottom),
-          row(
-            "Show underwear under clothes",
-            select(
-              [
-                ["on", "On"],
-                ["off", "Off"],
-              ],
-              filled.underwear.underClothes ? "on" : "off",
-              (value) => change({ underwear: { underClothes: value === "on" } }),
-              "Show underwear under clothes",
-            ),
-            "On: the underwear stays on under clothes, so a bra strap can show at an open neckline and briefs under a skirt. Each piece of clothing is worn just over it. Off: clothes hide the underwear they cover.",
-          ),
-          colours(
-            "Colour",
-            CLOTH_COLOURS,
-            filled.colours.underwear,
-            (hex, redraw) => change({ colours: { underwear: hex } }, redraw),
-            "Dyes the underwear, a pack's too where it's made to be dyed; a patterned piece keeps its own colours.",
-          ),
-        ),
-        group(
-          "Clothes and armour",
-          "One piece in each place. Pieces further down the list are worn over the ones above where they overlap.",
-          ...CLOTH_SLOTS.filter(([slot]) => bySlot.get(slot).length).map(([slot, label, says]) => {
-            const entries = bySlot.get(slot);
-            const on = entries.find((entry) => worn.has(entry.piece));
-            const pick = row(
-              label,
-              select(
-                [["", "None"], ...entries.map((entry) => [entry.piece, labelOf(CLOTHES, entry.piece)])],
-                on?.piece ?? "",
-                (value) => wear(slot, value),
-                label,
-              ),
-              says,
-            );
-            if (!on) return pick;
-            const variants = CLOTH_VARIANTS[on.piece];
-            return h(
-              "div",
-              { class: "piece" },
-              pick,
-              fromPack(PACK_PIECES, on.piece),
-              variants && on.variants?.length
-                ? row(
-                    variants.label,
-                    select(
-                      variants.ways,
-                      filled.variants[on.piece] ?? "",
-                      (value) => change({ variants: { [on.piece]: value || undefined } }),
-                      variants.label,
-                    ),
-                    variants.says,
-                  )
-                : null,
-              ...on.parts.map(([part, made]) =>
-                colours(
-                  labelOf(CLOTH_PARTS, part),
-                  DYES,
-                  filled.clothColours[on.piece]?.[part] ?? made,
-                  (hex, redraw) =>
-                    change({ clothColours: { [on.piece]: { ...filled.clothColours[on.piece], [part]: hex } } }, redraw),
-                ),
-              ),
-            );
-          }),
-        ),
-        group(
-          "Movement",
-          "Skirts, dresses, robes, coats and cloaks hang from the waist and swing; trousers, shorts and leggings follow the legs.",
-          ...movement(filled, ["skirt"]),
-        ),
-      ];
-    },
 
     save: ({ exported, terms, look }) => [
       group(
@@ -1358,13 +807,7 @@ export function createPanel(actions) {
           ["avatarPermission", "Who may use it", "Who may appear as this avatar."],
           ["commercialUsage", "Commercial use", "Whether it may be used to earn money, and by whom."],
           ["sharing", "Sharing", "Whether others may pass the file on, or change the avatar."],
-          [
-            "creditNotation",
-            "Credit",
-            packCredits(look).length
-              ? "Whether whoever uses it must name you. Always required while it wears a CC BY piece or hair style from a wardrobe pack, whose maker must be credited."
-              : "Whether whoever uses it must name you.",
-          ],
+          ["creditNotation", "Credit", "Whether whoever uses it must name you."],
         ].map(([field, name, says]) =>
           row(
             name,
@@ -1437,48 +880,6 @@ export function createPanel(actions) {
     return section;
   }
 
-  /** A ready-made shape for a part of the face (FACE_PRESETS): sets that part's sliders. */
-  function presetRow(part, label) {
-    const presets = FACE_PRESETS[part] ?? [];
-    return row(
-      label,
-      select(
-        [["", "Choose one…"], ...presets.map(([name], i) => [String(i), name])],
-        "",
-        (value) => {
-          const preset = presets[Number(value)];
-          if (!preset) return;
-          const cleared = Object.fromEntries(presetFields(part).map((field) => [field, 0]));
-          change({ shape: { ...cleared, ...preset[1] } });
-        },
-        `${label} for the ${part === "shape" ? "face" : part}`,
-      ),
-      "Sets the sliders below; adjust them after.",
-    );
-  }
-
-  /** One of the build or face sliders: its track has the body's own shape in the middle (or at the left). */
-  function shapeSlider(entry, filled, choices) {
-    const [key, label, , , says, ends] = entry;
-    const range = sliderRange(entry, choices.keys);
-    return slider({
-      name: label,
-      says,
-      ends,
-      least: range[0] < 0 ? -1 : 0,
-      most: 1,
-      at: toTrack(filled.shape[key], range),
-      onInput: (at) => change({ shape: { [key]: Math.round(fromTrack(at, range) * 1000) / 1000 } }, false),
-    });
-  }
-
-  /** An outfit preset as a patch that replaces what's worn (`$set`: not merged into the colours already chosen). */
-  const wholeOutfit = (outfit) => ({
-    clothes: outfit.clothes ?? [],
-    clothColours: { $set: outfit.clothColours ?? {} },
-    variants: { $set: outfit.variants ?? {} },
-  });
-
   function render(info) {
     tabs.replaceChildren(
       ...TABS.map(([tab, label]) =>
@@ -1502,8 +903,7 @@ export function createPanel(actions) {
       { class: `status${status.bad ? " bad" : ""}`, role: "status", "aria-live": "polite" },
       status.text,
     );
-    // (The Realistic body has tabs of its own for what's its own.)
-    const section = (info.filled?.body === REALISTIC && realistic[info.tab]) || sections[info.tab];
+    const section = realistic[info.tab] || sections[info.tab];
     body.replaceChildren(statusLine, ...(info.filled && info.choices ? section(info) : []).filter(Boolean));
     body.scrollTop = scroll;
   }
