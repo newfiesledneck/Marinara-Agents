@@ -1,5 +1,12 @@
 # 3D Avatar Maker release notes
 
+## 0.1.41 — 2026-11-29
+
+- Fitted tops are one garment with choices, as the pants are: neckline (crew, scoop, V, deep V, square, boat, strapless, off the shoulders), straps or sleeves (thin to wide straps; cap to long sleeves), length (under the bust to over the hips) and edges.
+- New tops: a cami, a tube top, fitted and V-neck T-shirts, a long-sleeved top, a square-neck top and an off-shoulder top. The tank top and crop top keep their names, so saved looks open as they were.
+- 59 face sliders that barely showed now reach up to three times as far. Breast size goes to twice its old end, and makeup to twice its old full strength. Saved looks don't change.
+- Generate and Revise tell the model each slider's range, how far it moves the face, and which sliders make a likeness.
+
 ## 0.1.40 — 2026-11-28
 
 - A **Look** tab: toon shading for the skin, hair, eyes and clothes, each turned on by itself. A part keeps its realistic material until you turn its Look on.

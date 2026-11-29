@@ -1,0 +1,586 @@
+{
+  "gender": {
+    "reach": 1,
+    "mm": 29.4
+  },
+  "fat": {
+    "reach": 1,
+    "mm": 108.2
+  },
+  "muscular": {
+    "reach": 1,
+    "mm": 39.6
+  },
+  "lean": {
+    "reach": 1,
+    "mm": 28.2
+  },
+  "thin": {
+    "reach": 1,
+    "mm": 32
+  },
+  "ectomorph": {
+    "reach": 1,
+    "mm": 14.5
+  },
+  "mesomorph": {
+    "reach": 1,
+    "mm": 8
+  },
+  "endomorph": {
+    "reach": 1,
+    "mm": 24
+  },
+  "proportions": {
+    "reach": 1,
+    "mm": 75.6
+  },
+  "old": {
+    "reach": 1,
+    "mm": 47.6
+  },
+  "asymmetry": {
+    "reach": 1,
+    "mm": 17
+  },
+  "breasts": {
+    "reach": 2,
+    "mm": 91.7
+  },
+  "flat_chest": {
+    "reach": 1,
+    "mm": 33.7
+  },
+  "round_breasts": {
+    "reach": 1,
+    "mm": 16.4
+  },
+  "areolas": {
+    "reach": 1,
+    "mm": 10.3
+  },
+  "nipples": {
+    "reach": 1,
+    "mm": 7.4
+  },
+  "shoulders": {
+    "reach": 1,
+    "mm": 14.1
+  },
+  "upper_back": {
+    "reach": 1,
+    "mm": 23.5
+  },
+  "trapezius": {
+    "reach": 1,
+    "mm": 18.6
+  },
+  "ribs": {
+    "reach": 1,
+    "mm": 16.2
+  },
+  "waist": {
+    "reach": 1,
+    "mm": 25.6
+  },
+  "belly": {
+    "reach": 1,
+    "mm": 17.2
+  },
+  "navel": {
+    "reach": 1,
+    "mm": 13.1
+  },
+  "hips": {
+    "reach": 1,
+    "mm": 33.5
+  },
+  "glutes": {
+    "reach": 1,
+    "mm": 27.7
+  },
+  "glute_fold": {
+    "reach": 1,
+    "mm": 6.5
+  },
+  "cleft_width": {
+    "reach": 1,
+    "mm": 12.5
+  },
+  "cleft_depth": {
+    "reach": 1,
+    "mm": 36
+  },
+  "biceps": {
+    "reach": 1,
+    "mm": 11.4
+  },
+  "triceps": {
+    "reach": 1,
+    "mm": 19.3
+  },
+  "forearms": {
+    "reach": 1,
+    "mm": 12.9
+  },
+  "armpits": {
+    "reach": 1,
+    "mm": 23.8
+  },
+  "hand_size": {
+    "reach": 1,
+    "mm": 31.9
+  },
+  "hand_girth": {
+    "reach": 1,
+    "mm": 3.7
+  },
+  "nail_length": {
+    "reach": 1,
+    "mm": 7.7
+  },
+  "nail_points": {
+    "reach": 1,
+    "mm": 4.5
+  },
+  "thighs": {
+    "reach": 1,
+    "mm": 27.3
+  },
+  "quads": {
+    "reach": 1,
+    "mm": 15.6
+  },
+  "hamstrings": {
+    "reach": 1,
+    "mm": 33.4
+  },
+  "thigh_gap": {
+    "reach": 1,
+    "mm": 13.6
+  },
+  "calves": {
+    "reach": 1,
+    "mm": 19.4
+  },
+  "feet_size": {
+    "reach": 1,
+    "mm": 62.4
+  },
+  "flat_feet": {
+    "reach": 1,
+    "mm": 10.3
+  },
+  "toenail_length": {
+    "reach": 1,
+    "mm": 5.5
+  },
+  "neck_girth": {
+    "reach": 1,
+    "mm": 5.8
+  },
+  "neck_length": {
+    "reach": 1,
+    "mm": 32.4
+  },
+  "adams_apple": {
+    "reach": 1,
+    "mm": 7.6
+  },
+  "under_chin": {
+    "reach": 1,
+    "mm": 14.9
+  },
+  "head_top": {
+    "reach": 1,
+    "mm": 13.8
+  },
+  "head_width": {
+    "reach": 1,
+    "mm": 11.4
+  },
+  "head_back": {
+    "reach": 1,
+    "mm": 18.1
+  },
+  "crown": {
+    "reach": 1,
+    "mm": 10.9
+  },
+  "temples": {
+    "reach": 1,
+    "mm": 7.7
+  },
+  "temple_ridges": {
+    "reach": 1.5,
+    "mm": 7.6
+  },
+  "forehead": {
+    "reach": 1,
+    "mm": 7.7
+  },
+  "forehead_fullness": {
+    "reach": 1,
+    "mm": 8.6
+  },
+  "forehead_bumps": {
+    "reach": 1.5,
+    "mm": 7.9
+  },
+  "brow_ridge": {
+    "reach": 1.5,
+    "mm": 7.2
+  },
+  "brow_droop": {
+    "reach": 1.5,
+    "mm": 7.8
+  },
+  "brow_raise": {
+    "reach": 1.5,
+    "mm": 7.4
+  },
+  "brow_curve_droop": {
+    "reach": 1.5,
+    "mm": 6.7
+  },
+  "brow_curve_raise": {
+    "reach": 2,
+    "mm": 7.1
+  },
+  "inner_brows": {
+    "reach": 1.5,
+    "mm": 8.8
+  },
+  "outer_brows": {
+    "reach": 1.5,
+    "mm": 8.4
+  },
+  "eye_size": {
+    "reach": 1,
+    "mm": 6.6
+  },
+  "eye_distance": {
+    "reach": 2,
+    "mm": 7.9
+  },
+  "eye_height": {
+    "reach": 1.5,
+    "mm": 8.3
+  },
+  "eye_tilt": {
+    "reach": 2.5,
+    "mm": 6.4
+  },
+  "inner_corners": {
+    "reach": 2,
+    "mm": 7
+  },
+  "upper_lids": {
+    "reach": 2,
+    "mm": 6.8
+  },
+  "lower_lids": {
+    "reach": 2.5,
+    "mm": 6.5
+  },
+  "lid_crease": {
+    "reach": 3,
+    "mm": 2.1
+  },
+  "monolid": {
+    "reach": 1.5,
+    "mm": 6.8
+  },
+  "hooded": {
+    "reach": 1.5,
+    "mm": 6.4
+  },
+  "eye_sockets": {
+    "reach": 1.5,
+    "mm": 6.6
+  },
+  "eye_bags": {
+    "reach": 1.5,
+    "mm": 8.2
+  },
+  "eye_bag_size": {
+    "reach": 1.5,
+    "mm": 8.6
+  },
+  "nose_height": {
+    "reach": 1,
+    "mm": 9.8
+  },
+  "nose_out": {
+    "reach": 3,
+    "mm": 5.4
+  },
+  "nose_width": {
+    "reach": 2.5,
+    "mm": 6.3
+  },
+  "nose_root": {
+    "reach": 2,
+    "mm": 6.3
+  },
+  "nose_bridge": {
+    "reach": 1.5,
+    "mm": 8.3
+  },
+  "nose_tip": {
+    "reach": 2,
+    "mm": 7.1
+  },
+  "nose_angle": {
+    "reach": 1.5,
+    "mm": 7.6
+  },
+  "nose_tip_crease": {
+    "reach": 3,
+    "mm": 5.6
+  },
+  "nostrils": {
+    "reach": 2,
+    "mm": 7.1
+  },
+  "nose_base": {
+    "reach": 3,
+    "mm": 6.7
+  },
+  "under_nose": {
+    "reach": 2,
+    "mm": 7.8
+  },
+  "cheekbones": {
+    "reach": 1.5,
+    "mm": 7.3
+  },
+  "upper_cheekbones": {
+    "reach": 2,
+    "mm": 6.5
+  },
+  "cheekbone_height": {
+    "reach": 1,
+    "mm": 9.6
+  },
+  "cheek_fat": {
+    "reach": 2,
+    "mm": 7.2
+  },
+  "cheek_hollows": {
+    "reach": 1,
+    "mm": 7.6
+  },
+  "puffy": {
+    "reach": 1.5,
+    "mm": 6.7
+  },
+  "upper_jaw": {
+    "reach": 1,
+    "mm": 6.3
+  },
+  "lips_height": {
+    "reach": 2,
+    "mm": 6.1
+  },
+  "lips_width": {
+    "reach": 2,
+    "mm": 7.1
+  },
+  "upper_lip": {
+    "reach": 2.5,
+    "mm": 6.6
+  },
+  "lower_lip": {
+    "reach": 3,
+    "mm": 4.7
+  },
+  "lip_arch": {
+    "reach": 3,
+    "mm": 6.6
+  },
+  "upper_lip_tilt": {
+    "reach": 1,
+    "mm": 7.1
+  },
+  "lower_lip_tilt": {
+    "reach": 1.5,
+    "mm": 6.4
+  },
+  "philtrum_depth": {
+    "reach": 3,
+    "mm": 2
+  },
+  "philtrum_height": {
+    "reach": 3,
+    "mm": 6.9
+  },
+  "jaw_width": {
+    "reach": 2,
+    "mm": 6.8
+  },
+  "jaw": {
+    "reach": 1.5,
+    "mm": 8
+  },
+  "jaw_corners": {
+    "reach": 1,
+    "mm": 11
+  },
+  "jaw_definition": {
+    "reach": 1.5,
+    "mm": 8.2
+  },
+  "jaw_back_width": {
+    "reach": 2,
+    "mm": 7.6
+  },
+  "jaw_back_place": {
+    "reach": 1,
+    "mm": 9.5
+  },
+  "chin_width": {
+    "reach": 1.5,
+    "mm": 6
+  },
+  "chin_sides": {
+    "reach": 1.5,
+    "mm": 7.3
+  },
+  "chin_height": {
+    "reach": 1.5,
+    "mm": 7.1
+  },
+  "chin_length": {
+    "reach": 1,
+    "mm": 9.9
+  },
+  "chin_out": {
+    "reach": 1.5,
+    "mm": 6.8
+  },
+  "chin_tilt": {
+    "reach": 1,
+    "mm": 7.1
+  },
+  "chin_cleft": {
+    "reach": 2,
+    "mm": 6.2
+  },
+  "ears_out": {
+    "reach": 1.5,
+    "mm": 6.4
+  },
+  "ears_out_top": {
+    "reach": 1.5,
+    "mm": 6.9
+  },
+  "ear_height": {
+    "reach": 1,
+    "mm": 9.1
+  },
+  "ear_length": {
+    "reach": 1,
+    "mm": 11.3
+  },
+  "ear_turn": {
+    "reach": 1.5,
+    "mm": 7.9
+  },
+  "ear_round": {
+    "reach": 1.5,
+    "mm": 7.5
+  },
+  "ear_lobes": {
+    "reach": 1,
+    "mm": 9.2
+  },
+  "lobes_attached": {
+    "reach": 1.5,
+    "mm": 7
+  },
+  "ear_canal": {
+    "reach": 1.5,
+    "mm": 6.4
+  },
+  "ear_canal_depth": {
+    "reach": 1,
+    "mm": 12
+  },
+  "tragus": {
+    "reach": 3,
+    "mm": 6.5
+  },
+  "features_african": {
+    "reach": 1,
+    "mm": 3.3
+  },
+  "features_east_asian": {
+    "reach": 1,
+    "mm": 4.7
+  },
+  "features_south_asian": {
+    "reach": 1,
+    "mm": 4.8
+  },
+  "features_bengali": {
+    "reach": 1,
+    "mm": 5.7
+  },
+  "features_marathi": {
+    "reach": 1,
+    "mm": 3.9
+  },
+  "features_tamil": {
+    "reach": 1,
+    "mm": 5.3
+  },
+  "features_telugu": {
+    "reach": 1,
+    "mm": 4.7
+  },
+  "features_kannada": {
+    "reach": 1,
+    "mm": 3.8
+  },
+  "features_sinhalese": {
+    "reach": 1,
+    "mm": 5.2
+  },
+  "features_hispanic": {
+    "reach": 1,
+    "mm": 5.4
+  },
+  "features_middle_eastern": {
+    "reach": 1,
+    "mm": 6.1
+  },
+  "features_white": {
+    "reach": 1,
+    "mm": 3.3
+  },
+  "pointed_ears": {
+    "reach": 1,
+    "mm": 16.2
+  },
+  "cat_eyes": {
+    "reach": 1,
+    "mm": 1.3
+  },
+  "fangs": {
+    "reach": 1,
+    "mm": 2.8
+  },
+  "sharp_teeth": {
+    "reach": 1,
+    "mm": 3.8
+  },
+  "forked_tongue": {
+    "reach": 1,
+    "mm": 13.8
+  },
+  "no_nose": {
+    "reach": 1,
+    "mm": 22.4
+  }
+}

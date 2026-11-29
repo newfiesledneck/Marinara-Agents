@@ -94,18 +94,80 @@ function smoothLegs(marks) {
 const frontOf = (marks, y, z) => 1 - smoothstep(-0.03, 0.03, y - interp(marks.middle, "y", z));
 
 /**
+ * The body round the shoulders unrolled, as a top's pattern lies over it (make_realistic.py `_unrolled`): [how far
+ * across from the middle, how far from the ridge along the top of the shoulders (in front under 0, behind over 0)].
+ */
+function unrolled(marks, x, y, z) {
+  const ax = Math.abs(x);
+  const ridge = ridgeOf(marks);
+  const ry = interp(ridge, "y", ax);
+  const rz = interp(ridge, "up", ax);
+  const away = Math.hypot(rz - z, y - ry);
+  return [ax, y < ry ? -away : away];
+}
+// (interp's tables are looked up by their `z`; the ridge's is by distance across, its `x`, and its height is `up`.)
+const ridgeTable = new WeakMap();
+function ridgeOf(marks) {
+  if (!ridgeTable.has(marks)) ridgeTable.set(marks, { z: marks.ridge.x, y: marks.ridge.y, up: marks.ridge.z });
+  return ridgeTable.get(marks);
+}
+
+const ARM_GAP = 0.012; // metres out past the trunk's side at a height where the arm begins (make_realistic.py ARM_GAP)
+/**
+ * How far out the arm begins at height `z` (make_realistic.py `_arm_from`): under the armpit, the trunk's side; above
+ * it, straight up from there and over the shoulder, as a sleeve is set in.
+ */
+const armFrom = (marks, z) => interp(marks.sides, "x", Math.min(z, marks.heights.armpit));
+/** Whether a point is on an arm: further out than where it begins (make_realistic.py `_on_arm`). */
+const onArm = (marks, x, z) => Math.abs(x) > armFrom(marks, z) + ARM_GAP;
+
+/**
+ * How far along the arm a point lies, metres from the shoulder joint down its line through the elbow to the wrist
+ * (make_realistic.py `_along_arm`; the left arm's line, mirrored for the right), and the line's nearest point:
+ * [s, nx, ny, nz]. Before the shoulder and past the wrist the line runs straight on.
+ */
+function alongArm(marks, x, y, z) {
+  const ax = Math.abs(x);
+  const line = marks.arm;
+  let best = Infinity;
+  let out = [0, 0, 0, 0];
+  let start = 0;
+  for (let k = 0; k < line.length - 1; k++) {
+    const [a, b] = [line[k], line[k + 1]];
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const length = Math.hypot(...d);
+    let t = ((ax - a[0]) * d[0] + (y - a[1]) * d[1] + (z - a[2]) * d[2]) / length ** 2;
+    if (k > 0) t = Math.max(0, t);
+    if (k < line.length - 2) t = Math.min(1, t);
+    const c = [a[0] + t * d[0], a[1] + t * d[1], a[2] + t * d[2]];
+    const far = Math.hypot(ax - c[0], y - c[1], z - c[2]);
+    if (far < best) {
+      best = far;
+      out = [start + t * length, x < 0 ? -c[0] : c[0], c[1], c[2]];
+    }
+    start += length;
+  }
+  return out;
+}
+
+const STRAP_OUT_MOST = 0.145; // metres from the middle an armhole may leave the shoulders' ridge, at most
+const ARM_ROUND = 0.045; // metres: about an arm's radius, which turns an angle round it into a distance along a sleeve's hem
+
+/**
  * The kinds of edge: each, given the landmarks and an edge's parameters, gives `inside(x, y, z)` (metres inside
  * the edge, under 0 outside; not yet true metres along the cloth: `fieldOf` makes them so) and `along(x, y, z)`
  * (how far round the body the point is, metres, for a finish's stitches).
  */
 export const EDGES = {
-  // A level line round the body, dipping at the middle in front: a waistband. Keeps what's under it.
+  // A level line round the body, dipping at the middle in front: a waistband. Keeps what's under it, or with `keep`
+  // "above", what's over it (a top's hem).
   level(marks, edge) {
     const height = heightOf(marks, edge);
     const dip = edge.dip ?? 0;
     const wide = edge.dipWide ?? 0.09;
+    const sign = edge.keep === "above" ? -1 : 1;
     return {
-      inside: (x, y, z) => height - dip * frontOf(marks, y, z) * Math.exp(-((x / wide) ** 2)) - z,
+      inside: (x, y, z) => sign * (height - dip * frontOf(marks, y, z) * Math.exp(-((x / wide) ** 2)) - z),
       along: (x, y, z) => {
         const dy = y - interp(marks.middle, "y", z);
         return Math.atan2(x, -dy) * Math.hypot(x, dy);
@@ -144,6 +206,63 @@ export const EDGES = {
         return z - (height + rise + split);
       },
       along: (x, y, z) => angleOf(x, y, z) * Math.hypot(Math.abs(x) - legX(z), y - legY(z)),
+    };
+  },
+  // A neckline (make_realistic.py `_neck`). `round`: a superellipse on the body unrolled over the shoulders, its
+  // middle `front` down from the shoulders' ridge in front and `back` behind, meeting the ridge `width` out from the
+  // middle, `square` its power (1 a V, 2 an oval, higher a squarer U). `level`: level round the body and the upper
+  // arms at its height (strapless, off the shoulders). Keeps what's outside it, below.
+  neckline(marks, edge) {
+    if (edge.shape === "level") return EDGES.level(marks, { ...edge, dip: 0 });
+    const { front, back, width } = edge;
+    const square = edge.square ?? 2;
+    return {
+      inside: (x, y, z) => {
+        const [ax, v] = unrolled(marks, x, y, z);
+        const low = v < 0 ? front : back;
+        return (((ax / width) ** square + (Math.abs(v) / low) ** square) ** (1 / square) - 1) * width;
+      },
+      // (Round the curve from the middle in front to the middle behind, each side its own way.)
+      along: (x, y, z) => {
+        const [ax, v] = unrolled(marks, x, y, z);
+        return Math.sign(x || 1) * Math.atan2(v / (v < 0 ? front : back), ax / width) * width;
+      },
+    };
+  },
+  // An armhole or a sleeve's hem (make_realistic.py `_sleeve`). With `sleeve` 0 the arms are bare: the armhole runs
+  // from the shoulders' ridge, `strap` out past the neckline's width (the strap left over the shoulder), round the
+  // arm to `drop` under the armpit. Else the sleeve is cut straight across the arm, `sleeve` metres along it from the
+  // shoulder joint. Keeps the body's side.
+  sleeve(marks, edge, edges) {
+    const sleeve = edge.sleeve ?? 0;
+    if (sleeve > 0) {
+      // (Round the arm: the angle from straight up and out across it, as the left arm has it.)
+      const [shoulder, elbow] = marks.arm;
+      const [dx, dz] = [elbow[0] - shoulder[0], elbow[2] - shoulder[2]];
+      const [ux, uz] = [-dz / Math.hypot(dx, dz), dx / Math.hypot(dx, dz)];
+      return {
+        inside: (x, y, z) => (onArm(marks, x, z) ? sleeve - alongArm(marks, x, y, z)[0] : sleeve),
+        along: (x, y, z) => {
+          const [, nx, ny, nz] = alongArm(marks, x, y, z);
+          return Math.atan2(y - ny, (Math.abs(x) - Math.abs(nx)) * ux + (z - nz) * uz) * ARM_ROUND;
+        },
+      };
+    }
+    const neck = edges?.neck;
+    const strapOut = Math.min(STRAP_OUT_MOST, (neck?.shape === "level" ? 0.09 : (neck?.width ?? 0.09)) + edge.strap);
+    const drop = edge.drop ?? 0.025;
+    const wide = interp(marks.sides, "x", marks.heights.armpit - drop) + 0.012 - strapOut;
+    const deep = marks.heights.shoulder - marks.heights.armpit + drop;
+    return {
+      inside: (x, y, z) => {
+        if (onArm(marks, x, z)) return -0.05;
+        const [ax, v] = unrolled(marks, x, y, z);
+        return (Math.hypot((ax - strapOut - wide) / wide, v / deep) - 1) * wide;
+      },
+      along: (x, y, z) => {
+        const [ax, v] = unrolled(marks, x, y, z);
+        return Math.atan2(v / deep, (ax - strapOut - wide) / wide) * wide;
+      },
     };
   },
 };
@@ -322,7 +441,10 @@ function geometryFrom(soup, keep) {
  * in the order of `variant.edges`).
  */
 export function cutMeshes(meshes, variant, marks) {
-  const kinds = Object.entries(variant.edges).map(([name, edge]) => [name, EDGES[edge.type](marks, edge)]);
+  const kinds = Object.entries(variant.edges).map(([name, edge]) => [
+    name,
+    EDGES[edge.type](marks, edge, variant.edges),
+  ]);
   const widths = kinds.map(([name]) => GARMENTS.finishes[variant.finish[name]].width);
   // One soup of every base mesh's points and triangles.
   const soup = { count: 0, tris: [], attributes: {}, fields: {} };

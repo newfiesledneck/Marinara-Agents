@@ -22,6 +22,9 @@ import {
   EYE_PICTURES,
   HEIGHTS,
   MAKEUP_LAYERS,
+  MAKEUP_MOST,
+  SHAPE_RANGE,
+  SHAPE_REACH_MM,
   STUBBLE,
   TINT,
   checkLook,
@@ -120,11 +123,11 @@ export function realisticMenu() {
     'The look\'s fields. Use these names and values exactly, colours as "#rrggbb". A field left out keeps the',
     "body as made (every slider at 0 unless said).",
     `height: ${HEIGHTS[0]} to ${HEIGHTS[1]}, a share of a usual adult's height (1 is usual)`,
-    "realShape: { field: number }. The build, then the face:",
-    ...REALISTIC_SHAPES.map(
-      ([key, label, , what, ends, both]) =>
-        `  ${key}: ${both ? -1 : 0} to 1 (${ends[0]} to ${ends[1]}): ${label}. ${what}`,
-    ),
+    "realShape: { field: number }. Each slider adds its shape in proportion to its number: halfway along its range is half its change. The millimetres are how far its far end moves the body or face at the point that moves most, so a slider of a few millimetres barely shows unless it's set near an end. The build, then the face:",
+    ...REALISTIC_SHAPES.map(([key, label, , what, ends]) => {
+      const [least, most] = SHAPE_RANGE[key];
+      return `  ${key}: ${least} to ${most} (${ends[0]} to ${ends[1]}; ${SHAPE_REACH_MM[key]} mm at the end): ${label}. ${what}`;
+    }),
     "realTone: 0 to 1, their skin from light (0) to dark (1)",
     `realHair: ${REALISTIC_HAIR.map(([value, label]) => `${value} (${label})`).join(", ")}; hairTint: their hair's colour`,
     `eyePicture: ${TINT} (then colours.eyes is their eye colour), or a real eye: ${EYE_PICTURES.map(([value]) => value).join(", ")}`,
@@ -133,7 +136,9 @@ export function realisticMenu() {
     `colours: { ${REALISTIC_COLOURS.join(", ")} } (brows and beard left out: the hair's colour, a little darker; lips is a lipstick's colour and nails a nail polish's, each left out for the skin's own)`,
     `makeup (only for someone who wears it): { ${MAKEUP_LAYERS.filter(([layer]) => layer !== "lipstick")
       .map(([layer]) => layer)
-      .join(", ")}: { colour, amount (0 to 1) } each, lipstick: { amount (0 to 1) } (its colour is colours.lips) }`,
+      .join(
+        ", ",
+      )}: { colour, amount (0 to ${MAKEUP_MOST}) } each, lipstick: { amount (0 to ${MAKEUP_MOST}) } (its colour is colours.lips); amount 1 is as makeup is usually worn, ${MAKEUP_MOST} is bold }`,
     `stubble: { shape: ${STUBBLE.map(([value]) => value).join(", ")}, density (0 to 1), colour (left out: the hair's) }, or left out for none`,
     "toenails: false to leave the toenails unpainted when colours.nails is set",
     `realWear: { slot: { item, options, colour, blend, colour2, trims, fabric } }, one garment in each slot (left out: none). colour "#rrggbb"; blend "solid" or "gradient" (fading from colour at the top to colour2 at the bottom); trims: { edge: "#rrggbb" } for an edge's band in a colour of its own; fabric one of ${REALISTIC_FABRICS.map(([value]) => value).join(", ")}; options a choice for each of the item's options below. Each left out for the garment's own:`,
@@ -229,6 +234,8 @@ export function designMessages({
           ".",
         `Compare them and answer with one JSON object and nothing else: only the fields to change, each set to one of the options listed for it. A field you leave out stays as it is; a record (${records}) changes only the keys you give.`,
         "Where the user says what to change, do that first.",
+        LIKENESS,
+        "Where a picture of the avatar still differs from the portrait or the description, move the sliders for it boldly: a small step barely shows.",
         "Never describe or comment: the JSON object only.",
       ]
     : [
@@ -238,6 +245,7 @@ export function designMessages({
           ? "Their portrait is the best guide to their face, skin, hair, eyes, build and clothes; their description says the rest."
           : "Follow what their description says of their body, face, skin, hair, eyes and clothes.",
         "Shape the face and build with the sliders where they differ from usual, and choose hair, colours and makeup to match, and dress them as they're shown or described, one piece a slot.",
+        LIKENESS,
         "Only the listed fields exist: name no other.",
         "Where nothing says, choose what suits who they are. Leave out a field you have no reason to set.",
         "Never describe or comment: the JSON object only.",
@@ -255,6 +263,10 @@ export function designMessages({
     { role: "user", content: parts.join("\n\n"), ...(images.length ? { images } : {}) },
   ];
 }
+
+/** What makes a face look like someone, for the model (both modes). */
+const LIKENESS =
+  "A likeness is mostly the face: its overall shape (head_width, jaw, jaw_width, chin_length, chin_width, cheekbones), the eyes (eye_size, eye_distance, eye_tilt, upper_lids, monolid, hooded), the nose (nose_width, nose_height, nose_bridge, nose_tip), the mouth (lips_width, lips_height, upper_lip, lower_lip) and the features sliders for their descent. Most face sliders move the face only a few millimetres, so where their face differs clearly from an average one, set those sliders well towards their ends, not a little way.";
 
 /** The first JSON object in a model's answer, past any thinking it wrote first; null when there's none. */
 export function readJson(content) {

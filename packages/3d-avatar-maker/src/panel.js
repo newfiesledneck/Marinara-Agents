@@ -23,6 +23,7 @@ import {
   REALISTIC_FLUSH_USUAL,
   REALISTIC_HAIR,
   REALISTIC_SHAPES,
+  SHAPE_RANGE,
   HEIGHTS,
   LOOK_PARTS,
   LOOK_PRESETS,
@@ -30,6 +31,7 @@ import {
   lookPart,
   lookPreset,
   MAKEUP_LAYERS,
+  MAKEUP_MOST,
   MAKEUP_PRESETS,
   makeupPreset,
   NAIL_COLOURS,
@@ -361,17 +363,17 @@ export function createPanel(actions) {
         lipstick
           ? {
               colours: { lips: strength ? hex : undefined },
-              makeup: { lipstick: strength && strength < 1 ? { amount: strength } : undefined },
+              makeup: { lipstick: strength && strength !== 1 ? { amount: strength } : undefined },
             }
           : { makeup: { [layer]: strength ? { colour: hex, amount: strength } : undefined } };
       // (The colour and strength as they are now: a slider being dragged doesn't redraw the panel.)
       let now = { hex: colour ?? list[0][0], strength: amount };
       const strength = slider({
         name: `${label} strength`,
-        says: `How strongly the ${label.toLowerCase()} shows, from none to full.`,
-        ends: ["None", "Full"],
+        says: `How strongly the ${label.toLowerCase()} shows: none at the left, 100 as it's usually worn, and up to ${MAKEUP_MOST * 100} for a bold look.`,
+        ends: ["None", "Bold"],
         least: 0,
-        most: 1,
+        most: MAKEUP_MOST,
         at: amount,
         onInput: (value) => {
           now = { ...now, strength: value };
@@ -436,17 +438,24 @@ export function createPanel(actions) {
       }),
     }));
 
-  /** One of the Realistic body's sliders (looks.js REALISTIC_SHAPES). */
-  const realSlider = ([key, label, , says, ends, both], filled) =>
-    slider({
+  /**
+   * One of the Realistic body's sliders (looks.js REALISTIC_SHAPES), on its track (SHAPE_RANGE: a weak key's runs
+   * further). Its box shows its place on the track, -100 to 100 (or 0 to 100), whatever the track's length.
+   */
+  const realSlider = ([key, label, , says, ends], filled) => {
+    const [least, most] = SHAPE_RANGE[key];
+    return slider({
       name: label,
       says,
       ends,
-      least: both ? -1 : 0,
-      most: 1,
+      least,
+      most,
       at: filled.realShape?.[key] ?? 0,
       onInput: (at) => change({ realShape: { [key]: at } }, false),
+      toBox: (value) => Math.round((value / most) * 100),
+      fromBox: (typed) => (typed / 100) * most,
     });
+  };
 
   /**
    * The controls for the parts that move on springs (physics.js), for any body: for each of `parts` (the

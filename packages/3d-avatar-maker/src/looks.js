@@ -18,6 +18,7 @@
 //     preset }                         the name of the preset it began from
 import { checkPhysics } from "./physics.js";
 import GARMENTS from "./realistic-garments.json" with { type: "json" };
+import REACH from "./realistic-reach.json" with { type: "json" };
 
 /** A choice of nothing ("none": no stubble). */
 export const BARE = "none";
@@ -55,9 +56,11 @@ export function checkLook(raw) {
   // Its sliders, its skin's tone (0 light to 1 dark) and its hair style. (An old body's build: male or female.)
   if (isRecord(raw.realShape)) {
     look.realShape = {};
-    for (const [key, , , , , both] of REALISTIC_SHAPES) {
+    for (const [key] of REALISTIC_SHAPES) {
       const value = Number(raw.realShape[key]);
-      if (Number.isFinite(value) && value !== 0) look.realShape[key] = Math.max(both ? -1 : 0, Math.min(1, value));
+      const [least, most] = SHAPE_RANGE[key];
+      const held = Number.isFinite(value) ? Math.max(least, Math.min(most, value)) : 0;
+      if (held !== 0) look.realShape[key] = held;
     }
   } else if (raw.body === "male" || raw.body === "female") look.realShape = { gender: raw.body === "male" ? -1 : 1 };
   if (Number.isFinite(raw.realTone)) look.realTone = Math.max(0, Math.min(1, Number(raw.realTone)));
@@ -120,13 +123,13 @@ export function checkLook(raw) {
   for (const part of REALISTIC_COLOURS)
     if (isRecord(raw.colours) && isColour(raw.colours[part])) colours[part] = raw.colours[part];
   if (Object.keys(colours).length) look.colours = colours;
-  // Makeup: each layer's colour and amount (0 to 1; none at 0), the lipstick's amount alone (its colour is
-  // colours.lips).
+  // Makeup: each layer's colour and amount (0 to MAKEUP_MOST; none at 0), the lipstick's amount alone (its colour
+  // is colours.lips).
   const makeup = {};
   for (const [layer] of MAKEUP_LAYERS) {
     const entry = isRecord(raw.makeup) && isRecord(raw.makeup[layer]) ? raw.makeup[layer] : {};
     if (!Number.isFinite(entry.amount)) continue;
-    const amount = Math.round(Math.max(0, Math.min(1, entry.amount)) * 1000) / 1000;
+    const amount = Math.round(Math.max(0, Math.min(MAKEUP_MOST, entry.amount)) * 1000) / 1000;
     if (layer === "lipstick") makeup.lipstick = { amount };
     else if (amount > 0 && isColour(entry.colour)) makeup[layer] = { colour: entry.colour, amount };
   }
@@ -881,6 +884,20 @@ export const REALISTIC_SHAPES = [
   ["forked_tongue", "Forked tongue", "face", "A tongue split at its tip.", ["As built", "Forked"], false, "Fantasy"],
   ["no_nose", "No nose", "face", "Flattens the nose away.", ["As built", "Flat"], false, "Fantasy"],
 ];
+/**
+ * Each slider's range, [least, most]: as far as its shape key goes (-1 to 1 both ways, else 0 to 1), times how
+ * much further its track runs (realistic-reach.json, measured by dev/reach.mjs: a face key that moves the face
+ * only a few millimetres at its end runs up to three times as far). A slider's value is how much of its key is
+ * used, so the same value always makes the same shape.
+ */
+export const SHAPE_RANGE = Object.fromEntries(
+  REALISTIC_SHAPES.map(([key, , , , , both]) => {
+    const reach = REACH[key]?.reach ?? 1;
+    return [key, [both ? -reach : 0, reach]];
+  }),
+);
+/** How far each slider's far end moves the body, millimetres (its key's furthest point, at the end of its range). */
+export const SHAPE_REACH_MM = Object.fromEntries(REALISTIC_SHAPES.map(([key]) => [key, REACH[key]?.mm ?? 0]));
 /** The Realistic body's brow styles (kit/avatar/realistic-brows-<nn>): how many, and the one it has unless told. */
 export const REALISTIC_BROWS = 14;
 export const REALISTIC_BROWS_USUAL = 11;
@@ -1144,6 +1161,11 @@ export const BLUSH_COLOURS = [
  * gets]. Each is { colour, amount } in the look's `makeup`, amount 0 (none) to 1; the lipstick's colour is
  * colours.lips (as before makeup), so its `makeup.lipstick` is { amount } alone (missing: full).
  */
+/**
+ * How strong a makeup layer may be, as a share of what was its full strength: 1 is as it was (the ready-made
+ * looks use about half), and past it the layer's own colour shows more, to a bold blush or a heavy liner.
+ */
+export const MAKEUP_MOST = 2;
 export const MAKEUP_LAYERS = [
   ["eyeshadow", "Eyeshadow", "Colour on the upper lids, from the lashes up towards the brows.", EYESHADOW_COLOURS, 0.7],
   ["eyeliner", "Eyeliner", "A line along the lashes, round both lids.", EYELINER_COLOURS, 0.85],

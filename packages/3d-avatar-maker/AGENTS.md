@@ -56,9 +56,11 @@ thigh weights and its eyelashes come from the Vitruvian Project's file, `VITRUVI
 ```bash
 "$BLENDER" --background --factory-startup --disable-autoexec --python packages/3d-avatar-maker/assets/scripts/make_realistic.py
 node scripts/build-3d-avatar-maker-kit.mjs
+node packages/3d-avatar-maker/dev/reach.mjs
 ```
 
-The first writes `assets/models/realistic-*.glb`, `realistic-body.json` and `assets/textures/realistic/`
+The last measures how far each slider's shape key moves the body and writes `src/realistic-reach.json` (how much
+further a weak slider's track runs); the regression test fails until it's rerun after the body changes. The first writes `assets/models/realistic-*.glb`, `realistic-body.json` and `assets/textures/realistic/`
 (`-- body`, `-- textures`, `-- hair`, `-- brows` or `-- paints` builds one of them; ffmpeg on `PATH`, or
 `FFMPEG`); the second packs them into `kit/avatar`, and makes `realistic-eyes.webp` from the eye pictures in
 `assets/textures/avatar`. Its hair styles are the character's own four (`HAIR`) and those grown here (`GROOMED`:
@@ -69,7 +71,7 @@ the motions page: `/motions?hairs=pixie,braid` draws each from the front, side a
 and `/motions?beards=full,goatee&keys=aa:1` draws them, with the mouth open if asked.
 
 Its clothes are cut and fitted on its base shape by `assets/scripts/tailor.py` from the recipes in `GARMENTS`
-(`-- clothes`; `CLOTHES_ONLY=bra,tank_top` builds a few), the character's own shirt and pants made lighter beside
+(`-- clothes`; `CLOTHES_ONLY=bra,top` builds a few), the character's own shirt and pants made lighter beside
 them; `-- fabrics` writes the fabric pictures, one file each, from CC0 sources (`FABRICS_DATA`, else
 `_planning/Wanderworld asset packs/Fabrics`; `FABRICS_ONLY=lace,tulle` writes a few). The garments, their
 options, fabrics and the items listed are all in one spec, `src/realistic-garments.json`: read

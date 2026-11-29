@@ -1379,6 +1379,8 @@ class Figure:
         self.leg_x = np.append([c[0] for c in centre], self.hip_joint[0])
         self.leg_y = np.append([c[1] for c in centre], self.hip_joint[1])
         self.shoulder_joint = joints["upperarm_l"]
+        # (The left arm's line as the base shape holds it, shoulder to elbow to wrist: a sleeve is cut across it.)
+        self.arm_line = np.array([joints["upperarm_l"], joints["lowerarm_l"], joints["hand_l"]], dtype=np.float64)
         self.neck = float(joints["neck_01"][2])
         # (The bust's furthest point forward, as the painted bra finds it.)
         centres = np.array([shape[list(face)].mean(axis=0) for face in C["faces"]])
@@ -1488,11 +1490,6 @@ def tank_top(F, P, hem_at=None, front_low=0.17, back_low=0.08, width=0.09, strap
 RIDGE_OVER = 0.008  # metres above the shoulders' ridge a strap may reach (tank_top)
 
 
-def crop_top(F, P):
-    # (A sporty crop: a higher, rounder neck, wider straps, ending a hand under the bust.)
-    return tank_top(F, P, hem_at=F.bust[2] - 0.115, front_low=0.16, back_low=0.075, width=0.09, strap_out=0.132)
-
-
 BRA_UNDERBUST = 0.06  # metres under a nipple's tip that the breast meets the chest: the cups' lower edge
 BRA_BAND = 0.02  # how far under that the band's lower edge is, level all the way round
 BRA_GORE = 0.016  # how high the middle between the cups is, over the cups' lower edge
@@ -1548,7 +1545,7 @@ with open(os.path.join(HERE, "..", "..", "src", "realistic-garments.json"), enco
 def _landmark(F, name):
     """A landmark's height on the base shape (the spec's names; the maker has the same, realistic-landmarks.json)."""
     return {"ankle": F.ankle, "knee": F.knee, "crotch": F.crotch, "hips": F.hips, "navel": F.navel, "waist": F.waist,
-            "armpit": F.armpit, "shoulder": F.shoulder}[name]
+            "bust": float(F.bust[2]), "armpit": F.armpit, "shoulder": F.shoulder}[name]
 
 
 def _height(F, h):
@@ -1585,24 +1582,117 @@ def pants(F, P):
     return np.minimum(_height(F, built["top"]) - z, z - _height(F, built["leg"]))
 
 
+ARM_GAP = 0.012  # metres out past the trunk's side at a height where the arm begins (a sleeve's cloth from the body's)
+SEAMS_MEET = 0.02  # metres each seam of a top runs on past the armhole's, so they cross (_seams)
+
+
+def _arm_from(F, z):
+    """How far out the arm begins at each height (src/realistic-cut.js armFrom): under the armpit, the trunk's side;
+    above it, straight up from there and over the shoulder, as a sleeve is set in (the trunk's own outline narrows
+    to the neck over the shoulders, and would count their tops as arm)."""
+    return F.side_x(np.minimum(z, F.armpit))
+
+
+def _on_arm(F, P, gap=ARM_GAP):
+    """Whether each point is on an arm: `gap` further out than where it begins (_arm_from)."""
+    return np.abs(P[..., 0]) > _arm_from(F, P[..., 2]) + gap
+
+
+def _along_arm(F, P):
+    """How far along the arm each point lies (metres from the shoulder joint, down its line through the elbow to the
+    wrist; the left's line, mirrored for the right), and the line's nearest point to it (src/realistic-cut.js
+    alongArm). Before the shoulder and past the wrist the line runs straight on."""
+    Q = np.array(P, dtype=np.float64).reshape(-1, 3)
+    Q[:, 0] = np.abs(Q[:, 0])
+    line = F.arm_line
+    best = np.full(len(Q), np.inf)
+    s = np.zeros(len(Q))
+    near = np.zeros_like(Q)
+    start = 0.0
+    for k in range(len(line) - 1):
+        a, b = line[k], line[k + 1]
+        d = b - a
+        length = float(np.linalg.norm(d))
+        t = (Q - a) @ d / length**2
+        t = np.clip(t, -np.inf if k == 0 else 0.0, np.inf if k == len(line) - 2 else 1.0)
+        c = a + t[:, None] * d
+        far = np.linalg.norm(Q - c, axis=1)
+        take = far < best
+        best[take], s[take], near[take] = far[take], start + t[take] * length, c[take]
+        start += length
+    near[:, 0] *= np.where(np.asarray(P).reshape(-1, 3)[:, 0] < 0, -1.0, 1.0)
+    return s, near
+
+
+def _neck(F, edge, P):
+    """How far inside a neckline each point is (metres; src/realistic-cut.js EDGES.neckline): `round`, a superellipse
+    on the body unrolled over the shoulders (`front` and `back` how far down from the shoulders' ridge its middle is,
+    `width` how far out it meets the ridge, `square` its power: 1 a V, 2 an oval, higher a squarer U); `level`, a
+    line level round the body and arms at its height (strapless, off the shoulders), keeping what's under it."""
+    if edge.get("shape") == "level":
+        return _height(F, edge) - P[:, 2]
+    return _neckline(F, P, edge["front"], edge["back"], edge["width"], edge.get("square", 2.0))
+
+
+def _sleeve(F, edge, P):
+    """How far inside an armhole or a sleeve's hem each point is (src/realistic-cut.js EDGES.sleeve): with `sleeve`
+    0, the arm is left bare and the armhole curves from the shoulders' ridge `strapOut` from the middle down to `drop`
+    under the armpit; else the sleeve is cut straight across the arm `sleeve` metres along it from the shoulder."""
+    sleeve = edge.get("sleeve", 0.0)
+    arm = _on_arm(F, P)
+    if sleeve <= 0:
+        return np.where(arm, -0.05, _armhole(F, P, edge["strapOut"], edge.get("drop", 0.025)))
+    s, _near = _along_arm(F, P)
+    return np.where(arm, sleeve - s, sleeve)
+
+
+def top(F, P):
+    """A top at its fullest, which the maker cuts to the neckline, sleeves and length chosen (the spec's `top`
+    family, built as its `built` edges say): a high round neck, sleeves to the wrists, down past the hips. No hems:
+    the maker finishes the edges it cuts."""
+    family = SPEC["families"]["top"]
+    built = family["built"]
+    edges = {name: _edge_with(family["edges"][name], built[name]) for name in built}
+    return np.minimum.reduce([_neck(F, edges["neck"], P), _sleeve(F, edges["arm"], P), P[:, 2] - _level(F, edges["hem"], P)])
+
+
 def bodice(F, P):
     """A dress's top: a tank top's, down to the hips, where its skirt is joined on."""
     return tank_top(F, P, hem_at=F.navel + 0.006, front_low=0.19, back_low=0.1, width=0.09, strap_out=0.122)
 
 
-def _seams(F, back=False, front=False, shoulders=False, inner_legs=False, sides=False):
+def _seams(F, back=False, front=False, shoulders=False, inner_legs=False, sides=False, arms=False):
     """A garment's seams, as lines through its cloth (tailor.seamed): the middle behind (`back`), in front
     (`front`), over the shoulders, down each side (from the crotch up; a height: from there up, a skirt's whole
-    length) and down the inside of each leg. Each is (its signed distance, where it runs)."""
+    length), down the inside of each leg, and for sleeves (`arms`) round each armhole, where a sleeve is set in, and
+    along the underside of each arm. Each is (its signed distance, where it runs)."""
     out = []
     fronting = lambda P: P[:, 1] - F.y_mid(P[:, 2])  # (behind the trunk's middle: over 0)
     # (Where front meets back: down each side, over the shoulders, and down the inside and the outside of each leg,
     # all one cut, so they meet where they join (at the hips, under the crotch) and the panels come apart.)
     reaches = []
+    # (Each seam reaches SEAMS_MEET past the armhole's, so they cross: a seam only cuts the triangles wholly where it
+    # runs, and two ending at one line leave the panels joined there by a triangle.)
+    body_only = (lambda P: ~_on_arm(F, P, ARM_GAP + SEAMS_MEET)) if arms else (lambda P: np.ones(len(P), dtype=bool))
     if sides is not False or shoulders:
         low = F.armpit if sides is False else CROTCH - 0.01 if sides is True else sides
         high = 9.0 if shoulders else F.armpit
-        reaches.append(lambda P, low=low, high=high: (np.abs(P[:, 0]) > 0.04) & (P[:, 2] > low) & (P[:, 2] < high))
+        reaches.append(lambda P, low=low, high=high: (np.abs(P[:, 0]) > 0.04) & (P[:, 2] > low) & (P[:, 2] < high) & body_only(P))
+    if arms:
+        # (Round the armhole: where the arm begins. Along each sleeve's underside: its front from its back, on the
+        # half of the arm towards the body and down.)
+        out.append((lambda P: np.abs(P[:, 0]) - (_arm_from(F, P[:, 2]) + ARM_GAP), lambda P: P[:, 2] > F.armpit - 0.15))
+        down = F.arm_line[1] - F.arm_line[0]
+        up = np.array([-down[2], 0.0, down[0]]) / np.hypot(down[0], down[2])  # (across the arm, up and out from it)
+
+        def from_line(P):
+            """Each point less the arm line's nearest point to it, as on the left arm."""
+            P = np.asarray(P, dtype=np.float64).reshape(-1, 3)
+            rel = P - _along_arm(F, P)[1]
+            rel[:, 0] *= np.where(P[:, 0] < 0, -1.0, 1.0)
+            return rel
+
+        out.append((lambda P: from_line(P)[:, 1], lambda P: _on_arm(F, P, ARM_GAP - SEAMS_MEET) & (from_line(P) @ up < 0)))
     if inner_legs:
         reaches.append(lambda P: P[:, 2] < CROTCH + INSEAM_UP)
     if reaches:
@@ -1672,12 +1762,6 @@ def _details(F):
                 ("stitch", dict(at=(0.0065,), length=0.002, gap=0.0008, where=lambda P: z(P) < under_bust)),
                 ("fold", dict(width=0.006, lift=0.0003, where=lambda P: z(P) >= under_bust))],
         "panties": [seams, ("elastic", dict(width=0.009)), ("stitch", dict(at=(0.0075,), length=0.002, gap=0.0008))],
-        "tank_top": [seams, ("seam", dict(line="band", width=0.0009, depth=0.0004)),
-                     ("fold", dict(width=0.011, lift=0.0003)), ("stitch", dict(at=(0.0035, 0.0085)))],
-        "crop_top": [seams, ("seam", dict(line="band", width=0.0009, depth=0.0004)),
-                     ("elastic", dict(width=0.014, where=lambda P: z(P) < F.bust[2] - 0.07)),
-                     ("fold", dict(width=0.014, lift=0.0003, where=lambda P: z(P) >= F.bust[2] - 0.07)),
-                     ("stitch", dict(at=(0.004, 0.0105)))],
         "miniskirt": [
             ("seam", dict(line="band", width=0.001, depth=0.0005)),
             ("fold", dict(width=0.03, lift=0.0004)),
@@ -1698,6 +1782,9 @@ def _details(F):
     legs = lambda P: z(P) < F.crotch
     outside = lambda P: np.abs(P[..., 0]) > F.thigh(P[..., 2])[0]
     out["pants-plain"] = [seams, ("stitch", dict(line="seam", at=(0.0025,), length=0.0015, gap=0.0009))]
+    # Tops (the spec's family): jersey seamed at the sides, over the shoulders, round the armholes and under the
+    # sleeves, overlocked inside, so only a soft seam line shows; the maker draws its edges' bands.
+    out["top-plain"] = [seams]
     out["pants-seamless"] = [
         ("ripple", dict(shape=lambda P: np.where(behind(P), np.abs(P[..., 0]), 1.0), width=0.03, spacing=0.008, depth=0.0005,
                         where=lambda P: (z(P) > F.crotch - 0.01) & (z(P) < F.crotch + 0.17))),
@@ -1741,12 +1828,12 @@ def _pictures(name):
 GARMENTS = {
     "bra": dict(make=bra, layer=0, pulls=40, seams=dict(front=True, back=True, sides=True), trim=0.009),
     "panties": dict(make=panties_fit, layer=0, pulls=18, seams=dict(sides=True), trim=0.007),
-    # (Bound at the neck, armholes and hem with a band of its own jersey, coverstitched in two rows; sewn at the
-    # sides and over the shoulders.)
-    "tank_top": dict(make=tank_top, layer=1, pulls=30, seams=dict(sides=True, shoulders=True), trim=0.011, fall=0.35),
-    "crop_top": dict(make=crop_top, layer=1, pulls=30, seams=dict(sides=True, shoulders=True), trim=0.014),
     # (A family: built at its fullest with no hems, its style pictures baked; the maker cuts and finishes it.)
     "pants": dict(make=pants, layer=1, pulls=10, seams=dict(front=True, back=True, inner_legs=True, sides=True), trim=None),
+    # (Tops: one family, cut from the trunk and the arms; sewn at the sides and over the shoulders, its sleeves set in
+    # round the armholes and sewn along their undersides.)
+    "top": dict(make=top, layer=1, pulls=30, seams=dict(sides=True, shoulders=True, arms=True), trim=None, fall=0.35,
+                parts=("torso", "arms", "legs")),
     "miniskirt": dict(make="skirt", layer=2, pulls=0, seams=dict(back=True, sides=0.0), trim=0.03),
     "minidress": dict(make="dress", layer=2, pulls=30, seams=dict(back=True, sides=0.0, shoulders=True), trim=0.011, fall=0.5),
 }
@@ -1852,10 +1939,13 @@ def write_landmarks(F):
     assets/models/realistic-landmarks.json, packed into the body's file. Blender's axes, metres."""
     r = lambda values: [round(float(v), 5) for v in values]
     marks = {
-        "heights": {name: round(float(_landmark(F, name)), 5) for name in ("ankle", "knee", "crotch", "hips", "navel", "waist", "armpit", "shoulder")},
+        "heights": {name: round(float(_landmark(F, name)), 5) for name in ("ankle", "knee", "crotch", "hips", "navel", "waist", "bust", "armpit", "shoulder")},
         "middle": {"z": r(F.heights[::2]), "y": r(F.middle_y[::2])},
         "legs": {"z": r(F.leg_heights), "x": r(F.leg_x), "y": r(F.leg_y)},
         "ridge": {"x": r(F.ridge_x), "y": r(F.ridge_y), "z": r(F.ridge_z)},
+        # (The trunk's half width by height, which tells the arm from the trunk under the armpit, and the arm's line.)
+        "sides": {"z": r(F.heights[::2]), "x": r(F.half[::2])},
+        "arm": [r(point) for point in F.arm_line],
     }
     with open(os.path.join(MODELS, "realistic-landmarks.json"), "w", encoding="utf-8", newline="\n") as out:
         json.dump(marks, out, indent=1)
@@ -1935,7 +2025,7 @@ def make_clothes(C, joints, tails):
             skirt = tailor.ring_skirt(body, F.navel + 0.02, CROTCH - 0.11, clear + 0.0015, ease=0.0, **DRESS)
             cloth = tailor.together(tailor.hem(top, trim), tailor.hem(skirt, trim))
         else:
-            cloth = tailor.tidy(tailor.cut(body, made_by(F, shape), ("torso", "legs")))
+            cloth = tailor.tidy(tailor.cut(body, made_by(F, shape), garment.get("parts", ("torso", "legs"))))
             bridge = tent(fall) if fall is not None else bridges[BRIDGE_WIDE if pulls >= 25 else BRIDGE_CLOSE]
             cloth = tailor.taut(cloth, body, clear, pulls, bridge=bridge)
             if trim is not None:

@@ -26,6 +26,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.41",
+          "date": "2026-11-29",
+          "notes": "- Fitted tops are one garment with choices, as the pants are: neckline (crew, scoop, V, deep V, square, boat, strapless, off the shoulders), straps or sleeves (thin to wide straps; cap to long sleeves), length (under the bust to over the hips) and edges.\n- New tops: a cami, a tube top, fitted and V-neck T-shirts, a long-sleeved top, a square-neck top and an off-shoulder top. The tank top and crop top keep their names, so saved looks open as they were.\n- 59 face sliders that barely showed now reach up to three times as far. Breast size goes to twice its old end, and makeup to twice its old full strength. Saved looks don't change.\n- Generate and Revise tell the model each slider's range, how far it moves the face, and which sliders make a likeness.",
+          "highlight": false
+        },
+        {
           "version": "0.1.40",
           "date": "2026-11-28",
           "notes": "- A **Look** tab: toon shading for the skin, hair, eyes and clothes, each turned on by itself. A part keeps its realistic material until you turn its Look on.\n- Each part has a shade colour, a softer or harder edge between light and shade, a rim of light along its edges, and an outline (not on the eyes) in millimetres.\n- Presets set every part at once: Realistic, Soft toon, Outlined and Cel shaded.\n- The Look is saved in a VRM, so every VRM app shows it, the 3D Avatars agent too, as the maker shows it. A GLB is saved without it, and the Look tab and **Save as GLB** say so.\n- A garment with its Look on is drawn in one colour, without its seams and stitching.",
@@ -137,12 +143,6 @@
           "version": "0.1.22",
           "date": "2026-11-27",
           "notes": "- The Realistic body's scalp is painted in the hair's colour where a style's hair grows, up to its hairline, so skin no longer shows between the strands from the side, above or behind.\n- The patchy, blocky edge that showed at the temples and hairline is gone.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.21",
-          "date": "2026-11-27",
-          "notes": "- The Realistic body's painted underwear for a female build is a strapless bra, sitting close under the breasts, and cheeky panties that end where the legs meet. They no longer run down the inner thighs.",
           "highlight": false
         }
       ]
