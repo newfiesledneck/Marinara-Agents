@@ -4,6 +4,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.53",
+          "date": "2026-11-29",
+          "notes": "- Bras are one garment with choices: cups (plunge, balconette, demi, full cup, triangle, bandeau, sports), band (regular or longline), straps (regular, thin, wide, racerback or none) and edges (elastic, lace trim, bonded, binding).\n- Ten ready-made bras, including a balconette, a bralette, a bandeau, a strapless bra, a sports bra and a longline bra. The plunge bra keeps its name.",
+          "highlight": false
+        },
+        {
           "version": "0.1.52",
           "date": "2026-11-29",
           "notes": "- Panties and short shorts span the crotch from thigh to thigh, with no flap of cloth hanging between the thighs behind.\n- Relaxed and baggy fits hang and fold where they can instead of standing an even distance off the body, and a pair of shorts' legs no longer pass through each other between the thighs.",
@@ -115,12 +121,6 @@
           "version": "0.1.34",
           "date": "2026-11-28",
           "notes": "- The Realistic body's clothes are cut cleaner. Necklines, armholes and hems are smooth curves, and straps run smoothly over the shoulders instead of rising up the neck.\n- They have the details real clothes are sewn with: hems folded and stitched, binding at the neckline and armholes, side seams, elastic on the underwear, and flatlocked seams on the leggings. The miniskirt has a jeans waistband with belt loops, a fly, front and back pockets, a back yoke, gold topstitching and copper rivets. The minidress has princess seams.\n- Tops fall straight from the bust as real ones do, instead of following the skin under it.\n- Nipples and the navel no longer show through tops as points or dimples.\n- A top's hem lies smoothly over the waistband under it.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.33",
-          "date": "2026-11-28",
-          "notes": "- The Realistic body's miniskirt and minidress swing as it moves. Where the skirt stands off the body, towards the hem, it swings out and settles. Where it lies on the hips and thighs, it moves with them. Seated or crouching, it stays over the thighs and buttocks.\n- Skirts have their own switch and amount under **Movement** on the Clothes tab, on every body. Switched off, a skirt moves with the body as it's fitted.",
           "highlight": false
         }
       ]

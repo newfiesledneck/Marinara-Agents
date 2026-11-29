@@ -1765,8 +1765,10 @@ for (const figure of Object.values(made)) figure.dispose();
         (sum, part) => sum + drawnTriangles(bare, part) - drawnTriangles(figure, part),
         0,
       );
-      // (Fitted clothes lie close and hide the skin under them; looser ones, over them, hang clear of it.)
-      if (layer < 2)
+      // (Fitted clothes lie close and hide the skin under them; looser ones, over them, hang clear of it. Not one of
+      // a sheer or cut-out fabric, lace, which shows the skin through it.)
+      const [, , , , sheer, cutOut] = looks.REALISTIC_FABRICS.find(([fabric]) => fabric === preset.fabric);
+      if (layer < 2 && !(sheer > 0) && !cutOut)
         assert.ok(hidden > 50, `realistic: the skin under the ${label} isn't drawn (${hidden} triangles fewer)`);
       else assert.ok(hidden >= 0, `realistic: the ${label} hides no more skin than is there`);
       figure.dispose();
@@ -2353,6 +2355,41 @@ for (const figure of Object.values(made)) figure.dispose();
       }
       const thinnest = Math.min(...[0, 1, 2, 3, 4, 5].map((along) => band[along] ?? 0));
       assert.ok(thinnest > 0.0003, `panties: the band at the hips is whole (${(thinnest * 1e4).toFixed(1)} cm²)`);
+
+      // Bras: every cup, band, straps and edge gives cloth and a trim, its band's lower edge at its height; a
+      // strapless one has nothing over its cups, a strapped one reaches over the shoulders, a plunge is low
+      // between the cups and a full cup high there.
+      const bras = (await load("realistic-cloth-bra.pack.png")).meshes.map((each) => ({
+        part: each.part,
+        geometry: geometryOf(each),
+      }));
+      for (const chosen of combinations(looks.REALISTIC_GARMENTS.families.bra.options)) {
+        const variant = variantOf("bra", chosen);
+        const cut = cutMeshes(bras, variant, marks);
+        const named = Object.values(chosen).join(", ");
+        assert.deepEqual(
+          cut.map(({ part }) => part),
+          ["cloth", "trim"],
+          `bra (${named}): cut into cloth and its trim`,
+        );
+        const zs = pointsOf(cut).map(([, , z]) => z);
+        const band = heightOf(marks, variant.edges.band);
+        assert.ok(Math.abs(Math.min(...zs) - band) < 0.006, `bra (${named}): its band at its height`);
+        const top = Math.max(...zs);
+        if (chosen.straps === "none")
+          assert.ok(
+            top < marks.bust[2] + (variant.edges.cups.apex ?? 0.045) + 0.015,
+            `bra (${named}): strapless, nothing over its cups (${top.toFixed(3)} m)`,
+          );
+        else assert.ok(top > marks.heights.shoulder - 0.02, `bra (${named}): its straps reach over the shoulders`);
+      }
+      const goreTop = (cup) =>
+        Math.max(
+          ...pointsOf(cutMeshes(bras, variantOf("bra", { cup, straps: "none" }), marks))
+            .filter(([x, y]) => Math.abs(x) < 0.006 && y - middleY(marks.bust[2]) < -0.02)
+            .map(([, , z]) => z),
+        );
+      assert.ok(goreTop("full") > goreTop("plunge") + 0.02, "bra: a full cup is higher between the cups than a plunge");
 
       // Dresses: a top's bodice with a skirt sewn on at the waist, a base for each cut. The neckline and sleeves
       // are a long way from the hem, so every neckline and sleeve is cut at one length and cut, and every length and

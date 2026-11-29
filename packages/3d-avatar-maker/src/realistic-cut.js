@@ -172,6 +172,8 @@ const SIDE_UNDER = 0.015; // metres under the waistband a pair of panties' leg o
 const GUSSET_STRIP = 0.8; // of a pair of panties' gusset's width either side of the middle the strip under the crotch is (EDGES.opening)…
 const GUSSET_FROM = 0.028; // …from this far over the crotch landmark up: the crotch's underside is 4 to 5 cm over it, the thighs under it
 const STRING_UNDER = 0.004; // and with strings at the sides (`string`): the waistband's band is all that's left there
+const CUP_UNDER = 0.06; // metres under the bust's point that the breast meets the chest: a bra's cups' lower edge (EDGES.cups)
+const STRAP_OVER = 0.1; // metres out from the middle a bra's strap crosses the shoulder
 const STRAP_OUT_MOST = 0.145; // metres from the middle an armhole may leave the shoulders' ridge, at most
 const ARM_ROUND = 0.045; // metres: about an arm's radius, which turns an angle round it into a distance along a sleeve's hem
 
@@ -315,6 +317,58 @@ export const EDGES = {
         return Math.max(legs, Math.min(wide - ax, z - crotch - GUSSET_FROM));
       },
       along: level.along,
+    };
+  },
+  // A bra's cups and straps: the top edge of its cups and band, and its straps, all as one edge. In front, from the
+  // gore between the cups (`gore` over the cups' lower edge, CUP_UNDER under the bust's point) up over each cup to
+  // where its strap is sewn on (`strapOut` out from the bust's point, `apex` over it), as a curve (`rise` its power:
+  // under 1 it climbs steeply from the gore and runs level across the cup, a balconette's; over 1 it stays low by the
+  // gore, a plunge's), then down to the band at the side, `wing` over the band's lower edge (`edges.band`); behind,
+  // from there to `back` over it at the hooks. A strap `strap` wide from where it's sewn on up over the shoulder at
+  // STRAP_OVER out from the middle and down behind to the band `strapBack` out from the middle (a racerback's near
+  // it); none with `strap` 0. With `shape` "level", the top is level round the body `apex` over the bust's point (a
+  // bandeau). Keeps what's under it.
+  cups(marks, edge, edges) {
+    const [bx, , bz] = marks.bust;
+    const low = edges?.band ? heightOf(marks, edges.band) : bz - CUP_UNDER - 0.02;
+    const strapInside = (x, y, z, top, sx, sz, f) => {
+      if (!(edge.strap > 0)) return -1;
+      const ax = Math.abs(x);
+      const shoulder = marks.heights.shoulder;
+      const strapFront = sx + (STRAP_OVER - sx) * Math.min(1, Math.max(0, (z - sz) / (shoulder - sz)));
+      const backTop = low + (edge.back ?? 0.034);
+      const strapBack =
+        STRAP_OVER +
+        ((edge.strapBack ?? 0.088) - STRAP_OVER) * Math.min(1, Math.max(0, (shoulder - z) / (shoulder - backTop)));
+      const strapX = strapBack + (strapFront - strapBack) * f;
+      return Math.min(edge.strap / 2 - Math.abs(ax - strapX), z - (top - 0.01));
+    };
+    if (edge.shape === "level") {
+      const level = bz + (edge.apex ?? 0.03);
+      return {
+        inside: (x, y, z) =>
+          Math.max(level - z, strapInside(x, y, z, level, bx + (edge.strapOut ?? 0), level, frontOf(marks, y, z))),
+        along: EDGES.level(marks, { at: "bust" }).along,
+      };
+    }
+    const gore = bz - CUP_UNDER + (edge.gore ?? 0.016);
+    const [sx, sz] = [bx + (edge.strapOut ?? 0.018), bz + (edge.apex ?? 0.045)];
+    const side = interp(marks.sides, "x", bz);
+    const wing = low + (edge.wing ?? 0.07);
+    const back = low + (edge.back ?? 0.034);
+    const rise = edge.rise ?? 1.3;
+    return {
+      inside: (x, y, z) => {
+        const ax = Math.abs(x);
+        const f = frontOf(marks, y, z);
+        const t = Math.min(1, Math.max(0, (ax - sx) / Math.max(side - sx, 1e-3)));
+        const frontTop =
+          ax < sx ? gore + (sz - gore) * (ax / Math.max(sx, 1e-3)) ** rise : sz - (sz - wing) * smoothstep(0, 1, t);
+        const backTop = back + (wing - back) * Math.min(1, ax / side) ** 2;
+        const top = backTop + (frontTop - backTop) * f;
+        return Math.max(top - z, strapInside(x, y, z, top, sx, sz, f));
+      },
+      along: EDGES.level(marks, { at: "bust" }).along,
     };
   },
   // An armhole or a sleeve's hem (make_realistic.py `_sleeve`). With `sleeve` 0 the arms are bare: the armhole runs

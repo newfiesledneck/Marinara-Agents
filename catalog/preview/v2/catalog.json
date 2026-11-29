@@ -15,7 +15,7 @@
         },
         "id": "3d-avatar-maker",
         "name": "3D Avatar Maker",
-        "version": "0.1.52",
+        "version": "0.1.53",
         "description": "Build a realistic 3D avatar for a character or persona on its own Home tab: start from a ready-made face, shape the body and face, pick skin, eyes, hair and clothes, then save it as a VRM or GLB file and import it under the 3D Avatars agent. No other software is needed. Alpha: the avatar blinks, talks, shows feelings and swings its hair; more is coming. Install it, then open Home → 3D Avatar Maker.",
         "engine": {
           "min": "2.4.6",
@@ -72,7 +72,7 @@
               "kit/avatar/realistic-brows-12.pack.png",
               "kit/avatar/realistic-brows-13.pack.png",
               "kit/avatar/realistic-brows-14.pack.png",
-              "kit/avatar/realistic-cloth-bra-detail.webp",
+              "kit/avatar/realistic-cloth-bra-plain-detail.webp",
               "kit/avatar/realistic-cloth-bra.pack.png",
               "kit/avatar/realistic-cloth-dress-aline-plain-detail.webp",
               "kit/avatar/realistic-cloth-dress-aline.pack.png",
@@ -235,8 +235,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "6c88bf0c1fa2553cc9afb972c0e0b6a3981de123d3c447396aafe989fe076441",
-            "bytes": 1491716
+            "sha256": "83019a9acc3b18ecb1475a5cdaa87f64e8b48d8d94c475605f76e2e24da2aac3",
+            "bytes": 1496554
           },
           {
             "path": "3d-avatar-maker-icon.webp",
@@ -325,8 +325,8 @@
           },
           {
             "path": "kit/avatar/realistic-body.pack.png",
-            "sha256": "239c080b6f11aabb334e315ccb801f01f0274d48b952c6c3011bc97b19f690d4",
-            "bytes": 3269245
+            "sha256": "cde80e701136fa2db2b24a03d922e430c027c1e4e66fc3623df91553608249db",
+            "bytes": 3269276
           },
           {
             "path": "kit/avatar/realistic-brows-01.pack.png",
@@ -399,14 +399,14 @@
             "bytes": 154350
           },
           {
-            "path": "kit/avatar/realistic-cloth-bra-detail.webp",
-            "sha256": "fc3324956b1c029109d2318121037f123647899a055f57f0cd8bd3441dda7204",
-            "bytes": 62874
+            "path": "kit/avatar/realistic-cloth-bra-plain-detail.webp",
+            "sha256": "c334acd111f7717da234921cdea079906d650476061912356c1fb3bc02750d9a",
+            "bytes": 26754
           },
           {
             "path": "kit/avatar/realistic-cloth-bra.pack.png",
-            "sha256": "54547ea4c1faa9b3e461d16bed8be0c7a6e3b0d6ecc8e08233fc107dbc9eb859",
-            "bytes": 85206
+            "sha256": "aadd0a75290d6e94956ca224b6b4d673e0edec7be9ad515af19a72139d36b384",
+            "bytes": 210658
           },
           {
             "path": "kit/avatar/realistic-cloth-dress-aline-plain-detail.webp",
@@ -1135,8 +1135,8 @@
           },
           {
             "path": "kit/avatar/realistic-thumbs-clothes.webp",
-            "sha256": "662896a9a3f15f732e24bd44f4c5c67557a030c425d08d6f45d3a75263a780f5",
-            "bytes": 137184
+            "sha256": "9ee99187c34461bc24cbf9af55117fdc4492bef92b4f8208a87a9b386075c3ec",
+            "bytes": 164284
           },
           {
             "path": "kit/avatar/realistic-thumbs-fabrics.webp",
@@ -1167,9 +1167,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/3d-avatar-maker.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/3d-avatar-maker-0.1.52.zip",
-        "sha256": "9d88345f3ff5323292d5fc52eab0d3f55e0ad1b90403d45c5c417d1dc28d2ce1",
-        "bytes": 34562319
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/3d-avatar-maker-0.1.53.zip",
+        "sha256": "4dc748b651b3ec6cc69d4b92fbf6014f71f1f99554ed28ebb1990d527444849e",
+        "bytes": 34683645
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/3d-avatar-maker/README.md"
     },

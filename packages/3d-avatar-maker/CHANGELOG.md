@@ -1,5 +1,10 @@
 # 3D Avatar Maker release notes
 
+## 0.1.53 — 2026-11-29
+
+- Bras are one garment with choices: cups (plunge, balconette, demi, full cup, triangle, bandeau, sports), band (regular or longline), straps (regular, thin, wide, racerback or none) and edges (elastic, lace trim, bonded, binding).
+- Ten ready-made bras, including a balconette, a bralette, a bandeau, a strapless bra, a sports bra and a longline bra. The plunge bra keeps its name.
+
 ## 0.1.52 — 2026-11-29
 
 - Panties and short shorts span the crotch from thigh to thigh, with no flap of cloth hanging between the thighs behind.

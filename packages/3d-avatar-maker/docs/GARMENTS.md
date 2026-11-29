@@ -265,6 +265,26 @@ together. A cut-out band (lace) has no scallops where the garment is under 2 cm 
 through a narrow side), and is drawn solid where it's under 1.1 cm, a string's side, easing back to open lace by
 half as wide again (`withDetail`, `SCALLOPS_FROM`, `SOLID_SPAN`).
 
+## Bras
+
+One family, `bra`, built at its fullest from a longline band's lower edge (18 cm under the bust's point) up over
+the shoulders (`make_realistic.py` `bra_fit`), seamed down the middle, at the sides and over the shoulders, its full
+detail kept (thinned, its straps fell apart in pieces). The landmarks carry the bust's point (`bust`). The maker
+cuts it with two edges: `band`, level round the body (keeps what's over it), and `cups`
+(`realistic-cut.js` `EDGES.cups`), the top of the cups and band and the straps as one edge:
+
+- In front, from the gore between the cups (`gore` over the cups' lower edge, 6 cm under the bust's point) up over
+  each cup to where its strap is sewn on (`strapOut` out from the bust's point, `apex` over it), as a curve (`rise`
+  its power: under 1 a balconette's level top, over 1 a plunge's low gore), then down to the band at the side
+  (`wing` over the band's lower edge); behind, from there to `back` at the hooks.
+- A strap `strap` wide from where it's sewn on up over the shoulder 10 cm out from the middle and down behind to the
+  band `strapBack` out (a racerback's 3 cm); none with `strap` 0.
+- With `shape` "level", the top is level round the body (a bandeau).
+
+Choices: **cups** (plunge, balconette, demi, full cup, triangle, bandeau, sports), **band** (regular, longline),
+**straps** (regular, thin, wide, racerback, none) and **edges** (elastic, lace trim, bonded, binding). Ten presets;
+the plunge bra keeps its name.
+
 ## Thickness and hems
 
 Every garment has a thickness (`realistic-clothes.js` wear). Its cloth's inside lies where it's fitted, and its
