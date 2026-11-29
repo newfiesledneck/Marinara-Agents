@@ -62,6 +62,25 @@ const CLEFT_TO = 0.06;
 // A split's arch: SPLIT_WIDE round the leg either side of its top, unless the edge says; its foot rounded off
 // into the hem (SPLIT_FOOT: the larger, the rounder and the more of the arch's height is left at its foot).
 const SPLIT_WIDE = 0.07;
+const SLIT_WIDE = 0.007; // metres either side of a slit's line at its foot: a narrow V, the two edges nearly meeting
+
+/**
+ * A hem's split (`edge.splitShape`: "slit", a narrow V, or "arch", a rounded arch whose foot eases into the hem), as
+ * a function of how far round the body or the leg a point is from the split's middle (metres) giving how far over
+ * the hem the edge is there; `splitHeight` metres tall, or with `splitTo` up to that landmark (the hips). Null for
+ * none. `height`: the hem's.
+ */
+function splitOf(marks, edge, height) {
+  if (!edge.splitShape || edge.splitShape === "none") return null;
+  const tall = edge.splitTo ? Math.max(0, marks.heights[edge.splitTo] - height) : (edge.splitHeight ?? 0);
+  if (!(tall > 0)) return null;
+  if (edge.splitShape === "slit") return (s) => tall * Math.max(0, 1 - s / SLIT_WIDE);
+  const wide = edge.splitWide ?? SPLIT_WIDE;
+  return (s) => {
+    const g = 1 - (s / wide) ** 2;
+    return tall * Math.sqrt((g + Math.hypot(g, SPLIT_FOOT)) / 2);
+  };
+}
 // A leg cut that rises up the leg near the crotch (EDGES.leg: a hem within GAP_SHORT under the crotch, rising in
 // front or behind): within GAP_WIDE of the middle, easing off over as far again, no lower than GAP_TOP over the
 // crotch landmark, the top of the gap between the thighs; and a strip GAP_STRIP either side of the middle under
@@ -202,8 +221,17 @@ export const EDGES = {
         (dip * front + backDip * (1 - front)) * middle
       );
     };
+    // (A hem's split: round the body from its middle in front, `splitAt` the sides, the front or the back.)
+    const split = edge.keep === "above" ? splitOf(marks, edge, height) : null;
+    const centre = { sides: Math.PI / 2, front: 0, back: Math.PI }[edge.splitAt ?? "sides"];
     return {
-      inside: (x, y, z) => sign * (height + shape(x, y, z) - z),
+      inside: (x, y, z) => {
+        if (!split) return sign * (height + shape(x, y, z) - z);
+        const dy = y - interp(marks.middle, "y", z);
+        const round = Math.hypot(x, dy);
+        const from = Math.abs(Math.abs(Math.atan2(x, -dy)) - centre) * round;
+        return sign * (height + shape(x, y, z) + split(from) - z);
+      },
       along: (x, y, z) => {
         const dy = y - interp(marks.middle, "y", z);
         return Math.atan2(x, -dy) * Math.hypot(x, dy);
@@ -232,6 +260,9 @@ export const EDGES = {
     };
     const crotch = marks.heights.crotch;
     const cutHigh = (front > 0 || back > 0) && height > crotch - GAP_SHORT;
+    // (Its split: a dolphin short's `side`, or a hem's split, round each leg from its outside, its front or its back.)
+    const splitLeg = side ? (s) => side * arch(s) : splitOf(marks, edge, height);
+    const legCentre = { sides: 0, front: -Math.PI / 2, back: Math.PI / 2 }[edge.splitAt ?? "sides"];
     return {
       inside: (x, y, z) => {
         const behind = smoothstep(-BACK_EASE, BACK_EASE, y - legY(z));
@@ -240,7 +271,8 @@ export const EDGES = {
         const rise =
           front * (1 - behind) * (1 - Math.exp(-Math.abs(x) / FRONT_SPREAD)) +
           back * behind * (1 - Math.exp(-(Math.abs(x) + cleft) / BACK_SPREAD));
-        const split = side ? side * arch(angleOf(x, y, z) * Math.hypot(Math.abs(x) - legX(z), y - legY(z))) : 0;
+        const round = Math.hypot(Math.abs(x) - legX(z), y - legY(z));
+        const split = splitLeg ? splitLeg(Math.abs(angleOf(x, y, z) - legCentre) * round) : 0;
         const legs = z - (height + rise + split);
         if (!cutHigh) return legs;
         // (A cut that rises up the leg (cheeky): by the middle behind, no lower than the top of the gap between the

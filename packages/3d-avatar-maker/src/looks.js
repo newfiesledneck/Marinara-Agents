@@ -94,9 +94,14 @@ export function checkLook(raw) {
       if (REALISTIC_FABRICS.some(([fabric]) => fabric === entry.fabric)) worn[slot].fabric = entry.fabric;
       // (Its family's options, only values it has; a second colour and how it's laid over the first; a trim colour.)
       if (isRecord(entry.options)) {
+        // (Pants' old Sides, a split up the sides, is a short rounded arch at the sides now.)
+        const given =
+          entry.options.sides === "split"
+            ? { ...entry.options, split: "arch", splitAt: "sides", splitHeight: "short" }
+            : entry.options;
         const options = {};
         for (const [option, { values }] of optionsOf(garmentPreset(item[0]).family))
-          if (values.some(([value]) => value === entry.options[option])) options[option] = entry.options[option];
+          if (values.some(([value]) => value === given[option])) options[option] = given[option];
         if (Object.keys(options).length) worn[slot].options = options;
       }
       if (isColour(entry.colour2)) worn[slot].colour2 = entry.colour2;

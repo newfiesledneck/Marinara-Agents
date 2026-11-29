@@ -2040,8 +2040,10 @@ for (const figure of Object.values(made)) figure.dispose();
       const { options } = looks.REALISTIC_GARMENTS.families.pants;
       // (A family's style finishes its edges but doesn't move them: every combination of the other options with
       // its first style, and each other style once.)
+      // (Every value of each option but the edges' style, then each style once; the splits are checked on their own,
+      // below, as each of them over every other choice made the cuts too many.)
       const combinations = (family) => {
-        const { style, ...shaping } = family;
+        const { style, split, splitAt, splitHeight, ...shaping } = family;
         const all = Object.entries(shaping).reduce(
           (list, [option, { values }]) =>
             list.flatMap((chosen) => values.map(([value]) => ({ ...chosen, [option]: value }))),
@@ -2108,14 +2110,27 @@ for (const figure of Object.values(made)) figure.dispose();
         Math.min(...front.map(([, , z]) => z)) > crotch + 0.05,
         "booty shorts: cut up towards the hip in front as well",
       );
-      const legs = (sides) =>
-        pointsOf(cutMeshes(parts, variantOf("pants", { rise: "high", length: "micro", style: "sport", sides }), marks));
+      const legs = (split) =>
+        pointsOf(
+          cutMeshes(
+            parts,
+            variantOf("pants", {
+              rise: "high",
+              length: "micro",
+              style: "sport",
+              split,
+              splitAt: "sides",
+              splitHeight: "short",
+            }),
+            marks,
+          ),
+        );
       const outside = (points) =>
         Math.min(
           ...points.filter(([x, y, z]) => Math.abs(x) > 0.15 && Math.abs(y - middleY(z)) < 0.03).map(([, , z]) => z),
         );
       assert.ok(
-        outside(legs("split")) - outside(legs("closed")) > 0.05,
+        outside(legs("arch")) - outside(legs("none")) > 0.05,
         "dolphin shorts: split up the outside of each leg",
       );
 
@@ -2247,6 +2262,33 @@ for (const figure of Object.values(made)) figure.dispose();
         Math.max(...standOut) - Math.min(...standOut) > skirtFamily.bases.pleated.depth * 0.6,
         "skirts: a pleated one is pleated round its hem",
       );
+
+      // Splits: a slit up the back of a skirt to mid height rises there, closed elsewhere; a rounded arch up a skirt's
+      // sides to the hip reaches the hips; pants' old split sides open as a short arch.
+      {
+        const lowestAt = (cut, keep) =>
+          Math.min(
+            ...pointsOf(cut)
+              .filter(keep)
+              .map(([, , z]) => z),
+          );
+        const plain = skirtOf({}).cut;
+        const slit = skirtOf({ split: "slit", splitAt: "back", splitHeight: "mid" }).cut;
+        const behind = ([x, y, z]) => Math.abs(x) < 0.004 && y - middleY(z) > 0.02;
+        const beside = ([x, y, z]) => Math.abs(x) > 0.1 && Math.abs(y - middleY(z)) < 0.03;
+        assert.ok(
+          lowestAt(slit, behind) > lowestAt(plain, behind) + 0.05 &&
+            Math.abs(lowestAt(slit, beside) - lowestAt(plain, beside)) < 0.01,
+          "splits: a back slit rises behind, the hem elsewhere as it was",
+        );
+        const arched = skirtOf({ split: "arch", splitAt: "sides", splitHeight: "hip" }).cut;
+        assert.ok(
+          Math.abs(lowestAt(arched, beside) - marks.heights.hips) < 0.03,
+          `splits: an arch up a skirt's sides to the hip reaches the hips (${lowestAt(arched, beside).toFixed(3)} m)`,
+        );
+        const migrated = checkLook({ realWear: { bottom: { item: "dolphin_shorts", options: { sides: "split" } } } });
+        assert.equal(migrated.realWear.bottom.options.split, "arch", "splits: pants' old split sides open as an arch");
+      }
 
       // Panties: every waist, waistband shape, cut and sides, and each edge style, gives cloth and a trim, its
       // waistband at its waist (higher over the hips when it sits up on them). The leg openings follow the crease of

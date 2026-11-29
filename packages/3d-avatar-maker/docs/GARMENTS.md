@@ -10,7 +10,7 @@ reuses what is already here. Read it before adding or changing a garment. `AGENT
   ankles; tops with a high round neck, sleeves to the wrists and a hem just under the hips. A family names its
   **edges** (pants: `top`, `leg`; tops: `neck`, `arm`, `hem`), and each edge is a line on the body where the
   garment can be cut.
-- **Options:** the choices a family offers, each with a few **values**. Pants have rise, length, style and sides;
+- **Options:** the choices a family offers, each with a few **values**. Pants have rise, waistband shape, length, style and a split;
   tops have edges, sleeves, neckline and length; skirts have waist, length, cut and style; dresses have edges,
   sleeves, neckline, length and cut.
   A value sets an edge's line, how an edge is finished, which style picture is used, or which base it's cut from.
@@ -264,6 +264,20 @@ Each point of a cut garment also carries `span`, how narrow the garment is there
 together. A cut-out band (lace) has no scallops where the garment is under 2 cm across (from both edges they cut
 through a narrow side), and is drawn solid where it's under 1.1 cm, a string's side, easing back to open lace by
 half as wide again (`withDetail`, `SCALLOPS_FROM`, `SOLID_SPAN`).
+
+## Splits
+
+Tops, skirts, dresses and pants have three choices for a split up from the hem (`realistic-cut.js` `splitOf`):
+
+- **Split:** none, a slit (a narrow V 7 mm either side of its line at its foot, the edges nearly meeting) or a
+  rounded arch (a half ellipse 7 cm either side of its top, its foot eased into the hem).
+- **Split at:** the sides, the middle in front or the middle behind. On a trunk's hem (a `level` edge kept above)
+  it's measured round the body from the middle in front; on pants (a `leg` edge) round each leg from its outside.
+- **Split height:** a notch (2.5 cm), short (6 cm), halfway (14 cm) or up to the hip (`splitTo` "hips": to the
+  hips' height, nothing on a top whose hem is over them).
+
+Pants' old Sides option is gone: a saved look with `sides: "split"` opens as a short rounded arch at the sides,
+the dolphin shorts' (`looks.js`).
 
 ## Bras
 
