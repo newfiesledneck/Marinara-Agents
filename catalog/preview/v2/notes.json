@@ -4,6 +4,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.38",
+          "date": "2026-11-28",
+          "notes": "- The maker has one body now: the Realistic one. The MakeHuman Male and Female bodies are retired, with their hair, skins, races, clothes and outfits.\n- The Start tab has the ten ready-made faces and one **New avatar** button.\n- A look saved for the Male or Female body opens on the Realistic body as a male or female build, keeping its height, hair colour, eyes, colours, makeup and stubble.\n- The two wardrobe packs are no longer listed, as their pieces fit only the retired bodies. The accessories in them (jewellery, glasses, hats, horns, tails and more) are to be fitted to the Realistic body.\n- Saving a VRM no longer moves the buttocks' bones in the preview, so a second save of the same avatar gives the same file.\n- The package is about 60 MB smaller (31 MB, from 92 MB).",
+          "highlight": false
+        },
+        {
           "version": "0.1.37",
           "date": "2026-11-28",
           "notes": "- Ten ready-made Realistic faces on the Start tab, six women and four men, each with a face shape of its own. They set the face, skin, eyes, brows, hair and a little makeup, and everything can be changed afterwards.\n- The Realistic skin has its own colour: a **Natural colour** slider (rosy cheeks, nose, ears and lips, on by default) and a **Freckles** slider. Both are part of the skin's picture, so a saved avatar looks the same. The skin also has a soft shine.\n- The Realistic hair no longer holds the body's shape as it moves. In the preview it lies over a shoulder or arm that's under it and falls back into its style when that moves away. A saved file still rests draped as the body stands.",
@@ -115,86 +121,6 @@
           "version": "0.1.19",
           "date": "2026-11-27",
           "notes": "- A third body to choose on the Body tab: **Realistic body (new, in progress)**. It is a different base model with scanned-looking skin, its own eyes, teeth and brows, and the same blinks, mouth shapes and feelings. It plays every preview animation and saves as a VRM or GLB like the others.\n- It has 39 shape sliders of its own (a male-to-female slider, build, age, and the face), a skin tone slider from light to dark, and four hair styles made of thousands of separate strands.\n- The Male and Female bodies are unchanged and keep everything made for them. The Realistic body has no clothes, underwear, eyelashes, eye colours or makeup yet, and its hair doesn't swing yet.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.18",
-          "date": "2026-11-26",
-          "notes": "- The preview is much lighter on the graphics card. It was drawn as often as the screen asked, 120 times a second and more on many screens; it's now drawn 30 times a second at rest and 60 while you turn the view or an animation plays.\n- Fixed: every change to the avatar left textures and buffers on the graphics card until the page was closed, so a long session kept using more.",
-          "highlight": false
-        }
-      ]
-    },
-    "3d-avatar-maker-wardrobe-accessories": {
-      "versions": [
-        {
-          "version": "0.2.04",
-          "date": "2026-11-23",
-          "notes": "- Every piece is fitted again, placed as MakeHuman places it, so socks, gloves, hats and jewellery keep the shape they have in their own pictures.",
-          "highlight": false
-        },
-        {
-          "version": "0.2.03",
-          "date": "2026-11-23",
-          "notes": "- 50 new pieces for the slots 3D Avatar Maker 0.1.10 added. Jewellery: four bracelets and bangles, five anklets, four necklaces and a spiked collar, three pairs of earrings, ear and face piercings, and four for the belly. Six kinds of horns and antlers, seven pairs of wings and two tails. Things to hold or carry: a sword, a microphone, a tennis racket, a shopping bag, a shoulder bag, a sling purse and an electric guitar. Also a headset, a head mirror, a stethoscope and two tactical vests.\n- Horns, wings, tails, held things, earrings and the solid bracelets and anklets are fixed to one bone, so they keep their shape as the avatar moves.",
-          "highlight": false
-        },
-        {
-          "version": "0.2.02",
-          "date": "2026-11-23",
-          "notes": "- 14 hair styles for the Hair tab, all by Elvaerwyn and CC BY 4.0: a 1950s updo, a braided bun, long straight, loose, side-parted, swept-back and tousled styles, two half-updos, a feathered cut to the shoulders, a layered cut with a fringe, a short straight cut, a wavy bob and a short swept-up men's cut. The long and loose ones swing as the avatar moves. They need 3D Avatar Maker 0.1.10 or later; an older maker still shows the rest of the pack.",
-          "highlight": false
-        },
-        {
-          "version": "0.2.01",
-          "date": "2026-11-23",
-          "notes": "- 2 new pieces: a feather headdress and a lace choker (in the Necklace slot). Needs 3D Avatar Maker 0.1.10 or later, which added that slot.",
-          "highlight": false
-        },
-        {
-          "version": "0.2.00",
-          "date": "2026-11-23",
-          "notes": "- The hats, hoods, veil, headband, top hat, pith helmet and brass circlet from the retired Historical and Fantasy and Modern Casual packs are here now, with the same names, so saved avatars still find them. Clothes went to the new 3D Avatar Maker: Clothes pack.\n- 15 new pieces: a Santa hat, a chef's hat, a fishing hat, a patrol cap, a sun visor, a swim cap, a steel helmet, an aero cycling helmet, a riding helmet, safety glasses, swimming goggles, sports sunglasses, a respirator mask, a gas mask and lace-top stockings.\n- 24 of the 45 pieces are CC BY now. A saved avatar credits the maker of every CC BY piece it wears.",
-          "highlight": true
-        },
-        {
-          "version": "0.1.01",
-          "date": "2026-11-23",
-          "notes": "- Took out the cat mask, the hero mask and the lightning earrings. Their model files say AGPL-3, which doesn't match the CC0 their catalogue gives, so they are left out like other such items. 19 pieces remain.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.00",
-          "date": "2026-11-23",
-          "notes": "- First version: 22 accessories for 3D Avatar Maker's Clothes tab: six pairs of glasses, two eye masks, a medical mask, pearl and lightning earrings, two rings, three lengths of gloves, four kinds of socks and leg warmers, a cloche hat and a Christmas hat.\n- Every piece is from the MakeHuman community and free to share (CC0). Needs 3D Avatar Maker 0.1.04 or later.",
-          "highlight": false
-        }
-      ]
-    },
-    "3d-avatar-maker-wardrobe-clothes": {
-      "versions": [
-        {
-          "version": "0.1.03",
-          "date": "2026-11-23",
-          "notes": "- Every piece is fitted again, closer to how it looks in its own picture: placed as MakeHuman places it, it keeps its shape on the maker's bodies. Skirts and dresses hang smooth and whole, with no strip pulled out at the back and no split between the legs, and the lumps and jagged hems are gone.\n- Pieces no longer follow the arms unless they cover them, so a skirt isn't dragged when the arms come down.\n- 8 more pieces that the first fitting couldn't place cleanly: four floor-length gowns, a skinsuit, a tracksuit hoodie dress, a wetsuit and men's monk-strap shoes.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.02",
-          "date": "2026-11-23",
-          "notes": "- 22 skirts, dresses, gowns, robes and coats now hang from the hips and swing as one piece as the avatar moves, instead of following each leg. Needs 3D Avatar Maker 0.1.11 or later; an older one shows them as before.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.01",
-          "date": "2026-11-23",
-          "notes": "- Bras, bikini tops, briefs and bikini bottoms are underwear now: the maker offers them in its Underwear lists in place of the body's own, under any shirt, skirt or trousers. Before, they took the Shirt or top and Legs slots, so nothing could be worn over them. Needs 3D Avatar Maker 0.1.11 or later; an older one leaves the underwear out.\n- 8 new pieces: a bra with a bow, a lace camisole, briefs with a bow, embroidered briefs, a lace thong, a strappy lace thong, a lace teddy and a suspender belt (worn in the Belt slot).\n- Swimsuits, bodysuits, the shapewear, the teddy and the men's swimming trunks say they are worn on bare skin, so the maker leaves the underwear off under them.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.00",
-          "date": "2026-11-23",
-          "notes": "- First version: 178 pieces of clothing for 3D Avatar Maker's Clothes tab in one pack. It replaces four packs: Everyday Women's Clothes, Everyday Men's Clothes and Suits, Historical and Fantasy Clothes, and Modern Casual Clothes. Their 75 garments are here with the same names, so saved avatars still find them; their hats and other headwear moved to the Accessories pack.\n- 103 new pieces: 28 dresses, a suit, a jumpsuit and three sporty one-pieces, 13 tops, 17 pairs of trousers and shorts including swimming trunks, 5 skirts, 27 pieces of underwear and swimwear, and 8 pairs of shoes.\n- Every piece is from the MakeHuman community. Most are CC BY, and a saved avatar credits the maker of every CC BY piece it wears. Needs 3D Avatar Maker 0.1.03 or later.",
           "highlight": false
         }
       ]

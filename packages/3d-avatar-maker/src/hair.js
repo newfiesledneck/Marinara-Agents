@@ -1,10 +1,6 @@
 // Hair and clothes that move: bone chains through the locks of a hair style that hang below the head, and
-// through the cloth of a skirt, dress, robe, coat or cloak that hangs below the hips, worked out from the
-// piece's own mesh, so nothing needs a model of its own to swing.
-//
-// Only what hangs loose swings: the hair styles in SWINGING_HAIR (a short cut's hair at the nape lies on the
-// skin), and the clothes in HANGING_CLOTH or a pack piece's `hang` (trousers, leggings and shoes follow each
-// leg as they were fitted).
+// through the cloth of a skirt or dress that hangs below the hips, worked out from the piece's own mesh, so
+// nothing needs a model of its own to swing (the Realistic body's: realistic-physics.js, realistic-clothes.js).
 //
 // How a style or piece is rigged (`hangPlan`, once per style or piece and body):
 // - What's above its hang line (a little below the eyes for hair, about the hips for cloth) stays as it is.
@@ -22,60 +18,6 @@
 //   back). With nothing moving them, it rests and follows the body as it did.
 // The bones are made for each avatar (`rigChains`), where it rests on it. springs.js swings them.
 import { Bone, BufferAttribute, Matrix4, Uint16BufferAttribute, Vector3 } from "three";
-import { PACK_HAIR, PACK_PIECES } from "./looks.js";
-
-/**
- * The hair styles whose locks hang loose enough to swing (looks.js HAIRSTYLES), each with how far below the
- * eyes its hair leaves the head (metres); the rest stay as they are. (The braid wraps round the head from the
- * temple before it hangs down the back: only the part below the skull swings.)
- */
-export const SWINGING_HAIR = new Map([
-  ["long", 0.03],
-  ["ponytail", 0.03],
-  ["bob", 0.03],
-  ["bob_angled", 0.03],
-  ["bob_blunt", 0.03],
-  ["bob_blunt_bangs", 0.03],
-  ["bob_curled", 0.03],
-  ["bob_curled_bangs", 0.03],
-  ["bob_inverted", 0.03],
-  ["bob_inverted_bangs", 0.03],
-  ["braid", 0.12],
-]);
-/**
- * How far below the eyes style `style`'s locks leave the head to swing: the kit's (SWINGING_HAIR), else a
- * wardrobe pack's own `swing` (packs.js readHair), else undefined for a style that stays as it is.
- */
-export const swingOf = (style) =>
-  SWINGING_HAIR.get(style) ?? (Object.hasOwn(PACK_HAIR, style) ? PACK_HAIR[style].swing : null) ?? undefined;
-
-/**
- * The kit's clothes that hang loose and swing (looks.js CLOTHES), each with where its cloth leaves the body:
- * a share of the way from the hip joints down to the knees (0 at the hips, 1 at the knees, below 0 above the
- * hips: a cloak hangs from the middle of the back). Trousers, leggings, shorts, overalls and shoes aren't
- * here: they follow each leg as fitted, and so does MakeHuman's tight skirt (mh_female_skirt), which lies on
- * the thighs.
- */
-export const HANGING_CLOTH = new Map([
-  ["skirt", 0.2],
-  ["short_skirt", 0.2],
-  ["pleated_skirt", 0.2],
-  ["loincloth", 0.3],
-  ["apron", 0.3],
-  ["dress", 0.25],
-  ["gown", 0.15],
-  ["robe", 0.2],
-  ["tunic", 0.1],
-  ["long_coat", 0.1],
-  ["cloak", -0.6],
-]);
-/**
- * Where piece `piece`'s cloth leaves the body to hang (a share of the way from the hips to the knees): the
- * kit's (HANGING_CLOTH), else a wardrobe pack's own `hang` (packs.js readPack), else undefined for a piece that
- * follows the body as fitted.
- */
-export const hangOf = (piece) =>
-  HANGING_CLOTH.get(piece) ?? (Object.hasOwn(PACK_PIECES, piece) ? PACK_PIECES[piece].hang : null) ?? undefined;
 
 /** The eight sides of the head or hips, from straight behind, round by the avatar's left (+X). */
 const EIGHT_SIDES = ["back", "back_left", "left", "front_left", "front", "front_right", "right", "back_right"];
@@ -414,7 +356,7 @@ function skinned(position, skins, index, weight, invert = false) {
  * The bones for `plan` (hangPlan) on one avatar, hung from the body's `bones` (built, in the bind pose):
  * each chain's joints in the middle of its locks or cloth, as they rest on this avatar. `part` is the style's
  * or piece's (its joints and inverse bind matrices), `position` its points as this avatar's shape put them,
- * and `stretch` (joint name → Matrix4) the body's (avatar.js): a head made bigger or smaller, longer legs.
+ * and `stretch` (joint name → Matrix4) the body's: a head made bigger or smaller, longer legs.
  *
  * With nothing stretched, the points rest where they are. With a stretch, a point rests where its old weights
  * would have put it, and the chains are placed there; then each point in `position` (the avatar's own copy)

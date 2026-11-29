@@ -1,8 +1,6 @@
-// The Realistic body: a second kind of body beside the kit's MakeHuman ones, built from the Vitruvian
-// character (assets/scripts/make_realistic.py; CC0). It has its own files in the kit (realistic-*), its own
-// shape sliders, skin, eyes and strand hair, and its own clothes (realistic-clothes.js). Nothing here reads the other bodies'
-// files or code paths, so they stay as they were: a look with `body: "realistic"` is built here (avatar.js
-// createAvatar hands it over), any other as before.
+// The Realistic body, the maker's one body, built from the Vitruvian character (assets/scripts/make_realistic.py;
+// CC0). Its files in the kit are realistic-*: its shape sliders, skin, eyes and strand hair, and its clothes
+// (realistic-clothes.js). avatar.js createAvatar hands every look here.
 //
 // What it gives back is the same figure the rest of the maker works with (figure.js standFigure): the stage
 // poses and animates it, face.js moves its face by the same key names, and the exporter saves it.
@@ -21,7 +19,6 @@ import {
   Skeleton,
   SkinnedMesh,
   SRGBColorSpace,
-  Uint16BufferAttribute,
   Vector2,
   Vector3,
 } from "three";
@@ -828,7 +825,7 @@ function drapeHair(position, mesh, skins, bones, key) {
   drapes.set(mesh, { key, position: position.slice() });
 }
 
-/** What the kit has for this body: what the maker's controls offer (avatar.js avatarChoices, for the other bodies). */
+/** What the kit has for this body: what the maker's controls offer (avatar.js avatarChoices). */
 export async function realisticChoices() {
   const body = await bodyKit();
   return {

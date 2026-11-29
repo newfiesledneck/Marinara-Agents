@@ -2,16 +2,16 @@
 // sheet, to look over every animation for hands, clothes and faces that go wrong. Open /motions on the test
 // server; the sheet is kept in dev/out/ as a PNG.
 //
-//   /motions?body=female&motions=idle,walk&frames=8&step=0.6&view=body&name=sheet   (body: female, male or realistic)
+//   /motions?motions=idle,walk&frames=8&step=0.6&view=body&name=sheet
 //
 // `view`: body (the default), back, hand, feet, legs, hips, hips-side, hips-back, face, bust, bust-side, bust-back, eyes,
 // eyes-side, head-side, head-back, head-top, mouth, mouth-side or mouth-below. `w` and `h` size a picture (pixels),
 // and `zoom=3` brings the camera three times as close (a seam, a hem, the lashes). `faces=1` draws each
 // face of the Face list in place of the animations, and `keys=aa,oh:0.5` the face's own keys, each alone.
 // `hairs=bob,eve` draws the Realistic body's hair styles instead, one a row, from each of `views`.
-// `outfit` names a ready-made outfit (Modern casual unless said); `look` is a look as JSON, over that;
-// `packs=0` leaves the wardrobe packs out. `save=1` also saves the figure as the maker would, as a .glb of the
-// sheet's name, to open on the check page (/viewer?file=/dev/out/<name>.glb).
+// `look` is a look as JSON, over a new avatar's (a female build). `save=1` also saves the figure as the maker
+// would, as a .glb of the sheet's name, to open on the check page (/viewer?file=/dev/out/<name>.glb).
+// (`body=realistic`, which older notes give, is the only body there is.)
 //
 // For development only; not part of the package.
 import {
@@ -28,9 +28,8 @@ import { exportGlb } from "../src/exporter.js";
 import { animateFace, FACE_MODES, setFace } from "../src/face.js";
 import { relaxedPose } from "../src/figure.js";
 import { setKitBase, texturesReady } from "../src/kitfiles.js";
-import { checkLook, NEUTRAL_LOOK, OUTFIT_PRESETS, outfitLook } from "../src/looks.js";
+import { checkLook, NEUTRAL_LOOK } from "../src/looks.js";
 import { motionPose, MOTIONS } from "../src/motions.js";
-import { loadPacks } from "../src/packs.js";
 import { createSprings } from "../src/springs.js";
 
 setKitBase("/kit/");
@@ -113,17 +112,8 @@ function aim(figure, view) {
 }
 
 async function main() {
-  if (asked.get("packs") !== "0") await loadPacks();
-  const body = ["male", "realistic"].includes(asked.get("body")) ? asked.get("body") : "female";
-  // (As the maker's own new avatar is dressed, or in the outfit named.)
-  const outfit = OUTFIT_PRESETS.find((preset) => preset.name === (asked.get("outfit") ?? "Modern casual"));
-  const look = checkLook({
-    ...NEUTRAL_LOOK,
-    body,
-    ...(outfit && body !== "realistic" ? outfitLook(outfit, body) : {}),
-    ...(body === "realistic" ? { realShape: { gender: 1 } } : {}),
-    ...JSON.parse(asked.get("look") ?? "{}"),
-  });
+  const body = "realistic";
+  const look = checkLook({ ...NEUTRAL_LOOK, realShape: { gender: 1 }, ...JSON.parse(asked.get("look") ?? "{}") });
   if (asked.get("hairs") || asked.get("beards")) return hairSheet(look, body);
   const figure = await createAvatar(look, "Sheet", "auto");
   scene.add(figure.object);

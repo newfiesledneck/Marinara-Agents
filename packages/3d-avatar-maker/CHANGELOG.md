@@ -1,5 +1,14 @@
 # 3D Avatar Maker release notes
 
+## 0.1.38 — 2026-11-28
+
+- The maker has one body now: the Realistic one. The MakeHuman Male and Female bodies are retired, with their hair, skins, races, clothes and outfits.
+- The Start tab has the ten ready-made faces and one **New avatar** button.
+- A look saved for the Male or Female body opens on the Realistic body as a male or female build, keeping its height, hair colour, eyes, colours, makeup and stubble.
+- The two wardrobe packs are no longer listed, as their pieces fit only the retired bodies. The accessories in them (jewellery, glasses, hats, horns, tails and more) are to be fitted to the Realistic body.
+- Saving a VRM no longer moves the buttocks' bones in the preview, so a second save of the same avatar gives the same file.
+- The package is about 60 MB smaller (31 MB, from 92 MB).
+
 ## 0.1.37 — 2026-11-28
 
 - Ten ready-made Realistic faces on the Start tab, six women and four men, each with a face shape of its own. They set the face, skin, eyes, brows, hair and a little makeup, and everything can be changed afterwards.

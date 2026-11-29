@@ -10,16 +10,6 @@
 import { Matrix4, Quaternion, Vector3 } from "three";
 import { relaxedPose, tPose, restPose } from "./figure.js";
 
-// Each joint's settings. Stiffness pulls a bone back to how it rests, gravity draws it down, and drag slows
-// it (VRM 1.0's meanings). Both keep their shape at rest and swing a little after a turn of the head or body.
-/** The tail: stiff enough to keep its curve, a little weight, and slowed so it sways rather than whips. */
-export const TAIL_JOINT = {
-  hitRadius: 0.02,
-  stiffness: 1.5,
-  gravityPower: 0.1,
-  gravityDir: [0, -1, 0],
-  dragForce: 0.4,
-};
 /** The hair: softer, with hardly any weight, so it holds its style at rest and sways after a turn. */
 export const HAIR_JOINT = {
   hitRadius: 0.02,
@@ -64,7 +54,6 @@ export const GLUTE_JOINT = {
   gravityDir: [0, -1, 0],
   dragForce: 0.15,
 };
-export const TAIL_BONES = ["tail_01", "tail_02", "tail_03", "tail_04", "tail_05"];
 const LEG_RADIUS = 0.07; // metres: the legs' colliders, so a swinging tail stays outside the thighs
 const CLEAR = 0.005; // metres a collider stays clear of a joint at rest, so nothing is pushed while still
 // Metres past a leg's own thickness a cloth joint is kept off the leg it hangs over (createSprings `carried`).
@@ -85,7 +74,7 @@ const TURN_MOST = 0.35; // radians the arms may turn a breast in the preview; pr
  * The colliders a body's springs meet: { body: [...] (the hair's), legs: [...] (a tail's), cloth: [...] (the
  * clothes'), arms: [...] (the bust's) }. Each is { bone, radius, offset (a point in the bone's own space), tail
  * (one too, for a capsule) }. They're fitted to the body as shaped (`position`, the body's points; `kit`, its
- * file, avatar.js bodyKit), in the bind pose:
+ * skin as realistic-physics.js gathers it), in the bind pose:
  * - the head a ball, and the neck, collarbones and upper arms capsules along them;
  * - the hips, waist, chest and back a capsule across the body at each spine bone, as deep as it is there;
  * - for cloth, those of the hips and back again (their own, fitted to the cloth), each half of each thigh
@@ -258,7 +247,6 @@ const b = new Vector3();
 const c = new Vector3();
 const d = new Vector3();
 const e = new Vector3();
-const fan = new Vector3();
 const start = new Vector3();
 const line = new Vector3();
 const offset = new Vector3();

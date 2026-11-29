@@ -1,8 +1,9 @@
-// 3D Avatar Maker (packages/3d-avatar-maker): avatars built in Node from the kit files on disk (pictures
-// stubbed), and saved as .glb files that are then read back. Checks that the kit has what the lists offer,
-// that a built figure stands on the floor on a full humanoid skeleton, that a saved file holds only what is
-// drawn, names its bones as Marinara Engine's 3D Avatars agent reads them, needs no glTF extension the
-// Engine refuses, and gives back the look it was made from.
+// 3D Avatar Maker (packages/3d-avatar-maker): avatars of its one body, the Realistic body (realistic.js), built
+// in Node from the kit files on disk (pictures stubbed), and saved as .glb and .vrm files that are then read
+// back. Checks that a look is checked as it should be (an old one too), that a built figure stands on the floor
+// on a full humanoid skeleton, that a saved file holds only what is drawn, names its bones as Marinara Engine's
+// 3D Avatars agent reads them, needs no glTF extension the Engine refuses, and gives back the look it was made
+// from; and the face, the motions, the Generate tab and the parts that move on springs.
 // Run: node tests/3d-avatar-maker.regression.mjs
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -11,17 +12,9 @@ import { fileURLToPath } from "node:url";
 import { Box3 } from "three";
 
 const kitRoot = join(dirname(fileURLToPath(import.meta.url)), "../packages/3d-avatar-maker/kit");
-const packagesRoot = join(kitRoot, "../..");
-/** A test pack's assets, made below: "<pack id>/<path>" → bytes. */
-const served = new Map();
 globalThis.fetch = async (url) => {
-  // (A wardrobe pack's asset, as the Engine serves an installed package's: from its folder in the repo.)
-  const asset = /\/api\/capability-packages\/([a-z0-9-]+)\/assets\/([^?]+)/u.exec(String(url));
   const name = String(url).split("/kit/")[1]?.split("?")[0];
   try {
-    if (asset && served.has(`${asset[1]}/${asset[2]}`))
-      return new Response(served.get(`${asset[1]}/${asset[2]}`), { status: 200 });
-    if (asset) return new Response(await readFile(join(packagesRoot, asset[1], asset[2])), { status: 200 });
     return new Response(await readFile(join(kitRoot, name)), { status: 200 });
   } catch {
     return new Response("missing", { status: 404 });
@@ -56,7 +49,7 @@ const { exportGlb, lookInGlb, readGlb, slimGeometry, writeGlb } =
 const { relaxedPose, restPose, tPose } = await import("../packages/3d-avatar-maker/src/figure.js");
 const { HUMANOID_BONES, setKitBase } = await import("../packages/3d-avatar-maker/src/kitfiles.js");
 const looks = await import("../packages/3d-avatar-maker/src/looks.js");
-const { checkLook, CLOTHES, HAIRSTYLES, NEUTRAL_LOOK, OUTFIT_PRESETS, outfitLook, RACES, racePreset } = looks;
+const { checkLook, HAIR_COLOURS, NEUTRAL_LOOK, REALISTIC } = looks;
 setKitBase("http://kit.test/kit/");
 
 // The bones the Engine's avatar poses turn; it refuses a model without the first seven
@@ -76,211 +69,31 @@ const VRM_REQUIRED = [
   ],
 ];
 
-// ── The kit has what the lists offer, for both bodies ───────────────────────
-for (const body of ["male", "female"]) {
-  const choices = await avatarChoices(body);
-  assert.ok(choices.hair.length >= 10, `${body}: at least ten hair styles (${choices.hair.length})`);
-  assert.ok(choices.clothes.length >= 40, `${body}: at least forty clothing pieces (${choices.clothes.length})`);
-  assert.deepEqual(
-    choices.races,
-    RACES.map(([race]) => race),
-    `${body}: every race`,
-  );
-  for (const style of choices.hair)
-    assert.ok(
-      HAIRSTYLES.some(([known]) => known === style),
-      `${body}: hair ${style} has a name`,
-    );
-  // (Every kit style is made for both bodies; afro is the older kit's only.)
-  for (const [style] of HAIRSTYLES.filter(([style]) => style !== "afro"))
-    assert.ok(choices.hair.includes(style), `${body}: the kit has hair ${style}`);
-  for (const { piece } of choices.clothes)
-    assert.ok(
-      CLOTHES.some(([known]) => known === piece),
-      `${body}: ${piece} has a name`,
-    );
-  assert.ok(
-    choices.brows.length && choices.lashes.length && choices.bottoms.length,
-    `${body}: brows, lashes, underwear`,
-  );
-  // Every skin the body offers has its picture in the kit, at every age.
-  const { access } = await import("node:fs/promises");
-  for (const [skin] of looks.skinsFor(body))
-    for (const [age] of looks.AGES) {
-      const picture = looks.skinPicture(skin, body, age);
-      if (picture) await access(join(kitRoot, "avatar", `${picture}.webp`));
-    }
-  // Every face and body slider the lists offer has its shape key on this body.
-  for (const [slider] of [...looks.FACE_DETAIL, ...looks.BODY_DETAIL].filter(
-    ([, , , , , , group]) => group !== "bust" || body === "female",
-  ))
-    assert.ok(looks.hasSlider(slider, choices.keys, body), `${body}: has the ${slider} slider`);
-}
-// A community skin only one body has opens on the other as MakeHuman's light skin.
+// ── A look saved for the MakeHuman bodies the maker had before opens on the Realistic body ──
 {
-  const { avatarLook } = await import("../packages/3d-avatar-maker/src/avatar.js");
-  assert.equal(avatarLook("a", "auto", { body: "female", skin: "redhead" }).skin, "redhead");
-  assert.equal(avatarLook("a", "auto", { body: "male", skin: "redhead" }).skin, "caucasian");
-  assert.equal(looks.skinPicture("freckles", "male", "old"), "avatar-male-skin-freckles");
-  assert.equal(looks.skinPicture("asian", "male", "old"), "avatar-male-skin-old-asian");
+  const old = checkLook({ body: "male", hairColour: 6, height: 1.1 });
+  assert.equal(old.body, REALISTIC, "an old male look opens on the Realistic body");
+  assert.equal(old.realShape.gender, -1, "as a male build");
+  assert.equal(old.hairTint, HAIR_COLOURS[6][0], "its hair colour from the old list kept as a colour");
+  assert.equal(old.height, 1.1, "and its height");
+  assert.equal(checkLook({ body: "female" }).realShape.gender, 1, "an old female look opens as a female build");
+  assert.deepEqual(
+    checkLook({ body: "female", realShape: { gender: -0.5, fat: 0.4 } }).realShape,
+    { gender: -0.5, fat: 0.4 },
+    "a look with its own sliders keeps them",
+  );
+  const dropped = checkLook({ body: "female", shape: { jaw: 1 }, clothes: ["boots"], hair: "long", race: "elf" });
+  for (const field of ["shape", "clothes", "hair", "race"])
+    assert.equal(dropped[field], undefined, `an old look's ${field} is left out`);
+  assert.equal(checkLook({}).body, REALISTIC, "every look is the Realistic body's");
 }
 
-// ── Each body has its paint mask: the lips in green (scripts/build-3d-avatar-maker-masks.mjs) ──
+// ── Stubble in a look ──
 {
-  const { inflateSync } = await import("node:zlib");
-  /** A mask PNG as written by the masks script (RGB, every row unfiltered): its width and (x, y, channel) → byte. */
-  const maskOf = async (name) => {
-    const png = await readFile(join(kitRoot, `avatar/${name}`));
-    const width = png.readUInt32BE(16);
-    let at = 8;
-    const data = [];
-    while (at < png.length) {
-      const length = png.readUInt32BE(at);
-      if (png.toString("latin1", at + 4, at + 8) === "IDAT") data.push(png.subarray(at + 8, at + 8 + length));
-      at += 12 + length;
-    }
-    const rows = inflateSync(Buffer.concat(data));
-    return { width, at: (x, y, c) => rows[y * (width * 3 + 1) + 1 + x * 3 + c] };
-  };
-  const lipsAt = {};
-  for (const body of ["male", "female"]) {
-    const { width, at } = await maskOf(`avatar-${body}-masks.png`);
-    assert.equal(width, 2048, `${body}: masks are 2048 across, the size the skin is painted at`);
-    lipsAt[body] = at;
-    let lips = 0;
-    for (let y = 0; y < width; y++) for (let x = 0; x < width; x++) if (at(x, y, 1) > 128) lips++;
-    assert.ok(lips > 1000, `${body}: the mask has the lips (${lips} texels)`);
-  }
-  // The makeup mask, one for both bodies: red the eyeshadow, green the eyeliner, blue the blush, each in its
-  // place in MakeHuman's skin layout (the eyes about x 1717, y 990 and 1127; the cheeks beside them, towards
-  // the mouth), and none on another's place or the lips.
-  {
-    const { width, at } = await maskOf("avatar-makeup-masks.png");
-    assert.equal(width, 2048, "the makeup mask is 2048 across");
-    const places = {
-      eyeshadow: { channel: 0, x: [1680, 1745], y: [945, 1175], least: 1000 },
-      eyeliner: { channel: 1, x: [1695, 1740], y: [955, 1160], least: 1500 },
-      blush: { channel: 2, x: [1710, 1870], y: [840, 1280], least: 10000 },
-    };
-    for (const [
-      layer,
-      {
-        channel,
-        x: [x0, x1],
-        y: [y0, y1],
-        least,
-      },
-    ] of Object.entries(places)) {
-      let full = 0;
-      let astray = 0;
-      for (let y = 0; y < width; y++)
-        for (let x = 0; x < width; x++) {
-          const value = at(x, y, channel);
-          if (!value) continue;
-          if (value > 128) full++;
-          if (x < x0 || x > x1 || y < y0 || y > y1) astray++;
-          assert.ok(!lipsAt.female(x, y, 1) && !lipsAt.male(x, y, 1), `${layer} keeps off the lips (${x}, ${y})`);
-          if (layer === "blush") assert.ok(!at(x, y, 0) && !at(x, y, 1), `the blush keeps off the eyes (${x}, ${y})`);
-        }
-      assert.ok(full >= least, `the ${layer} has its place (${full} texels at more than half)`);
-      assert.equal(astray, 0, `the ${layer} stays in its place`);
-    }
-    // Both eyes have their eyeliner, each round its own oval.
-    for (const eye of [990, 1127]) assert.ok(at(1717, eye, 1) > 200, `eyeliner at the eye at y ${eye}`);
-  }
-  const { canPaint, makeupLayers, makeupTexel } = await import("../packages/3d-avatar-maker/src/skin.js");
-  assert.equal(canPaint(), false, "in Node there's no canvas, so the builder colours by vertex");
-  // The makeup paints over: at full strength through a full mask a texel is the colour; half, half way; none, as it was.
-  const layers = makeupLayers({ eyeliner: { colour: 0x102030, amount: 1 }, blush: { colour: 0xff0000, amount: 0.5 } });
-  const texels = new Uint8ClampedArray([200, 100, 50, 255, 200, 100, 50, 255, 200, 100, 50, 255]);
-  makeupTexel(texels, 0, layers, [0, 255, 0], 0); // eyeliner
-  makeupTexel(texels, 4, layers, [0, 0, 255], 0); // blush
-  makeupTexel(texels, 8, layers, [255, 0, 0], 0); // eyeshadow, which this makeup hasn't
-  assert.deepEqual([...texels.subarray(0, 3)], [0x10, 0x20, 0x30], "full eyeliner is its colour");
-  assert.deepEqual([...texels.subarray(4, 7)], [228, 50, 25], "half blush is half way to its colour");
-  assert.deepEqual([...texels.subarray(8, 11)], [200, 100, 50], "no eyeshadow leaves the skin");
-  assert.deepEqual(makeupLayers({}), [null, null, null], "no makeup, nothing to paint");
-
-  // The hair masks: each body's three files, half the skin picture's size, every mask HAIR_MASKS names
-  // there (each facial hair style's ground, the scalp, stubble's full beard), none on the lips, and the
-  // smaller styles inside the full beard's ground.
-  const { HAIR_MASKS, HAIR_MASK_FILES, STUBBLE_SHAPES, hairLayers, hairTexel } =
-    await import("../packages/3d-avatar-maker/src/skin.js");
-  for (const body of ["male", "female"]) {
-    const files = await Promise.all(HAIR_MASK_FILES.map((_, n) => maskOf(`avatar-${body}-hair-masks-${n}.png`)));
-    const count = {};
-    for (const [name, [file, channel]] of Object.entries(HAIR_MASKS)) {
-      const { width, at } = files[file];
-      assert.equal(width, 1024, `${body}: the hair masks are 1024 across`);
-      let full = 0;
-      for (let y = 0; y < width; y++)
-        for (let x = 0; x < width; x++) {
-          const value = at(x, y, channel);
-          if (value > 128) full++;
-          if (value && lipsAt[body](x * 2, y * 2, 1) > 128 && name !== "scalp")
-            assert.ok(value < 64, `${body}: ${name} keeps off the lips (${x}, ${y})`);
-        }
-      count[name] = full;
-      assert.ok(full > 200, `${body}: the ${name} mask has its ground (${full} texels)`);
-    }
-    assert.ok(count["moustache-01"] < count["beard-05"], `${body}: a moustache grows on less than a goatee`);
-    assert.ok(count["beard-05"] < count["beard-02"], `${body}: a goatee on less than a full beard`);
-    assert.ok(count["beard-06"] < count["beard-02"], `${body}: mutton chops on less than a full beard`);
-    assert.ok(count.scalp > count["beard-02"], `${body}: the scalp's mask is bigger than a beard's`);
-  }
-  // Under hair, the skin goes towards the hair's colour as far as the mask says; stubble adds fine hairs.
-  const under = hairLayers({ facialHair: "beard-02", scalp: true, hair: 0x402010 });
-  assert.deepEqual(
-    under.map((layer) => layer.mask),
-    [HAIR_MASKS.scalp, HAIR_MASKS["beard-02"]],
-    "a hair style and a beard: the scalp's mask and the beard's",
-  );
-  const skinTexel = () => new Uint8ClampedArray([220, 180, 160, 255]);
-  const beardOnly = under.filter((layer) => layer.mask === HAIR_MASKS["beard-02"]);
-  const shaded = skinTexel();
-  hairTexel(shaded, 0, beardOnly, [0, 255, 0], 0, 10, 10, 2048);
-  assert.ok(shaded[0] < 120 && shaded[0] > 0x40, `under a beard the skin is near the hair's colour (${shaded[0]})`);
-  const bare = skinTexel();
-  hairTexel(bare, 0, beardOnly, [0, 0, 0], 0, 10, 10, 2048);
-  assert.deepEqual([...bare.subarray(0, 3)], [220, 180, 160], "outside the mask the skin is as it was");
-  assert.deepEqual(hairLayers({ facialHair: "none", scalp: false, hair: 0x402010 }), [], "no hair, nothing to paint");
-  assert.deepEqual(
-    STUBBLE_SHAPES.map(([shape]) => shape),
-    looks.STUBBLE.map(([shape]) => shape),
-    "the skin paints every stubble shape the look offers",
-  );
-  for (const [, mask] of STUBBLE_SHAPES) assert.ok(HAIR_MASKS[mask], `stubble's mask ${mask} is a hair mask`);
-  // Stubble: some texels are fine hairs, darker than the shadow between them, and denser stubble has more.
-  const hairsAt = (density) => {
-    const [layer] = hairLayers({ facialHair: "none", hair: 0x201008, stubble: { shape: "heavy", density } });
-    let hairs = 0;
-    for (let x = 0; x < 400; x++) {
-      const texel = skinTexel();
-      hairTexel(texel, 0, [layer], [0, 0, 255], 0, x, 7, 2048);
-      if (texel[0] < 120) hairs++;
-    }
-    return hairs;
-  };
-  assert.ok(
-    hairsAt(1) > hairsAt(0.3) && hairsAt(0.3) > 0,
-    `denser stubble, more hairs (${hairsAt(1)}, ${hairsAt(0.3)})`,
-  );
-}
-
-// ── Facial hair and stubble in a look ──
-{
-  const { FACIAL_HAIR, STUBBLE, STUBBLE_DENSITY } = looks;
-  // Every style id there has been still opens, the race presets' among them.
-  for (const id of ["beard-01", "beard-02", "beard-03", "beard-04", "beard-05", "moustache-01", "beard-06"])
-    assert.equal(checkLook({ facialHair: id }).facialHair, id, `${id} opens`);
-  assert.ok(
-    FACIAL_HAIR.some(([id]) => id === racePreset("dwarf", "male").facialHair),
-    "the dwarf's beard is offered",
-  );
-  assert.equal(checkLook({ facialHair: "beard-99" }).facialHair, undefined, "an unknown style is left out");
+  const { STUBBLE, STUBBLE_DENSITY } = looks;
   // Stubble: none unless chosen, one of its shapes, its density within 0 and 1 (missing: the usual), a colour
   // of its own or none.
-  assert.equal(checkLook({ body: "male" }).stubble, undefined, "no stubble unless chosen");
+  assert.equal(checkLook({ realShape: { gender: -1 } }).stubble, undefined, "no stubble unless chosen");
   assert.deepEqual(checkLook({ stubble: { shape: "light" } }).stubble, { shape: "light", density: STUBBLE_DENSITY });
   assert.deepEqual(checkLook({ stubble: { shape: "heavy", density: 3, colour: 0x111111 } }).stubble, {
     shape: "heavy",
@@ -297,10 +110,10 @@ for (const body of ["male", "female"]) {
   assert.equal(STUBBLE.length, 5, "light and heavy stubble, moustache and goatee shadows, a short beard");
 }
 
-// ── Makeup in a look: checked, bounded, and the made-up skins there were opening as their plain skin ──
+// ── Makeup in a look: checked, bounded, and its presets ──
 {
-  const { MADE_UP_SKINS, MAKEUP_LAYERS, MAKEUP_PRESETS, makeupPreset, readDesign } = looks;
-  assert.equal(checkLook({ body: "female" }).makeup, undefined, "no makeup unless chosen");
+  const { MAKEUP_LAYERS, MAKEUP_PRESETS, makeupPreset, readRealisticDesign } = looks;
+  assert.equal(checkLook({ realShape: { gender: 1 } }).makeup, undefined, "no makeup unless chosen");
   const checked = checkLook({
     makeup: {
       eyeshadow: { colour: 0x4577bc, amount: 1.7 }, // too strong: full
@@ -326,11 +139,11 @@ for (const body of ["male", "female"]) {
   ])
     assert.equal(checkLook({ makeup: bad }).makeup, undefined, `refused: ${JSON.stringify(bad)}`);
   // The AI's design writes colours as "#rrggbb".
-  assert.deepEqual(readDesign({ makeup: { blush: { colour: "#e584b2", amount: 0.5 } } }).makeup, {
+  assert.deepEqual(readRealisticDesign({ makeup: { blush: { colour: "#e584b2", amount: 0.5 } } }).makeup, {
     blush: { colour: 0xe584b2, amount: 0.5 },
   });
   // Every preset is in range, and a look keeps it as it is.
-  assert.ok(MAKEUP_PRESETS.length >= 7, "a preset for each made-up skin there was");
+  assert.ok(MAKEUP_PRESETS.length >= 7, `ready-made makeup to choose from (${MAKEUP_PRESETS.length})`);
   const layerNames = MAKEUP_LAYERS.map(([layer]) => layer);
   for (const [value, label, layers] of MAKEUP_PRESETS) {
     assert.ok(label && Object.keys(layers).length, `${value}: has a label and makeup`);
@@ -348,154 +161,23 @@ for (const body of ["male", "female"]) {
     assert.deepEqual(checkLook({ makeup }).makeup, makeup, `${value}: kept as it is`);
     assert.equal(lips, layers.lips);
   }
-  // A made-up skin there was opens as its plain skin with its preset's makeup and lipstick.
-  for (const [old, [skin, preset]] of Object.entries(MADE_UP_SKINS)) {
-    const look = checkLook({ body: skin === "caucasian" ? "male" : "female", skin: old });
-    const { makeup, lips } = makeupPreset(preset);
-    assert.equal(look.skin, skin, `${old} opens as ${skin}`);
-    assert.deepEqual(look.makeup, makeup, `${old} brings the ${preset} makeup`);
-    assert.equal(look.colours?.lips, lips, `${old} brings its lipstick`);
-    assert.ok(
-      looks.skinsFor(look.body).some(([value]) => value === skin) &&
-        !looks.skinsFor("female").some(([value]) => value === old) &&
-        !looks.skinsFor("male").some(([value]) => value === old),
-      `${old}: its plain skin is offered, the made-up one no longer`,
-    );
-  }
-  // …unless the look has makeup or lips of its own.
-  const own = checkLook({ skin: "classic-makeup", makeup: {}, colours: { lips: 0x4a2a2a } });
-  assert.deepEqual([own.skin, own.makeup, own.colours.lips], ["light", undefined, 0x4a2a2a]);
-  // A lipstick's strength mixes its colour with the lips it's on; the built look carries the makeup.
-  const { avatarLook } = await import("../packages/3d-avatar-maker/src/avatar.js");
-  const lipstick = (amount) =>
-    avatarLook(
-      "a",
-      "auto",
-      checkLook({ body: "female", skin: "light", colours: { lips: 0x000000 }, makeup: { lipstick: { amount } } }),
-    );
-  assert.equal(lipstick(1).colours.lips, 0x000000, "full lipstick is its colour");
-  assert.equal(lipstick(0.5).colours.lips, 0x808080, "half way to the skin picture's own lips (white: as painted)");
-  assert.equal(lipstick(0).colours.lips, 0xffffff, "none: the picture's own lips");
-  assert.deepEqual(lipstick(1).makeup, { lipstick: { amount: 1 } });
 }
 
 // ── A figure stands on the floor, on a full humanoid skeleton, in each pose ──
-const startOf = (body, over = {}) => checkLook({ ...NEUTRAL_LOOK, body, ...over });
-/** Every style in `styles` is worn on `body` from its bundle: a figure wearing it has more meshes than a bald one. */
-async function offeredHairLoads(body, styles) {
-  const drawn = async (hair) => {
-    const figure = await createAvatar(startOf(body, { hair }), "Test", "auto");
-    const result = [figure.meshes.length, figure.avatar.hair];
-    figure.dispose();
-    return result;
-  };
-  const [bald] = await drawn("none");
-  for (const style of styles) {
-    const [count, worn] = await drawn(style);
-    assert.equal(worn, style, `${body}: hair ${style} is the look's`);
-    assert.ok(count > bald, `${body}: hair ${style} loads from its bundle`);
-  }
-}
-for (const body of ["male", "female"])
-  await offeredHairLoads(
-    body,
-    (await avatarChoices(body)).hair.filter((style) => style !== "none"),
-  );
-/**
- * Hair style `hair` on `body`: if it `swings`, its locks hang on chains, rest exactly where they were made, clear of
- * every collider, hold the style standing still, swing as the head turns and settle again; if not, no springs.
- */
-async function hairMoves(body, hair, swings) {
-  const { Vector3 } = await import("three");
-  const { createSprings } = await import("../packages/3d-avatar-maker/src/springs.js");
-  const { movingPose } = await import("../packages/3d-avatar-maker/src/figure.js");
-  const tips = (figure) =>
-    figure.springs.flatMap((spring) => spring.bones.slice(1).map((bone) => bone.getWorldPosition(new Vector3())));
-  const furthest = (a, b) => Math.max(...a.map((point, i) => point.distanceTo(b[i])));
-  // (Nothing worn, so no skirt swings beside the hair; the bust's springs are told apart by name.)
-  const figure = await createAvatar(startOf(body, { hair, clothes: [] }), "Test", "auto");
-  const label = `${body} ${hair}`;
-  const hairSprings = figure.springs.filter((spring) => spring.name.startsWith("Hair"));
-  if (!swings) {
-    assert.equal(hairSprings.length, 0, `${label}: a short cut stays as it is`);
-    figure.dispose();
-    return;
-  }
-  assert.ok(hairSprings.length > 0, `${label}: its locks hang on chains`);
-  const mesh = figure.meshes.find((one) => one.skeleton.bones.some((bone) => bone.name.startsWith("hair_")));
-  // Bound where it rests: every point of the hair drawn where it was made, and its weights whole.
-  const { position, skinWeight } = mesh.geometry.attributes;
-  let off = 0;
-  let unweighted = 0;
-  const point = new Vector3();
-  for (let i = 0; i < position.count; i++) {
-    const listed = point.fromBufferAttribute(position, i).clone().applyMatrix4(mesh.matrixWorld);
-    mesh.applyBoneTransform(i, point.fromBufferAttribute(position, i));
-    off = Math.max(off, point.applyMatrix4(mesh.matrixWorld).distanceTo(listed));
-    const sum = [0, 1, 2, 3].reduce((total, c) => total + skinWeight.getComponent(i, c), 0);
-    if (Math.abs(sum - 1) > 1e-4) unweighted++;
-  }
-  assert.ok(off < 0.001, `${label}: the hair rests where it was made (off by ${off.toFixed(5)})`);
-  assert.equal(unweighted, 0, `${label}: every point's weights add up to one`);
-  // No collider a spring meets holds one of its joints at rest, as built or in the T-pose.
-  for (const pose of [restPose, tPose]) {
-    pose(figure);
-    for (const spring of figure.springs)
-      for (const bone of spring.bones.slice(1))
-        for (const collider of spring.colliders) {
-          const at = bone.getWorldPosition(new Vector3());
-          const start = collider.offset.clone().applyMatrix4(collider.bone.matrixWorld);
-          const end = (collider.tail ?? collider.offset).clone().applyMatrix4(collider.bone.matrixWorld);
-          const line = end.clone().sub(start);
-          const t = line.lengthSq() ? Math.max(0, Math.min(1, at.clone().sub(start).dot(line) / line.lengthSq())) : 0;
-          const gap = at.distanceTo(start.addScaledVector(line, t)) - collider.radius - spring.joint.hitRadius;
-          assert.ok(gap > 0, `${label}: ${bone.name} rests clear of ${collider.bone.name}'s collider`);
-        }
-  }
-  // Swinging: still at rest, it holds its style; looking about, it swings; standing still again, it settles.
-  relaxedPose(figure, 0);
-  const springs = createSprings(figure);
-  const rest = tips(figure);
-  for (let f = 0; f < 120; f++) {
-    relaxedPose(figure, 0);
-    springs.step(1 / 60);
-  }
-  assert.ok(furthest(tips(figure), rest) < 0.025, `${label}: holds its style at rest`);
-  let swung = 0;
-  for (let f = 0; f < 240; f++) {
-    movingPose(figure, f / 60);
-    springs.step(1 / 60);
-    const now = tips(figure);
-    const held = figure.springs.map((spring) => spring.bones.map((bone) => bone.quaternion.clone()));
-    for (const spring of figure.springs)
-      for (const bone of spring.bones) bone.quaternion.copy(figure.rest.get(bone.name));
-    figure.root.updateMatrixWorld(true);
-    swung = Math.max(swung, furthest(now, tips(figure)));
-    figure.springs.forEach((spring, s) => spring.bones.forEach((bone, b) => bone.quaternion.copy(held[s][b])));
-    figure.root.updateMatrixWorld(true);
-  }
-  assert.ok(swung > 0.003, `${label}: swings as the head turns (${(swung * 100).toFixed(1)} cm)`);
-  for (let f = 0; f < 120; f++) {
-    relaxedPose(figure, 0);
-    springs.step(1 / 60);
-  }
-  assert.ok(furthest(tips(figure), rest) < 0.025, `${label}: and settles`);
-  figure.dispose();
-}
-const knight = outfitLook(
-  OUTFIT_PRESETS.find((preset) => preset.name === "Knight"),
-  "male",
-);
+/** A new look of a female or a male build, with `over` laid on it. */
+const startOf = (build, over = {}) =>
+  checkLook({ ...NEUTRAL_LOOK, realShape: { gender: build === "male" ? -1 : 1 }, ...over });
+/** The figure with no pictures on its materials (Node draws none, and a saved file is checked without them). */
+const unpainted = (figure) => {
+  for (const mesh of figure.meshes)
+    for (const material of [mesh.material].flat())
+      for (const [key, value] of Object.entries(material)) if (value?.isTexture) material[key] = null;
+  return figure;
+};
 const made = {
   plain: await createAvatar(startOf("female"), "Test", "auto"),
-  dwarf: await createAvatar(startOf("male", { ...racePreset("dwarf", "male"), ...knight }), "Test", "auto"),
-  // (A look saved before races were presets: it names the race only, and still opens as that race.)
-  olderDwarf: await createAvatar(
-    checkLook({ body: "male", race: "dwarf", height: 1, limbs: { legs: 1, arms: 1, head: 1 } }),
-    "Test",
-    "auto",
-  ),
-  tall: await createAvatar(startOf("female", { height: 1.12, limbs: { legs: 1.15 }, hair: "long" }), "Test", "auto"),
+  short: await createAvatar(startOf("male", { height: 0.6 }), "Test", "auto"),
+  tall: await createAvatar(startOf("female", { height: 1.12, realHair: "eve" }), "Test", "auto"),
 };
 for (const [name, figure] of Object.entries(made)) {
   for (const bone of VRM_REQUIRED) assert.ok(figure.humanoid[bone], `${name}: has its ${bone} bone`);
@@ -519,55 +201,47 @@ for (const [name, figure] of Object.entries(made)) {
   restPose(figure);
   assert.ok(Math.abs(armDrop() - atRest) < 1e-6, `${name}: rest puts the arms back`);
 }
-assert.ok(made.dwarf.meshes.length > made.plain.meshes.length, "armour adds meshes");
 {
-  // A race is a preset: its slider, its sizes and its usual extras, all ordinary look fields.
-  const dwarf = racePreset("dwarf", "male");
-  assert.equal(dwarf.shape.race_dwarf, 1);
-  assert.equal(dwarf.shape.race_elf, 0);
-  assert.equal(dwarf.facialHair, "beard-02");
-  assert.ok(dwarf.height < 0.9 && dwarf.limbs.legs < 0.75, "a dwarf preset is short and short-legged");
-  assert.deepEqual(checkLook(dwarf).shape.race_dwarf, 1, "its slider survives checking");
-  assert.equal(racePreset("halfelf").shape.race_elf, 0.5, "a half-elf is half an elf");
-  const tiefling = racePreset("tiefling");
+  const headOf = (figure) => figure.humanoid.head.getWorldPosition(new Box3().min).y;
   assert.ok(
-    tiefling.tail && tiefling.horns !== "none" && tiefling.skin === "custom",
-    "a tiefling preset brings horns, a tail and a skin",
+    headOf(made.short) < headOf(made.plain) && headOf(made.tall) > headOf(made.plain),
+    "a short look is shorter, a tall one taller",
   );
-  assert.equal(made.olderDwarf.avatar.shape.race_dwarf, 1, "an older dwarf look gets its race slider");
-  assert.ok(Math.abs(made.olderDwarf.avatar.limbs.legs - 0.7) < 1e-6, "and its sizes, as before");
 }
-const headOf = (figure) => figure.humanoid.head.getWorldPosition(new Box3().min).y;
-assert.ok(
-  headOf(made.dwarf) < headOf(made.plain) && headOf(made.tall) > headOf(made.plain),
-  "a dwarf is shorter, long legs taller",
-);
 
 // ── A slimmed geometry keeps only what's drawn ──────────────────────────────
 {
-  const body = made.plain.meshes[0];
-  const ranges = body.geometry.groups.map(({ start, count, materialIndex }) => ({ start, count, materialIndex }));
+  // (The torso's skin under a tank top isn't drawn, so its index leaves some of its points out.)
+  const dressed = await createAvatar(startOf("female", { realWear: { top: { item: "tank_top" } } }), "Test", "auto");
+  const body = dressed.meshes.find((mesh) => mesh.name === "skin_torso");
+  const half = Math.floor(body.geometry.index.count / 6) * 3;
+  const ranges = [
+    { start: 0, count: half, materialIndex: 0 },
+    { start: half, count: 0, materialIndex: 1 },
+    { start: half, count: body.geometry.index.count - half, materialIndex: 2 },
+  ];
   const slim = slimGeometry(body.geometry, ranges);
-  assert.ok(slim.vertices < body.geometry.attributes.position.count, "fewer vertices than the kit's whole body");
+  assert.ok(slim.vertices < body.geometry.attributes.position.count, "fewer vertices than the body part's whole skin");
   assert.equal(slim.geometry.attributes.position.count, slim.vertices);
   assert.equal(slim.geometry.index.count, slim.triangles * 3);
   let highest = 0;
   for (const vertex of slim.geometry.index.array) highest = Math.max(highest, vertex);
   assert.equal(highest, slim.vertices - 1, "every vertex kept is drawn");
-  for (const name of ["normal", "uv", "color", "skinIndex", "skinWeight"])
+  for (const name of Object.keys(body.geometry.attributes))
     assert.equal(slim.geometry.attributes[name].count, slim.vertices, `${name} was slimmed with the positions`);
   assert.equal(
     slim.geometry.groups.length,
     ranges.filter((range) => range.count).length,
     "a group for each material drawn",
   );
+  dressed.dispose();
 }
 
 // ── A saved file: what the Engine's importer reads, and the look back out ────
 for (const [name, figure] of Object.entries(made)) {
-  for (const mesh of figure.meshes) for (const material of [mesh.material].flat()) material.map = null; // (no pictures in Node)
+  unpainted(figure);
   const before = figure.meshes.map((mesh) => mesh.geometry);
-  const look = startOf("female", { hair: "bob", hairTint: 0x123456 });
+  const look = startOf("female", { realHair: "bob", hairTint: 0x123456 });
   const saved = await exportGlb(figure, { look, name: `Saved ${name}` });
   assert.deepEqual(
     figure.meshes.map((mesh) => mesh.geometry),
@@ -617,13 +291,16 @@ assert.throws(() => readGlb(new Uint8Array(30)), /isn't a \.glb/u);
   const { VRMLoaderPlugin } = await import("@pixiv/three-vrm");
   const { Object3D, Vector3 } = await import("three");
   const { FACE_MOVES } = await import("../packages/3d-avatar-maker/src/face.js");
-  const tiefling = await createAvatar(startOf("female", racePreset("tiefling", "female")), "Test", "auto");
-  const longHair = await createAvatar(startOf("female", { hair: "long" }), "Test", "auto");
-  const dress = await createAvatar(startOf("female", { hair: "none", clothes: ["dress"] }), "Test", "auto");
-  for (const one of [tiefling, longHair, dress])
-    for (const mesh of one.meshes) for (const material of [mesh.material].flat()) material.map = null;
-  for (const [name, figure] of Object.entries({ plain: made.plain, dwarf: made.dwarf, tiefling, longHair, dress })) {
-    const look = startOf("female", { hair: "bob" });
+  const longHair = unpainted(await createAvatar(startOf("female", { realHair: "eve" }), "Test", "auto"));
+  const dressed = unpainted(
+    await createAvatar(
+      startOf("female", { realHair: "none", realWear: { top: { item: "tank_top" }, bottom: { item: "miniskirt" } } }),
+      "Test",
+      "auto",
+    ),
+  );
+  for (const [name, figure] of Object.entries({ plain: made.plain, short: made.short, longHair, dressed })) {
+    const look = startOf("female", { realHair: "bob" });
     const geometries = figure.meshes.map((mesh) => mesh.geometry);
     const inverses = figure.meshes.map((mesh) => mesh.skeleton.boneInverses.map((inverse) => inverse.clone()));
     const saved = await exportVrm(figure, { look, name: `Saved ${name}`, terms: { author: "Tester" } });
@@ -655,32 +332,25 @@ assert.throws(() => readGlb(new Uint8Array(30)), /isn't a \.glb/u);
     assert.equal(
       Boolean(json.extensions.VRMC_springBone),
       figure.springs.length > 0,
-      `${name}: springs only for hair that hangs or a tail`,
+      `${name}: springs only where something moves on them`,
     );
-    assert.equal(
-      name === "tiefling",
-      figure.springs.some((spring) => spring.name === "Tail"),
-      `${name}: a tail swings`,
-    );
-    if (name === "longHair" || name === "dwarf")
+    if (name === "longHair" || name === "dressed")
       assert.equal(
         name === "longHair",
         figure.springs.some((spring) => spring.name.startsWith("Hair")),
-        `${name}: long hair swings (a helm hides the dwarf's)`,
+        `${name}: long hair swings, and no hair nothing`,
       );
-    if (name === "dress") {
-      // (The dress's chains, with capsules on the thighs and calves among the colliders they meet: one for
-      // each half of each, as thick as the leg is there.)
+    if (name === "dressed")
+      assert.ok(
+        json.extensions.VRMC_springBone.springs.filter((spring) => spring.name.startsWith("Miniskirt")).length >= 3,
+        "the miniskirt hangs on springs",
+      );
+    if (name !== "short") {
+      // (Her bust on springs, each breast's ball, as big as the figure's, meeting capsules on both arms and hands.)
       const { springs, colliders, colliderGroups } = json.extensions.VRMC_springBone;
       assert.ok(
-        springs.filter((spring) => spring.name.startsWith("Dress (")).length >= 3,
-        "the dress hangs on springs",
-      );
-      const legs = colliders.filter((collider) => /^(?:thigh|calf)_[lr]$/u.test(json.nodes[collider.node].name));
-      assert.ok(legs.length === 8 && legs.every((collider) => collider.shape.capsule), "with capsules on the legs");
-      assert.ok(
         ["Bust (left)", "Bust (right)"].every((bust) => springs.some((spring) => spring.name === bust)),
-        "and her bust on springs too",
+        `${name}: her bust on springs`,
       );
       // (Each breast's ball, as big as the figure's, meets capsules on both arms and hands.)
       for (const name of ["Bust (left)", "Bust (right)"]) {
@@ -710,7 +380,8 @@ assert.throws(() => readGlb(new Uint8Array(30)), /isn't a \.glb/u);
     vrm.scene.updateMatrixWorld(true);
     const at = (bone) => vrm.humanoid.getRawBoneNode(bone).getWorldPosition(new Vector3());
     assert.ok(Math.abs(at("leftUpperArm").y - at("leftHand").y) < 0.01, `${name}: rests with its arms level`);
-    assert.ok(at("leftHand").x > at("leftUpperArm").x + 0.3, `${name}: its left arm out to +X`);
+    // (Half a metre on a usual height, a little under a third of a metre on the short one.)
+    assert.ok(at("leftHand").x > at("leftUpperArm").x + 0.25, `${name}: its left arm out to +X`);
     assert.ok(at("leftToes").z > at("leftFoot").z, `${name}: it faces +Z, as VRM 1.0 asks`);
     // Bound in that pose: every point drawn where the file lists it.
     let furthest = 0;
@@ -732,17 +403,12 @@ assert.throws(() => readGlb(new Uint8Array(30)), /isn't a \.glb/u);
       figure.springs.reduce((total, spring) => total + spring.bones.length - 1, 0),
       `${name}: every segment of its springs swings`,
     );
-    if (name === "tiefling")
-      assert.equal(joints.filter((joint) => joint.bone.name.startsWith("tail_")).length, 4, "the tail's four segments");
     if (joints.length) {
       const ends = figure.springs.map((spring) => gltf.scene.getObjectByName(spring.bones.at(-1).name));
       const start = ends.map((end) => end.getWorldPosition(new Vector3()));
       for (let i = 0; i < 120; i++) vrm.update(1 / 60);
       const moved = Math.max(...ends.map((end, i) => end.getWorldPosition(new Vector3()).distanceTo(start[i])));
-      assert.ok(
-        moved < (name === "tiefling" ? 0.1 : 0.03),
-        `${name}: its springs keep their shape at rest (${moved.toFixed(3)} m)`,
-      );
+      assert.ok(moved < 0.03, `${name}: its springs keep their shape at rest (${moved.toFixed(3)} m)`);
       // (The bust, its balls clear of the arms' capsules in the T-pose, stays exactly where it rests.)
       figure.springs.forEach((spring, i) => {
         if (!spring.name.startsWith("Bust (")) return;
@@ -769,22 +435,19 @@ assert.throws(() => readGlb(new Uint8Array(30)), /isn't a \.glb/u);
     const turned = eye.quaternion.angleTo(ahead);
     assert.ok(turned > 0.05 && turned < 0.5, `${name}: its eyes turn to look aside (${turned.toFixed(2)} rad)`);
   }
-  tiefling.dispose();
   longHair.dispose();
-  dress.dispose();
+  dressed.dispose();
 
-  // ── Face movement in the maker: the keys live on the body, the eyes on bones of their own (face.js) ──
+  // ── Face movement in the maker: the keys live on the head, the eyes on bones of their own (face.js) ──
   {
     const { animateFace, blinkAt, lookTowards, setFace, talkingAt } =
       await import("../packages/3d-avatar-maker/src/face.js");
-    const figure = await createAvatar(startOf("female"), "Test", "auto");
-    for (const mesh of figure.meshes) for (const material of [mesh.material].flat()) material.map = null;
-    const body = figure.meshes.find((mesh) => mesh.morphTargetDictionary);
-    for (const key of FACE_MOVES) assert.ok(key in (body?.morphTargetDictionary ?? {}), `the body has the ${key} key`);
+    const figure = unpainted(await createAvatar(startOf("female"), "Test", "auto"));
+    const body = figure.meshes.find((mesh) => mesh.name === "skin_head");
+    for (const key of FACE_MOVES) assert.ok(key in (body?.morphTargetDictionary ?? {}), `the head has the ${key} key`);
     // Each key moves the face alone: nothing below the chin, and the blink near the eyes, the mouth below them.
     const headAt = figure.humanoid.head.getWorldPosition(new Vector3()).y;
     const eyeAt = figure.bones.get("eye_l").getWorldPosition(new Vector3()).y;
-    // (What's drawn: a race's part that isn't worn is tucked inside the head, still keyed but drawn by nothing.)
     const drawn = new Set(body.geometry.index.array);
     const reach = (key) => {
       const moves = body.geometry.morphAttributes.position[body.morphTargetDictionary[key]].array;
@@ -840,564 +503,30 @@ assert.throws(() => readGlb(new Uint8Array(30)), /isn't a \.glb/u);
       "at rest",
     );
     assert.equal(body.morphTargetInfluences[body.morphTargetDictionary.happy], 1, "the preview's face comes back");
-    // The eye bones move with the sliders that move the eyes, and grow with the head.
-    const eyeOf = async (over) => {
-      const one = await createAvatar(startOf("female", over), "Test", "auto");
+    // The eye bones move with the sliders that move the eyes.
+    const eyeOf = async (realShape) => {
+      const one = await createAvatar(startOf("female", { realShape }), "Test", "auto");
       const at = one.bones.get("eye_l").getWorldPosition(new Vector3());
       const head = one.humanoid.head.getWorldPosition(new Vector3());
       one.dispose();
       return at.sub(head);
     };
-    const usual = await eyeOf({});
+    const usual = await eyeOf({ gender: 1 });
     assert.ok(
-      (await eyeOf({ shape: { eye_height: 1 } })).y > usual.y + 0.001,
+      (await eyeOf({ gender: 1, eye_height: 1 })).y > usual.y + 0.001,
       "a higher eye slider lifts the eye bone",
     );
-    const big = await eyeOf({ limbs: { head: 1.2 } });
-    assert.ok(Math.abs(big.length() / usual.length() - 1.2) < 0.02, "a bigger head takes its eyes out with it");
-    // Each eye turns about the middle of its eyeball, whatever the sliders (a female look turned male once put
-    // it 7 to 11 mm off, and a glance swung the iris up under the lid), and the eyeball rests where it was made.
-    {
-      const { sphereThrough } = await import("../packages/3d-avatar-maker/src/avatar.js");
-      const sliders = [...looks.SHAPES, ...looks.FACE, ...looks.FACE_DETAIL].map(([key]) => key);
-      const shape = Object.fromEntries(sliders.map((key, i) => [key, ((i * 37) % 21) / 10 - 1]));
-      // (The head as built: a bigger one moves the eyeballs out with it, by design.)
-      const female = startOf("female", { shape });
-      for (const look of [female, checkLook({ ...female, body: "male" })]) {
-        const one = await createAvatar(look, "Test", "auto");
-        one.root.updateMatrixWorld(true);
-        const body = one.meshes.find((mesh) => mesh.name === "body");
-        const { position } = body.geometry.attributes;
-        for (const side of ["l", "r"]) {
-          const bone = one.bones.get(`eye_${side}`);
-          const left = bone.getWorldPosition(new Vector3()).x > 0;
-          const points = [];
-          let off = 0;
-          for (const mesh of one.kit.meshes.filter((each) => each.part === "eye_white"))
-            for (let v = mesh.start; v < mesh.start + mesh.count; v++) {
-              const listed = new Vector3().fromBufferAttribute(position, v).applyMatrix4(body.matrixWorld);
-              const p = body
-                .applyBoneTransform(v, new Vector3().fromBufferAttribute(position, v))
-                .applyMatrix4(body.matrixWorld);
-              off = Math.max(off, p.distanceTo(listed));
-              if (p.x > 0 === left) points.push(p);
-            }
-          const gap = sphereThrough(points).centre.distanceTo(bone.getWorldPosition(new Vector3()));
-          assert.ok(
-            gap < 0.0005,
-            `${look.body}: eye_${side} turns about its eyeball's middle (off by ${(gap * 1000).toFixed(1)} mm)`,
-          );
-          assert.ok(
-            off < 0.0005,
-            `${look.body}: the eyeballs rest where they were made (off by ${(off * 1000).toFixed(2)} mm)`,
-          );
-        }
-        one.dispose();
-      }
-    }
     figure.dispose();
   }
 
-  // ── Hair movement: chains through the hanging locks, springs, colliders (hair.js, springs.js) ──
+  // Let go, an avatar lets go of what it alone holds on the graphics card: each mesh's skeleton (its bones'
+  // texture).
   {
-    const { SWINGING_HAIR } = await import("../packages/3d-avatar-maker/src/hair.js");
-    // (Every kit style each body is offered: the ones in SWINGING_HAIR swing, the rest stay as they are.)
-    for (const body of ["female", "male"])
-      for (const hair of (await avatarChoices(body)).hair.filter((style) => style !== "none"))
-        await hairMoves(body, hair, SWINGING_HAIR.has(hair));
-    // On a bigger head, the swinging hair rests where its own weights put it, so nothing tears where hair that
-    // grew with the head meets hair that didn't.
-    {
-      const { geometryOf, load } = await import("../packages/3d-avatar-maker/src/kitfiles.js");
-      const hairOf = (one) =>
-        one.meshes.find((part) => part.skeleton.bones.some((bone) => bone.name.startsWith("hair_")));
-      // (The points as the look shaped them, from the same look with the head as built: those rest where they are.)
-      const plain = await createAvatar(startOf("female", { hair: "ponytail" }), "Test", "auto");
-      const position = hairOf(plain).geometry.attributes.position.clone();
-      plain.dispose();
-      const figure = await createAvatar(startOf("female", { hair: "ponytail", limbs: { head: 1.2 } }), "Test", "auto");
-      const mesh = hairOf(figure);
-      // (The style's own weights, before its chains.)
-      const made = geometryOf((await load("avatar-hair-long.pack.png")).styles.ponytail.female.meshes[0]);
-      const { bones, boneInverses } = mesh.skeleton;
-      const { skinIndex, skinWeight } = made.attributes;
-      let off = 0;
-      const point = new Vector3();
-      for (let i = 0; i < position.count; i++) {
-        const was = new Vector3();
-        for (let c = 0; c < 4; c++) {
-          const w = skinWeight.getComponent(i, c);
-          const b = skinIndex.getComponent(i, c);
-          if (w)
-            was.addScaledVector(
-              point
-                .fromBufferAttribute(position, i)
-                .applyMatrix4(mesh.bindMatrix)
-                .applyMatrix4(boneInverses[b])
-                .applyMatrix4(bones[b].matrixWorld),
-              w,
-            );
-        }
-        was.applyMatrix4(mesh.bindMatrixInverse);
-        mesh.applyBoneTransform(i, point.fromBufferAttribute(mesh.geometry.attributes.position, i));
-        off = Math.max(off, point.distanceTo(was));
-      }
-      assert.ok(off < 0.0005, `a bigger head's ponytail rests where it did (off by ${off.toFixed(5)})`);
-      figure.dispose();
-    }
-  }
-
-  // ── Clothes that hang: skirts, dresses, robes, coats and cloaks on chains (hair.js, springs.js) ──
-  {
-    const { HANGING_CLOTH } = await import("../packages/3d-avatar-maker/src/hair.js");
-    const { CLOTH_JOINT, createSprings } = await import("../packages/3d-avatar-maker/src/springs.js");
-    const { movingPose } = await import("../packages/3d-avatar-maker/src/figure.js");
-    const { geometryOf, load } = await import("../packages/3d-avatar-maker/src/kitfiles.js");
-    const index = JSON.parse(await readFile(join(kitRoot, "wardrobe/avatar-outfits-index.json"), "utf8"));
-    const clothOf = (figure) => figure.springs.filter((spring) => spring.joint === CLOTH_JOINT);
-    const hanging = (one) =>
-      one.meshes.find((mesh) => mesh.skeleton.bones.some((bone) => bone.name.startsWith("cloth_")));
-    /** How far a point at `at` is inside a capsule or ball (its middle's distance short of its radius). */
-    const into = (collider, at, pad = 0) => {
-      const start = collider.offset.clone().applyMatrix4(collider.bone.matrixWorld);
-      const end = (collider.tail ?? collider.offset).clone().applyMatrix4(collider.bone.matrixWorld);
-      const line = end.clone().sub(start);
-      const t = line.lengthSq() ? Math.max(0, Math.min(1, at.clone().sub(start).dot(line) / line.lengthSq())) : 0;
-      return collider.radius + pad - at.distanceTo(start.addScaledVector(line, t));
-    };
-    // Trousers, leggings and shorts follow each leg as they were fitted: no chains.
-    for (const piece of ["trousers", "leggings", "shorts", "mh_jeans", "mh_female_jeans"]) {
-      const body = index[piece].bodies[0];
-      const figure = await createAvatar(startOf(body, { clothes: [piece], hair: "none" }), "Test", "auto");
-      assert.equal(clothOf(figure).length, 0, `${piece}: follows the legs, with no chains`);
-      figure.dispose();
-    }
-    for (const body of ["female", "male"])
-      for (const piece of HANGING_CLOTH.keys()) {
-        if (!index[piece]?.bodies.includes(body)) continue;
-        const label = `${body} ${piece}`;
-        const figure = await createAvatar(startOf(body, { clothes: [piece], hair: "none" }), "Test", "auto");
-        const springs = clothOf(figure);
-        assert.ok(springs.length >= 3, `${label}: its cloth hangs on chains (${springs.length})`);
-        // Bound where it was fitted: every point drawn where it was made, and its weights whole.
-        const mesh = hanging(figure);
-        const { position, skinWeight } = mesh.geometry.attributes;
-        let off = 0;
-        let unweighted = 0;
-        const point = new Vector3();
-        for (let i = 0; i < position.count; i++) {
-          const listed = point.fromBufferAttribute(position, i).clone().applyMatrix4(mesh.matrixWorld);
-          mesh.applyBoneTransform(i, point.fromBufferAttribute(position, i));
-          off = Math.max(off, point.applyMatrix4(mesh.matrixWorld).distanceTo(listed));
-          const sum = [0, 1, 2, 3].reduce((total, c) => total + skinWeight.getComponent(i, c), 0);
-          if (Math.abs(sum - 1) > 1e-4) unweighted++;
-        }
-        assert.ok(off < 0.001, `${label}: rests where it was fitted (off by ${off.toFixed(5)})`);
-        assert.equal(unweighted, 0, `${label}: every point's weights add up to one`);
-        // No collider a chain meets holds one of its joints at rest, as built or in the T-pose, and each meets
-        // both legs.
-        for (const spring of springs)
-          assert.ok(
-            ["thigh_l", "thigh_r", "calf_l", "calf_r"].every((bone) =>
-              spring.colliders.some((collider) => collider.bone.name === bone),
-            ),
-            `${label}: ${spring.name} meets the thighs and calves`,
-          );
-        for (const pose of [restPose, tPose]) {
-          pose(figure);
-          for (const spring of springs)
-            for (const bone of spring.bones.slice(1))
-              for (const collider of spring.colliders)
-                assert.ok(
-                  into(collider, bone.getWorldPosition(new Vector3()), spring.joint.hitRadius) < 0,
-                  `${label}: ${bone.name} rests clear of ${collider.bone.name}'s collider`,
-                );
-        }
-        // Swinging: still, it keeps its drape; as the hips turn and a knee lifts, it swings, its joints no deeper
-        // in the legs than they rest; standing still again, it settles within two seconds.
-        const legs = [...new Set(springs.flatMap((spring) => spring.colliders))].filter((collider) =>
-          /^(?:thigh|calf)_/u.test(collider.bone.name),
-        );
-        const joints = springs.flatMap((spring) => spring.bones.slice(1));
-        const tips = () => joints.map((bone) => bone.getWorldPosition(new Vector3()));
-        const depth = (at) => Math.max(0, ...legs.map((collider) => into(collider, at)));
-        const furthest = (a, b) => Math.max(...a.map((at, i) => at.distanceTo(b[i])));
-        relaxedPose(figure, 0);
-        const moving = createSprings(figure);
-        const rest = tips();
-        const resting = rest.map(depth);
-        for (let f = 0; f < 120; f++) {
-          relaxedPose(figure, 0);
-          moving.step(1 / 60);
-        }
-        const hung = tips();
-        assert.ok(
-          furthest(hung, rest) < 0.015,
-          `${label}: keeps its drape at rest (${furthest(hung, rest).toFixed(3)} m)`,
-        );
-        // (How each of its bones hangs, to measure the swing from.)
-        const turning = springs.flatMap((spring) => spring.bones);
-        const still = turning.map((bone) => bone.quaternion.clone());
-        let swung = 0;
-        let deeper = 0;
-        for (let f = 0; f < 600; f++) {
-          movingPose(figure, f / 60);
-          moving.step(1 / 60);
-          const now = tips();
-          now.forEach((at, i) => (deeper = Math.max(deeper, depth(at) - resting[i])));
-          const held = turning.map((bone) => bone.quaternion.clone());
-          turning.forEach((bone, i) => bone.quaternion.copy(still[i]));
-          figure.root.updateMatrixWorld(true);
-          swung = Math.max(swung, furthest(now, tips()));
-          turning.forEach((bone, i) => bone.quaternion.copy(held[i]));
-          figure.root.updateMatrixWorld(true);
-        }
-        // (A tunic's short tails swing least: about 1.5 cm on him, 4.5 on her; a long skirt's hem up to 40.)
-        assert.ok(swung > 0.01, `${label}: swings as the hips turn and a knee lifts (${(swung * 100).toFixed(1)} cm)`);
-        // (Half a centimetre: a chain that rests on a leg meets no collider of that leg, so the cloth beside it
-        // can draw it a few millimetres into one that the other chains meet.)
-        assert.ok(deeper < 0.005, `${label}: its joints go no deeper into the legs (${(deeper * 100).toFixed(2)} cm)`);
-        for (let f = 0; f < 120; f++) {
-          relaxedPose(figure, 0);
-          moving.step(1 / 60);
-        }
-        const unsettled = furthest(tips(), hung);
-        assert.ok(unsettled < 0.005, `${label}: and settles within two seconds (${(unsettled * 100).toFixed(2)} cm)`);
-        figure.dispose();
-      }
-    // A skirt hangs from the waist, above the hip joints, on sixteen chains round; and as she walks, the chains
-    // stay together as one piece of cloth: over the thighs (its first four rows), no two side by side are drawn
-    // far further apart than they rest. (Its hem can be: a heel that kicks back pushes one chain's end out
-    // further than the next chain, at its own length, can follow.)
-    {
-      const { motionPose } = await import("../packages/3d-avatar-maker/src/motions.js");
-      const figure = await createAvatar(startOf("female", { clothes: ["skirt"], hair: "none" }), "Test", "auto");
-      const chains = clothOf(figure).sort((one, other) => one.side - other.side);
-      assert.equal(chains.length, 16, "a skirt has sixteen chains round");
-      restPose(figure);
-      const hip = figure.humanoid.leftUpperLeg.getWorldPosition(new Vector3()).y;
-      const roots = chains.map((spring) => spring.bones[0].getWorldPosition(new Vector3()).y);
-      assert.ok(Math.min(...roots) > hip, `its chains hang from over the hip joints (${Math.min(...roots) - hip} m)`);
-      const tips = () =>
-        chains.map((spring) => spring.bones.slice(0, 5).map((bone) => bone.getWorldPosition(new Vector3())));
-      const apart = (all) =>
-        all.flatMap((chain, i) => chain.map((at, k) => at.distanceTo(all[(i + 1) % all.length][k] ?? at)));
-      const rests = apart(tips());
-      motionPose(figure, "walk", 0);
-      const moving = createSprings(figure); // (from rest in the walk's first pose, as the preview starts one)
-      let widest = 0;
-      for (let f = 0; f < 150; f++) {
-        motionPose(figure, "walk", f / 30);
-        moving.step(1 / 30);
-        apart(tips()).forEach((gap, i) => (widest = Math.max(widest, gap - rests[i])));
-      }
-      // (About 13 cm at the most, where a thigh lifts one chain and the next lies beside the leg; each on its
-      // own, as they were, a carried chain left its neighbours 30 cm and more behind.)
-      assert.ok(widest < 0.16, `walking, no two chains side by side part far (${(widest * 100).toFixed(1)} cm)`);
-      figure.dispose();
-    }
-    // On longer legs, the skirt rests where its own weights put it, so nothing tears where cloth that grew with
-    // the legs meets cloth that didn't.
-    {
-      const plain = await createAvatar(startOf("female", { clothes: ["skirt"], hair: "none" }), "Test", "auto");
-      const position = hanging(plain).geometry.attributes.position.clone();
-      plain.dispose();
-      const look = startOf("female", { clothes: ["skirt"], hair: "none", limbs: { legs: 1.15 } });
-      const figure = await createAvatar(look, "Test", "auto");
-      const mesh = hanging(figure);
-      const made = geometryOf((await load("avatar-outfits-legs.pack.png")).pieces.skirt.female.meshes[0]);
-      const { bones, boneInverses } = mesh.skeleton;
-      const { skinIndex, skinWeight } = made.attributes;
-      let off = 0;
-      const point = new Vector3();
-      for (let i = 0; i < position.count; i++) {
-        const was = new Vector3();
-        for (let c = 0; c < 4; c++) {
-          const w = skinWeight.getComponent(i, c);
-          const b = skinIndex.getComponent(i, c);
-          if (w)
-            was.addScaledVector(
-              point
-                .fromBufferAttribute(position, i)
-                .applyMatrix4(mesh.bindMatrix)
-                .applyMatrix4(boneInverses[b])
-                .applyMatrix4(bones[b].matrixWorld),
-              w,
-            );
-        }
-        was.applyMatrix4(mesh.bindMatrixInverse);
-        mesh.applyBoneTransform(i, point.fromBufferAttribute(mesh.geometry.attributes.position, i));
-        off = Math.max(off, point.distanceTo(was));
-      }
-      assert.ok(off < 0.0005, `a long-legged skirt rests where it did (off by ${off.toFixed(5)})`);
-      figure.dispose();
-    }
-  }
-
-  // ── A bust that moves: a spring bone in each breast, and what's worn over it moving with it (bust.js) ──
-  {
-    const { createSprings } = await import("../packages/3d-avatar-maker/src/springs.js");
-    const { movingPose } = await import("../packages/3d-avatar-maker/src/figure.js");
-    const bustOf = (figure) => figure.springs.filter((spring) => spring.name.startsWith("Bust ("));
-    const build = (body, shape = {}, clothes = []) =>
-      createAvatar(
-        startOf(body, { shape: { ...startOf(body).shape, ...shape }, clothes, hair: "none" }),
-        "Test",
-        "auto",
-      );
-    // His chest only when it stands out as far as a small bust does: none as built, one with the fullest chest.
-    for (const [shape, has] of [
-      [{}, false],
-      [{ muscle: 1, chest: 1 }, false],
-      [{ chest: 1, race_halforc: 1 }, true],
-    ]) {
-      const figure = await build("male", shape);
-      assert.equal(bustOf(figure).length, has ? 2 : 0, `his chest ${JSON.stringify(shape)}: ${has ? "a" : "no"} bust`);
-      figure.dispose();
-    }
-    for (const [shape, clothes] of [
-      [{}, ["t_shirt"]],
-      [{ chest: 1, bust_height: 1, bust_shape: 1 }, ["dress"]],
-    ]) {
-      const label = `her bust ${JSON.stringify(shape)} under ${clothes}`;
-      const figure = await build("female", shape, clothes);
-      const springs = bustOf(figure);
-      assert.equal(springs.length, 2, `${label}: a spring each side`);
-      const skin = figure.meshes.find((mesh) => mesh.name === "body");
-      const top = figure.meshes.find(
-        (mesh) => mesh !== skin && mesh.skeleton.bones.some((bone) => bone.name === "breast_l"),
-      );
-      assert.ok(top, `${label}: the top over it moves with it`);
-      // Bound where it rests, skin and top, with whole weights.
-      const point = new Vector3();
-      for (const mesh of [skin, top]) {
-        const { position, skinWeight } = mesh.geometry.attributes;
-        let off = 0;
-        let unweighted = 0;
-        for (let i = 0; i < position.count; i++) {
-          const listed = point.fromBufferAttribute(position, i).clone().applyMatrix4(mesh.matrixWorld);
-          mesh.applyBoneTransform(i, point.fromBufferAttribute(position, i));
-          off = Math.max(off, point.applyMatrix4(mesh.matrixWorld).distanceTo(listed));
-          const sum = [0, 1, 2, 3].reduce((total, c) => total + skinWeight.getComponent(i, c), 0);
-          if (Math.abs(sum - 1) > 1e-4) unweighted++;
-        }
-        assert.ok(off < 0.001, `${label}: the ${mesh.name} rests where it was (off by ${off.toFixed(5)})`);
-        assert.equal(unweighted, 0, `${label}: every point's weights add up to one`);
-      }
-      // The top's points over the bust, each with the skin point nearest it, to see that it stays outside.
-      const fronts = springs.map((spring) => spring.bones[1].getWorldPosition(new Vector3()));
-      const near = (at, most) => fronts.some((front) => front.distanceTo(at) < most);
-      const skinAt = (i) => new Vector3().fromBufferAttribute(skin.geometry.attributes.position, i);
-      const skinNear = [];
-      for (let j = 0; j < skin.geometry.attributes.position.count; j++) if (near(skinAt(j), 0.1)) skinNear.push(j);
-      const pairs = [];
-      for (let i = 0; i < top.geometry.attributes.position.count; i++) {
-        const at = new Vector3().fromBufferAttribute(top.geometry.attributes.position, i);
-        if (!near(at, 0.08)) continue;
-        let [best, gap] = [-1, Infinity];
-        for (const j of skinNear) {
-          const d = skinAt(j).distanceTo(at);
-          if (d < gap) [best, gap] = [j, d];
-        }
-        const normal = new Vector3().fromBufferAttribute(skin.geometry.attributes.normal, best);
-        if (at.clone().sub(skinAt(best)).dot(normal) > 0) pairs.push([i, best, normal]);
-      }
-      /** How far the top is behind the skin under it at its deepest, as it stands now (0 if outside). */
-      const through = () => {
-        let most = 0;
-        const [a, b, n] = [new Vector3(), new Vector3(), new Vector3()];
-        for (const [i, j, normal] of pairs) {
-          skin.applyBoneTransform(j, a.copy(skinAt(j)));
-          skin.applyBoneTransform(j, n.copy(skinAt(j)).addScaledVector(normal, 0.01));
-          n.sub(a).normalize();
-          top.applyBoneTransform(i, b.fromBufferAttribute(top.geometry.attributes.position, i));
-          most = Math.max(most, -b.sub(a).dot(n));
-        }
-        return most;
-      };
-      const bones = springs.flatMap((spring) => spring.bones);
-      const tips = () => springs.map((spring) => spring.bones[1].getWorldPosition(new Vector3()));
-      const furthest = (a, b) => Math.max(...a.map((at, i) => at.distanceTo(b[i])));
-      // Still, it rests as shaped; as the body turns it sways a little, the top with it; still again, it settles.
-      relaxedPose(figure, 0);
-      const moving = createSprings(figure);
-      const rest = tips();
-      for (let f = 0; f < 60; f++) {
-        relaxedPose(figure, 0);
-        moving.step(1 / 60);
-      }
-      assert.ok(furthest(tips(), rest) < 0.0005, `${label}: rests as shaped`);
-      let swayed = 0;
-      let deeper = 0;
-      for (let f = 0; f < 600; f++) {
-        movingPose(figure, f / 60);
-        moving.step(1 / 60);
-        const now = tips();
-        const sunk = through();
-        const held = bones.map((bone) => bone.quaternion.clone());
-        for (const bone of bones) bone.quaternion.copy(figure.rest.get(bone.name));
-        figure.root.updateMatrixWorld(true);
-        swayed = Math.max(swayed, furthest(now, tips()));
-        deeper = Math.max(deeper, sunk - through());
-        bones.forEach((bone, i) => bone.quaternion.copy(held[i]));
-        figure.root.updateMatrixWorld(true);
-      }
-      assert.ok(swayed > 0.001 && swayed < 0.01, `${label}: sways a little (${(swayed * 1000).toFixed(1)} mm)`);
-      assert.ok(deeper < 0.0005, `${label}: the top stays outside it as it sways (${(deeper * 1000).toFixed(2)} mm)`);
-      for (let f = 0; f < 60; f++) {
-        relaxedPose(figure, 0);
-        moving.step(1 / 60);
-      }
-      assert.ok(furthest(tips(), rest) < 0.0005, `${label}: and settles within a second`);
-
-      // The arms press on it: each breast meets capsules on both upper arms, forearms and hands, and none holds
-      // its ball at rest, as built, in the T-pose or with the arms hanging relaxed.
-      for (const spring of springs) {
-        const met = new Set(spring.colliders.map((collider) => collider.bone.name));
-        for (const bone of ["upperarm", "lowerarm", "hand"].flatMap((name) => [`${name}_l`, `${name}_r`]))
-          assert.ok(met.has(bone), `${label}: ${spring.name} meets ${bone}'s collider`);
-      }
-      for (const pose of [restPose, tPose, (one) => relaxedPose(one, 0)]) {
-        pose(figure);
-        for (const spring of springs)
-          for (const collider of spring.colliders) {
-            const at = spring.bones[1].getWorldPosition(new Vector3());
-            const start = collider.offset.clone().applyMatrix4(collider.bone.matrixWorld);
-            const line = collider.tail.clone().applyMatrix4(collider.bone.matrixWorld).sub(start);
-            const t = Math.max(0, Math.min(1, at.clone().sub(start).dot(line) / line.lengthSq()));
-            const gap = at.distanceTo(start.addScaledVector(line, t)) - collider.radius - spring.joint.hitRadius;
-            assert.ok(gap > 0, `${label}: ${spring.name} rests clear of ${collider.bone.name}'s collider`);
-          }
-      }
-      // Arms folded (motions.js), on the same body bare (the skin under a top isn't drawn): the bust is pushed
-      // and the forearms stay outside its skin; the hands, tucked against its outer side, go less deep into it
-      // than with the bust left as it rests. Lowered again, it settles.
-      {
-        const bare = await build("female", shape);
-        const body = bare.meshes.find((mesh) => mesh.name === "body");
-        const breasts = bustOf(bare);
-        const own = breasts.flatMap((spring) => spring.bones);
-        const ends = () => breasts.map((spring) => spring.bones[1].getWorldPosition(new Vector3()));
-        const isBust = new Set(body.skeleton.bones.flatMap((bone, i) => (bone.name.startsWith("breast_") ? [i] : [])));
-        const armOf = (name) =>
-          /^upperarm_/u.test(name)
-            ? "upper"
-            : /^lowerarm_/u.test(name)
-              ? "fore"
-              : /^(?:hand|index|middle|ring|pinky|thumb)_/u.test(name)
-                ? "hand"
-                : null;
-        const { position, normal, skinIndex: index, skinWeight: weight } = body.geometry.attributes;
-        const breastPoints = [];
-        const armPoints = [];
-        for (const v of new Set(body.geometry.index.array)) {
-          let [onBust, most] = [0, 0];
-          for (let c = 0; c < 4; c++) {
-            if (isBust.has(index.getComponent(v, c))) onBust += weight.getComponent(v, c);
-            if (weight.getComponent(v, c) > weight.getComponent(v, most)) most = c;
-          }
-          if (onBust > 0.45) breastPoints.push(v);
-          const part = armOf(body.skeleton.bones[index.getComponent(v, most)].name);
-          if (part) armPoints.push([v, part]);
-        }
-        const placed = (v, out, along = 0) =>
-          body
-            .applyBoneTransform(
-              v,
-              out.fromBufferAttribute(position, v).addScaledVector(new Vector3().fromBufferAttribute(normal, v), along),
-            )
-            .applyMatrix4(body.matrixWorld);
-        /** How deep each part of the arms is under the breasts' skin at its deepest, as the body stands now. */
-        const under = () => {
-          bare.root.updateMatrixWorld(true);
-          const faces = breastPoints.map((v) => {
-            const at = placed(v, new Vector3());
-            return [at, placed(v, new Vector3(), 0.01).sub(at).normalize()];
-          });
-          const most = { upper: 0, fore: 0, hand: 0 };
-          const a = new Vector3();
-          for (const [v, part] of armPoints) {
-            placed(v, a);
-            let [best, gap] = [null, 0.04 ** 2];
-            for (const face of faces) {
-              const d = face[0].distanceToSquared(a);
-              if (d < gap) [best, gap] = [face, d];
-            }
-            if (best) most[part] = Math.max(most[part], -a.sub(best[0]).dot(best[1]));
-          }
-          return most;
-        };
-        const { createMotionPlayer } = await import("../packages/3d-avatar-maker/src/motions.js");
-        const player = createMotionPlayer();
-        relaxedPose(bare, 0);
-        const pressing = createSprings(bare);
-        const resting = ends();
-        player.play(bare, "fold-arms");
-        const deepest = { pushed: { upper: 0, fore: 0, hand: 0 }, resting: { upper: 0, fore: 0, hand: 0 } };
-        let pushed = 0;
-        for (let f = 1; f <= 150; f++) {
-          player.step(bare, 1 / 60, () => relaxedPose(bare, 0));
-          pressing.step(1 / 60);
-          if (f % 10) continue;
-          const now = ends();
-          const mostNow = under();
-          const held = own.map((bone) => [bone.quaternion.clone(), bone.position.clone(), bone.scale.clone()]);
-          for (const bone of own) {
-            bone.quaternion.copy(bare.rest.get(bone.name));
-            bone.position.copy(bare.restAt.get(bone.name));
-            bone.scale.setScalar(1);
-          }
-          bare.root.updateMatrixWorld(true);
-          pushed = Math.max(pushed, furthest(now, ends()));
-          const mostResting = under();
-          own.forEach((bone, i) => {
-            bone.quaternion.copy(held[i][0]);
-            bone.position.copy(held[i][1]);
-            bone.scale.copy(held[i][2]);
-          });
-          bare.root.updateMatrixWorld(true);
-          for (const part of ["upper", "fore", "hand"]) {
-            deepest.pushed[part] = Math.max(deepest.pushed[part], mostNow[part]);
-            deepest.resting[part] = Math.max(deepest.resting[part], mostResting[part]);
-          }
-        }
-        const mm = (x) => (x * 1000).toFixed(1);
-        assert.ok(pushed > 0.005, `${label}: folded arms push the bust (${mm(pushed)} mm)`);
-        // (Within a centimetre: one ball under each breast's skin can't fill a large one's sides, so where an arm
-        // presses beyond it, the skin it meets gives way only as the ball does.)
-        assert.ok(
-          deepest.pushed.fore < 0.01 && deepest.pushed.fore <= deepest.resting.fore / 2 + 0.001,
-          `${label}: the forearms stay outside it (${mm(deepest.pushed.fore)} mm; ${mm(deepest.resting.fore)} unpushed)`,
-        );
-        assert.ok(
-          deepest.pushed.hand < deepest.resting.hand - 0.002,
-          `${label}: the hands go less deep into it (${mm(deepest.pushed.hand)} mm; ${mm(deepest.resting.hand)} unpushed)`,
-        );
-        player.stop(bare);
-        for (let f = 0; f < 90; f++) {
-          player.step(bare, 1 / 60, () => relaxedPose(bare, 0));
-          pressing.step(1 / 60);
-        }
-        assert.ok(furthest(ends(), resting) < 0.0005, `${label}: and settles once they're lowered`);
-        assert.ok(
-          own.every(
-            (bone) => Math.abs(bone.scale.x - 1) + Math.abs(bone.scale.y - 1) + Math.abs(bone.scale.z - 1) < 1e-6,
-          ),
-          `${label}: unsquashed`,
-        );
-        bare.dispose();
-      }
-      restPose(figure);
-      // A GLB keeps the bones and their weights.
-      for (const mesh of figure.meshes) for (const material of [mesh.material].flat()) material.map = null;
-      const { json } = readGlb((await exportGlb(figure, { look: {} })).bytes);
-      const named = new Set(json.skins.flatMap((one) => one.joints.map((at) => json.nodes[at].name)));
-      assert.ok(
-        ["breast_l", "breast_r"].every((name) => named.has(name)),
-        `${label}: a GLB keeps the bust's bones`,
-      );
-      figure.dispose();
-    }
+    const figure = await createAvatar(startOf("female", { realWear: { top: { item: "tank_top" } } }), "Test", "auto");
+    let freed = 0;
+    for (const mesh of figure.meshes) mesh.skeleton.dispose = () => freed++;
+    figure.dispose();
+    assert.equal(freed, figure.meshes.length, "every mesh's skeleton is let go");
   }
 
   // The author's terms: VRM's careful defaults, only known values, and the sharing choice split in two.
@@ -1423,896 +552,15 @@ assert.throws(() => readGlb(new Uint8Array(30)), /isn't a \.glb/u);
   assert.equal(open.modification, "allowModificationRedistribution");
   assert.equal(open.creditNotation, "unnecessary", "a CC0 avatar may ask for no credit");
   assert.equal(vrmMeta("a", {}, { sharing: "change" }).allowRedistribution, false);
+  // Every part is CC0, so every file carries the same note, and a VRM asks for credit only if its author does.
+  const { LICENCE_NOTE, licenceNote } = await import("../packages/3d-avatar-maker/src/exporter.js");
+  assert.equal(licenceNote(startOf("female", { realWear: { top: { item: "tank_top" } } })), LICENCE_NOTE);
+  assert.equal(open.thirdPartyLicenses, LICENCE_NOTE, "and the VRM's licence note is it");
 }
 
 for (const figure of Object.values(made)) figure.dispose();
 
-// ── Wardrobe packs: an installed pack's index read as untrusted data (packs.js) ──
-{
-  const { BODY_REVISION, loadPacks, readPack } = await import("../packages/3d-avatar-maker/src/packs.js");
-  const { LICENCE_NOTE, licenceNote } = await import("../packages/3d-avatar-maker/src/exporter.js");
-  assert.deepEqual(await loadPacks(), [], "with no Engine to list the installed packages, there are no packs");
-  const installed = {
-    id: "3d-avatar-maker-wardrobe-test",
-    version: "0.1.00",
-    status: "active",
-    manifest: { contributions: { assets: { paths: ["avatar-pack.json", "wardrobe/body.pack.png"] } } },
-  };
-  const good = {
-    label: "Halter dress",
-    slot: "body",
-    bodies: ["female"],
-    layer: 1,
-    hides: ["torso", "hips"],
-    parts: { female: [["cloth", 0xb8a888]] },
-    variants: [],
-    bundle: "wardrobe/body.pack.png",
-    licence: "CC0-1.0",
-    author: "MargaretToigo",
-    source: "http://example.test/",
-    credit: null,
-  };
-  const index = {
-    format: 1,
-    for: "3d-avatar-maker",
-    body: BODY_REVISION,
-    maker: "0.1.03",
-    name: "Test Clothes",
-    pieces: {
-      test_good: good,
-      test_cc_by: { ...good, licence: "CC-BY-4.0", credit: "Test dress by Someone, CC BY 4.0" },
-      test_slot: { ...good, slot: "aura" },
-      test_nail_slot: { ...good, slot: "nails" },
-      test_part: { ...good, parts: { female: [["chrome", 0xffffff]] } },
-      test_colour: { ...good, parts: { female: [["cloth", "#ffffff"]] } },
-      test_hide: { ...good, hides: ["soul"] },
-      test_body: { ...good, bodies: ["wolf"] },
-      "Test-Bad": good,
-      constructor: good,
-      dress: good, // (the kit's own)
-      test_bundle: { ...good, bundle: "wardrobe/legs.pack.png" }, // (not among the pack's assets)
-      test_escape: { ...good, bundle: "../3d-avatar-maker/kit/wardrobe/avatar-outfits-body.pack.png" },
-      test_no_credit: { ...good, licence: "CC-BY-4.0" },
-      test_licence: { ...good, licence: "GPL-3.0" },
-      test_label: { ...good, label: "x".repeat(200) },
-    },
-  };
-  assert.deepEqual(readPack(installed, { ...index, body: BODY_REVISION + 1 }), [], "made for another body: skipped");
-  assert.deepEqual(readPack(installed, { ...index, for: "wanderworld" }), [], "an index for something else");
-  assert.deepEqual(readPack({ ...installed, status: "disabled" }, index), [], "a pack that isn't active");
-  assert.deepEqual(readPack({ ...installed, id: "someone-else-wardrobe" }, index), [], "a package that isn't a pack");
-  const read = readPack(installed, index);
-  assert.deepEqual(
-    read.map(({ piece }) => piece),
-    ["test_good", "test_cc_by"],
-    "only the well-formed pieces are kept",
-  );
-  assert.equal(
-    read[0].url,
-    "/api/capability-packages/3d-avatar-maker-wardrobe-test/assets/wardrobe/body.pack.png?v=0.1.00",
-  );
-  assert.deepEqual(read[0].parts, { female: [["cloth", 0xb8a888]] });
-  looks.addPieces(read);
-  assert.deepEqual(readPack(installed, index), [], "a piece id an earlier pack took is left out");
-  const worn = checkLook({
-    body: "female",
-    clothes: ["test_good", "boots"],
-    clothColours: { test_good: { cloth: 1 } },
-  });
-  assert.deepEqual(worn.clothes, ["test_good", "boots"], "checkLook keeps a pack's piece");
-  assert.deepEqual(worn.clothColours, { test_good: { cloth: 1 } }, "and its colours");
-  assert.ok(
-    (await avatarChoices("female")).clothes.some(({ piece, slot }) => piece === "test_good" && slot === "body"),
-    "the Clothes tab offers it on its body",
-  );
-  assert.ok(!(await avatarChoices("male")).clothes.some(({ piece }) => piece === "test_good"), "and not on the other");
-  assert.equal(licenceNote({ clothes: ["test_good"] }), LICENCE_NOTE, "a CC0 piece adds no credit");
-  assert.match(licenceNote({ clothes: ["test_cc_by", "boots"] }), /CC0.*Test dress by Someone, CC BY 4\.0$/u);
-  // A VRM wearing a CC BY piece asks for credit whatever its author chose, and names the piece's maker.
-  const { vrmMeta } = await import("../packages/3d-avatar-maker/src/exporter.js");
-  const credited = vrmMeta("a", { clothes: ["test_cc_by"] }, { creditNotation: "unnecessary" });
-  assert.equal(credited.creditNotation, "required");
-  assert.match(credited.thirdPartyLicenses, /Test dress by Someone, CC BY 4\.0/u);
-}
-
-// ── The Accessories pack, as built: its pieces fill the maker's newer slots, and what covers what ──
-{
-  const { readPack } = await import("../packages/3d-avatar-maker/src/packs.js");
-  const id = "3d-avatar-maker-wardrobe-accessories";
-  const manifest = JSON.parse(await readFile(join(packagesRoot, id, "manifest.json"), "utf8"));
-  const index = JSON.parse(await readFile(join(packagesRoot, id, "avatar-pack.json"), "utf8"));
-  const read = readPack({ id, version: manifest.version, status: "active", manifest }, index);
-  assert.equal(read.length, Object.keys(index.pieces).length, "every piece of the Accessories pack is accepted");
-  for (const each of read)
-    assert.equal(Boolean(each.credit), each.licence !== "CC0-1.0", `${each.piece}: a credit exactly when CC BY`);
-  looks.addPieces(read);
-  // Its hair styles: every one accepted and credited, offered and worn on each body it's for, and the ones
-  // that hang swing on chains (hairMoves), the rest staying as they are.
-  const { readHair } = await import("../packages/3d-avatar-maker/src/packs.js");
-  const styles = readHair({ id, version: manifest.version, status: "active", manifest }, index);
-  assert.equal(
-    styles.length,
-    Object.keys(index.hair ?? {}).length,
-    "every hair style of the Accessories pack is accepted",
-  );
-  for (const each of styles)
-    assert.ok(each.credit?.includes(`by ${each.author} (`), `${each.style}: CC BY, with its author credited`);
-  looks.addHair(styles);
-  for (const body of ["male", "female"]) {
-    const mine = styles.filter((each) => each.bodies.includes(body));
-    const offered = (await avatarChoices(body)).hair;
-    for (const { style } of mine) assert.ok(offered.includes(style), `${body}: the Hair tab offers ${style}`);
-    await offeredHairLoads(
-      body,
-      mine.map(({ style }) => style),
-    );
-    for (const { style, swing } of mine) await hairMoves(body, style, swing !== null);
-  }
-  const slots = new Set(read.map(({ slot }) => slot));
-  for (const slot of ["face", "mouth", "ears", "fingers", "socks", "hands", "head"])
-    assert.ok(slots.has(slot), `the pack has something to wear in "${slot}"`);
-  // (How many meshes a figure is drawn with: a piece left off under another adds none.)
-  const meshes = async (over) => {
-    const figure = await createAvatar(startOf("female", { hair: "long", toenails: true, ...over }), "Test", "auto");
-    const count = figure.meshes.length;
-    figure.dispose();
-    return count;
-  };
-  const bare = await meshes({ clothes: [] });
-  const gloves = await meshes({ clothes: ["toigo_gloves_short"] });
-  assert.ok((await meshes({ clothes: ["joachip_ring_1"] })) > bare, "a ring is worn");
-  assert.equal(await meshes({ clothes: ["toigo_gloves_short", "joachip_ring_1"] }), gloves, "gloves hide the ring");
-  assert.equal(
-    await meshes({ clothes: ["joepal_crude_low_socks"] }),
-    (await meshes({ clothes: [], toenails: false })) + 1,
-    "socks are worn, and hide the toenails",
-  );
-  assert.equal(
-    await meshes({ clothes: ["aethelraed_unraed_cloche_hat"] }),
-    await meshes({ clothes: ["aethelraed_unraed_cloche_hat"], hair: "none" }),
-    "a pack's hat hides the hair",
-  );
-  assert.ok(
-    (await meshes({ clothes: ["spamrakuen_sagerfrogs_glasses_01", "toigo_pearl_earrings"] })) >= bare + 2,
-    "glasses and earrings are worn together",
-  );
-  for (const slot of ["necklace", "wrists", "ankles", "belly", "horns", "on_back", "tail", "hip", "hand_right"])
-    assert.ok(slots.has(slot), `the pack has something to wear in "${slot}"`);
-  // What covers what (looks.js COVERED_BY), with the pack's own pieces and the kit's.
-  for (const [over, under, what] of [
-    ["toigo_gloves_short", "elvs_bangle_bracelet1", "gloves hide a bangle"],
-    ["bracers", "punkduck_bracelet_infinity_love", "bracers hide a bracelet"],
-    ["joepal_crude_low_socks", "elvs_braided_anklet1", "socks hide an anklet"],
-    ["scarf", "punkduck_spike_collar", "a scarf hides a collar"],
-    ["dress", "wojackowl_belly_piercing", "a dress hides a belly piercing"],
-    ["elvs_tophat1", "elvs_deer_antlers_1", "a hat hides antlers"],
-  ])
-    assert.equal(await meshes({ clothes: [over, under] }), await meshes({ clothes: [over] }), what);
-  // Every piece is worn on each body it's for, and one fixed to a bone (its own, or its slot's: a held thing to
-  // the hand, horns to the head) is drawn bound to that bone alone.
-  // (Bald, with bare nails, so a piece that hides the hair or the nails still adds a mesh.)
-  const worn = async (body, clothes) => {
-    const look = startOf(body, { clothes, hair: "none", nails: "none", toenails: false });
-    const figure = await createAvatar(look, "Test", "auto");
-    const alone = figure.meshes
-      .filter((mesh) => mesh.skeleton?.bones.length === 1)
-      .map((mesh) => mesh.skeleton.bones[0].name);
-    const count = figure.meshes.length;
-    figure.dispose();
-    return { count, alone };
-  };
-  const unworn = { male: await worn("male", []), female: await worn("female", []) };
-  for (const { piece, slot, bone, bodies } of read)
-    for (const body of bodies) {
-      const { count, alone } = await worn(body, [piece]);
-      assert.ok(count > unworn[body].count, `${piece} is worn on the ${body} body`);
-      const fixed = looks.boneOf(slot, bone);
-      const on = (bones, name) => bones.filter((each) => each === name).length;
-      if (fixed) assert.ok(on(alone, fixed) > on(unworn[body].alone, fixed), `${piece} is fixed to ${fixed} alone`);
-      else assert.equal(alone.length, unworn[body].alone.length, `${piece} bends with the body`);
-    }
-}
-
-// ── The Clothes pack, as built: every piece is accepted, carries its credit, and a saved file names its maker ──
-{
-  const { readPack } = await import("../packages/3d-avatar-maker/src/packs.js");
-  const { licenceNote } = await import("../packages/3d-avatar-maker/src/exporter.js");
-  const id = "3d-avatar-maker-wardrobe-clothes";
-  const manifest = JSON.parse(await readFile(join(packagesRoot, id, "manifest.json"), "utf8"));
-  const index = JSON.parse(await readFile(join(packagesRoot, id, "avatar-pack.json"), "utf8"));
-  const read = readPack({ id, version: manifest.version, status: "active", manifest }, index);
-  assert.equal(read.length, Object.keys(index.pieces).length, `every piece of ${id} is accepted`);
-  for (const each of read)
-    assert.equal(Boolean(each.credit), each.licence !== "CC0-1.0", `${each.piece}: a credit exactly when CC BY`);
-  looks.addPieces(read);
-  // (Worn from the pack's own bundle, as the maker loads it.)
-  const count = async (clothes) => {
-    const figure = await createAvatar(startOf("female", { clothes }), "Test", "auto");
-    const meshes = figure.meshes.length;
-    figure.dispose();
-    return meshes;
-  };
-  // A CC BY 4.0 dress, a CC BY 3.0 top and a CC0 dress side by side in one pack.
-  for (const piece of ["punkduck_medieval_dress", "punkduck_v_neck_top", "toigo_shift_dress"]) {
-    const { author, source, licence } = index.pieces[piece];
-    const note = licenceNote({ clothes: [piece] });
-    if (licence === "CC0-1.0") assert.ok(!note.includes(author), `a saved ${piece} needs no credit`);
-    else assert.ok(note.includes(`by ${author} (${source}), CC BY`), `a saved ${piece} credits its maker`);
-    assert.ok((await count([piece])) > (await count([])), `${piece} is worn`);
-  }
-  // Its underwear is in the Underwear lists, not among the clothes, and a swimsuit is worn on bare skin.
-  const underwear = read.filter(({ slot }) => slot.startsWith("underwear_"));
-  assert.ok(
-    underwear.some(({ piece }) => piece === "joepal_plain_bra") &&
-      underwear.some(({ piece }) => piece === "elvs_lace_panty"),
-    "the pack's bras and briefs are underwear",
-  );
-  for (const { piece, slot } of underwear) {
-    assert.ok(!looks.SLOT_OF[piece], `${piece} isn't offered as clothing`);
-    const list = slot === "underwear_top" ? looks.UNDERWEAR_TOPS : looks.UNDERWEAR_BOTTOMS;
-    assert.ok(
-      list.some(([style]) => style === piece),
-      `${piece} is in the ${slot} list`,
-    );
-  }
-  assert.ok(index.pieces.mindfront_f_one_piece_swimsuit_01.noUnderwear, "a swimsuit leaves the underwear off");
-}
-
-// ── Underwear from a pack, and underwear under clothes ──
-{
-  const { BODY_REVISION, readPack } = await import("../packages/3d-avatar-maker/src/packs.js");
-  const { licenceNote } = await import("../packages/3d-avatar-maker/src/exporter.js");
-  const { Color } = await import("three");
-  const { missingNotes, wornLook } = looks;
-  // A test pack whose underwear is the kit's own bikini, served as an installed pack's assets are.
-  const id = "3d-avatar-maker-test-underwear";
-  const tops = await (await import("../packages/3d-avatar-maker/src/kitfiles.js")).load("avatar-outfits-tops.pack.png");
-  const legs = await (await import("../packages/3d-avatar-maker/src/kitfiles.js")).load("avatar-outfits-legs.pack.png");
-  served.set(
-    `${id}/wardrobe/underwear.pack.png`,
-    Buffer.from(
-      JSON.stringify(
-        { pieces: { test_bra: tops.pieces.bikini_top, test_briefs: legs.pieces.bikini_bottom }, pictures: [] },
-        (key, value) => (value instanceof Uint8Array ? Buffer.from(value).toString("base64") : value),
-      ),
-    ),
-  );
-  const installed = {
-    id,
-    version: "0.1.00",
-    status: "active",
-    manifest: { contributions: { assets: { paths: ["avatar-pack.json", "wardrobe/underwear.pack.png"] } } },
-  };
-  const entry = (label, slot, over = {}) => ({
-    label,
-    slot,
-    bodies: ["female"],
-    layer: 0,
-    hides: [],
-    parts: { female: [["cloth", 0xffffff]] },
-    variants: [],
-    bundle: "wardrobe/underwear.pack.png",
-    licence: "CC0-1.0",
-    author: "Tester",
-    source: "http://example.test/",
-    credit: null,
-    ...over,
-  });
-  const index = {
-    format: 1,
-    for: "3d-avatar-maker",
-    body: BODY_REVISION,
-    maker: "0.1.11",
-    name: "Test Underwear",
-    pieces: {
-      test_bra: entry("Test bra", "underwear_top", {
-        tint: true,
-        licence: "CC-BY-4.0",
-        credit: "Test bra by Tester, CC BY 4.0",
-      }),
-      test_briefs: entry("Test briefs", "underwear_bottom"),
-      thong: entry("Not the kit's", "underwear_bottom"), // (a kit underwear style's id)
-      test_flag: entry("Bad", "underwear_top", { noUnderwear: "yes" }),
-      test_tint: entry("Bad", "underwear_top", { tint: 1 }),
-      test_slot: entry("Bad", "underwear"),
-    },
-  };
-  const pieces = readPack(installed, index);
-  assert.deepEqual(
-    pieces.map(({ piece, slot, tint }) => [piece, slot, tint]),
-    [
-      ["test_bra", "underwear_top", true],
-      ["test_briefs", "underwear_bottom", false],
-    ],
-    "pack underwear is read into the underwear slots; a kit style's id, a bad flag or slot is left out",
-  );
-
-  // Before the pack is installed: a look with its underwear keeps it, says so, and saves without it.
-  const record = { pack: id, name: "Test Underwear", label: "Test bra" };
-  const saved = startOf("female", {
-    underwear: { top: "test_bra", bottom: "briefs", underClothes: false },
-    fromPacks: { test_bra: record },
-  });
-  assert.deepEqual(saved.underwear, { top: "test_bra", bottom: "briefs", underClothes: false }, "kept");
-  assert.deepEqual(saved.fromPacks, { test_bra: record });
-  assert.deepEqual(checkLook(saved), saved, "through every later check, as a draft is");
-  assert.match(missingNotes(saved).join(" "), /underwear "Test bra" isn't shown because its pack, Test Underwear/u);
-  assert.equal(wornLook(saved).underwear.top, looks.BARE, "a saved avatar has no underwear top, as it's drawn");
-  assert.equal(checkLook({ underwear: { top: "Bad-Id", bottom: "toString" } }).underwear, undefined, "ids checked");
-
-  looks.addPieces(pieces);
-  assert.ok(
-    looks.UNDERWEAR_TOPS.some(([style]) => style === "test_bra"),
-    "the Top list offers the pack's bra",
-  );
-  assert.ok(!looks.SLOT_OF.test_bra && !looks.CLOTHES.some(([piece]) => piece === "test_bra"), "not as clothing");
-  const choices = await avatarChoices("female");
-  assert.ok(choices.tops.includes("test_bra") && choices.bottoms.includes("test_briefs"), "offered on its body");
-  assert.ok(!(await avatarChoices("male")).tops.includes("test_bra"), "and not on the other");
-  assert.ok(!choices.clothes.some(({ piece }) => piece === "test_bra"));
-  const back = checkLook(saved);
-  assert.equal(back.underwear.top, "test_bra", "the look wears it again");
-  assert.deepEqual(missingNotes(back), []);
-  assert.equal(checkLook({ underwear: { bottom: "test_bra" } }).underwear, undefined, "a top isn't a bottom");
-  assert.match(licenceNote({ underwear: { top: "test_bra" } }), /Test bra by Tester, CC BY 4\.0/u, "credited");
-
-  // Drawn: the body's own briefs as triangles of the body, a pack's as a piece of its own.
-  const made = async (look) => {
-    const figure = await createAvatar(startOf("female", { hair: "none", ...look }), "Test", "auto");
-    const body = figure.meshes.find((mesh) => mesh.name === "body");
-    const briefs = figure.kit.meshes.find((mesh) => mesh.piece === "underwear-bottom-briefs");
-    let shown = 0;
-    for (const vertex of body.geometry.index.array)
-      if (vertex >= briefs.start && vertex < briefs.start + briefs.count) shown++;
-    // (Each piece's first colour, red, as a fraction: what it's dyed.)
-    const reds = figure.meshes
-      .filter((mesh) => mesh.name === "piece" && mesh.geometry.attributes.color)
-      .map((mesh) => mesh.geometry.attributes.color.array[0] / 65535);
-    const result = { meshes: figure.meshes.length, briefs: shown, reds };
-    figure.dispose();
-    return result;
-  };
-  const skirt = { clothes: ["short_skirt"] };
-  const on = await made({ ...skirt, underwear: { bottom: "briefs", underClothes: true } });
-  const off = await made({ ...skirt, underwear: { bottom: "briefs", underClothes: false } });
-  assert.ok(on.briefs > 0, "the body's briefs show under a skirt with underwear shown under clothes");
-  assert.equal(off.briefs, 0, "and are hidden under it with that off");
-  // (Shown where a look doesn't say: avatar.js UNDER_CLOTHES.)
-  assert.ok((await made({ ...skirt, underwear: { bottom: "briefs" } })).briefs > 0, "shown where a look doesn't say");
-  assert.equal(
-    (await made({ clothes: ["one_piece_swimsuit"], underwear: { bottom: "briefs", underClothes: true } })).briefs,
-    0,
-    "a swimsuit is worn without them",
-  );
-  const packOn = await made({ ...skirt, underwear: { bottom: "test_briefs", underClothes: true } });
-  const packOff = await made({ ...skirt, underwear: { bottom: "test_briefs", underClothes: false } });
-  assert.equal(packOn.briefs, 0, "the pack's briefs replace the body's own");
-  assert.ok(packOn.meshes > packOff.meshes, "the pack's briefs show under the skirt with that on, and not with it off");
-  // The underwear's colour dyes a pack's piece made to be dyed.
-  const colour = 0x8a2a2a;
-  // (Nothing worn over it: a look that names no clothes wears its everyday ones, which would hide it.)
-  const { reds } = await made({ clothes: [], underwear: { top: "test_bra" }, colours: { underwear: colour } });
-  const red = new Color().setHex(colour).r;
-  assert.ok(
-    reds.some((value) => Math.abs(value - red) < 1e-4),
-    `the pack's bra takes the underwear's colour (${reds.join(", ")} for ${red})`,
-  );
-}
-
-// ── Clothes keep their layers, and what's worn on the legs never follows the arms ──
-{
-  const { depthOf, LAYER_GAP, surfaceOf, tuckUnder } = await import("../packages/3d-avatar-maker/src/layers.js");
-  assert.ok(depthOf("underwear_top", 1) < depthOf("socks", 1), "underwear is under everything");
-  assert.ok(depthOf("socks", 1) < depthOf("legs", 1) && depthOf("legs", 1) < depthOf("top", 1), "socks, legs, a top");
-  assert.ok(depthOf("top", 1) < depthOf("over", 2), "a jacket over the shirt");
-  // An inner point just over an outer surface goes LAYER_GAP under it; one far under it, or past its edge, stays.
-  {
-    const outer = surfaceOf(new Float32Array([-1, -1, 0.01, 1, -1, 0.01, 0, 1, 0.01]), new Uint32Array([0, 1, 2]));
-    const points = new Float32Array([0, 0, 0.012, 0, 0, -0.05, 0.9, 0.9, 0.012]);
-    const near = { ids: new Uint32Array(3), shares: new Float32Array([1, 1, 1]) };
-    assert.equal(tuckUnder(points, 0, 3, near, 1, new Float32Array([0, 0, 1]), [outer]), 1, "one point moved");
-    assert.ok(Math.abs(points[2] - (0.01 - LAYER_GAP)) < 1e-6, "tucked to the gap under the surface");
-    assert.ok(Math.abs(points[5] + 0.05) < 1e-6, "a point well under it stays");
-    assert.ok(Math.abs(points[8] - 0.012) < 1e-6, "a point past its edge stays");
-  }
-  // What lies directly under cloth isn't drawn. A point under a surface within reach is covered (or just over
-  // one it stands through); one far under it or past its edge isn't. Only triangles well in from where the
-  // cover ends go: each edge of margin takes a ring of them back.
-  {
-    const { coveredBy, deepUnder, isUnder } = await import("../packages/3d-avatar-maker/src/layers.js");
-    const outer = surfaceOf(new Float32Array([-1, -1, 0.01, 1, -1, 0.01, 0, 1, 0.01]), new Uint32Array([0, 1, 2]));
-    const points = new Float32Array([0, 0, 0, 0, 0, -0.2, 0.9, 0.9, 0, 0, 0, 0.012]);
-    const upwards = (v, out) => {
-      out.splice(0, 3, 0, 0, 1);
-      return true;
-    };
-    assert.deepEqual([...coveredBy(points, 0, 4, upwards, [{ surface: outer }])], [1, 0, 0, 1], "what's covered");
-    const strip = new Uint32Array([0, 1, 2, 1, 2, 3, 2, 3, 4, 3, 4, 5]);
-    const covered = new Uint8Array([1, 1, 1, 1, 1, 0]);
-    const under = (margin) => {
-      const deep = deepUnder(covered, strip, 0, 0, strip.length, margin);
-      return [0, 3, 6, 9].map((i) => isUnder(deep, strip, i));
-    };
-    assert.deepEqual(under(0), [true, true, true, false], "with no margin, every covered triangle");
-    assert.deepEqual(under(1), [true, false, false, false], "a ring back from where the cover ends");
-    assert.deepEqual(under(2), [false, false, false, false], "and another");
-  }
-  // Worn: the skin directly under jeans and a tee isn't drawn (it would come through them as the body moves),
-  // the head's and the hands' all is, and so are the legs under a long skirt, which only hangs over them.
-  {
-    const skinDrawn = async (body, clothes) => {
-      const figure = await createAvatar(startOf(body, { clothes, hair: "none" }), "Test", "auto");
-      const { geometry } = figure.meshes.find((mesh) => mesh.name === "body");
-      const skin = figure.kit.meshes.find((mesh) => mesh.part === "skin" && !mesh.piece);
-      const drawn = {};
-      for (const { start, count } of geometry.groups)
-        for (let i = start; i < start + count; i += 3) {
-          const vertex = geometry.index.array[i];
-          if (vertex < skin.start || vertex >= skin.start + skin.count) continue;
-          drawn[figure.kit.regions[vertex]] = (drawn[figure.kit.regions[vertex]] ?? 0) + 1;
-        }
-      figure.dispose();
-      return drawn;
-    };
-    const [bare, dressed] = [await skinDrawn("male", []), await skinDrawn("male", ["mh_jeans", "mh_tee"])];
-    assert.ok(bare.thighs > 100 && bare.torso > 100, "bare, the skin is all drawn");
-    assert.ok(dressed.thighs < bare.thighs * 0.2, `jeans: the thighs under them aren't drawn (${dressed.thighs})`);
-    assert.ok(dressed.torso < bare.torso * 0.5, `a tee: nor the chest and back under it (${dressed.torso})`);
-    assert.equal(dressed.head, bare.head, "the head is all there");
-    assert.equal(dressed.hands, bare.hands, "and the hands");
-    const [her, skirted] = [await skinDrawn("female", []), await skinDrawn("female", ["skirt"])];
-    assert.ok(skirted.calves >= her.calves * 0.95, `under a long skirt the legs are there (${skirted.calves})`);
-    assert.ok(skirted.thighs >= her.thighs * 0.5, `and most of the thighs (${skirted.thighs} of ${her.thighs})`);
-  }
-  // Let go, an avatar lets go of what it alone holds on the graphics card: each mesh's skeleton (its bones'
-  // texture), and the weights a moving bust gave its body, still on the geometry when that is disposed of.
-  {
-    const figure = await createAvatar(startOf("female", { clothes: ["mh_female_tee"] }), "Test", "auto");
-    const body = figure.meshes.find((mesh) => mesh.name === "body");
-    let freed = 0;
-    for (const mesh of figure.meshes) mesh.skeleton.dispose = () => freed++;
-    let weights = null;
-    body.geometry.addEventListener("dispose", () => (weights = Object.keys(body.geometry.attributes)));
-    figure.dispose();
-    assert.equal(freed, figure.meshes.length, "every mesh's skeleton is let go");
-    assert.ok(weights.includes("skinIndex") && weights.includes("skinWeight"), "and the bust's own weights");
-  }
-  // Worn together, no point of an inner piece is left over the piece worn over it (along the skin's normals,
-  // as the maker tucks it: looked for again, nothing more moves).
-  const { nearestSkin } = await import("../packages/3d-avatar-maker/src/avatar.js");
-  const pieceMeshes = (figure) => new Map(figure.meshes.map((mesh) => [mesh.userData.piece, mesh]));
-  for (const [body, inner, outer] of [
-    ["female", "joepal_crude_high_socks", "mh_female_leggings"],
-    ["female", "mh_female_leggings", "punkduck_high_neck_crop_top"],
-    ["male", "mh_jeans", "mh_tee"],
-    ["female", "punkduck_v_neck_top", "elvs_hooded_sweat_jacket1"],
-  ]) {
-    const figure = await createAvatar(startOf(body, { clothes: [inner, outer] }), "Test", "auto");
-    const meshes = pieceMeshes(figure);
-    assert.ok(meshes.has(inner) && meshes.has(outer), `${inner} under ${outer}: both worn`);
-    const { geometry: under } = meshes.get(inner);
-    const { geometry: over } = meshes.get(outer);
-    const points = under.attributes.position.array.slice();
-    const count = points.length / 3;
-    const skin = figure.meshes.find((mesh) => mesh.name === "body").geometry.attributes.normal.array;
-    const surface = surfaceOf(over.attributes.position.array, over.index.array);
-    tuckUnder(points, 0, count, nearestSkin(figure.kit, points), 4, skin, [surface]);
-    const was = under.attributes.position.array;
-    let left = 0; // (moved again by more than a fifth of a millimetre)
-    for (let v = 0; v < count; v++)
-      if (
-        Math.hypot(points[v * 3] - was[v * 3], points[v * 3 + 1] - was[v * 3 + 1], points[v * 3 + 2] - was[v * 3 + 2]) >
-        2e-4
-      )
-        left++;
-    assert.ok(left <= count * 0.01, `${inner} under ${outer}: ${left} of ${count} points left over it`);
-    figure.dispose();
-  }
-  // A piece on the legs or feet takes no weight from the arms or hands below the chest (they hang beside a
-  // skirt in the A-pose, and would drag it when lowered). (Above it, overalls' straps rest on the shoulders.)
-  const ARM_BONE = /^(?:upperarm|lowerarm|hand|thumb|index|middle|ring|pinky)_/u;
-  for (const body of ["male", "female"]) {
-    const { clothes } = await avatarChoices(body);
-    for (const { piece } of clothes.filter(({ piece }) => ["legs", "feet", "socks"].includes(looks.SLOT_OF[piece]))) {
-      const figure = await createAvatar(startOf(body, { clothes: [piece] }), "Test", "auto");
-      const mesh = pieceMeshes(figure).get(piece);
-      if (mesh) {
-        const { position, skinIndex, skinWeight } = mesh.geometry.attributes;
-        const chest = mesh.skeleton.bones.findIndex((bone) => bone.name === "spine_02");
-        const below = chest < 0 ? Infinity : mesh.skeleton.boneInverses[chest].clone().invert().elements[13];
-        let worst = 0;
-        for (let i = 0; i < skinIndex.array.length; i++)
-          if (
-            position.array[(i >> 2) * 3 + 1] < below &&
-            ARM_BONE.test(mesh.skeleton.bones[skinIndex.array[i]]?.name ?? "")
-          )
-            worst = Math.max(worst, skinWeight.array[i]);
-        assert.ok(worst < 0.01, `${body} ${piece}: no weight on the arms (${worst.toFixed(3)})`);
-      }
-      figure.dispose();
-    }
-  }
-}
-
-// ── Bone-fixed pieces, a pack's hair styles, and looks that outlast an uninstalled pack ──
-{
-  const { BODY_REVISION, readHair, readPack } = await import("../packages/3d-avatar-maker/src/packs.js");
-  const { exportVrm, licenceNote, vrmMeta } = await import("../packages/3d-avatar-maker/src/exporter.js");
-  const { geometryOf, load } = await import("../packages/3d-avatar-maker/src/kitfiles.js");
-  const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
-  const { VRMLoaderPlugin } = await import("@pixiv/three-vrm");
-  const { Matrix4, Vector3 } = await import("three");
-  const { boneOf, CLOTH_SLOTS, missingNotes, PIECE_BONES, readDesign, wornLook } = looks;
-
-  // Every bone a piece can be fixed to is a humanoid bone, and in both bodies' skeletons.
-  const humanoid = new Set(Object.values(HUMANOID_BONES));
-  for (const sex of ["male", "female"]) {
-    const body = await load(`avatar-${sex}.pack.png`);
-    for (const bone of PIECE_BONES)
-      assert.ok(humanoid.has(bone) && body.joints.includes(bone), `${bone}: a ${sex} body bone a saved file names`);
-  }
-  assert.equal(boneOf("hand_right"), "hand_r", "a right-hand piece is fixed to the right hand");
-  assert.equal(boneOf("hand_left"), "hand_l");
-  assert.equal(boneOf("horns"), "Head", "horns to the head");
-  assert.equal(boneOf("wrists"), null, "a bracelet bends with the skin unless its pack says otherwise");
-  assert.equal(boneOf("on_back", "spine_03"), "spine_03", "a piece's own bone");
-  assert.equal(boneOf("hip", "eye_l"), null, "but only one of PIECE_BONES");
-
-  // A test pack made from the kit's own files, served as an installed pack's assets are: the leather gloves
-  // held in the right hand and worn on the wrists (bending, for comparison), the open helm worn as antlers
-  // and as wings, and the long hair as a CC BY pack style that swings.
-  const id = "3d-avatar-maker-test-objects";
-  const asJson = (document) =>
-    Buffer.from(
-      JSON.stringify(document, (key, value) =>
-        value instanceof Uint8Array ? Buffer.from(value).toString("base64") : value,
-      ),
-    );
-  const hands = await load("avatar-outfits-hands.pack.png");
-  const heads = await load("avatar-outfits-head.pack.png");
-  const kitHair = await load("avatar-hair-long.pack.png");
-  served.set(
-    `${id}/wardrobe/objects.pack.png`,
-    asJson({
-      pieces: {
-        test_held: hands.pieces.gloves,
-        test_bent: hands.pieces.gloves,
-        test_antlers: heads.pieces.helm,
-        test_wings: heads.pieces.helm,
-      },
-      pictures: [],
-    }),
-  );
-  served.set(`${id}/hair/test_waves.pack.png`, asJson({ styles: { test_waves: kitHair.styles.long }, pictures: [] }));
-  const installed = {
-    id,
-    version: "0.1.00",
-    status: "active",
-    manifest: {
-      contributions: {
-        assets: { paths: ["avatar-pack.json", "wardrobe/objects.pack.png", "hair/test_waves.pack.png"] },
-      },
-    },
-  };
-  const piece = (label, slot, over = {}) => ({
-    label,
-    slot,
-    bodies: ["male", "female"],
-    layer: 3,
-    hides: [],
-    parts: {},
-    variants: [],
-    bundle: "wardrobe/objects.pack.png",
-    licence: "CC0-1.0",
-    author: "Tester",
-    source: "http://example.test/",
-    credit: null,
-    ...over,
-  });
-  const style = (over = {}) => ({
-    label: "Test waves",
-    bodies: ["male", "female"],
-    bundle: "hair/test_waves.pack.png",
-    licence: "CC-BY-4.0",
-    author: "Hairdresser",
-    source: "http://example.test/",
-    credit: "Test waves by Hairdresser, CC BY 4.0",
-    swing: 0.03,
-    ...over,
-  });
-  const index = {
-    format: 1,
-    for: "3d-avatar-maker",
-    body: BODY_REVISION,
-    maker: "0.1.09",
-    name: "Test Objects",
-    pieces: {
-      test_held: piece("Held glove", "hand_right"),
-      test_antlers: piece("Antlers", "horns"),
-      test_wings: piece("Wings", "on_back", { bone: "spine_03" }),
-      test_bent: piece("Bent glove", "wrists"),
-      test_finger_bone: piece("Bad", "hip", { bone: "index_01_r" }),
-      test_eye_bone: piece("Bad", "hip", { bone: "eye_l" }),
-      test_listed_bone: piece("Bad", "hip", { bone: ["Head"] }),
-      test_proto_bone: piece("Bad", "hip", { bone: "toString" }),
-    },
-    hair: {
-      test_waves: style(),
-      test_still: style({ label: "Still", swing: null }),
-      test_swing: style({ swing: 2 }),
-      test_swing_text: style({ swing: "0.03" }),
-      test_no_credit: style({ credit: null }),
-      test_bundle: style({ bundle: "hair/elsewhere.pack.png" }),
-      test_licence: style({ licence: "CC-BY-NC-4.0" }),
-      long: style(), // (the kit's own)
-      test_held: style(), // (a piece of this pack)
-      "Bad-Id": style(),
-      constructor: style(),
-    },
-  };
-  const pieces = readPack(installed, index);
-  assert.deepEqual(
-    pieces.map((entry) => [entry.piece, entry.slot, entry.bone]),
-    [
-      ["test_held", "hand_right", null],
-      ["test_antlers", "horns", null],
-      ["test_wings", "on_back", "spine_03"],
-      ["test_bent", "wrists", null],
-    ],
-    "the new slots and a known bone are read; a finger's, an eye's or a malformed bone is left out",
-  );
-  // A piece's `hang` (where its cloth leaves the body to swing) is a number in HANG_RANGE, or nothing.
-  const { HANG_RANGE } = await import("../packages/3d-avatar-maker/src/packs.js");
-  const hangs = readPack(installed, {
-    ...index,
-    pieces: {
-      test_skirt: piece("Skirt", "legs", { hang: 0.2 }),
-      test_cape: piece("Cape", "back", { hang: HANG_RANGE[0] }),
-      test_trousers: piece("Trousers", "legs"),
-      test_still_skirt: piece("Skirt", "legs", { hang: null }),
-      test_far_hang: piece("Bad", "legs", { hang: HANG_RANGE[1] + 0.1 }),
-      test_text_hang: piece("Bad", "legs", { hang: "0.2" }),
-    },
-  });
-  assert.deepEqual(
-    hangs.map((entry) => [entry.piece, entry.hang]),
-    [
-      ["test_skirt", 0.2],
-      ["test_cape", HANG_RANGE[0]],
-      ["test_trousers", null],
-      ["test_still_skirt", null],
-    ],
-    "a piece's hang line is read when it's a number in range; a piece without one follows the legs",
-  );
-  const styles = readHair(installed, index);
-  assert.deepEqual(
-    styles.map((entry) => [entry.style, entry.swing]),
-    [
-      ["test_waves", 0.03],
-      ["test_still", null],
-    ],
-    "only well-formed hair styles, with a free id, a declared bundle and a credit for CC BY",
-  );
-  assert.equal(styles[0].url, `/api/capability-packages/${id}/assets/hair/test_waves.pack.png?v=0.1.00`);
-  assert.deepEqual(readHair(installed, { ...index, hair: undefined }), [], "a pack without hair (format 1 as before)");
-  assert.deepEqual(readHair(installed, { ...index, format: 2 }), [], "an index this maker can't read");
-
-  // A look or draft that wore pieces and a hair style from the pack, opened while it isn't installed.
-  const record = { pack: id, name: "Test Objects", label: "Held glove" };
-  const saved = startOf("female", {
-    clothes: ["test_held", "boots", "test_antlers"],
-    hair: "test_waves",
-    clothColours: { test_held: { cloth: 0x112233 } },
-    fromPacks: {
-      test_held: record,
-      test_waves: { pack: id, name: "Test Objects", label: "Test waves" },
-      boots: record, // (a kit piece has no pack)
-      test_gone: record, // (not in the look)
-    },
-  });
-  assert.deepEqual(saved.clothes, ["boots", "test_held", "test_antlers"], "unknown pieces are kept");
-  assert.equal(saved.hair, "test_waves", "and an unknown hair style");
-  assert.deepEqual(saved.fromPacks, {
-    test_held: record,
-    test_waves: { pack: id, name: "Test Objects", label: "Test waves" },
-  });
-  assert.deepEqual(saved.clothColours, { test_held: { cloth: 0x112233 } }, "with their colours");
-  assert.deepEqual(checkLook(saved), saved, "through every later check, as a draft is");
-  const notes = missingNotes(saved);
-  assert.equal(notes.length, 3);
-  assert.match(notes[0], /"Held glove" isn't shown because its pack, Test Objects, isn't installed/u);
-  assert.match(notes[1], /"test_antlers" isn't shown: none of the installed wardrobe packs has it/u);
-  assert.match(notes[2], /hair style "Test waves" isn't shown.*Another style shows/u);
-  const worn = wornLook(saved);
-  assert.deepEqual(worn.clothes, ["boots"], "a saved avatar file has only what's worn");
-  assert.ok(!worn.hair && !worn.fromPacks && !worn.clothColours, "and nothing of the missing pack");
-  const design = readDesign({ clothes: ["test_held", "boots"], hair: "test_waves" });
-  assert.deepEqual([design.clothes, design.hair], [["boots"], undefined], "a design keeps only what's there");
-  // Kept strictly: well-formed ids only, at most one for each slot, and a pack record only for a pack.
-  const junk = checkLook({
-    clothes: [
-      ...["Bad-Id", "constructor", "__proto__", "toString", 7, "x".repeat(65), "long"],
-      ...Array.from({ length: 80 }, (_, i) => `gone_${i}`),
-    ],
-    hair: "toString",
-    fromPacks: { gone_0: { pack: "someone-else", name: "x" }, gone_1: { pack: id, name: 5 } },
-  });
-  assert.equal(junk.clothes.length, CLOTH_SLOTS.length, "as many unknown pieces as there are slots");
-  assert.ok(
-    junk.clothes.every((each) => /^gone_\d+$/u.test(each)),
-    "only well-formed ids, never a hair style's",
-  );
-  assert.equal(junk.hair, undefined);
-  assert.deepEqual(junk.fromPacks, { gone_1: { pack: id, name: id, label: "gone_1" } });
-  // Built without the pack: the missing pieces and style aren't worn.
-  const meshCount = async (look) => {
-    const figure = await createAvatar(look, "Test", "auto");
-    const count = figure.meshes.length;
-    figure.dispose();
-    return [count, figure.avatar.hair];
-  };
-  const [without, shownHair] = await meshCount(saved);
-  assert.equal(without, (await meshCount(worn))[0], "missing pieces aren't drawn");
-  assert.notEqual(shownHair, "test_waves", "another hair style shows meanwhile");
-
-  // The pack installed again: the same look wears them, and names where they're from.
-  looks.addPieces(pieces);
-  looks.addHair(styles);
-  const back = checkLook(saved);
-  assert.deepEqual(back.clothes, saved.clothes, "the look wears them again");
-  assert.equal(back.hair, "test_waves");
-  assert.deepEqual(back.fromPacks.test_antlers, { pack: id, name: "Test Objects", label: "Antlers" });
-  assert.deepEqual(missingNotes(back), [], "nothing missing now");
-  assert.equal(wornLook(back), back, "everything in it is worn");
-  const [withPack, hairNow] = await meshCount(back);
-  assert.ok(withPack >= without + 2, "the held glove and antlers are drawn");
-  assert.equal(hairNow, "test_waves", "and the pack's hair style");
-  assert.ok((await avatarChoices("female")).hair.includes("test_waves"), "the Hair tab offers the pack's style");
-  assert.ok(
-    (await avatarChoices("male")).clothes.some((entry) => entry.piece === "test_held" && entry.slot === "hand_right"),
-    "the Clothes tab offers the held piece in its slot",
-  );
-  assert.match(licenceNote(back), /Test waves by Hairdresser, CC BY 4\.0/u, "a pack style's credit goes in the file");
-  assert.equal(vrmMeta("a", back, { creditNotation: "unnecessary" }).creditNotation, "required");
-
-  // A bone-fixed piece rests exactly as fitted and moves with its bone alone; one that isn't bends.
-  const figure = await createAvatar(
-    startOf("female", { clothes: ["test_held", "test_antlers", "test_wings", "test_bent"], hair: "test_waves" }),
-    "Test",
-    "auto",
-  );
-  assert.ok(
-    figure.springs.some((spring) => spring.name.startsWith("Hair")),
-    "the pack's long style swings",
-  );
-  const on = (bone) =>
-    figure.meshes.filter((mesh) => mesh.skeleton.bones.length === 1 && mesh.skeleton.bones[0].name === bone);
-  const [held, antlers, wings] = [on("hand_r"), on("Head"), on("spine_03")];
-  assert.ok(held.length && antlers.length && wings.length, "each is bound to its one bone");
-  const bent = figure.meshes.find(
-    (mesh) =>
-      mesh.skeleton.bones.some((bone) => bone.name === "index_02_r") &&
-      mesh.geometry.attributes.position.count === held[0].geometry.attributes.position.count,
-  );
-  assert.ok(bent, "the glove worn on the wrists keeps its own weights");
-  const world = (mesh) => {
-    const out = [];
-    const point = new Vector3();
-    const { position } = mesh.geometry.attributes;
-    for (let i = 0; i < position.count; i += 5) {
-      mesh.applyBoneTransform(i, point.fromBufferAttribute(position, i));
-      out.push(point.clone().applyMatrix4(mesh.matrixWorld));
-    }
-    return out;
-  };
-  /** How much the distances between points changed (metres), against a few anchors. */
-  const bending = (now, was) => {
-    let most = 0;
-    for (const anchor of [0, Math.floor(now.length / 3), Math.floor((now.length * 2) / 3)])
-      for (let i = 0; i < now.length; i++)
-        most = Math.max(most, Math.abs(now[i].distanceTo(now[anchor]) - was[i].distanceTo(was[anchor])));
-    return most;
-  };
-  // At rest: every point where the mesh lists it, and the mesh is the fitted piece moved as one (by the
-  // look's shape keys, on average), so its shape is exactly as fitted.
-  const fitted = hands.pieces.gloves.female.meshes.map((mesh) => geometryOf(mesh).attributes.position);
-  held.forEach((mesh, m) => {
-    const { position } = mesh.geometry.attributes;
-    const shift = new Vector3().fromBufferAttribute(position, 0).sub(new Vector3().fromBufferAttribute(fitted[m], 0));
-    let off = 0;
-    let unlike = 0;
-    const point = new Vector3();
-    for (let i = 0; i < position.count; i++) {
-      const listed = new Vector3().fromBufferAttribute(position, i);
-      mesh.applyBoneTransform(i, point.copy(listed));
-      off = Math.max(off, point.distanceTo(listed));
-      unlike = Math.max(unlike, listed.sub(shift).distanceTo(new Vector3().fromBufferAttribute(fitted[m], i)));
-    }
-    assert.ok(off < 1e-5, `the held piece rests where it's listed (off by ${off})`);
-    assert.ok(unlike < 1e-5 && shift.length() < 0.01, `in its fitted shape (${unlike}), moved ${shift.length()} m`);
-  });
-  const rest = [held[0], antlers[0], wings[0], bent].map(world);
-  const handWas = figure.bones.get("hand_r").matrixWorld.clone();
-  const turn = (name, x, y, z) => figure.bones.get(name).rotateX(x).rotateY(y).rotateZ(z);
-  turn("lowerarm_r", 0.3, 0.2, 0.6);
-  turn("hand_r", 0.7, 0.3, 0.4);
-  for (const finger of ["thumb", "index", "middle", "ring", "pinky"])
-    for (const joint of [1, 2, 3]) turn(`${finger}_0${joint}_r`, 0.4, 0, 0.5);
-  turn("spine_02", 0.2, 0.3, 0.1);
-  turn("spine_03", 0.1, 0.2, 0.3);
-  turn("neck_01", 0.3, 0.4, 0);
-  turn("Head", 0.4, -0.5, 0.2);
-  figure.object.updateMatrixWorld(true);
-  const posed = [held[0], antlers[0], wings[0], bent].map(world);
-  ["held piece", "antlers", "wings"].forEach((name, i) => {
-    const bend = bending(posed[i], rest[i]);
-    assert.ok(bend < 1e-5, `the ${name} don't bend as the arm, hand, back and head move (${bend})`);
-  });
-  assert.ok(bending(posed[3], rest[3]) > 0.002, "the glove that isn't fixed bends with the fingers");
-  const byHand = figure.bones.get("hand_r").matrixWorld.clone().multiply(new Matrix4().copy(handWas).invert());
-  const followed = Math.max(...posed[0].map((point, i) => point.distanceTo(rest[0][i].clone().applyMatrix4(byHand))));
-  assert.ok(followed < 1e-5, `the held piece moves with the hand (${followed})`);
-  restPose(figure);
-  for (const mesh of figure.meshes) for (const material of [mesh.material].flat()) material.map = null;
-
-  // A bigger head grows the antlers with it, as it does the hair and eyes: the same shape, larger.
-  const grown = await createAvatar(
-    startOf("female", { clothes: ["test_antlers"], limbs: { head: 1.2 } }),
-    "Test",
-    "auto",
-  );
-  const plain = await createAvatar(
-    startOf("female", { clothes: ["test_antlers"], limbs: { head: 1 } }),
-    "Test",
-    "auto",
-  );
-  const [big, usual] = [grown, plain].map((one) =>
-    world(one.meshes.find((mesh) => mesh.skeleton.bones.length === 1 && mesh.skeleton.bones[0].name === "Head")),
-  );
-  let ratio = 0;
-  for (let i = 1; i < big.length; i++)
-    ratio = Math.max(ratio, Math.abs(big[i].distanceTo(big[0]) / usual[i].distanceTo(usual[0]) - 1.2));
-  assert.ok(ratio < 1e-3, `the antlers grow with the head (${ratio})`);
-  grown.dispose();
-  plain.dispose();
-
-  // Saved: a GLB and a VRM with the fixed pieces, each bound to its one bone, the VRM read by three-vrm.
-  const look = wornLook(checkLook({ ...back, clothes: [...back.clothes, "test_gone"] }));
-  assert.ok(!look.clothes.includes("test_gone"));
-  const glb = await exportGlb(figure, { look, name: "Holding" });
-  const { json } = readGlb(glb.bytes);
-  const single = json.skins.filter((skin) => skin.joints.length === 1).map((skin) => json.nodes[skin.joints[0]].name);
-  for (const bone of ["hand_r", "Head", "spine_03"])
-    assert.ok(single.includes(bone), `the GLB binds a piece to ${bone} alone`);
-  assert.deepEqual(lookInGlb(glb.bytes), { name: "Holding", look }, "and keeps the look as worn");
-  const vrmFile = await exportVrm(figure, { look, name: "Holding", terms: { author: "Tester" } });
-  const loader = new GLTFLoader();
-  loader.register((parser) => new VRMLoaderPlugin(parser));
-  const bytes = vrmFile.bytes;
-  const gltf = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), "");
-  const vrm = gltf.userData.vrm;
-  assert.ok(vrm?.humanoid, "three-vrm reads the VRM");
-  vrm.scene.updateMatrixWorld(true);
-  let furthest = 0;
-  let fixedMeshes = 0;
-  const point = new Vector3();
-  vrm.scene.traverse((object) => {
-    if (!object.isSkinnedMesh) return;
-    if (object.skeleton.bones.length === 1) fixedMeshes++;
-    const position = object.geometry.attributes.position;
-    for (let i = 0; i < position.count; i += 97) {
-      const listed = point.fromBufferAttribute(position, i).clone().applyMatrix4(object.matrixWorld);
-      object.applyBoneTransform(i, point.fromBufferAttribute(position, i));
-      furthest = Math.max(furthest, point.applyMatrix4(object.matrixWorld).distanceTo(listed));
-    }
-  });
-  assert.ok(fixedMeshes >= 3, "the fixed pieces are in the VRM on their bones");
-  assert.ok(furthest < 0.001, `the VRM's bind pose is its rest pose (off by ${furthest.toFixed(5)})`);
-  assert.match(vrm.meta.thirdPartyLicenses ?? "", /Test waves by Hairdresser/u, "and credits the pack's hair");
-  figure.dispose();
-}
-
-// ── Animations in the preview (motions.js): every motion on short and tall bodies, the feet on the floor,
+// ── Animations in the preview (motions.js): every motion on short and tall figures, the feet on the floor,
 // no joint past what a body does, back to rest when stopped, and nothing of it in a saved file ──
 {
   const { Quaternion, Vector3 } = await import("three");
@@ -2322,14 +570,10 @@ for (const figure of Object.values(made)) figure.dispose();
   assert.ok(MOTIONS.length >= 10, "walking, dancing, talking, waving and more");
   for (const [, label, about] of MOTIONS) assert.ok(label && about, `${label}: says what it does`);
   const bodies = {
-    woman: await createAvatar(startOf("female", { hair: "long" }), "Test", "auto"),
-    dwarf: await createAvatar(
-      startOf("male", { ...racePreset("dwarf", "male"), hair: "ponytail", limbs: { legs: 0.7, head: 1.2 } }),
-      "Test",
-      "auto",
-    ),
+    woman: await createAvatar(startOf("female", { realHair: "eve" }), "Test", "auto"),
+    short: await createAvatar(startOf("male", { height: 0.6, realHair: "crop" }), "Test", "auto"),
     tall: await createAvatar(
-      startOf("female", { height: 1.12, limbs: { legs: 1.15, arms: 1.1, head: 0.9 } }),
+      startOf("female", { height: 1.12, realShape: { gender: 1, proportions: 1 } }),
       "Test",
       "auto",
     ),
@@ -2376,7 +620,7 @@ for (const figure of Object.values(made)) figure.dispose();
   const at = (bone) => bone.getWorldPosition(new Vector3());
   const up = new Vector3(0, 1, 0);
   for (const [name, figure] of Object.entries(bodies)) {
-    for (const mesh of figure.meshes) for (const material of [mesh.material].flat()) material.map = null;
+    unpainted(figure);
     const n = figure.humanoid;
     restPose(figure);
     const feet = ["left", "right"].map((side) =>
@@ -2397,8 +641,7 @@ for (const figure of Object.values(made)) figure.dispose();
     // whose joints come inside that, at that height, has gone into the hips.
     const hipY = at(n.leftUpperLeg).y;
     const band = { wide: 0, front: -Infinity, back: Infinity };
-    {
-      const body = figure.meshes[0];
+    for (const body of figure.meshes.filter((mesh) => mesh.name === "skin_torso" || mesh.name === "skin_legs")) {
       const { position, skinIndex, skinWeight } = body.geometry.attributes;
       const point = new Vector3();
       for (let i = 0; i < position.count; i++) {
@@ -2492,7 +735,8 @@ for (const figure of Object.values(made)) figure.dispose();
       assert.equal(inHips, 0, `${label}: the hands stay out of the hips (${inHips.toFixed(2)} in)`);
       // Saved mid-motion, the file is the same as one saved at rest.
       const saved = (await exportGlb(figure, { look: {} })).bytes;
-      assert.deepEqual(saved, restGlb, `${label}: a file saved mid-motion rests as one saved at rest`);
+      // (Compared as bytes: a diff of two whole files would be too big to print.)
+      assert.ok(Buffer.compare(saved, restGlb) === 0, `${label}: a file saved mid-motion rests as one saved at rest`);
       // Stopped, it eases back to the pose it was in: here the rest pose, every bone as built.
       motionPose(figure, id, 2.3);
       player.stop(figure);
@@ -2535,7 +779,7 @@ for (const figure of Object.values(made)) figure.dispose();
     const rest = (await exportVrm(figure, { look: {}, terms: { author: "Tester" } })).bytes;
     motionPose(figure, "crouch", 2.5);
     const crouched = (await exportVrm(figure, { look: {}, terms: { author: "Tester" } })).bytes;
-    assert.deepEqual(crouched, rest, "a VRM saved mid-crouch rests in its T-pose as one saved at rest");
+    assert.ok(Buffer.compare(crouched, rest) === 0, "a VRM saved mid-crouch rests in its T-pose as one saved at rest");
   }
   // The face: a motion's own face only while the Face list is on Lively; the user's other choices win.
   {
@@ -2588,42 +832,13 @@ for (const figure of Object.values(made)) figure.dispose();
     ]),
     [{ id: "c1", name: "Main", model: "m", isDefault: true }],
   );
-  // The menu names what each body has: the kit's sliders, skins, hair, underwear and clothes by slot.
-  const menu = await gen.designMenu("female");
-  for (const word of [
-    "eye_tilt:",
-    "jaw_forward:",
-    "race_dwarf:",
-    "bronze (",
-    "underwear:",
-    "bra (",
-    "Legs (",
-    "stubble:",
-  ])
+  // The menu names what the body has: its sliders, hair, beards, makeup, stubble and clothes by slot.
+  const menu = await gen.designMenu();
+  for (const word of ["realShape:", "  eye_tilt:", "realHair:", "realBeard:", "makeup", "stubble:", "realWear:"])
     assert.ok(menu.includes(word), `the menu has ${word}`);
   assert.ok(!/species|\bwolf\b|scales/u.test(menu), "humans only");
-  const female = await avatarChoices("female");
-  for (const piece of female.clothes.map(({ piece }) => piece))
-    assert.ok(menu.includes(`${piece} (`), `${piece} is offered`);
+  assert.ok(!/^body: /mu.test(menu), "the menu offers no choice of body");
   assert.ok(menu.length < 60000, `the menu stays a size a model reads (${menu.length} characters)`);
-  // Only the body the avatar has: no choice of body, nothing marked as another body's, none of its pieces.
-  const male = await avatarChoices("male");
-  const mens = await gen.designMenu("male");
-  for (const [name, text] of [
-    ["female", menu],
-    ["male", mens],
-  ]) {
-    assert.ok(!/^body: /mu.test(text), `the ${name} menu offers no choice of body`);
-    assert.ok(!/(?:male|female) only\)/u.test(text), `the ${name} menu marks nothing as one body's`);
-    assert.ok(!/real(?:Shape|Tone|Hair|Brows)/u.test(text), `the ${name} menu has none of the Realistic body's fields`);
-  }
-  const hers = female.clothes
-    .map(({ piece }) => piece)
-    .filter((piece) => !male.clothes.some((each) => each.piece === piece));
-  assert.ok(hers.length > 0, "some pieces are the female body's alone");
-  for (const piece of hers) assert.ok(!mens.includes(`${piece} (`), `${piece} isn't offered to the male body`);
-  for (const piece of male.clothes.map(({ piece }) => piece))
-    assert.ok(mens.includes(`${piece} (`), `${piece} is offered to it`);
   // The messages: a portrait, and to revise, the look now and its pictures after it.
   const made = gen.designMessages({
     name: "Mira",
@@ -2639,36 +854,27 @@ for (const figure of Object.values(made)) figure.dispose();
     words: "",
     menu: "MENU",
     current: {
-      body: "female",
-      colours: { skin: 0x112233 },
-      shape: { jaw: 0, nose: 0.5 },
+      body: REALISTIC,
+      colours: { lips: 0x112233 },
+      realShape: { jaw: 0, nose_width: 0.5 },
       makeup: { lipstick: { amount: 1 } },
     },
     views: ["data:b", "data:f"],
     note: "older",
   });
   assert.deepEqual(revise[1].images, ["data:b", "data:f"]);
-  assert.match(revise[1].content, /"skin":"#112233"/u);
-  assert.match(revise[1].content, /"shape":\{"nose":0\.5\}/u, "a slider as made isn't listed");
+  assert.match(revise[1].content, /"lips":"#112233"/u);
+  assert.match(revise[1].content, /"realShape":\{"nose_width":0\.5\}/u, "a slider as made isn't listed");
   assert.match(revise[1].content, /"lipstick":\{"amount":1\}/u, "an amount stays a number");
   assert.match(revise[1].content, /What the user wants changed: older/u);
   assert.equal(gen.designMessages({ name: "A", words: "", menu: "M" })[1].images, undefined, "no pictures, no images");
-  // What's said to the model is the body's own too: the kit's clothes are a list, the Realistic body's a record.
+  // What's said to the model: its clothes are a record, one garment a slot, never a list.
   for (const mode of ["generate", "revise"]) {
-    const said = (body) =>
-      gen.designMessages({ mode, name: "A", words: "", menu: "M", current: { body }, body })[0].content;
-    assert.match(said("female"), /clothes|dress them/u, `${mode}: a kit body is dressed`);
-    assert.ok(!/whole list/u.test(said("realistic")), `${mode}: the Realistic body isn't told its clothes are a list`);
+    const said = gen.designMessages({ mode, name: "A", words: "", menu: "M", current: {} })[0].content;
+    assert.ok(!/whole list/u.test(said), `${mode}: the model isn't told its clothes are a list`);
   }
   assert.match(
-    gen.designMessages({
-      mode: "revise",
-      name: "A",
-      words: "",
-      menu: "M",
-      current: { body: "realistic" },
-      body: "realistic",
-    })[0].content,
+    gen.designMessages({ mode: "revise", name: "A", words: "", menu: "M", current: {} })[0].content,
     /realWear/u,
     "its clothes change slot by slot",
   );
@@ -2677,70 +883,49 @@ for (const figure of Object.values(made)) figure.dispose();
   );
   assert.deepEqual(
     Object.keys(shown).sort(),
-    ["body", "hair"],
-    "a kit body's look is shown without the Realistic body's fields",
+    ["realHair", "realShape", "realTone"],
+    "a look is shown in the menu's own fields, without its body or what an old body's look had",
   );
   // The answer: JSON past thinking and prose, read as a look of the maker's options only.
   assert.deepEqual(gen.readJson('<think>{"no":1}</think>Here: {"hair": "bob"} done'), { hair: "bob" });
   assert.equal(gen.readJson("no look"), null);
-  const base = checkLook({ ...NEUTRAL_LOOK, body: "female", clothes: ["boots"], hair: "none" });
+  const base = startOf("female", { realHair: "none" });
   const { look, design } = gen.designedLook(base, {
     race: "dwarf",
-    shape: { nose: 0.4, nonsense: 3 },
+    shape: { nose: 0.4 },
+    realShape: { nose_width: 0.4, nonsense: 3 },
     colours: { eyes: "#3366aa" },
     stubble: { shape: "light", colour: "#221100" },
     clothes: ["not_a_piece"],
     avatar: "vrm",
   });
   assert.equal(design.avatar, undefined, "never the avatar a card shows");
-  const other = gen.designedLook(base, {
-    body: "male",
-    realShape: { fat: 1 },
-    realTone: 0.7,
-    realHair: "eve",
-    realBeard: "full",
-    hair: "bob",
-    physics: { hair: { on: false } },
-  });
-  assert.equal(other.look.body, "female", "a design doesn't change the body the avatar has");
-  assert.deepEqual(
-    Object.keys(other.design),
-    ["hair"],
-    "or set what only the Realistic body has, or which parts move on springs",
-  );
-  assert.equal(look.race, "dwarf");
-  assert.equal(look.shape.race_dwarf, 1, "a new race brings its build, as choosing it does");
-  assert.equal(look.shape.nose, 0.4);
+  for (const field of ["race", "shape", "clothes"])
+    assert.equal(look[field], undefined, `no ${field} of an old body's`);
+  assert.deepEqual(look.realShape, { gender: 1, nose_width: 0.4 }, "only its own sliders, over the build there was");
   assert.equal(look.colours.eyes, 0x3366aa);
   assert.equal(look.stubble.colour, 0x221100, "stubble's colour read from #rrggbb");
-  assert.deepEqual(look.clothes, [], "a made-up piece isn't kept");
+  const other = gen.designedLook(base, { body: "male", realBeard: "full", physics: { hair: { on: false } } });
+  assert.equal(other.look.body, REALISTIC, "a design doesn't change the body");
+  assert.deepEqual(Object.keys(other.design), ["realBeard"], "or which parts move on springs");
   const kept = gen.designedLook(base, { colours: { lips: "#aa2233" } }).look;
   assert.deepEqual(
-    [kept.clothes, kept.hair, kept.colours.lips],
-    [["boots"], "none", 0xaa2233],
+    [kept.realHair, kept.realShape, kept.colours.lips],
+    ["none", { gender: 1 }, 0xaa2233],
     "a revision keeps the rest",
   );
 }
-// ── The Realistic body (realistic.js): a body of another make beside the kit's two, which stay as they are ──
+// ── The Realistic body (realistic.js), the maker's one body ──
 {
-  const { ALL_BODIES, BODIES, REALISTIC, REALISTIC_HAIR, REALISTIC_SHAPES } = looks;
+  const { REALISTIC_HAIR, REALISTIC_SHAPES } = looks;
   const { FACE_MOVES } = await import("../packages/3d-avatar-maker/src/face.js");
   const { exportVrm } = await import("../packages/3d-avatar-maker/src/exporter.js");
   const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
   const { VRMLoaderPlugin } = await import("@pixiv/three-vrm");
   const { Vector3 } = await import("three");
-  assert.deepEqual(
-    BODIES.map(([body]) => body),
-    ["male", "female"],
-    "the kit's two bodies are the ones the clothes, hair and presets are made for",
-  );
-  assert.ok(
-    ALL_BODIES.some(([body]) => body === REALISTIC),
-    "the Body tab offers the Realistic body beside them",
-  );
 
   // Its file has every slider and face move the lists name, each going as far as the list says.
-  const choices = await avatarChoices(REALISTIC);
+  const choices = await avatarChoices();
   const ranges = new Map(choices.sliders.map(([key, least, most]) => [key, [least, most]]));
   for (const [key, label, tab, , ends, both] of REALISTIC_SHAPES) {
     assert.ok(choices.keys.includes(key), `the Realistic body has the ${label} slider's key`);
@@ -2752,7 +937,7 @@ for (const figure of Object.values(made)) figure.dispose();
     assert.ok(["body", "face"].includes(tab) && ends.length === 2, `${label} has a tab and two ends`);
   }
   for (const key of FACE_MOVES) assert.ok(choices.keys.includes(key), `the Realistic body's face has ${key}`);
-  assert.deepEqual(choices.clothes, [], "the kit's clothes aren't offered for it: it has its own (REALISTIC_CLOTHES)");
+  assert.deepEqual(choices.clothes, [], "no list of pieces: its clothes are its own, by slot (REALISTIC_CLOTHES)");
 
   // A look keeps its own fields, held within what they can be.
   const kept = checkLook({
@@ -3101,11 +1286,15 @@ for (const figure of Object.values(made)) figure.dispose();
     assert.equal(held.realFreckles, 0, "and so are freckles");
     assert.equal(checkLook({ body: REALISTIC, realFreckles: "many" }).realFreckles, undefined, "a number, or nothing");
   }
-  // Ready-made faces (looks.js BUILT_IN_PRESETS): each Realistic one is a checked look, keeps its face as made,
-  // and builds with the sliders, hair, brows and eyes it names.
+  // Ready-made faces (looks.js BUILT_IN_PRESETS): each is a checked look, keeps its face as made, and builds
+  // with the sliders, hair, brows and eyes it names.
   {
-    const faces = looks.BUILT_IN_PRESETS.filter((preset) => preset.look.body === REALISTIC);
+    const faces = looks.BUILT_IN_PRESETS;
     assert.ok(faces.length >= 6, `the Realistic body has ready-made faces (${faces.length})`);
+    for (const { name, look } of faces) {
+      assert.equal(look.body, REALISTIC, `${name}: a Realistic look`);
+      assert.ok(!name.startsWith("Realistic"), `${name}: named for the face alone`);
+    }
     assert.ok(
       faces.some((face) => face.look.realShape.gender > 0) && faces.some((face) => face.look.realShape.gender < 0),
       "women and men",
@@ -3703,7 +1892,7 @@ for (const figure of Object.values(made)) figure.dispose();
   // Generate on this body: a menu of its own fields, and a design read as those fields alone, on this body.
   {
     const gen = await import("../packages/3d-avatar-maker/src/generate.js");
-    const menu = await gen.designMenu(REALISTIC);
+    const menu = await gen.designMenu();
     for (const [key] of REALISTIC_SHAPES) assert.ok(menu.includes(`  ${key}: `), `its menu lists the ${key} slider`);
     for (const [style] of REALISTIC_HAIR) assert.ok(menu.includes(`${style} (`), `its menu lists the ${style} hair`);
     for (const [style] of looks.REALISTIC_BEARDS)
@@ -3716,7 +1905,7 @@ for (const figure of Object.values(made)) figure.dispose();
     );
     assert.ok(
       !menu.includes("clothes: a list") && !/^body: /mu.test(menu),
-      "its menu offers none of the kit's clothes and no other body",
+      "its menu has no list of clothes and no choice of body",
     );
     for (const [name] of looks.REALISTIC_CLOTHES) assert.ok(menu.includes(`${name} (`), `its menu offers the ${name}`);
     const wearing = gen.designedLook(start({ realWear: { bra: { item: "bra" } } }), {
@@ -3727,7 +1916,6 @@ for (const figure of Object.values(made)) figure.dispose();
       { bra: { item: "bra" }, top: { item: "crop_top", colour: 0xaa2233, fabric: "stretch" } },
       "a design's clothes are read, slot by slot, over what's worn",
     );
-    assert.ok(/clothes: a list/u.test(await gen.designMenu("female")), "the other bodies' menu is as it was");
     for (const field of ["makeup (only for someone who wears it)", "stubble: { shape: light", "lips, nails"])
       assert.ok(menu.includes(field), `its menu offers ${field.split(/[ :(]/u)[0]}`);
     const madeUp = gen.designedLook(start({ makeup: { blush: { colour: 0xd9838b, amount: 0.4 } } }), {
@@ -3742,7 +1930,7 @@ for (const figure of Object.values(made)) figure.dispose();
     assert.deepEqual(
       [madeUp.colours.lips, madeUp.colours.nails, madeUp.colours.skin],
       [0xaa2233, 0xb91c3c, undefined],
-      "its lips and nails are this body's colours; another body's colour isn't kept",
+      "its lips and nails are this body's colours; a colour it doesn't have isn't kept",
     );
     assert.equal(madeUp.stubble.colour, 0x553311);
     assert.equal(madeUp.toenails, false);
@@ -3763,7 +1951,7 @@ for (const figure of Object.values(made)) figure.dispose();
       [designed.realHair, designed.hairTint, designed.height, designed.realTone],
       ["eve", 0xaa5522, 1.05, 0.3],
     );
-    assert.deepEqual(designed.clothes ?? [], base.clothes ?? [], "clothes named for another body aren't worn");
+    assert.deepEqual(designed.clothes ?? [], base.clothes ?? [], "a list of clothes, as an old body's, isn't worn");
     assert.deepEqual(Object.keys(design).sort(), ["hairTint", "height", "realHair", "realShape"]);
     assert.deepEqual(
       gen.designedLook(base, { realShape: { waist: -0.2 } }).look.realShape,
@@ -3781,17 +1969,16 @@ for (const figure of Object.values(made)) figure.dispose();
   for (const made of [figure, male, leggy, tall]) made.dispose();
 }
 // ── Parts that move on springs, each with a switch and an amount in the look (physics.js): the hair, the bust
-// and the buttocks, on the kit's two bodies (hair.js, bust.js, glutes.js) and the Realistic one (realistic-physics.js) ──
+// and the buttocks, on the Realistic body (realistic-physics.js) ──
 {
   const { Vector3 } = await import("three");
   const { exportVrm } = await import("../packages/3d-avatar-maker/src/exporter.js");
   const { turnInWorld } = await import("../packages/3d-avatar-maker/src/figure.js");
-  const { createMotionPlayer, motionPose } = await import("../packages/3d-avatar-maker/src/motions.js");
+  const { motionPose } = await import("../packages/3d-avatar-maker/src/motions.js");
   const { checkPhysics, jointAt, physicsOf } = await import("../packages/3d-avatar-maker/src/physics.js");
   const { BUST_JOINT, createSprings, HAIR_JOINT } = await import("../packages/3d-avatar-maker/src/springs.js");
   const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
   const { VRMLoaderPlugin } = await import("@pixiv/three-vrm");
-  const { REALISTIC } = looks;
   const mm = (metres) => (metres * 1000).toFixed(1);
 
   // The look's record: each part { on, amount }, only what differs from the usual (on, amount 1), held to 0…2.
@@ -3801,7 +1988,7 @@ for (const figure of Object.values(made)) figure.dispose();
     { hair: usual, bust: usual, butt: usual, skirt: usual },
     "a look that says nothing has every part on",
   );
-  assert.equal(checkLook({ body: "female" }).physics, undefined, "and keeps no physics field");
+  assert.equal(checkLook({ realShape: { gender: 1 } }).physics, undefined, "and keeps no physics field");
   assert.equal(startOf("female").physics, undefined, "a new avatar's look has none either");
   assert.deepEqual(
     checkLook({
@@ -3840,13 +2027,10 @@ for (const figure of Object.values(made)) figure.dispose();
     bust: { spring: /^Bust \(/u, bone: /^breast_/u, hangs: 0.0005, sways: 0.002, settles: 0.0005 },
     butt: { spring: /^Buttock \(/u, bone: /^glute_/u, hangs: 0.0005, sways: 0.001, settles: 0.0005 },
   };
-  const BODIES = {
-    female: { look: startOf("female", { hair: "long", clothes: [] }), parts: ["hair", "bust", "butt"] },
-    male: { look: startOf("male", { hair: "long", clothes: [] }), parts: ["hair", "butt"] },
-    realistic: {
-      look: checkLook({ ...NEUTRAL_LOOK, body: REALISTIC, realShape: { gender: 1 }, realHair: "eve" }),
-      parts: ["hair", "bust", "butt"],
-    },
+  // (A male build's flat chest has no bust: below.)
+  const BUILDS = {
+    female: { look: startOf("female", { realHair: "eve" }), parts: ["hair", "bust", "butt"] },
+    male: { look: startOf("male", { realHair: "eve" }), parts: ["hair", "butt"] },
   };
   const build = (look, physics) => createAvatar(checkLook({ ...look, physics }), "Test", "auto");
   const springsOf = (figure, part) => figure.springs.filter((spring) => PARTS[part].spring.test(spring.name));
@@ -3949,7 +2133,7 @@ for (const figure of Object.values(made)) figure.dispose();
     return new Set(json.skins.flatMap((skin) => skin.joints.map((at) => json.nodes[at].name)));
   };
 
-  for (const [body, { look, parts }] of Object.entries(BODIES)) {
+  for (const [body, { look, parts }] of Object.entries(BUILDS)) {
     const on = await build(look);
     assert.deepEqual(
       on.avatar.physics,
@@ -3987,8 +2171,7 @@ for (const figure of Object.values(made)) figure.dispose();
       `${body}: drawn where it was with the parts off (off by ${mm(apart(on, none))} mm)`,
     );
     // The buttocks' bones hang from the bones their points were on, so with the springs at rest the body bends
-    // as it did in any pose: mid-stride and seated, it is drawn where it is without them. (On the kit's bodies
-    // to a fraction of a millimetre: a trace of the lowest back bone's weight goes with the hips'.)
+    // as it did in any pose: mid-stride and seated, it is drawn where it is without them.
     {
       const still = { on: false };
       const seat = await build(look, { hair: still, bust: still });
@@ -4000,7 +2183,7 @@ for (const figure of Object.values(made)) figure.dispose();
           assert.ok(motionPose(figure, motion, seconds), `the ${motion} motion poses it`);
         const off = apart(seat, none, 3);
         assert.ok(
-          off < (body === REALISTIC ? 1e-4 : 0.0005),
+          off < 1e-4,
           `${body}: its buttocks at rest, it bends as before in the ${motion} (off by ${(off * 1000).toFixed(2)} mm)`,
         );
       }
@@ -4090,21 +2273,9 @@ for (const figure of Object.values(made)) figure.dispose();
     none.dispose();
   }
 
-  // His chest has a bust to switch off once it stands out (bust.js): with the switch off, none.
-  {
-    const chest = { shape: { ...startOf("male").shape, chest: 1, race_halforc: 1 }, hair: "none", clothes: [] };
-    const [his, off] = [
-      await build(startOf("male", chest)),
-      await build(startOf("male", chest), { bust: { on: false } }),
-    ];
-    assert.equal(springsOf(his, "bust").length, 2, "his fullest chest has a bust");
-    assert.equal(springsOf(off, "bust").length + bonesOf(off, "bust").length, 0, "and none with its switch off");
-    his.dispose();
-    off.dispose();
-  }
   // A style that swings worn still, then swinging again: each is built as asked, whichever came first.
   {
-    const long = startOf("female", { hair: "long", clothes: [] });
+    const long = startOf("female", { realHair: "eve" });
     for (const on of [false, true, false, true]) {
       const figure = await build(long, { hair: { on } });
       assert.equal(
@@ -4117,139 +2288,7 @@ for (const figure of Object.values(made)) figure.dispose();
     }
   }
 
-  // The buttocks on the kit's bodies: under the hips, shaking with them; what's worn over them moves with
-  // them (trousers, a tight skirt) or hangs on its own chains over them (a skirt), and sits as it did.
-  {
-    const { GLUTES } = await import("../packages/3d-avatar-maker/src/glutes.js");
-    for (const [body, clothes, follows, most] of [
-      ["female", "mh_female_leggings", true, 0.0005],
-      ["male", "mh_jeans", true, 0.0005],
-      ["female", "mh_female_skirt", true, 0.0005],
-      ["female", "skirt", false, 0.003],
-    ]) {
-      const label = `${body} in ${clothes}`;
-      const look = startOf(body, { hair: "none", clothes: [clothes] });
-      const [figure, plain] = [await build(look), await build(look, { butt: { on: false } })];
-      const glutes = springsOf(figure, "butt");
-      assert.equal(glutes.length, 2, `${label}: a spring each side`);
-      for (const spring of glutes) {
-        assert.equal(spring.bones[0].parent.name, GLUTES.parent, `${label}: ${spring.name} hangs from the hips`);
-        assert.equal(spring.colliders.length, 0, `${label}: ${spring.name} meets no colliders`);
-      }
-      const skin = figure.meshes.find((mesh) => mesh.name === "body");
-      const piece = figure.meshes.find((mesh) => mesh.userData.piece === clothes);
-      if (follows)
-        assert.ok(
-          piece.skeleton.bones.some((bone) => bone.name === "glute_l"),
-          `${label}: the piece over them moves with them`,
-        );
-      // Worn, it rests where it does without them.
-      for (const pose of [restPose, (one) => relaxedPose(one, 0)]) {
-        pose(figure);
-        pose(plain);
-        const off = Math.max(...drawnAt(figure, 3).map((points, m) => furthest(points, drawnAt(plain, 3)[m])));
-        assert.ok(off < 1e-4, `${label}: body and clothes rest where they did (off by ${mm(off)} mm)`);
-      }
-      // The piece's points over the buttocks, each with the skin point nearest it: as the hips move in a walk,
-      // the piece is no further behind the skin than with the buttocks left as they rest.
-      restPose(figure);
-      const tips = glutes.map((spring) => figure.root.worldToLocal(spring.bones[1].getWorldPosition(new Vector3())));
-      const near = (at, reach) => tips.some((tip) => tip.distanceTo(at) < reach);
-      const skinAt = (i) => new Vector3().fromBufferAttribute(skin.geometry.attributes.position, i);
-      const skinNear = [];
-      for (let j = 0; j < skin.geometry.attributes.position.count; j++) if (near(skinAt(j), 0.12)) skinNear.push(j);
-      const drawn = new Set(skin.geometry.index.array);
-      const pairs = [];
-      let shown = 0;
-      for (let i = 0; i < piece.geometry.attributes.position.count; i++) {
-        const at = new Vector3().fromBufferAttribute(piece.geometry.attributes.position, i);
-        if (!near(at, 0.09)) continue;
-        let [best, gap] = [-1, Infinity];
-        for (const j of skinNear) {
-          const d = skinAt(j).distanceTo(at);
-          if (d < gap) [best, gap] = [j, d];
-        }
-        const normal = new Vector3().fromBufferAttribute(skin.geometry.attributes.normal, best);
-        if (at.clone().sub(skinAt(best)).dot(normal) <= 0) continue;
-        pairs.push([i, best, normal]);
-        if (drawn.has(best)) shown++;
-      }
-      assert.ok(pairs.length > 10, `${label}: the piece lies over the buttocks (${pairs.length} points)`);
-      // (The skin right under cloth isn't drawn, layers.js, so it can't show through whatever it does.)
-      assert.ok(shown < pairs.length * 0.15, `${label}: the skin under it isn't drawn (${shown} of ${pairs.length})`);
-      const through = () => {
-        let deepest = 0;
-        const [a, b, n] = [new Vector3(), new Vector3(), new Vector3()];
-        for (const [i, j, normal] of pairs) {
-          skin.applyBoneTransform(j, a.copy(skinAt(j)));
-          skin.applyBoneTransform(j, n.copy(skinAt(j)).addScaledVector(normal, 0.01));
-          n.sub(a).normalize();
-          piece.applyBoneTransform(i, b.fromBufferAttribute(piece.geometry.attributes.position, i));
-          deepest = Math.max(deepest, -b.sub(a).dot(n));
-        }
-        return deepest;
-      };
-      const own = glutes.flatMap((spring) => spring.bones);
-      const player = createMotionPlayer();
-      relaxedPose(figure, 0);
-      const moving = createSprings(figure);
-      player.play(figure, "walk");
-      let [deeper, shook] = [0, 0];
-      for (let f = 1; f <= 180; f++) {
-        player.step(figure, 1 / 60, () => relaxedPose(figure, 0));
-        moving.step(1 / 60);
-        if (f % 3) continue;
-        const [now, ends] = [through(), tipsOf(glutes)];
-        const held = own.map((bone) => bone.quaternion.clone());
-        for (const bone of own) bone.quaternion.copy(figure.rest.get(bone.name));
-        figure.root.updateMatrixWorld(true);
-        deeper = Math.max(deeper, now - through());
-        shook = Math.max(shook, furthest(ends, tipsOf(glutes)));
-        own.forEach((bone, i) => bone.quaternion.copy(held[i]));
-        figure.root.updateMatrixWorld(true);
-      }
-      player.stop(figure);
-      assert.ok(shook > 0.001 && shook < 0.02, `${label}: the buttocks shake a little in a walk (${mm(shook)} mm)`);
-      assert.ok(deeper < most, `${label}: the piece is no further behind the skin for it (${mm(deeper)} mm)`);
-      figure.dispose();
-      plain.dispose();
-    }
-    // Longer legs stretch the thighs' bones, which the buttocks' points are on too: they still move as one (no
-    // point of a buttock's middle left behind), and rest where they did.
-    const leggy = startOf("female", { hair: "none", clothes: [], limbs: { legs: 1.15 } });
-    const [figure, plain] = [await build(leggy), await build(leggy, { butt: { on: false } })];
-    const off = Math.max(...drawnAt(figure, 1).map((points, m) => furthest(points, drawnAt(plain, 1)[m])));
-    assert.ok(off < 1e-4, `longer legs: the body rests where it did (off by ${mm(off)} mm)`);
-    const skin = figure.meshes.find((mesh) => mesh.name === "body");
-    const was = plain.meshes.find((mesh) => mesh.name === "body");
-    const names = skin.skeleton.bones.map((bone) => bone.name);
-    const tips = springsOf(figure, "butt").map((spring) =>
-      figure.root.worldToLocal(spring.bones[1].getWorldPosition(new Vector3())),
-    );
-    let [middle, moved] = [0, 0];
-    const { position, skinIndex, skinWeight } = skin.geometry.attributes;
-    for (const v of new Set(skin.geometry.index.array)) {
-      point.fromBufferAttribute(position, v);
-      if (!tips.some((tip) => Math.hypot(tip.x - point.x, tip.y - point.y) < 0.04 && point.z < tip.z + 0.04)) continue;
-      let [hips, onGlute] = [0, 0];
-      for (let c = 0; c < 4; c++) {
-        if (names[was.geometry.attributes.skinIndex.getComponent(v, c)] === "pelvis")
-          hips += was.geometry.attributes.skinWeight.getComponent(v, c);
-        if (/^glute_/u.test(names[skinIndex.getComponent(v, c)])) onGlute += skinWeight.getComponent(v, c);
-      }
-      if (hips < 0.2) continue;
-      middle++;
-      if (onGlute > 0.1) moved++;
-    }
-    assert.ok(
-      middle > 50 && moved === middle,
-      `longer legs: every point of the buttocks' middles moves (${moved} of ${middle})`,
-    );
-    figure.dispose();
-    plain.dispose();
-  }
-
-  // The Realistic body's own.
+  // Each part's springs, style by style and build by build.
   {
     const real = (over = {}) => checkLook({ ...NEUTRAL_LOOK, body: REALISTIC, realShape: { gender: 1 }, ...over });
     const mesh = (of, name) => of.meshes.find((each) => each.name === name);

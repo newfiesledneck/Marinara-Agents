@@ -148,9 +148,6 @@ export const EDGES = {
   },
 };
 
-/** The finishes (the spec's `finishes`: their widths), in the order their numbers are given to points. */
-export const FINISH_NAMES = Object.keys(GARMENTS.finishes);
-
 /**
  * A family's variant for `options` (each option's value, as looks.js wornOptions gives them): { key, edges (each
  * edge's parameters, its patches merged), finish (each edge's finish), picture (its style picture's name, any

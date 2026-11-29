@@ -465,10 +465,13 @@ export function softParts(body, weights, bones, physics) {
         springs.push({ ...spring, joint: jointAt(SOFT.butt.joint, physics.butt.amount), meets: "none" });
     }
   }
-  /** `made` bound again with `more` bones (and their inverse bind matrices) after its own. */
+  /** `made` bound again with `more` bones (and their inverse bind matrices) after its own. Each skeleton gets its
+   *  own copies of the matrices: a VRM save rebinds the skeletons one at a time, so a matrix two skeletons share is
+   *  changed twice and restored wrong. */
   const addBones = (made, more, inverses) => {
     const { bones: own, boneInverses } = made.skeleton;
-    made.bind(new Skeleton([...own, ...more], [...boneInverses, ...inverses]), made.bindMatrix);
+    const copies = inverses.map((matrix) => matrix.clone());
+    made.bind(new Skeleton([...own, ...more], [...boneInverses, ...copies]), made.bindMatrix);
   };
   const dressed = []; // the clothes that don't hang, which make the legs as thick as they're dressed for the ones that do
   return {
@@ -509,7 +512,7 @@ export function softParts(body, weights, bones, physics) {
       figure.colliders = [];
       if (!springs.length) return;
       // The colliders, fitted to the skin as shaped. They're measured with the skeleton where it was built
-      // (as avatar.js measures the other bodies', before the figure is sized and stood on the floor), so
+      // (before the figure is sized and stood on the floor), so
       // the figure is put back there for a moment. (The buttocks meet none: with only those, none are made.)
       let colliders = {};
       if (springs.some((spring) => spring.meets !== "none")) {

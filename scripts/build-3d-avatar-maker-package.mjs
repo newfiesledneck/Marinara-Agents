@@ -21,7 +21,7 @@ const NAME = "3D Avatar Maker";
 const packageRoot = join(repoRoot, "packages", PACKAGE_ID);
 const artifactsDir = join(repoRoot, "artifacts");
 
-const VERSION = "0.1.37";
+const VERSION = "0.1.38";
 // A Home tab with its own icon, serving its own asset files (the kit: bodies, hair, clothing). The
 // Capability API and Engine minimum are Wanderworld's, the package this one began from, which uses the
 // same two surfaces (a Home tab and package assets).
@@ -31,7 +31,7 @@ const MAX_ENGINE_EXCLUSIVE = "4.0.0";
 const THREE_VERSION = "0.186.1"; // matches the Engine's own three.js
 const TAB_ICON = "3d-avatar-maker-icon.webp";
 const BASE_DESCRIPTION =
-  "Build a 3D avatar for a character or persona on its own Home tab: choose a body, shape it, pick skin, eyes, hair and clothes, then save it as a VRM or GLB file and import it under the 3D Avatars agent. No other software is needed. Alpha: the avatar blinks, talks, shows feelings and swings its hair; more is coming.";
+  "Build a realistic 3D avatar for a character or persona on its own Home tab: start from a ready-made face, shape the body and face, pick skin, eyes, hair and clothes, then save it as a VRM or GLB file and import it under the 3D Avatars agent. No other software is needed. Alpha: the avatar blinks, talks, shows feelings and swings its hair; more is coming.";
 
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 
@@ -138,10 +138,8 @@ const manifest = {
   ],
   // ui: it draws its own Home tab. It also reads your persona and character lists through the Engine's
   //   same-origin routes, to offer who an avatar is for (and, for Generate, what their card says of how
-  //   they look and their card picture), and the installed-package list, to find
-  //   its wardrobe packs (active packages named 3d-avatar-maker-*, declaring avatar-pack.json), whose
-  //   declared assets (the index and clothing bundles) it then reads and checks as data. It runs nothing
-  //   from a pack. It writes nothing to the Engine: an avatar leaves as a file the user saves and imports
+  //   they look and their card picture). It reads no other package's files and runs nothing from one.
+  //   It writes nothing to the Engine: an avatar leaves as a file the user saves and imports
   //   under the 3D Avatars agent themselves. Drafts are kept in the browser under this package's own keys.
   //   Generate (off until the user turns it on) reads the connection list (names and models) and sends what it
   //   shows it sends to the Engine's own POST /api/generate/raw on the connection the user picks, as Story

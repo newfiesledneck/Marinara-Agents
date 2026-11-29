@@ -64,8 +64,8 @@ const TRIM_SHADE = 0.88; // how bright a garment's hems and bands are, of its co
 // Metres: points this close are one. A garment's cloth and trim meet at its seams, each packed in its own box, so
 // the two copies of a seam's point can be a few thousandths of a millimetre apart.
 const WELD = 0.0001;
-// Where hanging cloth leaves the body: at the waist, this share of the hips-to-knees length above the hip joints
-// (avatar.js HANG_FROM, for the other bodies), or 3 cm under the garment's top where that is lower (hair.js).
+// Where hanging cloth leaves the body: at the waist, this share of the hips-to-knees length above the hip joints,
+// or 3 cm under the garment's top where that is lower (hair.js).
 const HANG_FROM = 0.3;
 // Metres off the skin (as made): cloth this close follows the skin, and from here to SWINGS it goes over to its
 // chains. A fitted skirt lies on the hips and the tops of the thighs and only stands off them towards its hem;
@@ -720,7 +720,16 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
       drawn.name = `cloth-${garment.name}${mesh.part === "trim" ? "-trim" : ""}`;
       drawn.frustumCulled = false; // (its box is the rest pose's; an animation moves it out of it)
       root.add(drawn);
-      drawn.bind(new Skeleton(...skeleton), new Matrix4());
+      // (Each mesh with its own copies of the inverse bind matrices: a VRM save rebinds the skeletons one at a time,
+      // so a matrix the cloth and its trim shared would be changed twice and restored wrong.)
+      const [boneList, inverseList] = skeleton;
+      drawn.bind(
+        new Skeleton(
+          boneList,
+          inverseList.map((inverse) => inverse.clone()),
+        ),
+        new Matrix4(),
+      );
       meshes.push(drawn);
       owned.push(() => {
         geometry.dispose();

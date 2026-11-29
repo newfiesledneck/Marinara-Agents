@@ -9,8 +9,8 @@
 // amount, and a saved VRM carries the same settings the preview swings with.
 //
 // The parts themselves: hair.js and realistic-physics.js (hair on chains), bust.js (a bone in each breast),
-// glutes.js (a bone in each buttock), hair.js again for skirts (cloth on chains: avatar.js and
-// realistic-clothes.js hang it); springs.js swings them all.
+// glutes.js (a bone in each buttock), hair.js again for skirts (cloth on chains:
+// realistic-clothes.js hangs it); springs.js swings them all.
 
 /** The parts that can move: [the look's field, its name, what moves]. */
 export const PHYSICS_PARTS = [
