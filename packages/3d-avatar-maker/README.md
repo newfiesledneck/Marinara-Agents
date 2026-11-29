@@ -72,7 +72,10 @@ file you save, and you import that file yourself.
 - **Outfit:** one garment each for top, bottom, bra and panties, each picked from pictures.
   - Bra and panties: a plunge bra and cheeky panties.
   - Tops: a tank top, a crop top, a cami, a tube top, fitted and V-neck T-shirts, a long-sleeved top, a
-    square-neck top, an off-shoulder top, a loose T-shirt and a minidress.
+    square-neck top, an off-shoulder top and a loose T-shirt.
+  - Dresses: a minidress, a slip dress, a T-shirt dress, a sundress, a maxi dress, a long-sleeved dress, a pleated
+    midi dress, a strapless dress and an off-shoulder dress. They're one garment with choices too: the tops'
+    necklines and sleeves, the skirts' lengths and cuts, and their edges.
   - The fitted tops are one garment with choices: neckline (crew, scoop, V, deep V, square, boat, strapless, off
     the shoulders), sleeves (thin straps, straps, wide straps, or cap, short, elbow, three-quarter and long
     sleeves), length (under the bust, above the navel, to the waist, to the hips, over the hips) and edges (knit
@@ -136,7 +139,7 @@ its movement on, the preview drapes it again as the body moves: it lies over a s
 it, and falls back into its style when that moves away. A saved file can't do this, as other apps have only
 the springs: there the hair rests draped as the body stands and swings on its chains.
 
-The skirts and the minidress's skirt swing where they stand off the body, towards the hem; where they lie
+The skirts and the dresses' skirts swing where they stand off the body, towards the hem; where they lie
 close on the hips and thighs they move with the skin. In the preview they also follow the legs, so seated the
 skirt lies over the thighs. A saved VRM swings them from the hips.
 

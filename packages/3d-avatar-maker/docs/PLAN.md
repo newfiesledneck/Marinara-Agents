@@ -1618,10 +1618,33 @@ how it's made.
   was looked over standing, walking, dancing, sitting and crouching, and the jeans miniskirt close up in front and
   behind.
 
+## Built: dresses as a family (0.1.43)
+
+The last of the tops, skirts and dresses the user asked for. One garment, `dress`, with the tops' necklines and
+sleeves, the skirts' lengths and cuts, and edges (knit bands with a free hem, a binding all round, or clean-cut
+with a blind hem). The minidress is a preset under its old name; the slip dress, T-shirt dress, sundress, maxi
+dress, long-sleeved dress, pleated midi dress, strapless dress and off-shoulder dress are new. `docs/GARMENTS.md`
+(Dresses) has how it's made.
+
+- **Built** (`make_realistic.py`): a top's bodice at its fullest down to just under the waist, with a skirt base
+  sewn on 1.5 cm over its hem, for each cut (`realistic-cloth-dress-<cut>`). The bodice is cut from the skin's own
+  points, so nothing is made lighter after and the skirt keeps every ring. Its waist is the trunk's: a long sleeve
+  goes on past it down the arm.
+- **Seamed apart:** the bodice as a top is, the skirt as a skirt is, before they're put together (`tailor.together`
+  keeps each one's seam points). Seamed as one, the A-line and pleated dresses were laid out wrongly and slit up
+  the side, as the sleeves' seams ran down a skirt as far out as the arms.
+- **What's arm:** an A-line skirt below the hips is further out than the trunk's side, so the sleeve edge cut it
+  away as arm. A point is the arm's now only within 15 cm of the arm's line too (`realistic-cut.js` and
+  `make_realistic.py` alike): sleeve cloth lies within 7 cm of it, a flared skirt 32 cm or more. Every top cuts as
+  before.
+- **Checked:** every neckline with every sleeve at one length and cut, every length with every cut, and each edge
+  style (85 cuts), in the regression test: the hem at its length, straps leaving the arms bare, strapless leaving
+  nothing over its line. On the motions page the presets standing, walking, dancing and sitting, and the clothes
+  picture sheet drawn again.
+
 ## Next, in order
 
-1. **Dresses as a family:** the tops' necklines and sleeves over the skirts' lengths and cuts. Then a top knotted
-   under the bust.
+1. **A top knotted under the bust.**
 2. **Fit the accessories to this body:** the Accessories pack's jewellery, glasses, hats, horns, tails, wings and
    things to hold (`assets/models/packs`), then race presets with them (pointed ears are already a slider).
 3. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and

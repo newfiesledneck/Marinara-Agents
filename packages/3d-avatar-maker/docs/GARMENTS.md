@@ -11,7 +11,8 @@ reuses what is already here. Read it before adding or changing a garment. `AGENT
   **edges** (pants: `top`, `leg`; tops: `neck`, `arm`, `hem`), and each edge is a line on the body where the
   garment can be cut.
 - **Options:** the choices a family offers, each with a few **values**. Pants have rise, length, style and sides;
-  tops have edges, sleeves, neckline and length; skirts have waist, length, cut and style.
+  tops have edges, sleeves, neckline and length; skirts have waist, length, cut and style; dresses have edges,
+  sleeves, neckline, length and cut.
   A value sets an edge's line, how an edge is finished, which style picture is used, or which base it's cut from.
 - **Bases:** a family whose options change its shape, not only where it's cut, is built once for each shape. A
   skirt's cut (straight, A-line, pleated) is one: each is its own base, `realistic-cloth-skirt-<base>`, and every
@@ -72,7 +73,8 @@ Each edge is a primitive with parameters. It's measured on the body's base shape
   (`ridge`), the trunk's half width by height (`sides`) and the arm's line, shoulder to elbow to wrist (`arm`).
 - Where the arm begins: under the armpit, the trunk's side at that height; above it, straight up from the
   armpit's and over the shoulder, as a sleeve is set in. (The trunk's own outline narrows to the neck over the
-  shoulders, and would count their tops as arm.) A point 1.2 cm past that is on the arm.
+  shoulders, and would count their tops as arm.) A point 1.2 cm past that, and within 15 cm of the arm's line,
+  is on the arm.
 
 A height is written `{"at": "navel", "by": -0.022}` (the navel's height, 2.2 cm lower), or
 `{"between": ["knee", "ankle"], "share": 0.45}` (45 % of the way from the knee down to the ankle).
@@ -183,9 +185,27 @@ Every skirt hangs on chains from the hips and swings (`hangs`). The miniskirt is
 name), and so are the micro skirt, the pleated miniskirt, the pencil skirt, the A-line skirt, the pleated midi skirt
 and the maxi skirt.
 
+## Dresses
+
+One family, `dress`: a top's bodice down to just under the waist, with a skirt sewn on over its hem, a base for
+each of the skirts' cuts. The bodice is built as the top is, at its fullest (a high round neck and sleeves to the
+wrists), and seamed as a top is; the skirt is a skirt's ring, 1.5 cm over the bodice's hem and a little out from
+it, seamed as a skirt is. Each is seamed before they're put together: an A-line skirt is as far out as the arms
+hanging beside it, and the sleeves' seams would run down it. The bodice is cut from the skin's own points, not
+split finer, so the whole dress needs no lightening after and the skirt keeps every ring.
+
+- **Neckline and sleeves:** the tops' (strapless and off the shoulders too).
+- **Length and cut:** the skirts'.
+- **Edges:** knit bands at the neck and arms with a hem hanging free, a binding all round in the trim colour, or
+  clean-cut edges with a deep blind hem.
+
+A point counts as arm when it's out past where the arm begins and within 15 cm of the arm's line (sleeve cloth
+lies within 7 cm of it, a flared skirt 32 cm or more). The minidress is a preset under its old name, and so are
+the slip dress, T-shirt dress, sundress, maxi dress, long-sleeved dress, pleated midi dress, strapless dress and
+off-shoulder dress.
+
 ## Garments that aren't families yet
 
-The bra, panties, minidress, T-shirt and joggers are each one fixed garment, built with their own hems. They're
-listed in the spec as families with no edges and no options. Converting one means rebuilding it at its fullest
-without hems and giving it edges and options. Dresses are next, and the T-shirt and joggers (the character's own)
-stay as they are.
+The bra, panties, T-shirt and joggers are each one fixed garment, built with their own hems. They're listed in
+the spec as families with no edges and no options. Converting one means rebuilding it at its fullest without hems
+and giving it edges and options. The T-shirt and joggers (the character's own) stay as they are.

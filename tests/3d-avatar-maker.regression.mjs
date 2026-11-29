@@ -2151,6 +2151,57 @@ for (const figure of Object.values(made)) figure.dispose();
         Math.max(...standOut) - Math.min(...standOut) > skirtFamily.bases.pleated.depth * 0.6,
         "skirts: a pleated one is pleated round its hem",
       );
+
+      // Dresses: a top's bodice with a skirt sewn on at the waist, a base for each cut. The neckline and sleeves
+      // are a long way from the hem, so every neckline and sleeve is cut at one length and cut, and every length and
+      // cut with one neckline and sleeve; then each edge style. Each gives cloth and a trim, its hem at its length,
+      // straps leave the arms bare and strapless leaves nothing over its line.
+      const dressFamily = looks.REALISTIC_GARMENTS.families.dress;
+      const dressBases = Object.fromEntries(
+        await Promise.all(
+          Object.keys(dressFamily.bases).map(async (base) => [
+            base,
+            (await load(`realistic-cloth-dress-${base}.pack.png`)).meshes.map((each) => ({
+              part: each.part,
+              geometry: geometryOf(each),
+            })),
+          ]),
+        ),
+      );
+      const valuesOf = (option) => dressFamily.options[option].values.map(([value]) => value);
+      const dresses = [
+        ...valuesOf("neck").flatMap((neck) =>
+          valuesOf("sleeves").map((sleeves) => ({ style: "jersey", sleeves, neck, length: "knee", cut: "aline" })),
+        ),
+        ...valuesOf("length").flatMap((length) =>
+          valuesOf("cut").map((cut) => ({ style: "jersey", sleeves: "short", neck: "scoop", length, cut })),
+        ),
+        ...valuesOf("style").map((style) => ({ style, sleeves: "straps", neck: "v", length: "mini", cut: "pleated" })),
+      ];
+      for (const chosen of dresses) {
+        const variant = variantOf("dress", chosen);
+        const cut = cutMeshes(dressBases[variant.file.slice("dress-".length)], variant, marks);
+        const named = Object.values(chosen).join(", ");
+        assert.deepEqual(
+          cut.map(({ part }) => part),
+          ["cloth", "trim"],
+          `dress (${named}): cut into cloth and its trim`,
+        );
+        const points = pointsOf(cut);
+        const hem = heightOf(marks, variant.edges.hem);
+        const lowest = Math.min(...points.map(([, , z]) => z));
+        assert.ok(Math.abs(lowest - hem) < 0.004, `dress (${named}): its hem at its length (${lowest.toFixed(3)} m)`);
+        if (!variant.edges.arm.sleeve)
+          assert.ok(
+            !points.some((point) => onArm(point) && point[2] < armpit - 0.03 && point[2] > marks.heights.waist),
+            `dress (${named}): straps leave the arms bare`,
+          );
+        if (variant.edges.neck.shape === "level")
+          assert.ok(
+            Math.max(...points.map(([, , z]) => z)) < heightOf(marks, variant.edges.neck) + 0.006,
+            `dress (${named}): nothing over its neckline`,
+          );
+      }
     }
     // Over a heavy, muscular build, inner to outer, every garment stays outside the skin: counted by rays cast at
     // the skin's own triangles, all of them, from a figure of the same shape with nothing worn.
