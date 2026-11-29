@@ -883,7 +883,7 @@ BOXERS_BAND = 0.03  # the boxer briefs' elastic
 BOXERS_LEG = 0.722  # where their legs end
 CUP = (0.08, 0.056)  # a bra cup's half width and half height
 BRA_UNDER = 0.044  # how far under the bust's furthest point forward the bra's lower edge is
-BRA_BACK = 0.008  # how far over it the band's upper edge is, at the sides and back
+BRA_BACK = 0.034  # how far over it the band's upper edge is, at the sides and back
 
 
 def line(depth, width=HEM):
@@ -1568,41 +1568,12 @@ def _armhole(F, P, strap_out, drop=0.025):
     return (np.hypot((ax - strap_out - wide) / wide, v / deep) - 1) * wide
 
 
-BRA_UNDERBUST = 0.06  # metres under a nipple's tip that the breast meets the chest: the cups' lower edge
-BRA_BAND = 0.02  # how far under that the band's lower edge is, level all the way round
-BRA_GORE = 0.016  # how high the middle between the cups is, over the cups' lower edge
-BRA_STRAP = (0.018, 0.045)  # where a strap meets its cup: out from the nipple, and up from it
-BRA_WING = 0.07  # how tall the band is at the side, where it meets the cup
-BRA_BACK = 0.034  # and at the back, where it hooks
-BRA_STRAP_WIDE = 0.012
-
-
-def bra(F, P):
-    """A plunge bra, as one is made: cups round the breasts, low between them (the gore); each cup's top edge
-    running up and out from there to where its strap is sewn on, then curving smoothly down to the band at the
-    side; the band level all the way round, tallest at the sides and lower behind; narrow straps up over the
-    shoulders, nearly straight, and down to the band behind."""
-    x, y, z = P[:, 0], P[:, 1], P[:, 2]
-    ax = np.abs(x)
-    bx, bz = F.bust[0], F.bust[2]
-    front = _front(F, y, z)
-    under = bz - BRA_UNDERBUST
-    low = under - BRA_BAND
-    sx, sz = bx + BRA_STRAP[0], bz + BRA_STRAP[1]
-    side = F.side_x(bz)
-    # (The top edge in front: from the gore up to the strap, then down to the side, easing in and out.)
-    gore = under + BRA_GORE
-    t = np.clip((ax - sx) / max(side - sx, 1e-3), 0, 1)
-    front_top = np.where(ax < sx, gore + (sz - gore) * (ax / sx) ** 1.3, sz - (sz - (low + BRA_WING)) * smoothstep(0, 1, t))
-    # (Behind: from the side's height down to the hooks', evenly.)
-    back_top = low + BRA_BACK + (BRA_WING - BRA_BACK) * np.clip(ax / side, 0, 1) ** 2
-    body = np.minimum(z - low, tailor.mix(back_top, front_top, front) - z)
-    # (The straps: up from where they're sewn on, over the shoulder, and down behind to the band.)
-    strap_front = sx + (0.1 - sx) * np.clip((z - sz) / (F.shoulder - sz), 0, 1)
-    strap_back = 0.1 + (0.088 - 0.1) * np.clip((F.shoulder - z) / (F.shoulder - low - BRA_BACK), 0, 1)
-    strap_x = tailor.mix(strap_back, strap_front, front)
-    strap = np.minimum(BRA_STRAP_WIDE / 2 - np.abs(ax - strap_x), z - tailor.mix(low + BRA_BACK - 0.01, sz - 0.01, front))
-    return np.maximum(body, strap)
+def bra_fit(F, P):
+    """A bra at its fullest, which the maker cuts to the cups, band and straps chosen (the spec's `bra` family): the
+    chest from a longline band's lower edge (the spec's `built` `low`) up over the shoulders (`top`), no hems."""
+    built = SPEC["families"]["bra"]["built"]
+    z = P[:, 2]
+    return np.minimum(_height(F, built["top"]) - z, z - _height(F, built["low"]))
 
 
 def panties_fit(F, P):
@@ -1855,12 +1826,10 @@ def _details(F):
     z = lambda P: P[..., 2]
     under_bust = F.bust[2] - 0.04
     seams = ("seam", dict(line="seam"))
-    out = {
-        "bra": [seams,
-                ("elastic", dict(width=0.008, where=lambda P: z(P) < under_bust)),
-                ("stitch", dict(at=(0.0065,), length=0.002, gap=0.0008, where=lambda P: z(P) < under_bust)),
-                ("fold", dict(width=0.006, lift=0.0003, where=lambda P: z(P) >= under_bust))],
-    }
+    # Bras (the spec's family): seamed at the sides and down the middle; a cup seam across each cup from the gore
+    # to the side, over the bust's point; the maker draws the edges' finishes.
+    cup_seam = detail.polyline([(0.012, under_bust + 0.025), (F.bust[0], F.bust[2] + 0.004), (F.bust[0] + 0.06, under_bust + 0.03)], infront)
+    out = {"bra-plain": [seams, ("line", dict(shape=cup_seam, where=lambda P: z(P) > under_bust))]}
     # Pants (the spec's family). Panelled: seams down the middle, the sides and the inside of the legs, flatlocked
     # (a flat ladder of stitches either side). Seamless knit: no seams drawn, a scrunch seam gathered down the middle
     # behind over the buttocks, honeycomb knit zones under the buttocks and behind the knees, and a raised knit
@@ -1928,7 +1897,10 @@ def _pictures(name):
 # body for each metre down from the bust, tailor.tented; None: it lies on the body, as underwear and a
 # compression top do).
 GARMENTS = {
-    "bra": dict(make=bra, layer=0, pulls=40, seams=dict(front=True, back=True, sides=True), trim=0.009),
+    # (Bras: one family, built at its fullest from a longline band up over the shoulders; the maker cuts the cups,
+    # band and straps.)
+    "bra": dict(make=bra_fit, layer=0, pulls=40, seams=dict(front=True, back=True, sides=True, shoulders=True), trim=None,
+                parts=("torso",), keep=1.0),
     # (Panties: one family, built at their fullest as boxer briefs reaching over the navel; the maker cuts the leg
     # openings along the crease of the leg.)
     "panties": dict(make=panties_fit, layer=0, pulls=18, seams=dict(front=True, back=True, inner_legs=True, sides=True), trim=None),
@@ -2056,6 +2028,8 @@ def write_landmarks(F):
         # (The trunk's half width by height, which tells the arm from the trunk under the armpit, and the arm's line.)
         "sides": {"z": r(F.heights[::2]), "x": r(F.half[::2])},
         "arm": [r(point) for point in F.arm_line],
+        # (The bust's furthest point forward, a nipple's tip: across, front to back, up. A bra's cups are drawn round it.)
+        "bust": r([abs(F.bust[0]), F.bust[1], F.bust[2]]),
     }
     with open(os.path.join(MODELS, "realistic-landmarks.json"), "w", encoding="utf-8", newline="\n") as out:
         json.dump(marks, out, indent=1)
@@ -2393,7 +2367,8 @@ def make_clothes(C, joints, tails):
                 cloth = tailor.hem(cloth, trim)
         # (Its seams cut through it as clean lines, where its pieces are sewn: the fabric is laid out piece by piece.)
         cloth = tailor.seamed(cloth, _seams(F, **seams))
-        write_garment(name, name, cloth, layer, trim)
+        # (Its full detail kept where it's cut into narrow parts, a bra's straps: thinned, they fell apart in pieces.)
+        write_garment(name, name, cloth, layer, trim, keep=garment.get("keep", 0.4))
     # The character's own shirt and pants (CC0, by Hope, made on this shape): made lighter for the browser, and
     # their texture coordinates set in metres.
     for name, (theirs, ratio) in {"tshirt": ("Shirt", 0.16), "joggers": ("Pants", 0.16)}.items():

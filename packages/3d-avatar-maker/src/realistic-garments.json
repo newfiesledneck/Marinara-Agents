@@ -354,7 +354,270 @@
   "families": {
     "bra": {
       "slot": "bra",
-      "layer": 0
+      "layer": 0,
+      "built": {
+        "low": {
+          "at": "bust",
+          "by": -0.18
+        },
+        "top": {
+          "at": "shoulder",
+          "by": 0.04
+        }
+      },
+      "edges": {
+        "band": {
+          "type": "level",
+          "label": "Band",
+          "at": "bust",
+          "by": -0.08,
+          "keep": "above"
+        },
+        "cups": {
+          "type": "cups",
+          "label": "Cups and straps",
+          "gore": 0.016,
+          "apex": 0.045,
+          "strapOut": 0.018,
+          "rise": 1.3,
+          "wing": 0.07,
+          "back": 0.034,
+          "strap": 0.012,
+          "strapBack": 0.088
+        }
+      },
+      "finish": {
+        "band": "elastic",
+        "cups": "elastic"
+      },
+      "picture": "plain",
+      "options": {
+        "style": {
+          "label": "Edges",
+          "says": "How its edges are finished: a soft elastic, a scalloped lace trim, cut clean and bonded, or a binding in the trim colour.",
+          "values": [
+            [
+              "elastic",
+              "Elastic",
+              {
+                "finish": {
+                  "band": "elastic",
+                  "cups": "elastic"
+                }
+              }
+            ],
+            [
+              "lace",
+              "Lace trim",
+              {
+                "finish": {
+                  "band": "lace_trim",
+                  "cups": "lace_trim"
+                }
+              }
+            ],
+            [
+              "bonded",
+              "Clean-cut, bonded",
+              {
+                "finish": {
+                  "band": "bonded",
+                  "cups": "bonded"
+                }
+              }
+            ],
+            [
+              "bound",
+              "Binding",
+              {
+                "finish": {
+                  "band": "binding",
+                  "cups": "binding"
+                }
+              }
+            ]
+          ]
+        },
+        "cup": {
+          "label": "Cups",
+          "says": "The cups' shape: a plunge low between them, a balconette straight across the top, a demi cut low over the bust, a full cup covering it, triangles, a straight bandeau, or a sports bra's high front.",
+          "values": [
+            [
+              "plunge",
+              "Plunge",
+              {
+                "cups": {
+                  "gore": 0.016,
+                  "apex": 0.045,
+                  "strapOut": 0.018,
+                  "rise": 1.3,
+                  "wing": 0.07,
+                  "back": 0.034
+                }
+              }
+            ],
+            [
+              "balconette",
+              "Balconette",
+              {
+                "cups": {
+                  "gore": 0.035,
+                  "apex": 0.02,
+                  "strapOut": 0.035,
+                  "rise": 0.6,
+                  "wing": 0.06,
+                  "back": 0.03
+                }
+              }
+            ],
+            [
+              "demi",
+              "Demi cup",
+              {
+                "cups": {
+                  "gore": 0.032,
+                  "apex": 0.025,
+                  "strapOut": 0.03,
+                  "rise": 0.8,
+                  "wing": 0.055,
+                  "back": 0.03
+                }
+              }
+            ],
+            [
+              "full",
+              "Full cup",
+              {
+                "cups": {
+                  "gore": 0.045,
+                  "apex": 0.06,
+                  "strapOut": 0.015,
+                  "rise": 0.7,
+                  "wing": 0.09,
+                  "back": 0.04
+                }
+              }
+            ],
+            [
+              "triangle",
+              "Triangle",
+              {
+                "cups": {
+                  "gore": 0.008,
+                  "apex": 0.075,
+                  "strapOut": 0.0,
+                  "rise": 1.0,
+                  "wing": 0.04,
+                  "back": 0.025
+                }
+              }
+            ],
+            [
+              "bandeau",
+              "Bandeau",
+              {
+                "cups": {
+                  "shape": "level",
+                  "apex": 0.035
+                }
+              }
+            ],
+            [
+              "sports",
+              "Sports",
+              {
+                "cups": {
+                  "gore": 0.09,
+                  "apex": 0.085,
+                  "strapOut": 0.005,
+                  "rise": 0.35,
+                  "wing": 0.15,
+                  "back": 0.13
+                }
+              }
+            ]
+          ]
+        },
+        "band": {
+          "label": "Band",
+          "says": "How far the band reaches under the cups: just under them, or a longline band down the ribs.",
+          "values": [
+            [
+              "regular",
+              "Regular",
+              {
+                "band": {
+                  "by": -0.08
+                }
+              }
+            ],
+            [
+              "longline",
+              "Longline",
+              {
+                "band": {
+                  "by": -0.16
+                }
+              }
+            ]
+          ]
+        },
+        "straps": {
+          "label": "Straps",
+          "says": "Its straps: regular, thin, wide, a racerback meeting between the shoulder blades, or none (strapless).",
+          "values": [
+            [
+              "regular",
+              "Regular",
+              {
+                "cups": {
+                  "strap": 0.012,
+                  "strapBack": 0.088
+                }
+              }
+            ],
+            [
+              "thin",
+              "Thin",
+              {
+                "cups": {
+                  "strap": 0.007,
+                  "strapBack": 0.088
+                }
+              }
+            ],
+            [
+              "wide",
+              "Wide",
+              {
+                "cups": {
+                  "strap": 0.022,
+                  "strapBack": 0.085
+                }
+              }
+            ],
+            [
+              "racerback",
+              "Racerback",
+              {
+                "cups": {
+                  "strap": 0.02,
+                  "strapBack": 0.03
+                }
+              }
+            ],
+            [
+              "none",
+              "None (strapless)",
+              {
+                "cups": {
+                  "strap": 0
+                }
+              }
+            ]
+          ]
+        }
+      }
     },
     "panties": {
       "slot": "panties",
@@ -2023,9 +2286,122 @@
       "name": "bra",
       "label": "Plunge bra",
       "family": "bra",
+      "options": {
+        "cup": "plunge",
+        "straps": "thin"
+      },
       "fabric": "satin",
       "colour": "#1c1b22",
-      "says": "A plunge bra: moulded cups, a band under them and thin straps."
+      "says": "A plunge bra: cups cut low between them, a band under them and thin straps."
+    },
+    {
+      "name": "balconette_bra",
+      "label": "Balconette bra",
+      "family": "bra",
+      "options": {
+        "cup": "balconette"
+      },
+      "fabric": "satin",
+      "colour": "#7a1f2b",
+      "says": "A balconette bra: its cups cut straight across the top, straps set wide."
+    },
+    {
+      "name": "demi_bra",
+      "label": "Demi bra",
+      "family": "bra",
+      "options": {
+        "cup": "demi",
+        "style": "elastic"
+      },
+      "fabric": "satin",
+      "colour": "#d8c8c0",
+      "says": "A demi bra: cups cut low over the bust, with a soft elastic edge."
+    },
+    {
+      "name": "full_cup_bra",
+      "label": "Full cup bra",
+      "family": "bra",
+      "options": {
+        "cup": "full"
+      },
+      "fabric": "jersey",
+      "colour": "#e9dcd2",
+      "says": "A full cup bra covering the bust, with regular straps."
+    },
+    {
+      "name": "triangle_bra",
+      "label": "Triangle bra",
+      "family": "bra",
+      "options": {
+        "cup": "triangle",
+        "straps": "thin"
+      },
+      "fabric": "jersey",
+      "colour": "#c23a5a",
+      "says": "Triangle cups on thin straps."
+    },
+    {
+      "name": "bralette",
+      "label": "Bralette",
+      "family": "bra",
+      "options": {
+        "cup": "triangle",
+        "style": "lace",
+        "straps": "thin"
+      },
+      "fabric": "lace",
+      "colour": "#3a2f4a",
+      "says": "A soft bralette of triangle cups with a lace edge."
+    },
+    {
+      "name": "bandeau",
+      "label": "Bandeau",
+      "family": "bra",
+      "options": {
+        "cup": "bandeau",
+        "straps": "none",
+        "style": "bonded"
+      },
+      "fabric": "stretch",
+      "colour": "#24303f",
+      "says": "A straight band of cloth round the bust, strapless."
+    },
+    {
+      "name": "strapless_bra",
+      "label": "Strapless bra",
+      "family": "bra",
+      "options": {
+        "cup": "balconette",
+        "straps": "none"
+      },
+      "fabric": "satin",
+      "colour": "#111114",
+      "says": "A balconette bra with no straps."
+    },
+    {
+      "name": "sports_bra",
+      "label": "Sports bra",
+      "family": "bra",
+      "options": {
+        "cup": "sports",
+        "straps": "racerback",
+        "style": "bonded"
+      },
+      "fabric": "stretch",
+      "colour": "#2a2a30",
+      "says": "A sports bra: a high front, wide racerback straps."
+    },
+    {
+      "name": "longline_bra",
+      "label": "Longline bra",
+      "family": "bra",
+      "options": {
+        "cup": "plunge",
+        "band": "longline"
+      },
+      "fabric": "satin",
+      "colour": "#1c1b22",
+      "says": "A plunge bra with a longline band down the ribs."
     },
     {
       "name": "panties",
