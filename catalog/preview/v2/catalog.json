@@ -15,7 +15,7 @@
         },
         "id": "3d-avatar-maker",
         "name": "3D Avatar Maker",
-        "version": "0.1.46",
+        "version": "0.1.47",
         "description": "Build a realistic 3D avatar for a character or persona on its own Home tab: start from a ready-made face, shape the body and face, pick skin, eyes, hair and clothes, then save it as a VRM or GLB file and import it under the 3D Avatars agent. No other software is needed. Alpha: the avatar blinks, talks, shows feelings and swings its hair; more is coming. Install it, then open Home → 3D Avatar Maker.",
         "engine": {
           "min": "2.4.6",
@@ -235,8 +235,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "93ed50cd9f50997162cdaba4a63320ba125103201a5c773e99e26fa9b1ee9a3f",
-            "bytes": 1477958
+            "sha256": "103102d872d5c78f74d465008485f4d307f1d13cecf6eee50287362a34cd1d3e",
+            "bytes": 1481825
           },
           {
             "path": "3d-avatar-maker-icon.webp",
@@ -1005,8 +1005,8 @@
           },
           {
             "path": "kit/avatar/realistic-skin-legs-dark-female.webp",
-            "sha256": "3b627a3b93c8a2e160b13d8d69eba170e3201d8a099ae7d9ff6b0aa10256f28c",
-            "bytes": 67724
+            "sha256": "b854717e7e51c6a69c80758f7f524c3dabf2fa2e452e587dd261ba22e697ed79",
+            "bytes": 64196
           },
           {
             "path": "kit/avatar/realistic-skin-legs-dark-male.webp",
@@ -1020,8 +1020,8 @@
           },
           {
             "path": "kit/avatar/realistic-skin-legs-light-female.webp",
-            "sha256": "35118040c3b4ecbad5737fffc31c44f31cc17e44a3800ed2782453f7825dc6ef",
-            "bytes": 108180
+            "sha256": "6048d5c36c10ba4949261fa6134ea21453821e345a8c361c6ff318eaf0f08349",
+            "bytes": 103334
           },
           {
             "path": "kit/avatar/realistic-skin-legs-light-male.webp",
@@ -1035,8 +1035,8 @@
           },
           {
             "path": "kit/avatar/realistic-skin-legs-normal-female.webp",
-            "sha256": "b9ee7f35211811173c1e2d4f55d13665fed31ff420c728f691c26e4d6c2fc9ef",
-            "bytes": 5414
+            "sha256": "797567240e0480c40c6c3aac811aa801e77e141e49fb57542ce80e938b92dc2c",
+            "bytes": 5472
           },
           {
             "path": "kit/avatar/realistic-skin-legs-normal-male.webp",
@@ -1050,8 +1050,8 @@
           },
           {
             "path": "kit/avatar/realistic-skin-legs-rough-female.webp",
-            "sha256": "094bcf43699e5fb6f30fcca2393467707fb76b66d3b2b098f070f62b0ad2e009",
-            "bytes": 17096
+            "sha256": "78490860ec3726b07d62ba014b2a41a9f193b9b399f5644759acfd38d2c0675f",
+            "bytes": 16118
           },
           {
             "path": "kit/avatar/realistic-skin-legs-rough-male.webp",
@@ -1065,8 +1065,8 @@
           },
           {
             "path": "kit/avatar/realistic-skin-torso-dark-female.webp",
-            "sha256": "789055e5421e08e2f10e677e2a3098b45ffb906c9d4a7d1d8411ec59197f2a33",
-            "bytes": 56942
+            "sha256": "698efa088d7ef6f6ea1a67b446a4bf396d7f6a56aa534e08e3d774e8bf8aaf1c",
+            "bytes": 56140
           },
           {
             "path": "kit/avatar/realistic-skin-torso-dark-male.webp",
@@ -1080,8 +1080,8 @@
           },
           {
             "path": "kit/avatar/realistic-skin-torso-light-female.webp",
-            "sha256": "567bfa03cfb0f226ec6a6ded8705db9c873ea53e20f47f8585b11d203c2b666b",
-            "bytes": 131504
+            "sha256": "67f5b9fd576b30dc565593413976ed6f6ecb565837c71a5d585743a06b71ac67",
+            "bytes": 127994
           },
           {
             "path": "kit/avatar/realistic-skin-torso-light-male.webp",
@@ -1095,8 +1095,8 @@
           },
           {
             "path": "kit/avatar/realistic-skin-torso-normal-female.webp",
-            "sha256": "fb253c188f7d4e0fb55e6976e0754843b1429374ce3788f912069f82d4741364",
-            "bytes": 3864
+            "sha256": "a424f434847b5dae58cec364ff1df060a58bb79296a8091fe01823189977873e",
+            "bytes": 3862
           },
           {
             "path": "kit/avatar/realistic-skin-torso-normal-male.webp",
@@ -1110,8 +1110,8 @@
           },
           {
             "path": "kit/avatar/realistic-skin-torso-rough-female.webp",
-            "sha256": "9a668072c89df280c712fc26469454e06fa211cb6605a3fddd03f0ef41b5bf3b",
-            "bytes": 26332
+            "sha256": "26b2b4d5ec81dc406c1fd382b8ab4cce50f7cf6dba297dea21aba81536900de7",
+            "bytes": 26158
           },
           {
             "path": "kit/avatar/realistic-skin-torso-rough-male.webp",
@@ -1135,8 +1135,8 @@
           },
           {
             "path": "kit/avatar/realistic-thumbs-clothes.webp",
-            "sha256": "3b7d097162967d50dd70fbcbf5c9806126341f6f4d6c4acd9106e9aa6ab504ca",
-            "bytes": 135032
+            "sha256": "662896a9a3f15f732e24bd44f4c5c67557a030c425d08d6f45d3a75263a780f5",
+            "bytes": 137184
           },
           {
             "path": "kit/avatar/realistic-thumbs-fabrics.webp",
@@ -1167,9 +1167,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/3d-avatar-maker.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/3d-avatar-maker-0.1.46.zip",
-        "sha256": "f4ba6c69ae43e74be9140e32a62c826a2e8b1be80f9d3071d816395d7c51982e",
-        "bytes": 33610379
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/3d-avatar-maker-0.1.47.zip",
+        "sha256": "eefb29882a657031d3e4d5d59af6ca48804060b210b43c034bd34335366cacc8",
+        "bytes": 33602616
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/3d-avatar-maker/README.md"
     },

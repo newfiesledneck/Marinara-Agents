@@ -437,7 +437,16 @@ and after, are in the hand-over note.
   - **Our rig.** It is the same Unreal mannequin, so `recordedPose` turns each bone that far from where it
     stands in this body's own T-pose (the arms levelled from the A-pose), parent first, and moves the hips by
     the clip's offset times this body's leg.
+  - **The legs.** This body's T-pose has its legs as built, the thighs angled out and the toes turned out; the
+    library's point straight down, toes ahead. For the clips, the reference aims this body's thighs and shins
+    along the library's (`legs` in the JSON) and turns its feet ahead, so the walk keeps its feet at hip width
+    instead of twice that.
   - **The floor.** The lower foot is then put back on the floor, so any leg length stands on it.
+  - **Standing at ease** (`STANDS`, `settle`). Every standing clip in both libraries shares one fighting stance:
+    feet twice hip width, one well ahead, knees bent. For the idle and the motions that stand in it, each foot
+    moves most of the way in under its hip and level with the other, the back foot turns nearer ahead, and the
+    hips rise so the knees straighten. The idle's and the walk's elbows are straightened by half and two fifths
+    (`ELBOWS`).
   - **Sequences.** A motion is a loop of clips (sit down, sit, talk, stand up, stand). A different clip eases
     in over 0.3 s; a loop repeated goes straight on. A quick drop (into the crouch and out of it) plays at
     0.6 speed, so long hair on its springs follows rather than flies up.

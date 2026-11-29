@@ -6,8 +6,10 @@
 // (CC0), converted by scripts/build-3d-avatar-maker-clips.mjs into clips/ual.json. Each frame there holds
 // every humanoid bone's turn away from the T-pose in the model's own space, and the hips' movement in leg
 // lengths, so a clip plays on either body at any height, limb length or head size: each bone is turned that
-// far from where it stands in this body's own T-pose (`recordedPose`). The feet are then put back on the
-// floor, whatever the legs' proportions.
+// far from where it stands in this body's own T-pose, its legs stood as the clips' figure's are
+// (`referenceOf`, `recordedPose`). The feet are then put back on the floor, whatever the legs' proportions.
+// The library stands ready to fight, so its standing clips are stood at ease (`settle`), and the elbows of
+// its idle and walk are eased (`straightenElbows`).
 //
 // Waving and stretching have no clip, so they're written here: a function of the time that says where the
 // hips go and how they turn, how the spine and head turn, where each arm points and each foot stands, put on
@@ -251,6 +253,28 @@ const POSES = {
 const BONES = data.bones;
 const COUNT = BONES.length;
 const FADE = 0.3; // seconds one clip eases into the next
+/**
+ * The clips that stand as the library's idle does, ready to fight: feet twice the hips' width apart, one a
+ * good step ahead of the other, knees bent. `settle` stands them at ease.
+ */
+const STANDS = new Set([
+  "idle",
+  "lookAround",
+  "talk",
+  "phone",
+  "yes",
+  "no",
+  "foldArms",
+  "surprise",
+  "cry",
+  "drink",
+  "celebrate",
+]);
+/**
+ * How far the elbows straighten in a clip, from what it has: the library's idle holds its arms bent and
+ * ready, and its walk pumps them, bent as far all the way through.
+ */
+const ELBOWS = { idle: 0.5, walk: 0.4 };
 /** The clips, unpacked once: each bone's turn as x, y, z, w per frame, and the hips' offsets. */
 const CLIPS = Object.fromEntries(
   Object.entries(data.clips).map(([name, clip]) => {
@@ -260,7 +284,8 @@ const CLIPS = Object.fromEntries(
       rotations.set([x, y, z, Math.sqrt(Math.max(0, 1 - x * x - y * y - z * z))], i * 4);
     }
     const hips = Float32Array.from(clip.hips, (value) => value / data.scale);
-    return [name, { duration: clip.duration, frames: clip.frames, rotations, hips }];
+    const stands = STANDS.has(name) ? 1 : 0;
+    return [name, { duration: clip.duration, frames: clip.frames, rotations, hips, stands, elbows: ELBOWS[name] ?? 0 }];
   }),
 );
 /** Each recorded motion laid out: its clips one after another, each with when it starts and how it eases in. */
@@ -284,7 +309,12 @@ const PLANS = Object.fromEntries(
     return [id, { ...motion, plays, length: at - plays[0].fade }];
   }),
 );
-const sampled = Array.from({ length: 2 }, () => ({ rotations: BONES.map(() => new Quaternion()), hips: [0, 0, 0] }));
+const sampled = Array.from({ length: 2 }, () => ({
+  rotations: BONES.map(() => new Quaternion()),
+  hips: [0, 0, 0],
+  stands: 0,
+  elbows: 0,
+}));
 const qa = new Quaternion();
 const qb = new Quaternion();
 
@@ -301,10 +331,15 @@ function sample(clip, seconds, out) {
   }
   for (let axis = 0; axis < 3; axis++)
     out.hips[axis] = lerp(clip.hips[frame * 3 + axis], clip.hips[next * 3 + axis], t);
+  out.stands = clip.stands;
+  out.elbows = clip.elbows;
   return out;
 }
 
-/** Recorded motion `id`'s pose `seconds` in: { rotations, hips, facing }. */
+/**
+ * Recorded motion `id`'s pose `seconds` in: { rotations, hips, stands (how much it stands as STANDS do),
+ * elbows (ELBOWS), facing }.
+ */
 function recordedAt(id, seconds) {
   const { plays, length, spin, calm } = PLANS[id];
   const round = Math.floor(seconds / length);
@@ -322,29 +357,53 @@ function recordedAt(id, seconds) {
     for (let bone = 0; bone < COUNT; bone++)
       pose.rotations[bone].slerpQuaternions(from.rotations[bone], pose.rotations[bone], w);
     for (let axis = 0; axis < 3; axis++) pose.hips[axis] = lerp(from.hips[axis], pose.hips[axis], w);
+    pose.stands = lerp(from.stands, pose.stands, w);
+    pose.elbows = lerp(from.elbows, pose.elbows, w);
   }
   if (calm) {
     const [clip, amount] = calm;
     const other = sample(CLIPS[clip], seconds % CLIPS[clip].duration, sampled[1]);
     for (let bone = 0; bone < COUNT; bone++) pose.rotations[bone].slerp(other.rotations[bone], amount);
     for (let axis = 0; axis < 3; axis++) pose.hips[axis] = lerp(pose.hips[axis], other.hips[axis], amount);
+    pose.stands = lerp(pose.stands, other.stands, amount);
+    pose.elbows = lerp(pose.elbows, other.elbows, amount);
   }
-  return { rotations: pose.rotations, hips: pose.hips, facing: spin ? (TAU * seconds) / spin : 0 };
+  return { ...pose, facing: spin ? (TAU * seconds) / spin : 0 };
 }
-const references = new WeakMap();
+const references = { chat: new WeakMap(), clips: new WeakMap() };
 /**
- * Each humanoid bone's turn in this body's own T-pose, the pose the clips are measured from: the arms level
- * and the fingers straight along them (figure.js tPose), as the clips' own figure rests. (Measured from the
- * fingers' soft curl at rest, every clip curled them that much further, through the palm.)
+ * Each humanoid bone's turn in this body's own T-pose, the pose the turns are measured from: the arms level
+ * and the fingers straight along them (figure.js tPose). (Measured from the fingers' soft curl at rest, every
+ * clip curled them that much further, through the palm.) For the clips, the legs also stand as the clips'
+ * own figure's do, straight down with the toes ahead: this body rests with its legs apart and its toes out,
+ * and every step kept that, so it walked with its feet twice as far apart as the hips, toes out. A chat turns
+ * from the T-pose the file is saved in, legs as built.
  */
-function referenceOf(figure) {
-  let reference = references.get(figure);
+function referenceOf(figure, kind = "chat") {
+  let reference = references[kind].get(figure);
   if (reference) return reference;
   tPose(figure);
   const n = figure.humanoid;
+  if (kind === "clips")
+    for (const side of ["left", "right"]) {
+      const [thigh, calf, foot, toes] = ["UpperLeg", "LowerLeg", "Foot", "Toes"].map((part) => n[`${side}${part}`]);
+      if (!thigh || !calf || !foot) continue;
+      // (The foot keeps its turn, flat on the floor as built, then turns about the upright to point ahead.)
+      const flat = foot.getWorldQuaternion(new Quaternion());
+      aimBone(thigh, calf, v1.fromArray(data.legs[`${side}UpperLeg`]).normalize());
+      aimBone(calf, foot, v1.fromArray(data.legs[`${side}LowerLeg`]).normalize());
+      foot.quaternion.copy(foot.parent.getWorldQuaternion(q1).invert().multiply(flat));
+      foot.updateMatrixWorld(true);
+      if (toes) {
+        const now = toes.getWorldPosition(v1).sub(foot.getWorldPosition(v2));
+        const want = v3.fromArray(data.legs[`${side}Foot`]);
+        turnInWorld(foot, UP, Math.atan2(want.x, want.z) - Math.atan2(now.x, now.z));
+      }
+    }
+  figure.root.updateMatrixWorld(true);
   reference = BONES.map((name) => n[name]?.getWorldQuaternion(new Quaternion()) ?? null);
   restPose(figure);
-  references.set(figure, reference);
+  references[kind].set(figure, reference);
   return reference;
 }
 
@@ -352,8 +411,9 @@ const worlds = new Map();
 /** The figure in recorded motion `id` at `seconds`, from rest. */
 function recordedPose(figure, id, seconds) {
   const rig = rigOf(figure);
-  const reference = referenceOf(figure);
+  const reference = referenceOf(figure, "clips");
   const pose = recordedAt(id, seconds);
+  if (pose.elbows > 0) straightenElbows(pose.rotations, pose.elbows);
   restPose(figure);
   const n = figure.humanoid;
   // Each bone turned as far from its T-pose as the clip's was, in the world; its own turn is that against its
@@ -376,8 +436,65 @@ function recordedPose(figure, id, seconds) {
     low = Math.min(low, leg.foot.getWorldPosition(v1).y - leg.ankle.y, leg.toes.getWorldPosition(v1).y - leg.toesAt.y);
   }
   if (Number.isFinite(low)) moveHips(rig, v1.set(0, -low, 0));
+  if (pose.stands > 0) settle(rig, pose.stands);
   turnInWorld(rig.hips, UP, pose.facing);
   figure.root.updateMatrixWorld(true);
+}
+
+/** For each side, the places in BONES of the upper arm, the forearm, and the forearm's hand and fingers. */
+const ARMS = ["left", "right"].map((side) => [
+  BONES.indexOf(`${side}UpperArm`),
+  BONES.indexOf(`${side}LowerArm`),
+  BONES.flatMap((name, i) => (name.startsWith(side) && /Hand|Index|Middle|Ring|Little|Thumb/u.test(name) ? [i] : [])),
+]);
+const unbend = new Quaternion();
+/**
+ * Each elbow straightened by `share` of its bend: the forearm, hand and fingers turned together towards the
+ * upper arm's turn (the elbow as straight as in the T-pose when they match), so the wrist and fingers keep
+ * their shape.
+ */
+function straightenElbows(rotations, share) {
+  for (const [upper, lower, hand] of ARMS) {
+    const forearm = rotations[lower];
+    unbend.copy(forearm).slerp(rotations[upper], share).multiply(q1.copy(forearm).invert());
+    for (const i of [lower, ...hand]) rotations[i].premultiply(unbend);
+  }
+}
+
+/**
+ * A clip that stands ready to fight (STANDS) stood at ease, by `weight`: each foot brought in under its hip
+ * and nearer level with the other, and the hips raised so the knees straighten as the feet come in (rather
+ * than bend further), as far as the leg that would straighten first allows. The feet stay flat on the floor,
+ * turned nearer ahead.
+ */
+function settle(rig, weight) {
+  const ankles = SIDES.map((side) => rig.legs[side].foot.getWorldPosition(new Vector3()));
+  const middle = (ankles[0].z + ankles[1].z) / 2;
+  let rise = Infinity;
+  const plans = SIDES.map((side, i) => {
+    const leg = rig.legs[side];
+    const hip = leg.thigh.getWorldPosition(new Vector3());
+    const ankle = ankles[i];
+    const pole = leg.calf.getWorldPosition(new Vector3()).sub(hip).projectOnPlane(v1.copy(ankle).sub(hip).normalize());
+    const length = lerp(hip.distanceTo(ankle), (leg.upper + leg.lower) * 0.985, weight * 0.7);
+    // (A little apart still, and the stagger of a weight shifted rather than a step.)
+    ankle.x = lerp(ankle.x, hip.x + (ankle.x - hip.x) * 0.3, weight);
+    ankle.z = lerp(ankle.z, middle + (ankle.z - middle) * 0.3, weight);
+    const across = Math.hypot(ankle.x - hip.x, ankle.z - hip.z);
+    rise = Math.min(rise, Math.sqrt(Math.max(0, length ** 2 - across ** 2)) - (hip.y - ankle.y));
+    // (The back foot of the stance turned well out: turned in towards ahead, a little out still.)
+    const toes = leg.toes.getWorldPosition(new Vector3()).sub(leg.foot.getWorldPosition(v2));
+    const out = toes.lengthSq() > 1e-8 ? Math.atan2(toes.x, toes.z) - (i ? -0.12 : 0.12) : 0;
+    const turn = new Quaternion().setFromAxisAngle(UP, -out * weight * 0.7);
+    return {
+      leg,
+      ankle,
+      pole: pole.lengthSq() > 1e-8 ? pole.normalize() : FORWARD.clone(),
+      turn: turn.multiply(leg.foot.getWorldQuaternion(q1)),
+    };
+  });
+  if (rise > 0) moveHips(rig, v1.set(0, rise, 0));
+  for (const { leg, ankle, pole, turn } of plans) poseLeg(leg, ankle, turn, pole);
 }
 
 // ── As in a chat ──

@@ -337,7 +337,7 @@
           "front": 0.5,
           "back": 0.7,
           "backGusset": 0.03,
-          "drop": 0.012,
+          "drop": 0.04,
           "down": 0,
           "side": 0.065
         }
@@ -484,7 +484,7 @@
                   "backGusset": 0.006,
                   "down": 0,
                   "side": 0.09,
-                  "drop": 0.012
+                  "drop": 0.04
                 }
               }
             ],
@@ -499,7 +499,7 @@
                   "back": 0.35,
                   "backGusset": 0.015,
                   "down": 0,
-                  "drop": 0.012
+                  "drop": 0.04
                 }
               }
             ],
@@ -514,7 +514,7 @@
                   "back": 0.5,
                   "backGusset": 0.022,
                   "down": 0,
-                  "drop": 0.012
+                  "drop": 0.04
                 }
               }
             ],
@@ -529,7 +529,7 @@
                   "backGusset": 0.03,
                   "down": 0,
                   "side": 0.065,
-                  "drop": 0.012
+                  "drop": 0.04
                 }
               }
             ],
@@ -544,7 +544,7 @@
                   "backGusset": 0.03,
                   "down": 0,
                   "side": 0.06,
-                  "drop": 0.012
+                  "drop": 0.04
                 }
               }
             ],
@@ -559,7 +559,7 @@
                   "backGusset": 0.025,
                   "down": 0,
                   "side": 0.1,
-                  "drop": 0.012
+                  "drop": 0.04
                 }
               }
             ],
@@ -574,7 +574,7 @@
                   "back": 1.4,
                   "backGusset": 0.04,
                   "down": 0,
-                  "drop": 0.012
+                  "drop": 0.04
                 }
               }
             ],
@@ -589,7 +589,7 @@
                   "backGusset": 0.04,
                   "down": 0,
                   "side": 0.045,
-                  "drop": 0.012
+                  "drop": 0.04
                 }
               }
             ],

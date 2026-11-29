@@ -44,8 +44,12 @@ const HIDE_IN = 0.015; // a garment's points this far in from its edges hide the
 const HIDE_IN_UNDER = 0.008; // …and an undergarment's, this far in (coveredSkin)
 const HIDE_NEAR = 0.008; // …when that skin is no further under them than this
 const ENCLOSED_BY = 0.75; // of a patch's rim one garment must cover for the patch to be covered too (coveredSkin)
-const SEAM_CLOSE = 0.003; // metres: points on a garment's open edges this close are one, a seam closed up (garmentKit)
+const SEAM_CLOSE = 0.003; // metres: points on a garment's open edges this close are one, a seam closed up (garmentKit)…
+const SEAM_STEPS = 4; // …unless this few steps apart along the cloth
 const OPENING = 0.15; // metres round an open edge must be to count as one of a garment's edges (tailor.py OPENING)
+const COVER_REACH = 0.02; // metres: a garment's point this near a point of the skin can hide it (coveredSkin)…
+const COVER_ACROSS = 0.009; // …if it lies over the skin, no further across it than this
+const TRIM_SHOWN = 0.004; // metres past a cut-out band (a lace trim) the skin under it stays drawn (coveredSkin)
 const FILL_AROUND = 0.75; // of a point of the skin's neighbours one garment must hide for it to hide that point too
 const COVER_NEAR = 0.012; // metres: a garment's cloth this near another's worn over it isn't drawn (hideUnder)
 const ENCLOSED = 600; // a patch of skin no bigger than this many points, one garment covering all round it, is covered too (coveredSkin)
@@ -284,24 +288,56 @@ function garmentKit(body, family, variant) {
       // (And the panels either side of a seam closed up where they don't quite meet: made lighter apart, a panel's
       // edge can stray a millimetre or two off its neighbour's where seams cross, and the skin showed through the gap.
       // Points on an open edge within SEAM_CLOSE of another's are one.)
+      // (Not a triangle two of whose points are one: welded, its two edges between them counted one edge twice, and
+      // a hem through it wasn't open there, nor long enough on either side to count as an opening, so the skin past
+      // a leg opening of panties was hidden as if well under them, and showed as a notch of nothing.)
+      const flat = (mesh, t) => {
+        const [a, b, c] = [0, 1, 2].map((k) => same[mesh.start + mesh.geometry.index.array[t + k]]);
+        return a === b || b === c || a === c;
+      };
       const uses = new Map();
       for (const mesh of meshes) {
         const index = mesh.geometry.index.array;
         for (let t = 0; t < index.length; t += 3)
-          for (let k = 0; k < 3; k++) {
+          for (let k = 0; k < 3 && !flat(mesh, t); k++) {
             const [a, b] = [same[mesh.start + index[t + k]], same[mesh.start + index[t + ((k + 1) % 3)]]];
             const key = a < b ? a * count + b : b * count + a;
             uses.set(key, (uses.get(key) ?? 0) + 1);
           }
       }
       const open = new Uint8Array(count);
-      for (const [key, n] of uses) if (n === 1) open[Math.floor(key / count)] = open[key % count] = 1;
+      const linked = Array.from({ length: count }, () => []);
+      for (const [key, n] of uses) {
+        const [a, b] = [Math.floor(key / count), key % count];
+        linked[a].push(b);
+        linked[b].push(a);
+        if (n === 1) open[a] = open[b] = 1;
+      }
+      // (Not points a few steps apart along the cloth, as two of one hem's are: where a cut runs through small
+      // triangles its points lie closer than SEAM_CLOSE, and closing them up shrank a narrow band to nothing, the
+      // sides of low panties between the waistband and the leg openings.)
+      const steps = (p) => {
+        const seen = new Set([p]);
+        let ring = [p];
+        for (let step = 0; step < SEAM_STEPS; step++) {
+          const next = [];
+          for (const a of ring)
+            for (const b of linked[a])
+              if (!seen.has(b)) {
+                seen.add(b);
+                next.push(b);
+              }
+          ring = next;
+        }
+        return seen;
+      };
       const gaps = new Map(); // (a cell SEAM_CLOSE wide → the open points in it)
       const gapOf = (c) => Math.floor(c / SEAM_CLOSE);
       const closed = Int32Array.from(same);
       for (let p = 0; p < count; p++) {
         if (!open[p] || same[p] !== p) continue;
         const [x, y, z] = [0, 1, 2].map((c) => gapOf(position[p * 3 + c]));
+        const own = steps(p);
         let best = -1;
         let nearest = SEAM_CLOSE;
         for (let dx = -1; dx <= 1; dx++)
@@ -313,7 +349,7 @@ function garmentKit(body, family, variant) {
                   position[p * 3 + 1] - position[q * 3 + 1],
                   position[p * 3 + 2] - position[q * 3 + 2],
                 );
-                if (far < nearest && !uses.has(p < q ? p * count + q : q * count + p)) {
+                if (far < nearest && !own.has(q)) {
                   nearest = far;
                   best = q;
                 }
@@ -336,6 +372,7 @@ function garmentKit(body, family, variant) {
             const b = same[mesh.start + index[t + ((k + 1) % 3)]];
             near[a].add(b);
             near[b].add(a);
+            if (flat(mesh, t)) continue;
             const key = a < b ? `${a},${b}` : `${b},${a}`;
             edges.set(key, (edges.get(key) ?? 0) + 1);
           }
@@ -386,12 +423,16 @@ function garmentKit(body, family, variant) {
       // (How much each point hugs the skin: all of it in a band whose finish hugs (an elastic or a waistband),
       // easing out over HUG_EASE past it; none elsewhere, or in a garment as built.)
       const hug = new Float32Array(count);
+      // (And how far in from its nearest edge the skin under it stays drawn: past a band of a cut-out fabric, a lace
+      // trim, the skin shows through that band.)
+      const shown = new Float32Array(count);
       if (variant) {
         const finishes = Object.keys(variant.edges).map((edge) => REALISTIC_GARMENTS.finishes[variant.finish[edge]]);
         for (const mesh of meshes) {
           const hem = mesh.geometry.attributes.hem.array;
           for (let p = 0; p < mesh.geometry.attributes.position.count; p++) {
             const finish = finishes[hem[p * 3 + 2]];
+            if (finish.fabric) shown[mesh.start + p] = finish.width + TRIM_SHOWN;
             if (!finish.hugs) continue;
             const t = Math.min(1, Math.max(0, (hem[p * 3] - finish.width) / HUG_EASE));
             hug[mesh.start + p] = 1 - t * t * (3 - 2 * t);
@@ -419,6 +460,7 @@ function garmentKit(body, family, variant) {
         same,
         near: near.map((set) => [...set]),
         inside: Float32Array.from(same, (p) => inside[p]),
+        shown: Float32Array.from(same, (p) => shown[p]),
       };
     }),
   );
@@ -512,22 +554,80 @@ export function coveredSkin(body, garments) {
   // (Which garments cover each point, a bit each: a patch is only filled in when one garment covers most of its rim.)
   const covered = new Uint8Array(skin.total);
   const by = new Uint32Array(skin.total);
-  // (Never the skin a garment's edge is tied to, for that garment: where the skin's points lie a centimetre apart,
-  // cloth well in from a hem can be nearest to skin just past it, which, left undrawn, showed as notches of nothing
-  // under the hem. Skin under one garment's edge that another covers well in from its own stays hidden: panties'
-  // leg line under shorts was drawn, and showed through the shorts as the legs moved.)
+  // (Never the skin by a garment's edge, for that garment: where the skin's points lie a centimetre apart, cloth well
+  // in from a hem can be nearest to skin just past it, which, left undrawn, showed as notches of nothing under the
+  // hem. Skin under one garment's edge that another covers well in from its own stays hidden: panties' leg line
+  // under shorts was drawn, and showed through the shorts as the legs moved. No ring more past that: one kept the
+  // skin a centimetre or two in from a leg opening drawn, and it came through the cloth over it in flecks.)
   const edge = new Uint32Array(skin.total);
   garments.forEach(({ kit, fabric, layer }, g) => {
     // (A sheer or cut-out garment hides nothing: the skin shows through it.)
     if (fabric[4] > 0 || fabric[5]) return;
     // (Underwear lies on the skin, its elastic drawn onto it: its edges can't stand off it, so it hides the skin
-    // closer to them, and over the hollows of the lower back the skin under its waistband didn't show through it.)
+    // closer to them, and over the hollows of the lower back the skin under its waistband didn't show through it.
+    // But not under a band of a cut-out fabric of its own, a lace trim: the skin shows through that (kit.shown, by
+    // that edge only: by all of them, the skin under a lace pair's waistband showed through its back in flecks).)
     const hideIn = layer === 0 ? HIDE_IN_UNDER : HIDE_IN;
     for (let p = 0; p < kit.count; p++) {
-      if (kit.inside[p] < hideIn / 2)
-        for (let k = 0; k < CARRY_NEAREST; k++) edge[kit.tied.ids[p * CARRY_NEAREST + k]] |= 1 << g;
-      if (kit.inside[p] < hideIn || kit.above[p] > HIDE_NEAR) continue;
+      if (kit.inside[p] < Math.max(hideIn, kit.shown[p]) || kit.above[p] > HIDE_NEAR) continue;
       for (let k = 0; k < CARRY_NEAREST; k++) by[kit.tied.ids[p * CARRY_NEAREST + k]] |= 1 << g;
+    }
+    // (And each point of the skin the other way round: hidden when the garment lies over it, `over`. Where the
+    // cloth's points lie further apart than the skin's, patches of skin none of them was nearest to were left drawn
+    // under it, a fraction of a millimetre under, and showed through in flecks.)
+    const cells = new Map();
+    const cellOf = (x, y, z) =>
+      `${Math.floor(x / COVER_REACH)},${Math.floor(y / COVER_REACH)},${Math.floor(z / COVER_REACH)}`;
+    for (let p = 0; p < kit.count; p++) {
+      const key = cellOf(kit.position[p * 3], kit.position[p * 3 + 1], kit.position[p * 3 + 2]);
+      if (!cells.has(key)) cells.set(key, []);
+      cells.get(key).push(p);
+    }
+    const nearestTo = (x, y, z) => {
+      const [cx, cy, cz] = [x, y, z].map((c) => Math.floor(c / COVER_REACH));
+      let best = -1;
+      let nearest = COVER_REACH * COVER_REACH;
+      for (let dx = -1; dx <= 1; dx++)
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dz = -1; dz <= 1; dz++)
+            for (const p of cells.get(`${cx + dx},${cy + dy},${cz + dz}`) ?? []) {
+              const d =
+                (x - kit.position[p * 3]) ** 2 +
+                (y - kit.position[p * 3 + 1]) ** 2 +
+                (z - kit.position[p * 3 + 2]) ** 2;
+              if (d < nearest) {
+                nearest = d;
+                best = p;
+              }
+            }
+      return best;
+    };
+    // (Whether the garment lies over a point of the skin, well in from its edges: its nearest point to it, within
+    // COVER_REACH, no further under or over it than SINK or HIDE_NEAR along `n` (the skin's normal there), nor
+    // further across it than COVER_ACROSS: across a leg's crease, the thigh's skin is as near cloth well inside
+    // panties whose edge it's outside.)
+    const over = (x, y, z, [nx, ny, nz]) => {
+      const best = nearestTo(x, y, z);
+      if (best < 0 || kit.inside[best] < Math.max(hideIn, kit.shown[best])) return false;
+      const n = Math.hypot(nx, ny, nz) || 1;
+      const [ox, oy, oz] = [kit.position[best * 3] - x, kit.position[best * 3 + 1] - y, kit.position[best * 3 + 2] - z];
+      const height = (ox * nx + oy * ny + oz * nz) / n;
+      const across = Math.sqrt(Math.max(0, ox * ox + oy * oy + oz * oz - height * height));
+      return height > -SINK && height <= HIDE_NEAR && across <= COVER_ACROSS;
+    };
+    for (let v = 0; v < skin.total; v++) {
+      const [x, y, z] = [skin.position[v * 3], skin.position[v * 3 + 1], skin.position[v * 3 + 2]];
+      const best = nearestTo(x, y, z);
+      if (best < 0) continue;
+      // (The skin by an edge, the cloth nearest it at its edge, stays drawn for this garment: there the cloth well in
+      // from a hem can be nearest to skin just past it, which, left undrawn, showed as notches of nothing under the
+      // hem. Marked from the skin's side: marked from the cloth's, an edge's nearest skin, on the buttocks 2 or 3 cm
+      // in, kept most of a cheeky pair's back drawn.)
+      if (kit.inside[best] < Math.max(hideIn / 2, kit.shown[best])) {
+        edge[v] |= 1 << g;
+        continue;
+      }
+      if (over(x, y, z, [skin.normal[v * 3], skin.normal[v * 3 + 1], skin.normal[v * 3 + 2]])) by[v] |= 1 << g;
     }
   });
   // (And a small patch of skin that one garment covers most of the way round, the nipples and the navel: few of its points are
@@ -554,17 +654,6 @@ export function coveredSkin(body, garments) {
   }
   for (let v = 0; v < skin.total; v++) edge[skin.same[v]] |= edge[v];
   for (let v = 0; v < skin.total; v++) by[v] &= ~edge[skin.same[v]];
-  // (And one ring of points in from where the covered skin meets drawn skin: the cloth reaches HIDE_IN past it.)
-  const ring = [];
-  for (let v = 0; v < skin.total; v++) {
-    if (skin.same[v] !== v || !by[v]) continue;
-    for (let i = skin.nextAt[v]; i < skin.nextAt[v + 1]; i++)
-      if (!by[skin.next[i]]) {
-        ring.push(v);
-        break;
-      }
-  }
-  for (const v of ring) by[v] = 0;
   for (let v = 0; v < skin.total; v++) by[v] = by[skin.same[v]];
   for (let v = 0; v < skin.total; v++) covered[v] = by[v] ? 1 : 0;
   const filled = covered.slice();
@@ -731,12 +820,15 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
   // The skin to keep garments off, as shaped: what's drawn of it, and what isn't. Cloth may sink a little under
   // the skin it hides (SINK: the moves it takes are evened out, so on a much fuller build it falls a little
   // short); no more, so a breast the sliders make much fuller still fills its bra.
+  // (Every point of the drawn skin, not one a few millimetres wide: kept off fewer, cloth sank between them to a
+  // fraction of a millimetre over the skin, and the two flickered through each other.)
   const skinOfCovered = (hidden) =>
     skinCloud(
       skin.meshes.map((mesh) => ({
         ...shaped.get(mesh),
         keep: (_x, _y, _z, v) => Boolean(covered.get(mesh)?.[v]) === hidden,
       })),
+      hidden ? undefined : 0,
     );
   const skinCloudNow = skinOfCovered(false);
   const hiddenCloud = skinOfCovered(true);
@@ -906,6 +998,11 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
         roughness: 1,
         metalness: 0,
         side: DoubleSide,
+        // (Drawn a hair in front of what's at the same depth: a band lies on the skin by its hem, which stays drawn,
+        // and posed, the two flickered through each other in flecks.)
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -2,
         // (Cut-out cloth blended as far as its picture is clear, not cut at a threshold: lace and fishnet threads are
         // finer than a pixel from afar, where their picture's smaller copies are all half clear.)
         ...((sheer > 0 || cut) && !solid ? { transparent: true, opacity: 1 - sheer, depthWrite: false } : {}),
