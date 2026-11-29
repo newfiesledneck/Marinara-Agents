@@ -7,9 +7,11 @@ reuses what is already here. Read it before adding or changing a garment. `AGENT
 ## The parts
 
 - **Family:** a garment built once, at its fullest. Pants, for example, are built high-waisted and down to the
-  ankles. A family names its **edges** (`top`, `leg`; later `neck`, `arm`, `hem`), and each edge is a line on
-  the body where the garment can be cut.
-- **Options:** the choices a family offers, each with a few **values**. Pants have rise, length, style and sides.
+  ankles; tops with a high round neck, sleeves to the wrists and a hem just under the hips. A family names its
+  **edges** (pants: `top`, `leg`; tops: `neck`, `arm`, `hem`), and each edge is a line on the body where the
+  garment can be cut.
+- **Options:** the choices a family offers, each with a few **values**. Pants have rise, length, style and sides;
+  tops have edges, sleeves, neckline and length.
   A value sets an edge's line, how an edge is finished, or which style picture is used.
 - **Preset:** a named item in the Clothes list: a family, values for its options, and a default fabric and
   colour. Leggings, dolphin shorts, bike shorts, skinny jeans and leather pants are all presets of pants. After
@@ -61,17 +63,23 @@ Each edge is a primitive with parameters. It's measured on the body's base shape
 
 - The landmarks are measured by `make_realistic.py` `Figure` and written to
   `assets/models/realistic-landmarks.json`, which is packed into the body's file.
-- Heights: ankle, knee, crotch, hips, navel, waist, armpit, shoulder.
+- Heights: ankle, knee, crotch, hips, navel, waist, bust, armpit, shoulder.
 - Tables: the trunk's middle front to back by height (`middle`), each leg's middle by height (`legs`, evened out
-  over 7 cm where it's read: measured row by row it's a few millimetres off), and the ridge of the shoulders.
+  over 7 cm where it's read: measured row by row it's a few millimetres off), the ridge of the shoulders
+  (`ridge`), the trunk's half width by height (`sides`) and the arm's line, shoulder to elbow to wrist (`arm`).
+- Where the arm begins: under the armpit, the trunk's side at that height; above it, straight up from the
+  armpit's and over the shoulder, as a sleeve is set in. (The trunk's own outline narrows to the neck over the
+  shoulders, and would count their tops as arm.) A point 1.2 cm past that is on the arm.
 
 A height is written `{"at": "navel", "by": -0.022}` (the navel's height, 2.2 cm lower), or
 `{"between": ["knee", "ankle"], "share": 0.45}` (45 % of the way from the knee down to the ankle).
 
-| Primitive | Keeps                     | Parameters                                                                                                                                                                                                                                                                                                                   |
-| --------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `level`   | below it (a top edge)     | its height; `dip` (metres lower at the middle in front, easing out over `dipWide`)                                                                                                                                                                                                                                           |
-| `leg`     | above it (round each leg) | its height; `front` and `back` (a cheeky cut: metres higher towards the hip in front and behind, rising from the crotch, so no cloth hangs under the buttocks); `side` and `sideWide` (a dolphin short's split: a rounded arch that high up the outside of each leg, `sideWide` metres round the leg either side of its top) |
+| Primitive  | Keeps                                                               | Parameters                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `level`    | below it (a top edge); with `keep: "above"`, above it (a top's hem) | its height; `dip` (metres lower at the middle in front, easing out over `dipWide`)                                                                                                                                                                                                                                                                                            |
+| `leg`      | above it (round each leg)                                           | its height; `front` and `back` (a cheeky cut: metres higher towards the hip in front and behind, rising from the crotch, so no cloth hangs under the buttocks); `side` and `sideWide` (a dolphin short's split: a rounded arch that high up the outside of each leg, `sideWide` metres round the leg either side of its top)                                                  |
+| `neckline` | below it                                                            | `shape`: `round`, a curve on the body unrolled over the shoulders (`front` and `back`: how far down from the ridge of the shoulders its middle is, in front and behind; `width`: how far out it meets the ridge; `square`: its power, 1 a V, 2 an oval, higher a squarer U); or `level`, level round the body and the upper arms at its height (strapless, off the shoulders) |
+| `sleeve`   | the body's side                                                     | `sleeve`: metres along the arm from the shoulder joint where a sleeve is cut straight across it; 0 for bare arms, with an armhole from the ridge of the shoulders, `strap` metres out past the neckline's width (the strap left over the shoulder), round the arm to `drop` under the armpit                                                                                  |
 
 A cut is a field: for every point of the garment, how far it is inside the edge (under 0, outside), worked out
 from the primitive and divided by how steeply it changes along the cloth. Edges that run at a slant are
@@ -130,9 +138,30 @@ folder, give where each edge sits, how wide each band is, and where the seams an
 with a note of its licence), add it to the spec's `fabrics`, write it (`FABRICS_ONLY=<name>` with `-- fabrics`),
 pack, and credit it in `kit/CREDITS.md` and the README.
 
+## Tops
+
+One family, `top`, cut from the trunk and the arms (`make_realistic.py` `top`). It's sewn at the sides and over the
+shoulders, its sleeves set in round the armholes and sewn along their undersides (`_seams` `arms`). Each of those
+seams runs on 2 cm past the armhole's (`SEAMS_MEET`), so they cross: a seam only cuts the triangles wholly where it
+runs, and two that end at one line leave the panels joined there, which the layout then folds over itself.
+
+- **Neckline:** crew, scoop, V, deep V, square, boat; strapless and off the shoulders are level lines.
+  Strapless also takes the sleeves off, as its line is under the armpits.
+- **Sleeves:** thin straps, straps, wide straps; cap, short, elbow, three-quarter and long sleeves.
+- **Length:** under the bust, above the navel, to the waist, to the hips, over the hips. The hem can go no
+  lower than the hips: below them the cloth wraps under the crotch.
+- **Edges:** knit bands, ribbed bands, a binding in the trim colour, or cut clean and bonded.
+
+The neckline's depths are measured from the ridge of the shoulders, which at its inner end lies some 9 cm behind
+the front of the body. So in front a depth is far from the drop under the neck: the foot of the neck is at 0.134,
+a crew 0.16, a scoop 0.19, a V 0.23 and a deep V 0.28. Behind, the cloth's own top edge is at 0.033.
+
+The tank top and the crop top are presets of it now (their old item names), and so are the cami, the tube top,
+the fitted and V-neck T-shirts, the long-sleeved top, the square-neck top and the off-shoulder top.
+
 ## Garments that aren't families yet
 
-The bra, panties, tank top, crop top, minidress, miniskirt, T-shirt and joggers are each one fixed garment,
-built with their own hems. They're listed in the spec as families with no edges and no options. Converting one
-means rebuilding it at its fullest without hems and giving it edges and options. Tops, skirts and dresses are
-next, and the T-shirt and joggers (the character's own) stay as they are.
+The bra, panties, minidress, miniskirt, T-shirt and joggers are each one fixed garment, built with their own
+hems. They're listed in the spec as families with no edges and no options. Converting one means rebuilding it at
+its fullest without hems and giving it edges and options. Skirts and dresses are next, and the T-shirt and joggers
+(the character's own) stay as they are.

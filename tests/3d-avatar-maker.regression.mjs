@@ -113,21 +113,21 @@ const VRM_REQUIRED = [
 
 // ── Makeup in a look: checked, bounded, and its presets ──
 {
-  const { MAKEUP_LAYERS, MAKEUP_PRESETS, makeupPreset, readRealisticDesign } = looks;
+  const { MAKEUP_LAYERS, MAKEUP_MOST, MAKEUP_PRESETS, makeupPreset, readRealisticDesign } = looks;
   assert.equal(checkLook({ realShape: { gender: 1 } }).makeup, undefined, "no makeup unless chosen");
   const checked = checkLook({
     makeup: {
-      eyeshadow: { colour: 0x4577bc, amount: 1.7 }, // too strong: full
+      eyeshadow: { colour: 0x4577bc, amount: 2.7 }, // too strong: the strongest there is
       eyeliner: { colour: 0x050505, amount: 0.12345 }, // rounded
       blush: { colour: 0xe584b2, amount: -0.3 }, // below none: none
-      lipstick: { amount: 2 },
+      lipstick: { amount: 1.6 }, // stronger than it's usually worn
       glitter: { colour: 0xffffff, amount: 1 }, // not a layer
     },
   });
   assert.deepEqual(checked.makeup, {
-    eyeshadow: { colour: 0x4577bc, amount: 1 },
+    eyeshadow: { colour: 0x4577bc, amount: MAKEUP_MOST },
     eyeliner: { colour: 0x050505, amount: 0.123 },
-    lipstick: { amount: 1 },
+    lipstick: { amount: 1.6 },
   });
   for (const bad of [
     { eyeshadow: { colour: "blue", amount: 0.5 } },
@@ -161,6 +161,90 @@ const VRM_REQUIRED = [
     const { makeup, lips } = makeupPreset(value);
     assert.deepEqual(checkLook({ makeup }).makeup, makeup, `${value}: kept as it is`);
     assert.equal(lips, layers.lips);
+  }
+}
+
+// ── The sliders' ranges (realistic-reach.json), and a model's answer read strictly ──
+{
+  const { REALISTIC_SHAPES, SHAPE_RANGE, SHAPE_REACH_MM, readRealisticDesign } = looks;
+  const reach = JSON.parse(
+    await readFile(
+      join(dirname(fileURLToPath(import.meta.url)), "../packages/3d-avatar-maker/src/realistic-reach.json"),
+      "utf8",
+    ),
+  );
+  // Every slider has its reach, from 1 (its key's own end) to 3; the face's weak ones run further, the body's keep
+  // theirs but for the bust; and the reach measured matches the body's keys now (dev/reach.mjs, after a rebuild).
+  const kitfiles = await import("../packages/3d-avatar-maker/src/kitfiles.js");
+  const body = await kitfiles.load("realistic-body.pack.png");
+  for (const [key, , tab, , , both, group] of REALISTIC_SHAPES) {
+    const { reach: times, mm } = reach[key] ?? {};
+    assert.ok(times >= 1 && times <= 3, `${key}: its track runs 1 to 3 times its key (${times})`);
+    assert.deepEqual(SHAPE_RANGE[key], [both ? -times : 0, times], `${key}: its range`);
+    if (tab === "body" && key !== "breasts") assert.equal(times, 1, `${key}: a body slider keeps its key's end`);
+    if (group === "Features" || group === "Fantasy") assert.equal(times, 1, `${key}: keeps its key's end`);
+    let furthest = 0;
+    for (const mesh of body.meshes) {
+      const packed = mesh.morphs?.[key];
+      if (!packed) continue;
+      const delta = kitfiles.view(Int16Array, packed.delta);
+      for (let i = 0; i < delta.length; i += 3) {
+        const d = [0, 1, 2].map((c) => (delta[i + c] / (packed.q ?? 32767)) * packed.d[c]);
+        furthest = Math.max(furthest, Math.hypot(...d));
+      }
+    }
+    assert.ok(Math.abs(furthest * times * 1000 - mm) < 0.2, `${key}: its reach is measured on the body as it is`);
+    assert.equal(SHAPE_REACH_MM[key], mm);
+    if (tab === "face" && times > 1) assert.ok(mm >= 5.9 || times === 3, `${key}: its end shows (${mm} mm)`);
+  }
+  assert.equal(SHAPE_RANGE.breasts[1], 2, "the bust can be larger than its key's end");
+  // A value within its range is kept as it is (a look made before reads the same); past it, held at its end.
+  assert.deepEqual(checkLook({ realShape: { nose_width: 2.2, breasts: 1.5, jaw: -0.4 } }).realShape, {
+    nose_width: 2.2,
+    breasts: 1.5,
+    jaw: -0.4,
+  });
+  assert.deepEqual(checkLook({ realShape: { nose_width: 9, breasts: -1, gender: 3 } }).realShape, {
+    nose_width: 2.5,
+    gender: 1,
+  });
+  // A model's answer, however wrong, gives only a look's own fields with valid values: random answers of every
+  // kind of value, in the fields it should fill and others.
+  let seed = 7;
+  const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const junk = (depth = 0) => {
+    const pick = Math.floor(random() * (depth > 2 ? 7 : 9));
+    return [
+      () => random() * 20 - 10,
+      () => Math.floor(random() * 1e7),
+      () => ["", "bob", "#zzzzzz", "#ff00aa", "tank_top", "none", "1", "nose_width"][Math.floor(random() * 8)],
+      () => null,
+      () => random() < 0.5,
+      () => Number.NaN,
+      () => -Infinity,
+      () => Array.from({ length: 3 }, () => junk(depth + 1)),
+      () => Object.fromEntries(Array.from({ length: 4 }, (_, i) => [`k${i}`, junk(depth + 1)])),
+    ][pick]();
+  };
+  const fields = [...looks.REALISTIC_FIELDS, "body", "hair", "shape", "species", "constructor"];
+  const valid = looks.REALISTIC_FIELDS;
+  for (let round = 0; round < 400; round++) {
+    const answer = {};
+    for (const field of fields) if (random() < 0.5) answer[field] = junk();
+    if (random() < 0.5)
+      answer.realShape = Object.fromEntries(
+        [...REALISTIC_SHAPES.slice(0, 20).map(([key]) => key), "nose_size"].map((key) => [key, junk(2)]),
+      );
+    if (random() < 0.5)
+      answer.realWear = { top: { item: "fitted_tee", options: { neck: junk(2), sleeves: "long" }, colour: junk(2) } };
+    const look = readRealisticDesign(answer);
+    for (const field of Object.keys(look))
+      assert.ok(valid.includes(field), `round ${round}: ${field} is a look's field`);
+    assert.deepEqual(checkLook(look), { body: REALISTIC, ...look }, `round ${round}: every value it gives is valid`);
+    for (const [key, value] of Object.entries(look.realShape ?? {})) {
+      const [least, most] = SHAPE_RANGE[key];
+      assert.ok(value >= least && value <= most && value !== 0, `round ${round}: ${key} within its range`);
+    }
   }
 }
 
@@ -887,6 +971,21 @@ for (const figure of Object.values(made)) figure.dispose();
   assert.ok(!/species|\bwolf\b|scales/u.test(menu), "humans only");
   assert.ok(!/^body: /mu.test(menu), "the menu offers no choice of body");
   assert.ok(menu.length < 60000, `the menu stays a size a model reads (${menu.length} characters)`);
+  // Each slider is offered with its own range and how far its end moves the face or body, so a model knows a
+  // nose's width is a few millimetres and sets it far enough to show.
+  for (const [key] of looks.REALISTIC_SHAPES) {
+    const [least, most] = looks.SHAPE_RANGE[key];
+    assert.ok(
+      menu.includes(`  ${key}: ${least} to ${most} (`) && menu.includes(`${looks.SHAPE_REACH_MM[key]} mm at the end`),
+      `the menu gives ${key} its range and reach`,
+    );
+  }
+  for (const mode of ["generate", "revise"])
+    assert.match(
+      gen.designMessages({ mode, name: "A", words: "", menu: "M", current: {} })[0].content,
+      /A likeness is mostly the face/u,
+      `${mode}: the model is told which sliders make a likeness`,
+    );
   // The messages: a portrait, and to revise, the look now and its pictures after it.
   const made = gen.designMessages({
     name: "Mira",
@@ -1863,6 +1962,78 @@ for (const figure of Object.values(made)) figure.dispose();
       assert.ok(
         outside(legs("split")) - outside(legs("closed")) > 0.05,
         "dolphin shorts: split up the outside of each leg",
+      );
+
+      // Every cut of the tops family: each choice of edges, sleeves, neckline and length gives cloth and a trim, its
+      // hem at its length. Straps leave the arms bare; a longer sleeve reaches further down the arm; a deeper
+      // neckline starts lower in front; strapless leaves nothing over its line.
+      const top = (await load("realistic-cloth-top.pack.png")).meshes.map((each) => ({
+        part: each.part,
+        geometry: geometryOf(each),
+      }));
+      const topOptions = looks.REALISTIC_GARMENTS.families.top.options;
+      const everyTop = Object.entries(topOptions).reduce(
+        (all, [option, { values }]) =>
+          all.flatMap((chosen) => values.map(([value]) => ({ ...chosen, [option]: value }))),
+        [{}],
+      );
+      const sideAt = (z) => {
+        const { z: rows, x } = marks.sides;
+        let best = 0;
+        for (let i = 1; i < rows.length; i++) if (Math.abs(rows[i] - z) < Math.abs(rows[best] - z)) best = i;
+        return x[best];
+      };
+      const { armpit } = marks.heights;
+      const onArm = ([x, , z]) => Math.abs(x) > sideAt(Math.min(z, armpit)) + 0.02;
+      for (const chosen of everyTop) {
+        const variant = variantOf("top", chosen);
+        const cut = cutMeshes(top, variant, marks);
+        const named = Object.values(chosen).join(", ");
+        assert.deepEqual(
+          cut.map(({ part }) => part),
+          ["cloth", "trim"],
+          `top (${named}): cut into cloth and its trim`,
+        );
+        const points = pointsOf(cut);
+        const trunk = points.filter((point) => !onArm(point) && Math.abs(point[0]) < 0.12);
+        const hem = heightOf(marks, variant.edges.hem);
+        const lowest = Math.min(...trunk.map(([, , z]) => z));
+        assert.ok(Math.abs(lowest - hem) < 0.006, `top (${named}): its hem at its length (${lowest.toFixed(3)} m)`);
+        if (!variant.edges.arm.sleeve)
+          assert.ok(
+            !points.some((point) => onArm(point) && point[2] < armpit - 0.03),
+            `top (${named}): straps leave the arms bare`,
+          );
+        if (variant.edges.neck.shape === "level")
+          assert.ok(
+            Math.max(...points.map(([, , z]) => z)) < heightOf(marks, variant.edges.neck) + 0.006,
+            `top (${named}): nothing over its neckline`,
+          );
+      }
+      const topOf = (options) => pointsOf(cutMeshes(top, variantOf("top", options), marks));
+      const plain = { style: "jersey", length: "hip" };
+      const lowestOnArm = (sleeves) =>
+        Math.min(
+          ...topOf({ ...plain, neck: "crew", sleeves })
+            .filter(onArm)
+            .map(([, , z]) => z),
+        );
+      const sleeves = ["cap", "short", "elbow", "three_quarter", "long"].map(lowestOnArm);
+      assert.ok(
+        sleeves.every((z, i) => i === 0 || z < sleeves[i - 1] - 0.03),
+        `tops: each longer sleeve reaches further down the arm (${sleeves.map((z) => z.toFixed(2)).join(", ")})`,
+      );
+      // (The highest cloth at the middle in front: where the neckline's lowest point is.)
+      const neckFront = (neck) =>
+        Math.max(
+          ...topOf({ ...plain, neck, sleeves: "short" })
+            .filter(([x, y, z]) => Math.abs(x) < 0.01 && y - middleY(z) < -0.03 && z > marks.heights.waist)
+            .map(([, , z]) => z),
+        );
+      const [crew, scoop, deep] = ["crew", "scoop", "deep_v"].map(neckFront);
+      assert.ok(
+        crew > scoop + 0.02 && scoop > deep + 0.02,
+        `tops: a deeper neckline starts lower in front (${[crew, scoop, deep].map((z) => z.toFixed(3)).join(", ")})`,
       );
     }
     // Over a heavy, muscular build, inner to outer, every garment stays outside the skin: counted by rays cast at

@@ -262,6 +262,21 @@
       "hugs": false,
       "width": 0.009,
       "says": "A narrow binding round the edge, in the trim colour, stitched near its inner edge."
+    },
+    "neckband": {
+      "hugs": false,
+      "width": 0.011,
+      "says": "A band of the same knit sewn round the edge and coverstitched in two rows."
+    },
+    "narrow_rib": {
+      "hugs": true,
+      "width": 0.014,
+      "says": "A narrow ribbed band knitted on: no stitches."
+    },
+    "loose_hem": {
+      "hugs": false,
+      "width": 0.016,
+      "says": "Turned under and coverstitched in two rows, hanging free."
     }
   },
   "slots": [
@@ -279,13 +294,358 @@
       "slot": "panties",
       "layer": 0
     },
-    "tank_top": {
+    "top": {
       "slot": "top",
-      "layer": 1
-    },
-    "crop_top": {
-      "slot": "top",
-      "layer": 1
+      "layer": 1,
+      "built": {
+        "neck": {
+          "shape": "round",
+          "front": 0.06,
+          "back": 0.022,
+          "width": 0.068,
+          "square": 2.2
+        },
+        "arm": {
+          "sleeve": 0.465
+        },
+        "hem": {
+          "at": "hips",
+          "by": -0.008
+        }
+      },
+      "edges": {
+        "neck": {
+          "type": "neckline",
+          "label": "Neckline",
+          "shape": "round",
+          "front": 0.19,
+          "back": 0.08,
+          "width": 0.09,
+          "square": 3
+        },
+        "arm": {
+          "type": "sleeve",
+          "label": "Armholes and sleeves",
+          "sleeve": 0,
+          "strap": 0.037,
+          "drop": 0.025
+        },
+        "hem": {
+          "type": "level",
+          "label": "Hem",
+          "at": "hips",
+          "by": 0.035,
+          "keep": "above"
+        }
+      },
+      "finish": {
+        "neck": "neckband",
+        "arm": "neckband",
+        "hem": "loose_hem"
+      },
+      "picture": "plain",
+      "options": {
+        "style": {
+          "label": "Edges",
+          "says": "How its edges are finished: a band of the same knit, a narrow rib, a binding in the trim colour, or cut clean and bonded.",
+          "values": [
+            [
+              "jersey",
+              "Knit bands",
+              {
+                "finish": {
+                  "neck": "neckband",
+                  "arm": "neckband",
+                  "hem": "loose_hem"
+                }
+              }
+            ],
+            [
+              "ribbed",
+              "Ribbed bands",
+              {
+                "finish": {
+                  "neck": "narrow_rib",
+                  "arm": "narrow_rib",
+                  "hem": "narrow_rib"
+                }
+              }
+            ],
+            [
+              "bound",
+              "Binding",
+              {
+                "finish": {
+                  "neck": "binding",
+                  "arm": "binding",
+                  "hem": "binding"
+                }
+              }
+            ],
+            [
+              "bonded",
+              "Clean-cut, bonded",
+              {
+                "finish": {
+                  "neck": "bonded",
+                  "arm": "bonded",
+                  "hem": "bonded"
+                }
+              }
+            ]
+          ]
+        },
+        "sleeves": {
+          "label": "Sleeves",
+          "says": "Straps of a width, or sleeves of a length. The straps are what's left over the shoulder between the neckline and the armhole.",
+          "values": [
+            [
+              "thin_straps",
+              "Thin straps",
+              {
+                "arm": {
+                  "sleeve": 0,
+                  "strap": 0.012,
+                  "drop": 0.03
+                }
+              }
+            ],
+            [
+              "straps",
+              "Straps",
+              {
+                "arm": {
+                  "sleeve": 0,
+                  "strap": 0.037,
+                  "drop": 0.025
+                }
+              }
+            ],
+            [
+              "wide_straps",
+              "Wide straps",
+              {
+                "arm": {
+                  "sleeve": 0,
+                  "strap": 0.05,
+                  "drop": 0.02
+                }
+              }
+            ],
+            [
+              "cap",
+              "Cap sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.085
+                }
+              }
+            ],
+            [
+              "short",
+              "Short sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.15
+                }
+              }
+            ],
+            [
+              "elbow",
+              "Elbow sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.23
+                }
+              }
+            ],
+            [
+              "three_quarter",
+              "Three-quarter sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.33
+                }
+              }
+            ],
+            [
+              "long",
+              "Long sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.45
+                }
+              }
+            ]
+          ]
+        },
+        "neck": {
+          "label": "Neckline",
+          "says": "Its shape and depth. Strapless leaves the shoulders and arms bare whatever the sleeves; off the shoulders runs level across the upper arms.",
+          "values": [
+            [
+              "crew",
+              "Crew",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.16,
+                  "back": 0.045,
+                  "width": 0.075,
+                  "square": 2.2
+                }
+              }
+            ],
+            [
+              "scoop",
+              "Scoop",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.19,
+                  "back": 0.08,
+                  "width": 0.09,
+                  "square": 3
+                }
+              }
+            ],
+            [
+              "v",
+              "V",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.23,
+                  "back": 0.06,
+                  "width": 0.08,
+                  "square": 1.15
+                }
+              }
+            ],
+            [
+              "deep_v",
+              "Deep V",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.28,
+                  "back": 0.07,
+                  "width": 0.085,
+                  "square": 1.1
+                }
+              }
+            ],
+            [
+              "square",
+              "Square",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.2,
+                  "back": 0.08,
+                  "width": 0.085,
+                  "square": 7
+                }
+              }
+            ],
+            [
+              "boat",
+              "Boat",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.16,
+                  "back": 0.055,
+                  "width": 0.12,
+                  "square": 3
+                }
+              }
+            ],
+            [
+              "strapless",
+              "Strapless",
+              {
+                "neck": {
+                  "shape": "level",
+                  "at": "bust",
+                  "by": 0.065
+                },
+                "arm": {
+                  "sleeve": 0,
+                  "strap": 0.037
+                }
+              }
+            ],
+            [
+              "off_shoulder",
+              "Off the shoulders",
+              {
+                "neck": {
+                  "shape": "level",
+                  "at": "armpit",
+                  "by": 0.045
+                }
+              }
+            ]
+          ]
+        },
+        "length": {
+          "label": "Length",
+          "says": "Where the hem is.",
+          "values": [
+            [
+              "underbust",
+              "Cropped under the bust",
+              {
+                "hem": {
+                  "at": "bust",
+                  "by": -0.115
+                }
+              }
+            ],
+            [
+              "midriff",
+              "Cropped above the navel",
+              {
+                "hem": {
+                  "at": "navel",
+                  "by": 0.07
+                }
+              }
+            ],
+            [
+              "waist",
+              "To the waist",
+              {
+                "hem": {
+                  "at": "waist",
+                  "by": -0.01
+                }
+              }
+            ],
+            [
+              "hip",
+              "To the hips",
+              {
+                "hem": {
+                  "at": "hips",
+                  "by": 0.035
+                }
+              }
+            ],
+            [
+              "long",
+              "Long, over the hips",
+              {
+                "hem": {
+                  "at": "hips",
+                  "by": 0.0
+                }
+              }
+            ]
+          ]
+        }
+      }
     },
     "tshirt": {
       "slot": "top",
@@ -573,7 +933,13 @@
     {
       "name": "tank_top",
       "label": "Tank top",
-      "family": "tank_top",
+      "family": "top",
+      "options": {
+        "style": "jersey",
+        "sleeves": "straps",
+        "neck": "scoop",
+        "length": "hip"
+      },
       "fabric": "jersey",
       "colour": "#f1efe9",
       "says": "A fitted tank top with a scoop neck, down to the hips."
@@ -581,10 +947,114 @@
     {
       "name": "crop_top",
       "label": "Crop top",
-      "family": "crop_top",
+      "family": "top",
+      "options": {
+        "style": "ribbed",
+        "sleeves": "wide_straps",
+        "neck": "scoop",
+        "length": "underbust"
+      },
       "fabric": "jersey",
       "colour": "#2b2b30",
       "says": "A fitted sleeveless crop top ending under the bust."
+    },
+    {
+      "name": "cami",
+      "label": "Cami",
+      "family": "top",
+      "options": {
+        "style": "bound",
+        "sleeves": "thin_straps",
+        "neck": "v",
+        "length": "hip"
+      },
+      "fabric": "satin",
+      "colour": "#c9a7a0",
+      "says": "A camisole on thin straps, with a shallow V neck."
+    },
+    {
+      "name": "tube_top",
+      "label": "Tube top",
+      "family": "top",
+      "options": {
+        "style": "ribbed",
+        "sleeves": "straps",
+        "neck": "strapless",
+        "length": "midriff"
+      },
+      "fabric": "stretch",
+      "colour": "#1d1d22",
+      "says": "A strapless stretch top, cropped above the navel."
+    },
+    {
+      "name": "fitted_tee",
+      "label": "Fitted T-shirt",
+      "family": "top",
+      "options": {
+        "style": "jersey",
+        "sleeves": "short",
+        "neck": "crew",
+        "length": "hip"
+      },
+      "fabric": "jersey",
+      "colour": "#e9e6df",
+      "says": "A close-fitting T-shirt with a crew neck."
+    },
+    {
+      "name": "vneck_tee",
+      "label": "V-neck T-shirt",
+      "family": "top",
+      "options": {
+        "style": "jersey",
+        "sleeves": "short",
+        "neck": "v",
+        "length": "hip"
+      },
+      "fabric": "jersey",
+      "colour": "#3a4a5c",
+      "says": "A close-fitting T-shirt with a V neck."
+    },
+    {
+      "name": "long_sleeve_top",
+      "label": "Long-sleeved top",
+      "family": "top",
+      "options": {
+        "style": "ribbed",
+        "sleeves": "long",
+        "neck": "crew",
+        "length": "hip"
+      },
+      "fabric": "stretch_knit",
+      "colour": "#5b3a4a",
+      "says": "A fitted ribbed top with long sleeves."
+    },
+    {
+      "name": "square_neck_top",
+      "label": "Square-neck top",
+      "family": "top",
+      "options": {
+        "style": "bonded",
+        "sleeves": "wide_straps",
+        "neck": "square",
+        "length": "waist"
+      },
+      "fabric": "stretch",
+      "colour": "#f3f0ea",
+      "says": "A fitted top with a square neck and wide straps, to the waist."
+    },
+    {
+      "name": "off_shoulder_top",
+      "label": "Off-shoulder top",
+      "family": "top",
+      "options": {
+        "style": "ribbed",
+        "sleeves": "elbow",
+        "neck": "off_shoulder",
+        "length": "midriff"
+      },
+      "fabric": "stretch_knit",
+      "colour": "#d8d2c6",
+      "says": "A cropped top worn off the shoulders, with elbow sleeves."
     },
     {
       "name": "tshirt",

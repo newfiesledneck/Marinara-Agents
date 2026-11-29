@@ -15,7 +15,7 @@
         },
         "id": "3d-avatar-maker",
         "name": "3D Avatar Maker",
-        "version": "0.1.40",
+        "version": "0.1.41",
         "description": "Build a realistic 3D avatar for a character or persona on its own Home tab: start from a ready-made face, shape the body and face, pick skin, eyes, hair and clothes, then save it as a VRM or GLB file and import it under the 3D Avatars agent. No other software is needed. Alpha: the avatar blinks, talks, shows feelings and swings its hair; more is coming. Install it, then open Home → 3D Avatar Maker.",
         "engine": {
           "min": "2.4.6",
@@ -74,8 +74,6 @@
               "kit/avatar/realistic-brows-14.pack.png",
               "kit/avatar/realistic-cloth-bra-detail.webp",
               "kit/avatar/realistic-cloth-bra.pack.png",
-              "kit/avatar/realistic-cloth-crop_top-detail.webp",
-              "kit/avatar/realistic-cloth-crop_top.pack.png",
               "kit/avatar/realistic-cloth-joggers.pack.png",
               "kit/avatar/realistic-cloth-minidress-detail.webp",
               "kit/avatar/realistic-cloth-minidress.pack.png",
@@ -89,8 +87,8 @@
               "kit/avatar/realistic-cloth-pants-plain-detail.webp",
               "kit/avatar/realistic-cloth-pants-seamless-detail.webp",
               "kit/avatar/realistic-cloth-pants.pack.png",
-              "kit/avatar/realistic-cloth-tank_top-detail.webp",
-              "kit/avatar/realistic-cloth-tank_top.pack.png",
+              "kit/avatar/realistic-cloth-top-plain-detail.webp",
+              "kit/avatar/realistic-cloth-top.pack.png",
               "kit/avatar/realistic-cloth-tshirt.pack.png",
               "kit/avatar/realistic-eye.webp",
               "kit/avatar/realistic-eyes.webp",
@@ -220,8 +218,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "d586b3237f55be2d2a3bf7a03166b4524b1d648fa8331d1570668fbb2290c6db",
-            "bytes": 1440817
+            "sha256": "3d6363fb6e47a26c6190e1ccc73563975f80ec74e9e99b96ee88b05500dda143",
+            "bytes": 1453038
           },
           {
             "path": "3d-avatar-maker-icon.webp",
@@ -310,8 +308,8 @@
           },
           {
             "path": "kit/avatar/realistic-body.pack.png",
-            "sha256": "30a7fef1d482d1bec0e911926a345c7fbdfc1db092cf38e379c5634680cbcbf1",
-            "bytes": 3241262
+            "sha256": "bf33ed026e449693d806ee62046d04d99701b11efe6726cb5c5d03ef69e5099c",
+            "bytes": 3241810
           },
           {
             "path": "kit/avatar/realistic-brows-01.pack.png",
@@ -394,16 +392,6 @@
             "bytes": 85049
           },
           {
-            "path": "kit/avatar/realistic-cloth-crop_top-detail.webp",
-            "sha256": "c20e81cbbe4c187f8abcbe26c214182a7f8df81615fd5b961b3d5f52fbc22da7",
-            "bytes": 123742
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-crop_top.pack.png",
-            "sha256": "89d9bec11fa34df2679f70ef3a32deffe8d7a1fe8a5b91e4076b41fa86fd56f8",
-            "bytes": 111168
-          },
-          {
             "path": "kit/avatar/realistic-cloth-joggers.pack.png",
             "sha256": "e9d5a509bb2f404fd52a50fea03306fff9bc12ef013e2199cf80f0c2697937d6",
             "bytes": 247337
@@ -469,14 +457,14 @@
             "bytes": 161390
           },
           {
-            "path": "kit/avatar/realistic-cloth-tank_top-detail.webp",
-            "sha256": "6a49661d20e625cb6b75ac17f0daae29cf3a566054377427306f20abba357b67",
-            "bytes": 88944
+            "path": "kit/avatar/realistic-cloth-top-plain-detail.webp",
+            "sha256": "37ff0119da9616d402098a33d0603785eab3535963ba2b8b2b08d41404b33f0c",
+            "bytes": 42786
           },
           {
-            "path": "kit/avatar/realistic-cloth-tank_top.pack.png",
-            "sha256": "67ac6ed7ddf878d80294d8493de1ec8ab4142ce9918ea1a42691ffeb6a343f52",
-            "bytes": 159854
+            "path": "kit/avatar/realistic-cloth-top.pack.png",
+            "sha256": "465d2a222ce2de340cb2091b421f72dba197c70287554adb406a04653d687a1a",
+            "bytes": 223484
           },
           {
             "path": "kit/avatar/realistic-cloth-tshirt.pack.png",
@@ -1045,8 +1033,8 @@
           },
           {
             "path": "kit/avatar/realistic-thumbs-clothes.webp",
-            "sha256": "a5a3f263518e47274c383127f902e797fcef5d86904400260a83bf819a993f45",
-            "bytes": 49736
+            "sha256": "8c6b2f03d93684c45013ee4ace789617bc730870bfc31d53d3431b8640a73caf",
+            "bytes": 68274
           },
           {
             "path": "kit/avatar/realistic-thumbs-fabrics.webp",
@@ -1077,9 +1065,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/3d-avatar-maker.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/3d-avatar-maker-0.1.40.zip",
-        "sha256": "87c24fac45b33161a09404198c59ad227d766d0a5aa585837afff4fc3f0b0008",
-        "bytes": 31992185
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/3d-avatar-maker-0.1.41.zip",
+        "sha256": "790d57883393a270bd6f8efb4da1771394f5c9a94d1c3046b663806c922c74b4",
+        "bytes": 31805224
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/3d-avatar-maker/README.md"
     },

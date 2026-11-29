@@ -106,6 +106,24 @@ export const FINISHES = {
     stitch(o, d, a, w - 0.002);
     return o;
   },
+  // A band of the same knit sewn round a neckline or an armhole: a little proud, its seam under it, coverstitched in
+  // two rows, one on the band and one just past it.
+  neckband(d, a, w) {
+    const o = made();
+    fold(o, d, w, 0.0004);
+    seam(o, d, w);
+    stitch(o, d, a, w - 0.0035);
+    stitch(o, d, a, w + 0.003);
+    return o;
+  },
+  // A narrow ribbed band knitted on (a crop top's hem, a ribbed top's neck): as the rib, narrower.
+  narrow_rib(d, a, w) {
+    return FINISHES.rib(d, a, w);
+  },
+  // Turned under and coverstitched, hanging free: the hem drawn the same, without hugging the body.
+  loose_hem(d, a, w) {
+    return FINISHES.hem(d, a, w);
+  },
   // A narrow binding round the edge: rounded, stitched near its inner edge.
   binding(d, a, w) {
     const o = made();

@@ -49,14 +49,17 @@ file you save, and you import that file yourself.
 - **Body and Face:** 146 shape sliders, the first a male-to-female slider, and a height slider. They come in
   groups (build, chest and shoulders, waist and hips, arms and hands, legs and feet, neck; head shape, forehead
   and brow, eyes, nose, cheeks, mouth, chin and jaw, ears, regional features) and mix freely. A Fantasy group
-  has pointed ears, slit pupils, fangs, sharp teeth, a forked tongue and no nose.
+  has pointed ears, slit pupils, fangs, sharp teeth, a forked tongue and no nose. Face sliders whose shape is
+  small run further, up to three times it, so their ends show (the nose's width, the lips, the lids); Breast size
+  runs to twice its shape, for larger chests.
 - **Skin, eyes, makeup and nails** (Skin and Nails on the Body tab; Eyes and Makeup on the Face tab): a skin tone
   slider from the light skin to the dark one, and two more for the skin's own colour: **Natural colour**, the blood
   under the skin (all of it a little warmer, rosy cheeks, a little on the nose, ears and chin, and the lips' own
   rose; on to start with, less of it on a darker skin), and **Freckles** across the nose and cheeks. Both are
   painted into the skin's picture, so a saved avatar looks as the maker shows it. Eyes in any colour laid on the
   body's own iris, or one of 24 eye pictures. Makeup (eyeshadow, eyeliner, blush and lipstick, each a colour and a
-  strength, or one of seven ready-made looks) and a nail colour for fingernails and toenails.
+  strength, or one of seven ready-made looks) and a nail colour for fingernails and toenails. A strength of 100 is
+  makeup as it's usually worn, and it goes to 200 for a bold look.
 - **Hair:** twenty styles, each made of thousands of separate strands, in any colour: four that came with the model,
   and sixteen grown for this package (buzz cut, short crop, pixie, side part, undercut, mohawk, afro, curly,
   straight to the shoulders, long with a fringe, long and wavy, ponytail, low ponytail, braid, bun, twin tails). The
@@ -68,7 +71,12 @@ file you save, and you import that file yourself.
   show.
 - **Outfit:** one garment each for top, bottom, bra and panties, each picked from pictures.
   - Bra and panties: a plunge bra and cheeky panties.
-  - Tops: a tank top, a crop top, a T-shirt and a minidress.
+  - Tops: a tank top, a crop top, a cami, a tube top, fitted and V-neck T-shirts, a long-sleeved top, a
+    square-neck top, an off-shoulder top, a loose T-shirt and a minidress.
+  - The fitted tops are one garment with choices: neckline (crew, scoop, V, deep V, square, boat, strapless, off
+    the shoulders), sleeves (thin straps, straps, wide straps, or cap, short, elbow, three-quarter and long
+    sleeves), length (under the bust, above the navel, to the waist, to the hips, over the hips) and edges (knit
+    bands, ribbed bands, a binding in its own colour, or clean-cut).
   - Bottoms: leggings (regular, high-waisted, seamless and capri), bike shorts, booty shorts, dolphin shorts,
     skinny jeans, leather pants, denim shorts, a miniskirt and joggers.
   - The pants are one garment with choices: rise (high, regular, low), length (full, 7/8, capri, knee, bike, short
@@ -191,8 +199,10 @@ design avatars**, and the rest of the maker works the same without it.
 - **Undo the design** puts back the look from before the last design. **The model's last answer** shows
   what came back.
 
-Each call also sends the list of the maker's options: its sliders, hair, eyes, makeup, beards and clothes. The
-model can only choose things on that list. Anything else in its answer is dropped. Nothing is saved in the
+Each call also sends the list of the maker's options: its sliders, hair, eyes, makeup, beards and clothes. For
+each slider it says its range and how many millimetres its end moves the face or body, and which sliders make a
+face look like someone, so the model knows how far to set them. The model can only choose things on that list:
+anything else in its answer is dropped, and every number is held within its range. Nothing is saved in the
 Engine: the look goes into the maker like any change you make.
 
 ## Credits and licence of what you make

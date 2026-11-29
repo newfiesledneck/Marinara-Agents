@@ -47,9 +47,9 @@ Upliner (the original Antonia rigging), AgentA1CR (node help, eyebrow conversion
 - `avatar/realistic-hair-bob.pack.png`, `-slicked`, `-back`, `-eve`: four of the character's strand hair
   styles, each strand turned into a narrow ribbon; and `avatar/realistic-hair-<style>-scalp.webp`, where the
   scalp lies under each, which the maker paints in the hair's colour.
-- `avatar/realistic-cloth-bra.pack.png`, `-panties`, `-tank_top`, `-crop_top`, `-minidress`, `-pants`,
-  `-miniskirt`: clothes cut and fitted on the character's shape by ThatOneCan (`assets/scripts/tailor.py`, the
-  recipes in `make_realistic.py` `GARMENTS`; CC0; the pants built at their fullest, for the maker to cut), and
+- `avatar/realistic-cloth-bra.pack.png`, `-panties`, `-top`, `-minidress`, `-pants`, `-miniskirt`: clothes cut and
+  fitted on the character's shape by ThatOneCan (`assets/scripts/tailor.py`, the recipes in `make_realistic.py`
+  `GARMENTS`; CC0; the tops and pants built at their fullest, for the maker to cut), and
   their detail pictures, `avatar/realistic-cloth-<name>-detail.webp` and `-<name>-<style>-detail.webp`: seams,
   stitching, pockets, yokes and rivets drawn by ThatOneCan (`assets/scripts/detail.py`; CC0).
 - `avatar/realistic-cloth-tshirt.pack.png`, `-joggers`: the character's own shirt and pants (its `assets/Shirt.blend`

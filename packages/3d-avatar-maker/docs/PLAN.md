@@ -1522,11 +1522,73 @@ imported. They chose a VRM only (a GLB says it's saved without them) and each pa
   `/faces?saved=vrm&lights=engine` drew two looks beside their saved VRMs under the Engine's chat lighting, and they
   matched.
 
+## Built: tops as a family (0.1.41)
+
+The user asked for tops, skirts and dresses as families, after the Look tab. Tops come first, as their own
+release: one garment, `top`, cut to any of these:
+
+- **Neckline:** crew, scoop, V, deep V, square, boat, strapless (which leaves the arms bare as well) and off the
+  shoulders (level across the upper arms).
+- **Sleeves:** thin straps, straps, wide straps, cap, short, elbow, three-quarter and long sleeves.
+- **Length:** cropped under the bust, cropped above the navel, to the waist, to the hips, over the hips.
+- **Edges:** knit bands, ribbed bands, a binding in the trim colour, or bonded.
+
+The tank top and the crop top are its presets now, with the same item names, so saved looks open as they were;
+seven more are new (cami, tube top, fitted and V-neck T-shirts, long-sleeved top, square-neck top, off-shoulder
+top). `docs/GARMENTS.md` (Tops) has how it's made.
+
+- **Two new kinds of edge** (`realistic-cut.js` and `make_realistic.py`, measured the same): `neckline`, drawn
+  on the body unrolled over the shoulders as the tank top's was, or level; and `sleeve`, an armhole as the tank
+  top's, its straps the width left between it and the neckline, or a sleeve cut straight across the arm at a
+  length from the shoulder joint. A `level` edge can keep what's above it (a top's hem).
+- **Arms:** where the arm begins is the trunk's side under the armpit and straight up from there over the
+  shoulder. The trunk's own outline narrows to the neck over the shoulders, so used up there it counted the tops
+  of the shoulders as arm and the front and back stayed joined.
+- **Seams:** a set-in seam round each armhole and one under each sleeve. Each seam of a top runs 2 cm past the
+  armhole's, so they cross. Where two seams only met, the panels stayed joined by a triangle and the layout
+  folded over itself (14,000 of its triangles were thrown out); with them crossing, 82 are, as the pants' 74.
+- **Landmarks:** the bust's height, the trunk's width by height and the arm's line are in the body's file now.
+- **Checked:** every one of the 1,280 combinations cuts in the regression test, its hem where its length says;
+  straps leave the arms bare, each longer sleeve reaches further, each deeper neckline starts lower, and
+  strapless leaves nothing over its line. On the motions page every preset was looked over from the front, the
+  back and the side, and a long-sleeved top through waving, dancing, celebrating and crouching.
+
+## Built: sliders that reach far enough, and a Generate that knows what they do (0.1.41)
+
+The user found that Generate and Revise didn't make the face look like the portrait. Many sliders barely changed
+anything, some looked much the same at both ends, and the model couldn't know what a change would do. Blush and
+the chest were too weak as well. They also asked to be sure the model can only answer with valid values.
+
+- **Measured:** each slider adds its shape key in proportion to its value, so its reach is its key's. Of the 146,
+  15 moved no point more than 3 mm at their end and 57 under 5 mm (the nose's width 2.5 mm, the lips' fullness
+  3.1 mm, the philtrum and the lid crease 0.7 mm). At both ends such a slider is nearly the face as made, which is
+  why its ends looked alike.
+- **Longer tracks:** `dev/reach.mjs` measures each key's furthest move on the body and writes
+  `src/realistic-reach.json`. A face slider that moves less than 6 mm runs further, up to three times its key (in
+  halves), so 59 now reach about 6 mm; the ethnic features (blends towards an average face), the fantasy shapes
+  and the body's sliders keep their ends, but for the breasts, which run to twice theirs for larger chests.
+  `looks.js` `SHAPE_RANGE` holds every slider's range: `checkLook`, the build (`realistic.js`) and the panel
+  read it, and a slider's box still reads -100 to 100 of its track. A value is still how much of its key is used,
+  so a look made before, and every ready-made face, reads the same. Each widened slider was drawn at both of its
+  new ends (the faces page, `from=sweep`): none breaks the face. Rerun `dev/reach.mjs` after the body is rebuilt;
+  the regression test checks the file matches the keys.
+- **Makeup:** each layer's strength runs to 2 (`MAKEUP_MOST`); 1 is as it was (the ready-made makeup uses about
+  half). Past 1 the paint is laid on fully and its own colour shows more over the skin's light and dark, so a
+  bold blush shows; the skin's own flush is painted as before.
+- **What the model is told:** each slider's range and how many millimetres its end moves the face or body, that
+  a slider of a few millimetres barely shows unless set near its end, which sliders make a likeness (the face's
+  shape, the eyes, nose and mouth, the features), and in Revise to move them boldly where the pictures still
+  differ. Makeup's amounts are 0 to 2.
+- **Only valid values:** a model's answer goes through `readRealisticDesign` and `checkLook`, which keep only a
+  look's own fields, hold each number to its range and take each choice only from its list. A regression test
+  feeds it 400 random answers (numbers out of range, wrong types, unknown fields and values) and checks that
+  every look it gives is one `checkLook` leaves as it is, each slider within its range.
+
 ## Next, in order
 
-1. **Tops, skirts and dresses as families.** Tops: necklines (scoop, V, deep V, square), crop and knotted under
-   the bust, straps and sleeves. Skirts: lengths. Dresses: lengths, necklines, shoulders, sleeves. Each needs a
-   neckline and armhole edge (`_unrolled`).
+1. **Skirts and dresses as families.** Skirts: lengths and cuts (straight, A-line, pleated), hanging and swinging
+   as the miniskirt does. Dresses: the tops' necklines and sleeves over a skirt's lengths. Then a top knotted
+   under the bust.
 2. **Fit the accessories to this body:** the Accessories pack's jewellery, glasses, hats, horns, tails, wings and
    things to hold (`assets/models/packs`), then race presets with them (pointed ears are already a slider).
 3. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and
@@ -1550,6 +1612,8 @@ imported. They chose a VRM only (a GLB says it's saved without them) and each pa
 
 ## Known rough edges
 
+- Tops: a close top over the bust shows the breasts' points a little (the old tank top's shape, measured the
+  same). With an arm raised high, a short sleeve's hem shows a few flecks of the arm's skin inside it.
 - The clothes: a saved file keeps a garment's seams and pockets as shading only, without the maker's relief or
   thread colour (no gold topstitching). A garment's edges are cut straight across the base's triangles, so a
   tight curve on one is drawn as short straight pieces. Under the booty shorts' cheeky back, the body's painted

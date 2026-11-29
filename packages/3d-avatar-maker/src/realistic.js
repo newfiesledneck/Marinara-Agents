@@ -40,6 +40,7 @@ import {
   REALISTIC_FLUSH_USUAL,
   REALISTIC_HAIR,
   REALISTIC_SHAPES,
+  SHAPE_RANGE,
   TINT,
 } from "./looks.js";
 import { physicsOf } from "./physics.js";
@@ -73,6 +74,7 @@ const SCALP_SHADE = 0.62; // how bright the scalp is painted under the hair, of 
  * Makeup and nail colour laid on the skin as a tint: [how strong at full, how much of that is the colour
  * itself]. The rest keeps the skin's own light and dark under the colour, so lips keep their creases.
  */
+const MAKEUP_KINDS = new Set(["blush", "eyeshadow", "lips"]); // (the tints makeup's strengths can take past 1)
 const TINTS = {
   lips: [0.92, 0.55],
   eyeshadow: [0.85, 0.5],
@@ -305,11 +307,15 @@ function lidBlinks(body, weights) {
   return out;
 }
 
-/** The look's sliders as { key: weight }, each held within what the body's file says it goes to. */
+/**
+ * The look's sliders as { key: weight }, each held within its range (looks.js SHAPE_RANGE: as far as the body's
+ * file says its key goes, times how much further a weak one's track runs).
+ */
 function sliderWeights(body, look) {
   const weights = {};
-  for (const [key, [least, most]] of body.sliders) {
+  for (const [key] of body.sliders) {
     const value = Number(look.realShape?.[key]);
+    const [least, most] = SHAPE_RANGE[key] ?? [-1, 1];
     if (Number.isFinite(value) && value !== 0) weights[key] = Math.max(least, Math.min(most, value));
   }
   return weights;
@@ -567,12 +573,16 @@ const cssOf = (colour, times = 1) => `#${colour.clone().multiplyScalar(times).ge
 /** A look's colour (a number) as "#rrggbb". */
 const hexOf = (colour) => `#${colour.toString(16).padStart(6, "0")}`;
 
-/** A tint of `kind` (TINTS) through `mask`, in `colour` ("#rrggbb"), `amount` of its full strength. */
-const tintOf = (kind, mask, colour, amount) => ({
+/**
+ * A tint of `kind` (TINTS) through `mask`, in `colour` ("#rrggbb"), `amount` of its full strength. Makeup (`bold`)
+ * may go past 1 (looks.js MAKEUP_MOST): it's laid on more, and its colour itself shows more over the skin's light
+ * and dark.
+ */
+const tintOf = (kind, mask, colour, amount, bold = false) => ({
   mask,
   colour,
-  strength: TINTS[kind][0] * amount,
-  body: TINTS[kind][1],
+  strength: Math.min(1, TINTS[kind][0] * amount),
+  body: bold ? Math.min(1, TINTS[kind][1] * Math.max(1, amount)) : TINTS[kind][1],
 });
 
 /**
@@ -596,7 +606,9 @@ export function paintsOf(part, look, hair) {
   const flush = (look.realFlush ?? REALISTIC_FLUSH_USUAL) * (1 - FLUSH_DARK * Math.min(1, tone));
   const tint = (kind, mask, colour, amount = 1, made = false) =>
     paints.push(
-      made ? tintOf(kind, mask, colour, amount) : tintOf(kind, `realistic-paint-${mask}`, hexOf(colour), amount),
+      made
+        ? tintOf(kind, mask, colour, amount)
+        : tintOf(kind, `realistic-paint-${mask}`, hexOf(colour), amount, MAKEUP_KINDS.has(kind)),
     );
   if (flush > 0) paints.push(tintOf("warmth", "made-all", toneColour(WARMTH_COLOURS, tone), flush));
   if (part === "head") {
@@ -633,7 +645,7 @@ export function paintsOf(part, look, hair) {
       paints.push({
         mask: "realistic-paint-eyeliner",
         colour: hexOf(makeup.eyeliner.colour),
-        strength: LINER_STRENGTH * (makeup.eyeliner.amount ?? 1),
+        strength: Math.min(1, LINER_STRENGTH * (makeup.eyeliner.amount ?? 1)),
       });
     if (Number.isInteger(look.colours?.lips)) tint("lips", "lips", look.colours.lips, makeup.lipstick?.amount ?? 1);
   }
