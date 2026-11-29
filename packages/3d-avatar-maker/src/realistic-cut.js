@@ -270,7 +270,8 @@ export const EDGES = {
 /**
  * A family's variant for `options` (each option's value, as looks.js wornOptions gives them): { key, edges (each
  * edge's parameters, its patches merged), finish (each edge's finish), picture (its style picture's name, any
- * option it names filled in) }, or null for a family with no edges (one garment, as built).
+ * option it names filled in), file (the built base it's cut from: the family's, or `<family>-<base>` for a family
+ * with `bases`, whose cut chooses one) }, or null for a family with no edges (one garment, as built).
  */
 export function variantOf(familyName, options = {}) {
   const family = GARMENTS.families[familyName];
@@ -278,11 +279,13 @@ export function variantOf(familyName, options = {}) {
   const edges = Object.fromEntries(Object.entries(family.edges).map(([name, edge]) => [name, { ...edge }]));
   let finish = { ...family.finish };
   let picture = family.picture;
+  let base = family.base;
   for (const [option, { values }] of Object.entries(family.options ?? {})) {
     const patch = (values.find(([value]) => value === options[option]) ?? values[0])[2];
     for (const [key, part] of Object.entries(patch)) {
       if (key === "finish") finish = { ...finish, ...part };
       else if (key === "picture") picture = part;
+      else if (key === "base") base = part;
       else edges[key] = edgeWith(edges[key], part);
     }
   }
@@ -290,7 +293,8 @@ export function variantOf(familyName, options = {}) {
   const key = `${familyName}:${Object.keys(family.options ?? {})
     .map((option) => `${option}=${options[option] ?? ""}`)
     .join(",")}`;
-  return { key, family: familyName, edges, finish, picture: filled };
+  const file = family.bases ? `${familyName}-${base}` : familyName;
+  return { key, family: familyName, file, edges, finish, picture: filled };
 }
 
 const STEP = 0.003; // metres: how far apart a field is sampled to measure how steeply it changes along the cloth

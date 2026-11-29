@@ -88,6 +88,9 @@ export function textureOf(name, part, parts, asData = false) {
     map.name = `${name}-${part}`;
     map.userData.shared = true;
     textures.set(key, map);
+    // (Its load, settled when the picture is in or has failed: texturesReady waits for it. With nothing to load
+    // it, it's settled now: polled, a picture that can't come held every save up to its limit.)
+    map.userData.ready = Promise.resolve();
     if (typeof createImageBitmap === "function" && typeof fetch === "function") {
       if (!strips.has(name)) {
         // (Each picture cut from the file as it is: no colour management, alpha not multiplied in.)
@@ -108,7 +111,7 @@ export function textureOf(name, part, parts, asData = false) {
         made.catch(() => strips.delete(name));
         strips.set(name, made);
       }
-      strips
+      map.userData.ready = strips
         .get(name)
         .then((cut) => {
           map.image = cut[part];
@@ -120,18 +123,34 @@ export function textureOf(name, part, parts, asData = false) {
   return textures.get(key);
 }
 
-/** Resolves when every kit texture asked for so far has its picture (the exporter draws them). */
+const READY_TRIES = 200; // times a texture's picture is looked for, READY_EVERY ms apart, before a save goes on without it
+const READY_EVERY = 50;
+/**
+ * Resolves when every kit texture asked for so far has its picture, or has failed to (the exporter draws them): a
+ * picture cut from a strip (textureOf) when its load settles, any other when it's there; each waited for
+ * READY_TRIES × READY_EVERY ms at most.
+ */
 export function texturesReady() {
+  // (A load waited for no longer than the limit; its timer let go once it settles.)
+  const capped = (ready) =>
+    new Promise((resolve) => {
+      const timer = setTimeout(resolve, READY_TRIES * READY_EVERY);
+      ready.then(() => {
+        clearTimeout(timer);
+        resolve();
+      });
+    });
   return Promise.all(
-    [...textures.values()].map(
-      (map) =>
-        new Promise((resolve) => {
-          const wait = (tries) => {
-            if (map.image?.complete !== false && (map.image?.width || tries <= 0)) resolve();
-            else setTimeout(() => wait(tries - 1), 50);
-          };
-          wait(200);
-        }),
+    [...textures.values()].map((map) =>
+      map.userData.ready
+        ? capped(map.userData.ready)
+        : new Promise((resolve) => {
+            const wait = (tries) => {
+              if (map.image?.complete !== false && (map.image?.width || tries <= 0)) resolve();
+              else setTimeout(() => wait(tries - 1), READY_EVERY);
+            };
+            wait(READY_TRIES);
+          }),
     ),
   );
 }

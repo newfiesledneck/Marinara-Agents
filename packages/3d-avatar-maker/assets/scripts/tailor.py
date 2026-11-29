@@ -696,11 +696,13 @@ def _without_specks(cloth):
     return cloth
 
 
-def ring_skirt(body, top, hem_at, clear, flare=0.0, around=120, step=0.012, ease=0.004):
+def ring_skirt(body, top, hem_at, clear, flare=0.0, around=120, step=0.012, ease=0.004, angle=0.0, pleats=None):
     """A skirt as rings round the trunk from `top` down to `hem_at` (heights): each ring the trunk's outline at
     its height (its convex hull, so it spans between the legs and the small of the back), `clear` off it, the
     rings from the widest down never narrower than the one above (cloth hangs from the hips), and `flare` more
-    at the hem than at the hips, growing evenly. Gives a Cloth whose first ring is the top."""
+    at the hem than at the hips, growing evenly; or `angle` more for each metre under the widest, so a skirt cut
+    shorter keeps its shape. `pleats` (count, depth, from, to): knife pleats all round, each `depth` deep, stitched
+    flat above the height `from` and wholly open from `to` down. Gives a Cloth whose first ring is the top."""
     rows = max(2, int(round((top - hem_at) / step)) + 1)
     heights = np.linspace(top, hem_at, rows)
     angles = np.linspace(0, 2 * math.pi, around, endpoint=False)
@@ -723,6 +725,7 @@ def ring_skirt(body, top, hem_at, clear, flare=0.0, around=120, step=0.012, ease
     if rows - 1 > widest:
         grow = np.clip((np.arange(rows) - widest) / (rows - 1 - widest), 0, 1)
         radii += flare * grow[:, None]
+    radii += angle * np.clip(heights[widest] - heights, 0, None)[:, None]
     # (Evened round each ring and down the skirt a little: cloth doesn't follow every bump.)
     for _ in range(3):
         radii = (np.roll(radii, 1, axis=1) + 2 * radii + np.roll(radii, -1, axis=1)) / 4
@@ -733,6 +736,15 @@ def ring_skirt(body, top, hem_at, clear, flare=0.0, around=120, step=0.012, ease
         radii[1:-1] = radii[1:-1] * 0.5 + (radii[:-2] + radii[2:]) * 0.25
         radii = np.maximum(radii, least)
     radii += ease
+    if pleats:
+        # (Each pleat's face runs out evenly from its fold to its edge and turns back at the edge in one step, as a
+        # knife pleat lies; flat where it's stitched, opening to its whole depth below. After the evening out, which
+        # would round them off.)
+        count, depth, start, end = pleats
+        share = (np.arange(around) * count / around) % 1.0
+        opening = np.clip((start - heights) / (start - end), 0, 1)
+        opening = opening * opening * (3 - 2 * opening)
+        radii += depth * opening[:, None] * share[None, :]  # (outwards only: never nearer the body)
     points = []
     for r, z in enumerate(heights):
         for a, rad in zip(angles, radii[r]):

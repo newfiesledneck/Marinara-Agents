@@ -11,8 +11,11 @@ reuses what is already here. Read it before adding or changing a garment. `AGENT
   **edges** (pants: `top`, `leg`; tops: `neck`, `arm`, `hem`), and each edge is a line on the body where the
   garment can be cut.
 - **Options:** the choices a family offers, each with a few **values**. Pants have rise, length, style and sides;
-  tops have edges, sleeves, neckline and length.
-  A value sets an edge's line, how an edge is finished, or which style picture is used.
+  tops have edges, sleeves, neckline and length; skirts have waist, length, cut and style.
+  A value sets an edge's line, how an edge is finished, which style picture is used, or which base it's cut from.
+- **Bases:** a family whose options change its shape, not only where it's cut, is built once for each shape. A
+  skirt's cut (straight, A-line, pleated) is one: each is its own base, `realistic-cloth-skirt-<base>`, and every
+  length and waist is cut from it.
 - **Preset:** a named item in the Clothes list: a family, values for its options, and a default fabric and
   colour. Leggings, dolphin shorts, bike shorts, skinny jeans and leather pants are all presets of pants. After
   picking a preset, any option can still be changed. Old item names stay as presets, so saved avatars open as
@@ -103,7 +106,8 @@ A value's patch is merged into the family's edges: `top` and `leg` set an edge's
 apply to the whole garment:
 
 - `finish`: `{ "top": "band", "leg": "hem" }`, the finish for each edge;
-- `picture`: the style picture's name, which may name another option, as in `"jeans-{rise}"`.
+- `picture`: the style picture's name, which may name another option, as in `"jeans-{rise}"`;
+- `base`: which of the family's `bases` it's cut from (the family's own `base` unless a value says).
 
 Patches are merged in the options' order, so a later option can override an earlier one.
 
@@ -159,9 +163,29 @@ a crew 0.16, a scoop 0.19, a V 0.23 and a deep V 0.28. Behind, the cloth's own t
 The tank top and the crop top are presets of it now (their old item names), and so are the cami, the tube top,
 the fitted and V-neck T-shirts, the long-sleeved top, the square-neck top and the off-shoulder top.
 
+## Skirts
+
+One family, `skirt`, with a base for each cut (`bases` in the spec), each built from just over the waist to the
+ankles (`make_realistic.py`, `tailor.ring_skirt`). A skirt is rings round the trunk's outline: following the body
+above the hips, then never narrower than the hips, so it hangs from them and spans between the legs. It's sewn at
+the sides and down the middle behind.
+
+- **Cut:** straight down from the hips; an A-line, flaring 20 cm for each metre under the hips, so a short one and
+  a long one have the same slope; pleated, the A-line in 32 knife pleats 11 mm deep, stitched flat above the hips
+  and wholly open 6 cm under them. Each pleat's face runs out evenly and turns back in one step at its edge.
+- **Waist:** high (at the waist), mid (just under the navel) or low on the hips.
+- **Length:** micro, mini, above the knee, to the knee, midi (halfway down the calf) or maxi (to the ankles).
+- **Style:** tailored (a sewn-on waistband 3.2 cm wide and a deep blind hem), jeans (the jeans waistband and hem,
+  and the fly, pockets, yoke, belt loops and rivets placed for each waist), or an elastic waist with a hem hanging
+  free.
+
+Every skirt hangs on chains from the hips and swings (`hangs`). The miniskirt is a preset of it now (its old item
+name), and so are the micro skirt, the pleated miniskirt, the pencil skirt, the A-line skirt, the pleated midi skirt
+and the maxi skirt.
+
 ## Garments that aren't families yet
 
-The bra, panties, minidress, miniskirt, T-shirt and joggers are each one fixed garment, built with their own
-hems. They're listed in the spec as families with no edges and no options. Converting one means rebuilding it at
-its fullest without hems and giving it edges and options. Skirts and dresses are next, and the T-shirt and joggers
-(the character's own) stay as they are.
+The bra, panties, minidress, T-shirt and joggers are each one fixed garment, built with their own hems. They're
+listed in the spec as families with no edges and no options. Converting one means rebuilding it at its fullest
+without hems and giving it edges and options. Dresses are next, and the T-shirt and joggers (the character's own)
+stay as they are.

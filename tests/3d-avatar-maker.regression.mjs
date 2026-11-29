@@ -1741,8 +1741,12 @@ for (const figure of Object.values(made)) figure.dispose();
       start({ realHair: "none", realBare: true, realShape: shape, realWear });
     const drawnTriangles = (of, name) => mesh(of, name).geometry.index.count / 3;
     const bare = await createAvatar(dressed(undefined), "Test", "auto");
+    const { variantOf } = await import("../packages/3d-avatar-maker/src/realistic-cut.js");
     for (const [name, label, slot, layer] of looks.REALISTIC_CLOTHES) {
-      const kit = join(kitRoot, "avatar", `realistic-cloth-${looks.garmentPreset(name).family}.pack.png`);
+      // (Its family's file, or for a family built once for each cut, its cut's.)
+      const preset = looks.garmentPreset(name);
+      const file = variantOf(preset.family, preset.options)?.file ?? preset.family;
+      const kit = join(kitRoot, "avatar", `realistic-cloth-${file}.pack.png`);
       assert.ok((await readFile(kit)).length > 1000, `the kit has the ${label}`);
       const figure = await createAvatar(dressed({ [slot]: { item: name } }), "Test", "auto");
       const cloth = mesh(figure, `cloth-${name}`);
@@ -1884,6 +1888,53 @@ for (const figure of Object.values(made)) figure.dispose();
       );
       figure.dispose();
     }
+    // A skirt kept out of the legs as they move (live-drape.js liveCloth, the preview's): at rest it lies as worn;
+    // mid-stride, the knee coming forward under a straight skirt to the knee pushes the cloth out in front of it.
+    {
+      const { Vector3 } = await import("three");
+      const { motionPose } = await import("../packages/3d-avatar-maker/src/motions.js");
+      const figure = await createAvatar(
+        start({ realHair: "none", realWear: { bottom: { item: "pencil_skirt" } } }),
+        "Test",
+        "auto",
+      );
+      relaxedPose(figure, 0);
+      figure.root.updateMatrixWorld(true);
+      const skirt = mesh(figure, "cloth-pencil_skirt");
+      assert.ok(
+        figure.liveDrape && skirt.geometry.attributes.drapeOffset,
+        "realistic: a skirt is kept out of the legs live",
+      );
+      figure.liveDrape();
+      const offsets = () => skirt.geometry.attributes.drapeOffset.array;
+      const most = (array) => array.reduce((worst, value) => Math.max(worst, Math.abs(value)), 0);
+      assert.ok(
+        most(offsets()) < 0.003,
+        `realistic: at rest the skirt lies as worn (${(most(offsets()) * 1000).toFixed(1)} mm)`,
+      );
+      motionPose(figure, "walk", 0.3);
+      figure.liveDrape();
+      // (Each point where its bones put it, and with its push; how many are nearer the lifted knee than its skin.)
+      const knee = figure.bones.get("calf_r").getWorldPosition(new Vector3());
+      const at = new Vector3();
+      const near = (pushed) => {
+        let count = 0;
+        for (let i = 0; i < skirt.geometry.attributes.position.count; i++) {
+          at.fromBufferAttribute(skirt.geometry.attributes.position, i);
+          skirt.applyBoneTransform(i, at);
+          if (pushed) at.add(new Vector3().fromArray(offsets(), i * 3));
+          if (at.applyMatrix4(skirt.matrixWorld).distanceTo(knee) < 0.045) count++;
+        }
+        return count;
+      };
+      // (Within 4.5 cm of the joint is inside the kneecap in front, and about the skin's own depth behind it.)
+      const [before, after] = [near(false), near(true)];
+      assert.ok(
+        before > 10 && after <= before / 10,
+        `realistic: mid-stride the knee pushes the skirt out (${before} points in the knee, ${after} once pushed)`,
+      );
+      figure.dispose();
+    }
     // Every cut of the pants family (realistic-cut.js, docs/GARMENTS.md): each choice of rise, length, style and
     // sides gives cloth and a trim, its waistband at its rise and its legs ending no lower than their length (at
     // it, for a length with no rise). A cheeky cut leaves no cloth hanging under the buttocks between the thighs,
@@ -1898,11 +1949,22 @@ for (const figure of Object.values(made)) figure.dispose();
         geometry: geometryOf(each),
       }));
       const { options } = looks.REALISTIC_GARMENTS.families.pants;
-      const every = Object.entries(options).reduce(
-        (all, [option, { values }]) =>
-          all.flatMap((chosen) => values.map(([value]) => ({ ...chosen, [option]: value }))),
-        [{}],
-      );
+      // (A family's style finishes its edges but doesn't move them: every combination of the other options with
+      // its first style, and each other style once.)
+      const combinations = (family) => {
+        const { style, ...shaping } = family;
+        const all = Object.entries(shaping).reduce(
+          (list, [option, { values }]) =>
+            list.flatMap((chosen) => values.map(([value]) => ({ ...chosen, [option]: value }))),
+          [{}],
+        );
+        const styles = style?.values.map(([value]) => value) ?? [undefined];
+        return [
+          ...all.map((chosen) => ({ ...chosen, style: styles[0] })),
+          ...styles.slice(1).map((value) => ({ ...all[all.length - 1], style: value })),
+        ];
+      };
+      const every = combinations(options);
       // (A cut's points in Blender's axes, as the landmarks are: x across, y towards the back, z up.)
       const pointsOf = (cut) =>
         cut.flatMap(({ geometry }) => {
@@ -1972,11 +2034,7 @@ for (const figure of Object.values(made)) figure.dispose();
         geometry: geometryOf(each),
       }));
       const topOptions = looks.REALISTIC_GARMENTS.families.top.options;
-      const everyTop = Object.entries(topOptions).reduce(
-        (all, [option, { values }]) =>
-          all.flatMap((chosen) => values.map(([value]) => ({ ...chosen, [option]: value }))),
-        [{}],
-      );
+      const everyTop = combinations(topOptions);
       const sideAt = (z) => {
         const { z: rows, x } = marks.sides;
         let best = 0;
@@ -2035,6 +2093,64 @@ for (const figure of Object.values(made)) figure.dispose();
         crew > scoop + 0.02 && scoop > deep + 0.02,
         `tops: a deeper neckline starts lower in front (${[crew, scoop, deep].map((z) => z.toFixed(3)).join(", ")})`,
       );
+
+      // Every cut of the skirts family, each from its cut's own base: cloth and a trim, its waistband at its waist
+      // and its hem at its length. An A-line is wider at the hem than a straight skirt, and a pleated one is pleated
+      // there (its radius rises and falls round it).
+      const skirtFamily = looks.REALISTIC_GARMENTS.families.skirt;
+      const skirtBases = Object.fromEntries(
+        await Promise.all(
+          Object.keys(skirtFamily.bases).map(async (base) => [
+            base,
+            (await load(`realistic-cloth-skirt-${base}.pack.png`)).meshes.map((each) => ({
+              part: each.part,
+              geometry: geometryOf(each),
+            })),
+          ]),
+        ),
+      );
+      const skirtOf = (chosen) => {
+        const variant = variantOf("skirt", chosen);
+        return { variant, cut: cutMeshes(skirtBases[variant.file.slice("skirt-".length)], variant, marks) };
+      };
+      for (const chosen of combinations(skirtFamily.options)) {
+        const { variant, cut } = skirtOf(chosen);
+        const named = Object.values(chosen).join(", ");
+        assert.deepEqual(
+          cut.map(({ part }) => part),
+          ["cloth", "trim"],
+          `skirt (${named}): cut into cloth and its trim`,
+        );
+        const zs = pointsOf(cut).map(([, , z]) => z);
+        const [top, low] = [Math.max(...zs), Math.min(...zs)];
+        const [waist, hem] = [heightOf(marks, variant.edges.top), heightOf(marks, variant.edges.hem)];
+        assert.ok(Math.abs(top - waist) < 0.004, `skirt (${named}): its waistband at its waist (${top.toFixed(3)} m)`);
+        assert.ok(Math.abs(low - hem) < 0.004, `skirt (${named}): its hem at its length (${low.toFixed(3)} m)`);
+      }
+      // (Round the hem, 2 cm over it: each point's distance from the skirt's middle there.)
+      const roundHem = (cut) => {
+        const zs = pointsOf(cut).map(([, , z]) => z);
+        const near = pointsOf(cut).filter(([, , z]) => Math.abs(z - (Math.min(...zs) + 0.02)) < 0.006);
+        const [cx, cy] = [0, 1].map((c) => near.reduce((sum, p) => sum + p[c], 0) / near.length);
+        return near
+          .map(([x, y]) => [Math.atan2(y - cy, x - cx), Math.hypot(x - cx, y - cy)])
+          .sort((a, b) => a[0] - b[0]);
+      };
+      const meanRound = (ring) => ring.reduce((sum, [, r]) => sum + r, 0) / ring.length;
+      const knee = (cut) => roundHem(skirtOf({ rise: "high", length: "knee", cut, style: "tailored" }).cut);
+      const [straight, aline, pleated] = ["straight", "aline", "pleated"].map(knee);
+      assert.ok(
+        meanRound(aline) > meanRound(straight) + 0.03,
+        `skirts: an A-line flares out at the hem (${meanRound(straight).toFixed(3)} m, ${meanRound(aline).toFixed(3)} m)`,
+      );
+      // (Its radius against the A-line's at the same angle round: knife pleats stand out by up to their depth.)
+      const alineAt = (angle) =>
+        aline.reduce((best, p) => (Math.abs(p[0] - angle) < Math.abs(best[0] - angle) ? p : best))[1];
+      const standOut = pleated.map(([angle, r]) => r - alineAt(angle));
+      assert.ok(
+        Math.max(...standOut) - Math.min(...standOut) > skirtFamily.bases.pleated.depth * 0.6,
+        "skirts: a pleated one is pleated round its hem",
+      );
     }
     // Over a heavy, muscular build, inner to outer, every garment stays outside the skin: counted by rays cast at
     // the skin's own triangles, all of them, from a figure of the same shape with nothing worn.
@@ -2057,6 +2173,7 @@ for (const figure of Object.values(made)) figure.dispose();
       { bra: { item: "bra" }, panties: { item: "panties" }, top: { item: "tank_top" }, bottom: { item: "leggings" } },
       { top: { item: "crop_top" }, bottom: { item: "dolphin_shorts" } },
       { top: { item: "minidress" } },
+      { top: { item: "crop_top" }, bottom: { item: "pencil_skirt" } },
     ]) {
       const figure = await createAvatar(dressed(realWear, heavyShape), "Test", "auto");
       // (A point counts as under the skin when it is still inside 2.5 mm out along the cloth's normal, and not

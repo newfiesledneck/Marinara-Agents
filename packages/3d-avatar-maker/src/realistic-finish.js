@@ -53,6 +53,17 @@ export const FINISHES = {
     stitch(o, d, a, w + 0.004);
     return o;
   },
+  // A skirt's waistband: as a band, narrower.
+  skirt_band(d, a, w) {
+    return FINISHES.band(d, a, w);
+  },
+  // A deep hem turned under and blind-stitched: its fold, and a faint ridge where it's turned under, no stitches.
+  blind_hem(d, a, w) {
+    const o = made();
+    fold(o, d, w, 0.0003);
+    o.h += 0.00025 * gauss(d - w, 0.0012);
+    return o;
+  },
   // Turned under and coverstitched in two rows.
   hem(d, a, w) {
     const o = made();
