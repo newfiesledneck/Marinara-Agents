@@ -661,10 +661,413 @@
       "slot": "top",
       "layer": 2
     },
-    "minidress": {
+    "dress": {
       "slot": "top",
       "layer": 2,
-      "hangs": true
+      "hangs": true,
+      "built": {
+        "neck": {
+          "shape": "round",
+          "front": 0.06,
+          "back": 0.022,
+          "width": 0.068,
+          "square": 2.2
+        },
+        "arm": {
+          "sleeve": 0.465
+        },
+        "waist": {
+          "at": "waist",
+          "by": -0.01
+        },
+        "hem": {
+          "at": "ankle",
+          "by": 0.025
+        }
+      },
+      "bases": {
+        "straight": {
+          "flare": 0
+        },
+        "aline": {
+          "flare": 0.2
+        },
+        "pleated": {
+          "flare": 0.2,
+          "pleats": 32,
+          "depth": 0.011,
+          "open": [
+            {
+              "at": "hips",
+              "by": 0.06
+            },
+            {
+              "at": "hips",
+              "by": -0.06
+            }
+          ]
+        }
+      },
+      "base": "straight",
+      "edges": {
+        "neck": {
+          "type": "neckline",
+          "label": "Neckline",
+          "shape": "round",
+          "front": 0.19,
+          "back": 0.08,
+          "width": 0.09,
+          "square": 3
+        },
+        "arm": {
+          "type": "sleeve",
+          "label": "Armholes and sleeves",
+          "sleeve": 0,
+          "strap": 0.037,
+          "drop": 0.025
+        },
+        "hem": {
+          "type": "level",
+          "label": "Hem",
+          "at": "crotch",
+          "by": -0.115,
+          "keep": "above"
+        }
+      },
+      "finish": {
+        "neck": "neckband",
+        "arm": "neckband",
+        "hem": "loose_hem"
+      },
+      "picture": "plain",
+      "options": {
+        "style": {
+          "label": "Edges",
+          "says": "How its edges are finished: knit bands at the neck and arms and a hem hanging free, a binding in the trim colour, or cut clean with a deep blind hem.",
+          "values": [
+            [
+              "jersey",
+              "Knit bands",
+              {
+                "finish": {
+                  "neck": "neckband",
+                  "arm": "neckband",
+                  "hem": "loose_hem"
+                }
+              }
+            ],
+            [
+              "bound",
+              "Binding",
+              {
+                "finish": {
+                  "neck": "binding",
+                  "arm": "binding",
+                  "hem": "binding"
+                }
+              }
+            ],
+            [
+              "clean",
+              "Clean-cut, blind hem",
+              {
+                "finish": {
+                  "neck": "bonded",
+                  "arm": "bonded",
+                  "hem": "blind_hem"
+                }
+              }
+            ]
+          ]
+        },
+        "sleeves": {
+          "label": "Sleeves",
+          "says": "Straps of a width, or sleeves of a length. The straps are what's left over the shoulder between the neckline and the armhole.",
+          "values": [
+            [
+              "thin_straps",
+              "Thin straps",
+              {
+                "arm": {
+                  "sleeve": 0,
+                  "strap": 0.012,
+                  "drop": 0.03
+                }
+              }
+            ],
+            [
+              "straps",
+              "Straps",
+              {
+                "arm": {
+                  "sleeve": 0,
+                  "strap": 0.037,
+                  "drop": 0.025
+                }
+              }
+            ],
+            [
+              "wide_straps",
+              "Wide straps",
+              {
+                "arm": {
+                  "sleeve": 0,
+                  "strap": 0.05,
+                  "drop": 0.02
+                }
+              }
+            ],
+            [
+              "cap",
+              "Cap sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.085
+                }
+              }
+            ],
+            [
+              "short",
+              "Short sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.15
+                }
+              }
+            ],
+            [
+              "elbow",
+              "Elbow sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.23
+                }
+              }
+            ],
+            [
+              "three_quarter",
+              "Three-quarter sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.33
+                }
+              }
+            ],
+            [
+              "long",
+              "Long sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.45
+                }
+              }
+            ]
+          ]
+        },
+        "neck": {
+          "label": "Neckline",
+          "says": "Its shape and depth. Strapless leaves the shoulders and arms bare whatever the sleeves; off the shoulders runs level across the upper arms.",
+          "values": [
+            [
+              "crew",
+              "Crew",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.16,
+                  "back": 0.045,
+                  "width": 0.075,
+                  "square": 2.2
+                }
+              }
+            ],
+            [
+              "scoop",
+              "Scoop",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.19,
+                  "back": 0.08,
+                  "width": 0.09,
+                  "square": 3
+                }
+              }
+            ],
+            [
+              "v",
+              "V",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.23,
+                  "back": 0.06,
+                  "width": 0.08,
+                  "square": 1.15
+                }
+              }
+            ],
+            [
+              "deep_v",
+              "Deep V",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.28,
+                  "back": 0.07,
+                  "width": 0.085,
+                  "square": 1.1
+                }
+              }
+            ],
+            [
+              "square",
+              "Square",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.2,
+                  "back": 0.08,
+                  "width": 0.085,
+                  "square": 7
+                }
+              }
+            ],
+            [
+              "boat",
+              "Boat",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.16,
+                  "back": 0.055,
+                  "width": 0.12,
+                  "square": 3
+                }
+              }
+            ],
+            [
+              "strapless",
+              "Strapless",
+              {
+                "neck": {
+                  "shape": "level",
+                  "at": "bust",
+                  "by": 0.065
+                },
+                "arm": {
+                  "sleeve": 0,
+                  "strap": 0.037
+                }
+              }
+            ],
+            [
+              "off_shoulder",
+              "Off the shoulders",
+              {
+                "neck": {
+                  "shape": "level",
+                  "at": "armpit",
+                  "by": 0.045
+                }
+              }
+            ]
+          ]
+        },
+        "length": {
+          "label": "Length",
+          "says": "Where the hem is.",
+          "values": [
+            [
+              "micro",
+              "Micro",
+              {
+                "hem": {
+                  "at": "crotch",
+                  "by": -0.06
+                }
+              }
+            ],
+            [
+              "mini",
+              "Mini",
+              {
+                "hem": {
+                  "at": "crotch",
+                  "by": -0.115
+                }
+              }
+            ],
+            [
+              "above_knee",
+              "Above the knee",
+              {
+                "hem": {
+                  "between": ["crotch", "knee"],
+                  "share": 0.6
+                }
+              }
+            ],
+            [
+              "knee",
+              "To the knee",
+              {
+                "hem": {
+                  "at": "knee",
+                  "by": -0.01
+                }
+              }
+            ],
+            [
+              "midi",
+              "Midi, mid-calf",
+              {
+                "hem": {
+                  "between": ["knee", "ankle"],
+                  "share": 0.5
+                }
+              }
+            ],
+            [
+              "maxi",
+              "Maxi, to the ankles",
+              {
+                "hem": {
+                  "at": "ankle",
+                  "by": 0.045
+                }
+              }
+            ]
+          ]
+        },
+        "cut": {
+          "label": "Cut",
+          "says": "Its skirt's shape: straight down from the hips, an A-line flaring out to the hem, or pleated all round (knife pleats, stitched down over the hips and opening below them).",
+          "values": [
+            [
+              "straight",
+              "Straight",
+              {
+                "base": "straight"
+              }
+            ],
+            [
+              "aline",
+              "A-line",
+              {
+                "base": "aline"
+              }
+            ],
+            [
+              "pleated",
+              "Pleated",
+              {
+                "base": "pleated"
+              }
+            ]
+          ]
+        }
+      }
     },
     "skirt": {
       "slot": "bottom",
@@ -1301,10 +1704,137 @@
     {
       "name": "minidress",
       "label": "Minidress",
-      "family": "minidress",
+      "family": "dress",
+      "options": {
+        "style": "jersey",
+        "sleeves": "straps",
+        "neck": "scoop",
+        "length": "mini",
+        "cut": "straight"
+      },
       "fabric": "stretch",
       "colour": "#8e1f2f",
-      "says": "A sleeveless fitted minidress with a scoop neck."
+      "says": "A fitted minidress with straps and a scoop neck."
+    },
+    {
+      "name": "slip_dress",
+      "label": "Slip dress",
+      "family": "dress",
+      "options": {
+        "style": "clean",
+        "sleeves": "thin_straps",
+        "neck": "v",
+        "length": "midi",
+        "cut": "straight"
+      },
+      "fabric": "satin",
+      "colour": "#c7a89a",
+      "says": "A satin dress on thin straps with a V neck, to mid-calf."
+    },
+    {
+      "name": "tshirt_dress",
+      "label": "T-shirt dress",
+      "family": "dress",
+      "options": {
+        "style": "jersey",
+        "sleeves": "short",
+        "neck": "crew",
+        "length": "above_knee",
+        "cut": "straight"
+      },
+      "fabric": "jersey",
+      "colour": "#7d8a99",
+      "says": "A jersey dress with a crew neck and short sleeves, to above the knee."
+    },
+    {
+      "name": "sundress",
+      "label": "Sundress",
+      "family": "dress",
+      "options": {
+        "style": "bound",
+        "sleeves": "wide_straps",
+        "neck": "square",
+        "length": "knee",
+        "cut": "aline"
+      },
+      "fabric": "check",
+      "colour": "#d9a441",
+      "says": "An A-line dress with wide straps and a square neck, to the knee."
+    },
+    {
+      "name": "maxi_dress",
+      "label": "Maxi dress",
+      "family": "dress",
+      "options": {
+        "style": "jersey",
+        "sleeves": "straps",
+        "neck": "deep_v",
+        "length": "maxi",
+        "cut": "aline"
+      },
+      "fabric": "jersey",
+      "colour": "#2f4a6b",
+      "says": "A flowing dress with straps and a deep V, to the ankles."
+    },
+    {
+      "name": "long_sleeve_dress",
+      "label": "Long-sleeved dress",
+      "family": "dress",
+      "options": {
+        "style": "clean",
+        "sleeves": "long",
+        "neck": "crew",
+        "length": "knee",
+        "cut": "straight"
+      },
+      "fabric": "fine_knit",
+      "colour": "#1d1d22",
+      "says": "A fitted knit dress with long sleeves and a crew neck, to the knee."
+    },
+    {
+      "name": "pleated_midi_dress",
+      "label": "Pleated midi dress",
+      "family": "dress",
+      "options": {
+        "style": "clean",
+        "sleeves": "elbow",
+        "neck": "boat",
+        "length": "midi",
+        "cut": "pleated"
+      },
+      "fabric": "satin",
+      "colour": "#6b3a5c",
+      "says": "A dress with elbow sleeves and a boat neck over a pleated skirt to mid-calf."
+    },
+    {
+      "name": "strapless_dress",
+      "label": "Strapless dress",
+      "family": "dress",
+      "options": {
+        "style": "clean",
+        "sleeves": "straps",
+        "neck": "strapless",
+        "length": "above_knee",
+        "cut": "aline"
+      },
+      "fabric": "satin",
+      "colour": "#101820",
+      "says": "A strapless A-line dress to above the knee."
+    },
+    {
+      "name": "off_shoulder_dress",
+      "label": "Off-shoulder dress",
+      "family": "dress",
+      "options": {
+        "style": "jersey",
+        "sleeves": "short",
+        "neck": "off_shoulder",
+        "length": "mini",
+        "cut": "aline"
+      },
+      "fabric": "stretch",
+      "colour": "#b8323f",
+      "says": "A short A-line dress worn off the shoulders."
     },
     {
       "name": "leggings",

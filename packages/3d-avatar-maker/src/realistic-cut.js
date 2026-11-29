@@ -118,8 +118,7 @@ const ARM_GAP = 0.012; // metres out past the trunk's side at a height where the
  * it, straight up from there and over the shoulder, as a sleeve is set in.
  */
 const armFrom = (marks, z) => interp(marks.sides, "x", Math.min(z, marks.heights.armpit));
-/** Whether a point is on an arm: further out than where it begins (make_realistic.py `_on_arm`). */
-const onArm = (marks, x, z) => Math.abs(x) > armFrom(marks, z) + ARM_GAP;
+const ARM_NEAR = 0.15; // metres from the arm's line within which cloth is the arm's (make_realistic.py ARM_NEAR)
 
 /**
  * How far along the arm a point lies, metres from the shoulder joint down its line through the elbow to the wrist
@@ -148,6 +147,16 @@ function alongArm(marks, x, y, z) {
     start += length;
   }
   return out;
+}
+
+/**
+ * Whether a point is on an arm (make_realistic.py `_on_arm`): further out than where it begins, and near the arm's
+ * line (a flared skirt is as far out as the arm hanging beside it, but a long way from its line).
+ */
+function onArm(marks, x, y, z) {
+  if (Math.abs(x) <= armFrom(marks, z) + ARM_GAP) return false;
+  const [, nx, ny, nz] = alongArm(marks, x, y, z);
+  return Math.hypot(Math.abs(x) - Math.abs(nx), y - ny, z - nz) < ARM_NEAR;
 }
 
 const STRAP_OUT_MOST = 0.145; // metres from the middle an armhole may leave the shoulders' ridge, at most
@@ -241,7 +250,7 @@ export const EDGES = {
       const [dx, dz] = [elbow[0] - shoulder[0], elbow[2] - shoulder[2]];
       const [ux, uz] = [-dz / Math.hypot(dx, dz), dx / Math.hypot(dx, dz)];
       return {
-        inside: (x, y, z) => (onArm(marks, x, z) ? sleeve - alongArm(marks, x, y, z)[0] : sleeve),
+        inside: (x, y, z) => (onArm(marks, x, y, z) ? sleeve - alongArm(marks, x, y, z)[0] : sleeve),
         along: (x, y, z) => {
           const [, nx, ny, nz] = alongArm(marks, x, y, z);
           return Math.atan2(y - ny, (Math.abs(x) - Math.abs(nx)) * ux + (z - nz) * uz) * ARM_ROUND;
@@ -255,7 +264,7 @@ export const EDGES = {
     const deep = marks.heights.shoulder - marks.heights.armpit + drop;
     return {
       inside: (x, y, z) => {
-        if (onArm(marks, x, z)) return -0.05;
+        if (onArm(marks, x, y, z)) return -0.05;
         const [ax, v] = unrolled(marks, x, y, z);
         return (Math.hypot((ax - strapOut - wide) / wide, v / deep) - 1) * wide;
       },

@@ -1476,20 +1476,6 @@ def _armhole(F, P, strap_out, drop=0.025):
     return (np.hypot((ax - strap_out - wide) / wide, v / deep) - 1) * wide
 
 
-def tank_top(F, P, hem_at=None, front_low=0.17, back_low=0.08, width=0.09, strap_out=0.127):
-    hem_at = F.hips + 0.035 if hem_at is None else hem_at
-    # (Nothing above the shoulders' ridge: the strap lies over the shoulder, not up the side of the neck. Inside the
-    # flat of the shoulder the ridge goes on rising as it rises at the flat's inner end, as the shoulder does.)
-    ax = np.abs(P[:, 0])
-    slope = (F.ridge_z[2] - F.ridge_z[0]) / (F.ridge_x[2] - F.ridge_x[0])
-    ridge = np.interp(ax, F.ridge_x, F.ridge_z) + np.minimum(ax - F.ridge_x[0], 0) * slope
-    over = ridge + RIDGE_OVER - P[:, 2]
-    return np.minimum.reduce([P[:, 2] - hem_at, over, _neckline(F, P, front_low, back_low, width), _armhole(F, P, strap_out)])
-
-
-RIDGE_OVER = 0.008  # metres above the shoulders' ridge a strap may reach (tank_top)
-
-
 BRA_UNDERBUST = 0.06  # metres under a nipple's tip that the breast meets the chest: the cups' lower edge
 BRA_BAND = 0.02  # how far under that the band's lower edge is, level all the way round
 BRA_GORE = 0.016  # how high the middle between the cups is, over the cups' lower edge
@@ -1584,6 +1570,7 @@ def pants(F, P):
 
 ARM_GAP = 0.012  # metres out past the trunk's side at a height where the arm begins (a sleeve's cloth from the body's)
 SEAMS_MEET = 0.02  # metres each seam of a top runs on past the armhole's, so they cross (_seams)
+ARM_NEAR = 0.15  # metres from the arm's line within which cloth is the arm's (_on_arm)
 
 
 def _arm_from(F, z):
@@ -1594,8 +1581,17 @@ def _arm_from(F, z):
 
 
 def _on_arm(F, P, gap=ARM_GAP):
-    """Whether each point is on an arm: `gap` further out than where it begins (_arm_from)."""
-    return np.abs(P[..., 0]) > _arm_from(F, P[..., 2]) + gap
+    """Whether each point is on an arm (src/realistic-cut.js onArm): `gap` further out than where it begins
+    (_arm_from), and within ARM_NEAR of the arm's line (a flared skirt is as far out as the arm hanging beside it,
+    but a long way from its line)."""
+    P = np.asarray(P, dtype=np.float64).reshape(-1, 3)
+    out = np.abs(P[:, 0]) > _arm_from(F, P[:, 2]) + gap
+    if out.any():
+        _s, near = _along_arm(F, P[out])
+        near[:, 0] = np.abs(near[:, 0])
+        far = np.linalg.norm(np.column_stack([np.abs(P[out, 0]), P[out, 1], P[out, 2]]) - near, axis=1)
+        out[np.flatnonzero(out)[far >= ARM_NEAR]] = False
+    return out
 
 
 def _along_arm(F, P):
@@ -1657,8 +1653,14 @@ def top(F, P):
 
 
 def bodice(F, P):
-    """A dress's top: a tank top's, down to the hips, where its skirt is joined on."""
-    return tank_top(F, P, hem_at=F.navel + 0.006, front_low=0.19, back_low=0.1, width=0.09, strap_out=0.122)
+    """A dress's top at its fullest (the spec's `dress` family, built as its `built` edges say): a top's high round
+    neck and sleeves to the wrists, down to just under the waist, where its skirt is sewn on."""
+    family = SPEC["families"]["dress"]
+    built = family["built"]
+    edges = {name: _edge_with(family["edges"][name], built[name]) for name in ("neck", "arm")}
+    # (Its waist is the trunk's: a long sleeve goes on down the arm past it.)
+    waist = np.where(_on_arm(F, P), 1.0, P[:, 2] - _height(F, built["waist"]))
+    return np.minimum.reduce([_neck(F, edges["neck"], P), _sleeve(F, edges["arm"], P), waist])
 
 
 def _seams(F, back=False, front=False, shoulders=False, inner_legs=False, sides=False, arms=False):
@@ -1757,10 +1759,6 @@ def _details(F):
                 ("stitch", dict(at=(0.0065,), length=0.002, gap=0.0008, where=lambda P: z(P) < under_bust)),
                 ("fold", dict(width=0.006, lift=0.0003, where=lambda P: z(P) >= under_bust))],
         "panties": [seams, ("elastic", dict(width=0.009)), ("stitch", dict(at=(0.0075,), length=0.002, gap=0.0008))],
-        "minidress": [seams, ("fold", dict(width=0.008, lift=0.0004)),
-                      # (Princess seams from the armhole over the bust to the waist, in front and behind.)
-                      ("line", dict(shape=detail.polyline([(0.155, F.armpit - 0.01), (0.125, F.bust[2] + 0.04), (F.bust[0], F.bust[2]), (0.085, F.waist), (0.085, F.navel)], infront))),
-                      ("line", dict(shape=detail.polyline([(0.15, F.armpit - 0.01), (0.1, F.bust[2]), (0.08, F.waist), (0.08, F.navel)], behind)))],
     }
     # Pants (the spec's family). Panelled: seams down the middle, the sides and the inside of the legs, flatlocked
     # (a flat ladder of stitches either side). Seamless knit: no seams drawn, a scrunch seam gathered down the middle
@@ -1772,6 +1770,11 @@ def _details(F):
     # Tops (the spec's family): jersey seamed at the sides, over the shoulders, round the armholes and under the
     # sleeves, overlocked inside, so only a soft seam line shows; the maker draws its edges' bands.
     out["top-plain"] = [seams]
+    # Dresses (the spec's family): a top's seams over the bodice, princess seams from the armholes over the bust to
+    # the waist in front and behind, and the skirt's sides and back.
+    out["dress-plain"] = [seams,
+                          ("line", dict(shape=detail.polyline([(0.155, F.armpit - 0.01), (0.125, F.bust[2] + 0.04), (F.bust[0], F.bust[2]), (0.085, F.waist)], infront))),
+                          ("line", dict(shape=detail.polyline([(0.15, F.armpit - 0.01), (0.1, F.bust[2]), (0.08, F.waist)], behind)))]
     out["pants-seamless"] = [
         ("ripple", dict(shape=lambda P: np.where(behind(P), np.abs(P[..., 0]), 1.0), width=0.03, spacing=0.008, depth=0.0005,
                         where=lambda P: (z(P) > F.crotch - 0.01) & (z(P) < F.crotch + 0.17))),
@@ -1832,7 +1835,8 @@ GARMENTS = {
                 parts=("torso", "arms", "legs")),
     # (Skirts: one family, a ring skirt for each of its `bases` (the spec's: its cuts), from the waist to the ankles.)
     "skirt": dict(make="skirt", layer=2, pulls=0, seams=dict(back=True, sides=0.0), trim=None),
-    "minidress": dict(make="dress", layer=2, pulls=30, seams=dict(back=True, sides=0.0, shoulders=True), trim=0.011, fall=0.5),
+    # (Dresses: one family, a top's bodice to the waist with a ring skirt sewn on for each of its `bases`, as skirts'.)
+    "dress": dict(make="dress", layer=2, pulls=30, seams=dict(back=True, sides=True, shoulders=True, arms=True), trim=None, fall=0.35),
 }
 INSEAM_UP = 0.06  # metres over the crotch the seams down the legs run, to meet the one down the middle (the cloth spans the crotch above it)
 DETAIL_SIZE, DETAIL_QUALITY = 2048, 92  # a garment's detail picture (detail.py): pixels across, and WebP quality
@@ -1840,8 +1844,8 @@ SMOOTH_ROUND = (0.015, 0.032)  # metres round the navel the skin is smoothed for
 NIPPLE_ROUND = (0.006, 0.014)  # metres round a nipple's tip the skin is smoothed for cloth: all of it, then fading out
 NIPPLE_SPAN, NAVEL_SPAN = 0.024, 0.02  # metres round a nipple's tip and the navel laid on the skin's curve round them
 BRIDGE_WIDE, BRIDGE_CLOSE = 60, 15  # times the body's hollows are filled for cloth to span them (tailor.filled, taut `bridge`)
-DRESS = dict(flare=0.03)
 SKIRT_AROUND = 120  # points round a skirt's ring
+DRESS_SEAM = 0.015  # metres over a dress's bodice's hem that its skirt is sewn on
 PLEAT_POINTS = 6  # points round a skirt's ring for each of its pleats
 
 
@@ -1992,6 +1996,7 @@ def make_clothes(C, joints, tails):
                for strength in (BRIDGE_WIDE, BRIDGE_CLOSE)}
     shape = body.original  # (a garment's edges are drawn on the skin as it is)
     F = Figure(body, joints, C)
+    coarse = tailor.Body(smooth, faces, [part for _, part in skin], finer=0, original=base)  # (the skin's own points: a dress's bodice)
     F.bust = np.array([abs(tip[0]), tip[1], tip[2]])  # (the bust as it is, not as smoothed for cloth)
     write_landmarks(F)
     rig = make_rig(joints, tails)
@@ -2037,27 +2042,35 @@ def make_clothes(C, joints, tails):
         made_by, layer, pulls, seams, trim = (garment[key] for key in ("make", "layer", "pulls", "seams", "trim"))
         fall = garment.get("fall")
         clear = LAYER_CLEAR[layer]
-        if made_by == "skirt":
-            # (Each of the family's bases, its cuts: built from just over the waist to the ankles, as rings round
-            # the trunk, flaring by an angle so a shorter cut keeps its shape; pleated ones finer round.)
+        if made_by in ("skirt", "dress"):
+            # (Each of the family's bases, its cuts: a skirt built from just over the waist to the ankles, as rings
+            # round the trunk, flaring by an angle so a shorter cut keeps its shape; pleated ones finer round. A
+            # dress's is sewn on over its bodice's hem, a little out from it: a waist seam. The bodice is cut from
+            # the skin as it's made, a point a centimetre, not split finer: the cloth isn't made lighter after, so
+            # the skirt keeps every ring, and the maker cuts the bodice's edges where it's worn.)
             family = SPEC["families"][name]
             built = family["built"]
-            for base, shape in family["bases"].items():
+            top, skirt_top, skirt_clear = None, _height(F, built.get("top", built.get("waist"))), clear
+            if made_by == "dress":
+                # (Its bodice seamed as a top is, and its skirt as a skirt is, each on its own: a flared skirt reaches
+                # as far out as the arms hanging beside it, which the sleeves' seams would take it for.)
+                top = tailor.tidy(tailor.cut(coarse, bodice(F, coarse.original), ("torso", "arms", "legs")))
+                top = tailor.taut(top, body, clear, pulls, bridge=tent(fall))
+                top = tailor.seamed(top, _seams(F, **seams))
+                skirt_top, skirt_clear = skirt_top + DRESS_SEAM, clear + 0.0015
+            for base, shaped in family["bases"].items():
                 pleats = None
-                if shape.get("pleats"):
-                    start, end = (_height(F, h) for h in shape["open"])
-                    pleats = (shape["pleats"], shape["depth"], start, end)
-                cloth = tailor.ring_skirt(body, _height(F, built["top"]), _height(F, built["hem"]), clear, angle=shape["flare"],
-                                          around=shape["pleats"] * PLEAT_POINTS if pleats else SKIRT_AROUND, pleats=pleats)
-                cloth = tailor.seamed(cloth, _seams(F, **seams))
+                if shaped.get("pleats"):
+                    start, end = (_height(F, h) for h in shaped["open"])
+                    pleats = (shaped["pleats"], shaped["depth"], start, end)
+                cloth = tailor.ring_skirt(body, skirt_top, _height(F, built["hem"]), skirt_clear, angle=shaped["flare"],
+                                          around=shaped["pleats"] * PLEAT_POINTS if pleats else SKIRT_AROUND, pleats=pleats,
+                                          ease=0.0 if top else 0.004)
+                cloth = tailor.seamed(cloth, _seams(F, **GARMENTS["skirt"]["seams"]))
+                if top:
+                    cloth = tailor.together(top, cloth)
                 write_garment(f"{name}-{base}", name, cloth, layer, trim, keep=1.0)
             continue
-        elif made_by == "dress":
-            top = tailor.tidy(tailor.cut(body, bodice(F, shape), ("torso", "legs")))
-            top = tailor.taut(top, body, clear, pulls, bridge=tent(fall) if fall is not None else bridges[BRIDGE_WIDE])
-            # (Its skirt sewn on over the bodice's hem, a little out from it: a waist seam.)
-            skirt = tailor.ring_skirt(body, F.navel + 0.02, CROTCH - 0.11, clear + 0.0015, ease=0.0, **DRESS)
-            cloth = tailor.together(tailor.hem(top, trim), tailor.hem(skirt, trim))
         else:
             cloth = tailor.tidy(tailor.cut(body, made_by(F, shape), garment.get("parts", ("torso", "legs"))))
             bridge = tent(fall) if fall is not None else bridges[BRIDGE_WIDE if pulls >= 25 else BRIDGE_CLOSE]

@@ -1078,7 +1078,7 @@ export function createPanel(actions) {
         id: "movement",
         label: "Movement",
         build: () => ({
-          says: "Skirts, and the minidress below the waist, hang from the hips and swing; the rest follow the skin.",
+          says: "Skirts, and dresses below the waist, hang from the hips and swing; the rest follow the skin.",
           controls: movement(filled, ["skirt"]),
         }),
       },

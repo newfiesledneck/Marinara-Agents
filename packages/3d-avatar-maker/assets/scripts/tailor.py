@@ -761,7 +761,7 @@ def ring_skirt(body, top, hem_at, clear, flare=0.0, around=120, step=0.012, ease
 
 
 def together(*cloths):
-    """Cloths as one (their pieces apart): a dress's bodice and the skirt sewn over its hem."""
+    """Cloths as one (their pieces apart): a dress's bodice and the skirt sewn over its hem, each seamed already."""
     points, tris, trims, at = [], [], [], 0
     for cloth in cloths:
         points.append(cloth.points)
@@ -770,6 +770,9 @@ def together(*cloths):
         at += len(cloth.points)
     out = Cloth(np.vstack(points), np.vstack(tris))
     out.trim = np.concatenate(trims)
+    # (Each one's seam points, seamed apart before they're put together: blender_object keeps the panels apart.)
+    out.on_seam = np.concatenate([getattr(cloth, "on_seam", None) if getattr(cloth, "on_seam", None) is not None
+                                  else np.zeros(len(cloth.points), dtype=bool) for cloth in cloths])
     return out
 
 

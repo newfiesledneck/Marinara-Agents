@@ -1,5 +1,10 @@
 # 3D Avatar Maker release notes
 
+## 0.1.43 — 2026-11-29
+
+- Dresses are one garment with choices: the tops' necklines and sleeves, the skirts' lengths and cuts, and how the edges are finished.
+- New dresses: a slip dress, a T-shirt dress, a sundress, a maxi dress, a long-sleeved dress, a pleated midi dress, a strapless dress and an off-shoulder dress. The minidress keeps its name, so saved looks open as they were.
+
 ## 0.1.42 — 2026-11-29
 
 - Skirts are one garment with choices, as the pants and tops are: waist (high, mid, low), length (micro to maxi), cut (straight, A-line, pleated) and style (tailored, jeans, elastic waist).
