@@ -875,6 +875,8 @@ CROTCH = 0.828  # the height the cloth between the legs starts at: just under wh
 GUSSET = 0.02  # how far each side of the middle it stays that low, before the leg's line rises
 PANTIES_TOP = 0.958
 PANTIES_SIDE = 0.93  # how high the leg's line is at the hip, front and back (the side is what's left over it)
+PANTIES_GUSSET = 0.03  # how far over CROTCH their gusset is: into the fold at the crotch's middle
+PANTIES_BACK_GUSSET = 0.03  # how far each side of the middle behind it stays that low (its `backGusset`)
 BOXERS_TOP = 0.988
 BOXERS_BAND = 0.03  # the boxer briefs' elastic
 BOXERS_LEG = 0.722  # where their legs end
@@ -890,12 +892,15 @@ def line(depth, width=HEM):
 
 def panties(place):
     """Cheeky panties: how deep inside them each place is (metres; under 0 outside), and their lighter trim
-    (0…1). The leg's line starts between the legs and rises to the hip: straight up the groin's crease in
-    front, and in a curve across the buttocks behind that leaves the lower part of each bare."""
+    (0…1). The leg's line starts between the legs, at the crotch's own middle, and rises to the hip as the cheeky
+    cut's does (src/realistic-garments.json): steeply up the groin's crease in front, and in a curve across the
+    buttocks behind that leaves the lower part of each bare. (Straight up from under the crotch, it ran down the
+    inside of each thigh, and looked like shorts there.)"""
     x, y, z = np.abs(place[..., 0]), place[..., 1], place[..., 2]
-    out = np.clip((x - GUSSET) / (0.17 - GUSSET), 0, None)
-    front = CROTCH + (PANTIES_SIDE - CROTCH) * out
-    back = CROTCH + 0.003 + (PANTIES_SIDE - CROTCH - 0.003) * out**0.5
+    base = CROTCH + PANTIES_GUSSET
+    out = lambda gusset: np.clip((x - gusset) / (0.17 - gusset), 0, 1)
+    front = base + (PANTIES_SIDE - base) * out(GUSSET) ** 0.5
+    back = base + (PANTIES_SIDE - base) * out(PANTIES_BACK_GUSSET) ** 0.7
     leg = front + (back - front) * smoothstep(-0.02, 0.05, y)
     depth = np.minimum(PANTIES_TOP - z, z - leg)
     return depth, line(depth)
@@ -912,7 +917,7 @@ def boxer_briefs(place):
     return depth, np.maximum(np.maximum(elastic * 0.75, line(z - BOXERS_LEG)), seams * 0.8)
 
 
-def bra(place, bust):
+def painted_bra(place, bust):
     """A strapless bra: a cup over each breast (`bust`: how far from the middle, and how high, its furthest
     point forward is), dipping between them, and a band all the way round, its lower edge one line close under
     the breasts."""
@@ -998,7 +1003,7 @@ def write_textures(C):
     own = np.array([f for f in range(len(C["faces"])) if C["slots"][f] == SLOTS.index("charmorph_censor")])
     low = centres[own][centres[own, 2] < 1.1]
     high = centres[own][centres[own, 2] > 1.1]
-    for name, depth in (("panties", panties(low)[0]), ("boxer briefs", boxer_briefs(low)[0]), ("bra", bra(high, bust)[0])):
+    for name, depth in (("panties", panties(low)[0]), ("boxer briefs", boxer_briefs(low)[0]), ("bra", painted_bra(high, bust)[0])):
         bare = depth < 0
         log(f"  the character's own cover outside the {name}: {int(bare.sum())} of {len(depth)} faces" + (f", the lowest at {(low if name != 'bra' else high)[bare][:, 2].min():.3f} m" if bare.any() else ""))
     for tile, part in SKIN_TILES.items():
@@ -1010,7 +1015,7 @@ def write_textures(C):
             hers, hers_trim = panties(place)
             his, his_trim = boxer_briefs(place)
             if part == "torso":
-                top, top_trim = bra(place, bust)
+                top, top_trim = painted_bra(place, bust)
                 hers_trim = np.where(top > hers, top_trim, hers_trim)
                 hers = np.maximum(hers, top)
             covers = {"": None, "-female": (np.where(known, hers, -1.0), hers_trim), "-male": (np.where(known, his, -1.0), his_trim)}

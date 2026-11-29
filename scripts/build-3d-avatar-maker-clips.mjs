@@ -9,9 +9,9 @@
 //
 // Began as a copy of scripts/build-wanderworld-clips.mjs; this package keeps its own. For every frame it
 // stores each humanoid bone's turn away from the T-pose, measured in the model's own space, and the hips'
-// movement in leg lengths, so a clip plays on any body at any size (motions.js). To keep the file small, a
-// turn is three whole numbers (x, y and z of the quaternion times SCALE; w is worked out, kept at 0 or
-// above), and most clips keep 12 frames a second.
+// movement in leg lengths, so a clip plays on any body at any size (motions.js); and, once, the way each leg
+// bone points in that T-pose. To keep the file small, a turn is three whole numbers (x, y and z of the
+// quaternion times SCALE; w is worked out, kept at 0 or above), and most clips keep 12 frames a second.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -55,6 +55,13 @@ const CLIPS = {
   crouchUp: ["Crouch_Exit", 1, 15],
 };
 
+/** Each leg bone and the one it points to. */
+const LEG_PARTS = [
+  ["UpperLeg", "LowerLeg"],
+  ["LowerLeg", "Foot"],
+  ["Foot", "Toes"],
+];
+
 async function load(path) {
   const bytes = readFileSync(path);
   const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
@@ -96,7 +103,8 @@ function clipNamed(gltf, name) {
 
 /**
  * A library ready to be posed: its scene and bones, each bone's turn at rest (its T-pose, the upper and lower
- * arms straightened out to the sides), its leg length, where its hips rest and which way it faces.
+ * arms straightened out to the sides), which way each leg bone points then, its leg length, where its hips rest
+ * and which way it faces.
  */
 function rig(gltf) {
   const { scene } = gltf;
@@ -117,10 +125,19 @@ function rig(gltf) {
   }
   scene.updateMatrixWorld(true);
   const rest = Object.fromEntries(Object.entries(bones).map(([bone, node]) => [bone, world(node).invert()]));
+  // (A body whose legs rest apart would walk with them that far apart: motions.js stands its legs as these.)
+  const legs = {};
+  for (const side of ["left", "right"])
+    for (const [part, next] of LEG_PARTS) {
+      const way = where(bones[`${side}${next}`])
+        .sub(where(bones[`${side}${part}`]))
+        .normalize();
+      legs[`${side}${part}`] = [way.x * facing, way.y, way.z * facing].map((n) => Math.round(n * SCALE) / SCALE);
+    }
   const legLength =
     where(bones.leftUpperLeg).distanceTo(where(bones.leftLowerLeg)) +
     where(bones.leftLowerLeg).distanceTo(where(bones.leftFoot));
-  return { scene, bones, mixer, facing, rest, legLength, hipsRest: where(bones.hips) };
+  return { scene, bones, mixer, facing, rest, legs, legLength, hipsRest: where(bones.hips) };
 }
 
 async function main() {
@@ -128,6 +145,10 @@ async function main() {
   if (!first || !second) throw new Error("Usage: build-3d-avatar-maker-clips.mjs <UAL1.glb> <UAL2.glb>");
   const gltfs = { 1: await load(first), 2: await load(second) };
   const rigs = { 1: rig(gltfs[1]), 2: rig(gltfs[2]) };
+  // (Both libraries share one figure, so one set of leg directions serves every clip.)
+  for (const [bone, way] of Object.entries(rigs[1].legs))
+    if (way.some((n, i) => Math.abs(n - rigs[2].legs[bone][i]) > 0.01))
+      throw new Error(`The libraries' ${bone} rests differently`);
   const names = Object.keys(BONES);
   const clips = {};
   for (const [key, [name, library, fps]] of Object.entries(CLIPS)) {
@@ -162,6 +183,7 @@ async function main() {
     source:
       "Universal Animation Library and Universal Animation Library 2 by Quaternius (quaternius.com), CC0 1.0 (public domain)",
     scale: SCALE,
+    legs: rigs[1].legs,
     bones: names,
     clips,
   };

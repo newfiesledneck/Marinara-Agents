@@ -209,11 +209,17 @@ off-shoulder dress.
 One family, `panties`, built at its fullest as boxer briefs reaching over the navel (`make_realistic.py`
 `panties_fit`), seamed as pants are (down the middle in front and behind, the sides and inside the legs). The maker
 cuts the leg openings with their own kind of edge, `opening` (`realistic-cut.js`): from a narrow gusset between the
-legs (`gusset` either side of the middle, `drop` over the crotch) up the crease of the leg to the hip (`side` over
-the hips, no higher than 1.5 cm under the waistband) as a curve, `front` and `back` its power (under 1 it climbs
-steeply from the gusset along the crease; over 1 it stays low and covers the buttocks), `backGusset` the width of
-the strip behind where it starts. With `string` it runs up to the waistband at the hip, so only the band is left
-there; with `down` it's a level line round each thigh (boyshorts, boxer briefs).
+legs (`gusset` either side of the middle, `drop` over the crotch landmark: 4 cm, the crotch's own middle, so the
+gusset doesn't line the fold between the thighs) up the crease of the leg to the hip (`side` over the hips) as a
+curve, `front` and `back` its power (under 1 it climbs steeply from the gusset along the crease; over 1 it stays
+low and covers the buttocks), `backGusset` the width of the strip behind where it starts. Wherever the waistband
+runs, the line stays 1.5 cm under it (a waistband that dips behind takes it down there too). With `string` it runs
+up to 4 mm under the waistband, so only the band is left, a string round the back too; with `down` it's a level
+line round each thigh (boyshorts, boxer briefs).
+
+The cut goes along each edge in turn, not by whichever edge is nearer at each corner of a triangle: at the hips
+the band between the waistband and a low pair's leg openings is narrower than the cloth's triangles, and cut by
+the nearer edge it fell out in pieces.
 
 - **Waist:** low, mid or high; **waistband shape:** straight, curved (lower in front) or high on the hips (a
   `level` edge's `hipRise` over each hip and `dip` and `backDip` at the middle).
@@ -222,7 +228,8 @@ there; with `down` it's a level line round each thigh (boyshorts, boxer briefs).
 - **Edges:** elastic, a scalloped lace trim (the finish's `fabric`: the trim is drawn in lace, cut out where it's
   open, its scallops cut from the detail picture's alpha), bonded, or a binding.
 
-The old cheeky panties are a preset under their old name; thirteen in all.
+The old cheeky panties are a preset under their old name; thirteen in all. The Censor tab's painted panties
+(`make_realistic.py` `panties`) follow the cheeky cut's leg line, their gusset 1 cm lower, into the fold.
 
 ## Garments that aren't families yet
 

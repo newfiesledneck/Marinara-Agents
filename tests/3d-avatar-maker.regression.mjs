@@ -1926,10 +1926,9 @@ for (const figure of Object.values(made)) figure.dispose();
         most(offsets()) < 0.003,
         `realistic: at rest the skirt lies as worn (${(most(offsets()) * 1000).toFixed(1)} mm)`,
       );
-      motionPose(figure, "walk", 0.3);
-      figure.liveDrape();
-      // (Each point where its bones put it, and with its push; how many are nearer the lifted knee than its skin.)
-      const knee = figure.bones.get("calf_r").getWorldPosition(new Vector3());
+      // (Each point where its bones put it, and with its push; how many are nearer the lifted knee than its skin. At
+      // the moment in the stride the knee is deepest in the skirt.)
+      const knee = new Vector3();
       const at = new Vector3();
       const near = (pushed) => {
         let count = 0;
@@ -1941,10 +1940,22 @@ for (const figure of Object.values(made)) figure.dispose();
         }
         return count;
       };
-      // (Within 4.5 cm of the joint is inside the kneecap in front, and about the skin's own depth behind it.)
+      // (Within 4.5 cm of the joint is inside the kneecap in front, and about the skin's own depth behind it; at the
+      // side of a knee bent its most the skin itself is nearer than that, so a few points pushed out to it still count.)
+      const stride = (time) => {
+        motionPose(figure, "walk", time);
+        figure.root.updateMatrixWorld(true);
+        figure.bones.get("calf_r").getWorldPosition(knee);
+        return near(false);
+      };
+      const deepest = Array.from({ length: 20 }, (_, i) => i * 0.05).reduce((best, time) =>
+        stride(time) > stride(best) ? time : best,
+      );
+      stride(deepest);
+      figure.liveDrape();
       const [before, after] = [near(false), near(true)];
       assert.ok(
-        before > 10 && after <= before / 10,
+        before > 10 && after <= before / 5,
         `realistic: mid-stride the knee pushes the skirt out (${before} points in the knee, ${after} once pushed)`,
       );
       figure.dispose();
@@ -2213,6 +2224,35 @@ for (const figure of Object.values(made)) figure.dispose();
         Math.min(...pantiesOf({ ...base, cut: "boxer" }).map(([, , z]) => z)) < crotch - 0.08,
         "panties: boxer briefs reach down the thigh",
       );
+      // (The gusset at the crotch's own middle, not lining the fold between the thighs; a G-string's string all the
+      // way round the back, under a waistband that dips there; and the band at a low pair's hips whole, its cloth
+      // cut along each edge in turn: cut by the nearer edge at each corner, triangles wider than the band fell out,
+      // under 2 cm² left in 2 cm of it.)
+      assert.ok(
+        lowestAt(pantiesOf({ ...base, cut: "cheeky" }), 0.025, false) > crotch + 0.03,
+        "panties: the gusset doesn't run down the inside of the thigh",
+      );
+      assert.ok(
+        pantiesOf({ ...base, waistband: "hips", cut: "thong", sides: "string" }).some(
+          ([x, y, z]) => Math.abs(Math.abs(x) - 0.08) < 0.005 && y - middleY(z) > 0.03,
+        ),
+        "panties: a G-string's string goes round the back",
+      );
+      const band = {};
+      for (const { geometry } of cutMeshes(panties, variantOf("panties", { ...base, cut: "cheeky" }), marks)) {
+        const corner = (i) => [0, 1, 2].map((k) => geometry.attributes.position.getComponent(i, k));
+        const index = geometry.index.array;
+        for (let t = 0; t < index.length; t += 3) {
+          const [a, b, c] = [0, 1, 2].map((k) => corner(index[t + k]));
+          if ((a[0] + b[0] + c[0]) / 3 < 0.14) continue;
+          const [u, v] = [b, c].map((p) => p.map((value, k) => value - a[k]));
+          const area = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2;
+          const along = Math.round((-(a[2] + b[2] + c[2]) / 3) * 50);
+          band[along] = (band[along] ?? 0) + area;
+        }
+      }
+      const thinnest = Math.min(...[0, 1, 2, 3, 4, 5].map((along) => band[along] ?? 0));
+      assert.ok(thinnest > 0.0003, `panties: the band at the hips is whole (${(thinnest * 1e4).toFixed(1)} cm²)`);
 
       // Dresses: a top's bodice with a skirt sewn on at the waist, a base for each cut. The neckline and sleeves
       // are a long way from the hem, so every neckline and sleeve is cut at one length and cut, and every length and

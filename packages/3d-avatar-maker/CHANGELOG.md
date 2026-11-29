@@ -1,5 +1,13 @@
 # 3D Avatar Maker release notes
 
+## 0.1.47 — 2026-11-29
+
+- Panties fit at the crotch: the gusset sits at the crotch instead of hanging down the inside of each thigh.
+- Low panties keep their sides whole at the hips, and a G-string's string goes all the way round the back.
+- Skin no longer shows through panties in flecks, and the small notch under one leg opening is gone.
+- The Censor tab's painted panties follow the crease of the leg, as the cheeky panties do.
+- The walk and the standing animations look more natural: feet under the hips, toes ahead, straighter arms, with no fighting stance.
+
 ## 0.1.46 — 2026-11-29
 
 - Panties are one garment with choices: waist, waistband shape (straight, curved, high on the hips), cut (thong, tanga, Brazilian, cheeky, bikini, high-cut, hipster, brief, boyshorts, boxer briefs), band or string sides, and edges (elastic, lace trim, bonded, binding).

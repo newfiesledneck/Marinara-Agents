@@ -273,13 +273,18 @@ export const EDGES = {
     const rise = (ax, gusset, power) =>
       (side - base) * Math.min(1, Math.max(0, (ax - gusset) / (sideX - gusset))) ** power;
     const level = EDGES.level(marks, { at: "crotch" });
+    // (And never nearer the waistband than that where it runs, not only at the hip: a waistband dipping behind ran
+    // under a G-string's line there, and its string across the back was cut away.)
+    const waistband = edges?.top ? EDGES[edges.top.type](marks, edges.top) : null;
+    const under = edge.string ? STRING_UNDER : SIDE_UNDER;
     return {
       inside: (x, y, z) => {
         const ax = Math.abs(x);
         const f = frontOf(marks, y, z);
         const front = rise(ax, edge.gusset ?? 0.018, edge.front ?? 0.5);
         const back = rise(ax, edge.backGusset ?? edge.gusset ?? 0.018, edge.back ?? 0.7);
-        return z - (base + back + (front - back) * f);
+        const line = base + back + (front - back) * f;
+        return z - (waistband ? Math.min(line, z + waistband.inside(x, y, z) - under) : line);
       },
       along: level.along,
     };
@@ -537,16 +542,27 @@ export function cutMeshes(meshes, variant, marks) {
     soup.fields[`in_${name}`] = Array.from(field);
     soup.fields[`along_${name}`] = Array.from(along);
   });
-  // Where the garment is (the nearest edge's field over 0), and where its trim is (inside some edge's band).
-  const inside = () =>
-    Array.from({ length: soup.count }, (_, v) => Math.min(...kinds.map(([name]) => soup.fields[`in_${name}`][v])));
-  const band = () =>
-    Array.from({ length: soup.count }, (_, v) =>
-      Math.min(...kinds.map(([name], e) => soup.fields[`in_${name}`][v] - widths[e])),
-    );
-  const outside = splitAt(soup, inside(), 0);
-  soup.tris = soup.tris.filter((_, i) => !outside[Math.floor(i / 3)]);
-  const trim = splitAt(soup, band(), 0);
+  // Where the garment is (inside every edge), and where its trim is (inside some edge's band). Cut along each edge
+  // in turn: cut by the nearer edge's field at each corner, a triangle wider than the band between two edges fell
+  // out whole, and the sides of low panties, between the waistband and the leg openings, came apart in pieces.
+  for (const [name] of kinds) {
+    const outside = splitAt(soup, Array.from(soup.fields[`in_${name}`]), 0);
+    soup.tris = soup.tris.filter((_, i) => !outside[Math.floor(i / 3)]);
+  }
+  kinds.forEach(([name], e) =>
+    splitAt(
+      soup,
+      soup.fields[`in_${name}`].map((value) => value - widths[e]),
+      0,
+    ),
+  );
+  const trim = Array.from({ length: soup.tris.length / 3 }, (_, t) =>
+    kinds.some(([name], e) => {
+      const field = soup.fields[`in_${name}`];
+      const [a, b, c] = [0, 1, 2].map((k) => field[soup.tris[t * 3 + k]]);
+      return (a + b + c) / 3 < widths[e];
+    }),
+  );
   // Each point's nearest edge: its field, along it, which edge.
   const hem = [];
   for (let v = 0; v < soup.count; v++) {
