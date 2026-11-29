@@ -1943,7 +1943,8 @@ GARMENTS = {
     # (Skirts: one family, a ring skirt for each of its `bases` (the spec's: its cuts), from the waist to the ankles.)
     "skirt": dict(make="skirt", layer=2, pulls=0, seams=dict(back=True, sides=0.0), trim=None),
     # (Dresses: one family, a top's bodice to the waist with a ring skirt sewn on for each of its `bases`, as skirts'.)
-    "dress": dict(make="dress", layer=2, pulls=30, seams=dict(back=True, sides=True, shoulders=True, arms=True), trim=None, fall=0.35),
+    "dress": dict(make="dress", layer=2, pulls=30, seams=dict(back=True, sides=True, shoulders=True, arms=True), trim=None, fall=0.35,
+                  fits=lambda F, P: held_from_top(P)),
 }
 INSEAM_UP = 0.06  # metres over the crotch the seams down the legs run, to meet the one down the middle (the cloth spans the crotch above it)
 DETAIL_SIZE, DETAIL_QUALITY = 2048, 92  # a garment's detail picture (detail.py): pixels across, and WebP quality
@@ -2067,6 +2068,8 @@ FIT_HOLD = 0.03  # metres under its top a garment is held up by (a top's shoulde
 FIT_SEW = 0.002  # metres apart its panels' points along a seam are sewn together, for a fit's moves
 FIT_TIGHT_REACH = 0.1  # metres in along its own normal a skin-tight garment's cloth looks for the skin under it
 FIT_EDGE = 0.012  # metres from an opening (a cuff, the hem) the cloth is held where it's let out to, easing off over as far again
+FIT_TIGHT_NEAR = 0.0025  # metres further off the skin than its gap a skin-tight garment's cloth must be to be drawn in
+FIT_JOIN = 0.03  # metres from a piece's edge another piece of the garment is sewn to it for its fits (a dress's skirt)
 FIT_SMOOTH = 8  # times a fit's moves are evened out over the cloth: the simulation's jitter left its hems ragged
 
 
@@ -2078,7 +2081,10 @@ def held_from_top(points):
 
 def sewn_cloth(ob):
     """A garment's points (`ob`, its panels apart) sewn into one cloth: (its points, its edges, its triangles, each
-    of the garment's points' sewn point), so its fits move both sides of a seam alike."""
+    of the garment's points' sewn point, its joins), so its fits move both sides of a seam alike. A piece still
+    apart after that (a dress's skirt, sewn on over the bodice's hem) is joined to the rest: each point on its edge
+    to the nearest point of another piece within FIT_JOIN, `joins`, which the simulation sews (sewing springs) and
+    the evening out crosses."""
     bm = bmesh.new()
     bm.from_mesh(ob.data)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=FIT_SEW)
@@ -2086,13 +2092,34 @@ def sewn_cloth(ob):
     sewn = np.array([v.co for v in bm.verts])
     edges = np.array([(e.verts[0].index, e.verts[1].index) for e in bm.edges])
     tris = [[v.index for v in f.verts] for f in bm.faces]
+    rim = [v.index for v in bm.verts if v.is_boundary]
     bm.free()
+    piece = np.arange(len(sewn))
+
+    def root(i):
+        while piece[i] != i:
+            piece[i] = piece[piece[i]]
+            i = piece[i]
+        return i
+
+    for a, b in edges:
+        piece[root(a)] = root(b)
+    piece = np.array([root(i) for i in range(len(sewn))])
     tree = KDTree(len(sewn))
     for i, p in enumerate(sewn):
         tree.insert(p, i)
     tree.balance()
+    joins = []
+    if len(set(piece.tolist())) > 1:
+        for i in rim:
+            for _, j, far in tree.find_range(sewn[i], FIT_JOIN):
+                if piece[j] != piece[i]:
+                    nearest = min((far, j) for _, j, far in tree.find_range(sewn[i], FIT_JOIN) if piece[j] != piece[i])
+                    joins.append((i, nearest[1]))
+                    break
+    joins = np.array(joins, dtype=np.int64).reshape(-1, 2)
     one = np.array([tree.find(v.co)[1] for v in ob.data.vertices])
-    return sewn, edges, tris, one
+    return sewn, edges, tris, one, joins
 
 
 def evened(moves, edges, passes=FIT_SMOOTH):
@@ -2108,13 +2135,18 @@ def evened(moves, edges, passes=FIT_SMOOTH):
     return moves
 
 
-def normals_of(points, tris):
-    """Each point's normal on the cloth its triangles make."""
+def normals_of(points, tris, body):
+    """Each point's normal on the cloth its triangles make, turned to face away from the body (`body`, a
+    tailor.Body): a skirt's rings face in, and let out along them it went in under the bodice."""
     mesh = bpy.data.meshes.new("fit-normals")
     mesh.from_pydata([tuple(p) for p in points], [], tris)
     mesh.update()
     normals = np.array([v.normal for v in mesh.vertices])
     bpy.data.meshes.remove(mesh)
+    for i, p in enumerate(points):
+        nearest = body.tree.find_nearest(Vector(p))[0]
+        if nearest is not None and np.dot(normals[i], p - np.array(nearest)) < 0:
+            normals[i] = -normals[i]
     return normals
 
 
@@ -2122,48 +2154,52 @@ def tight_moves(ob, body, clear):
     """How far each of a garment's points moves made skin-tight: in along its own normal onto the skin under it
     (`body`, the skin smoothed for cloth, tailor.Body), `clear` off it, so it follows under the bust and between
     the breasts where it was made to span them. Not sideways: a sleeve's underside is as near the side of the chest."""
-    sewn, edges, tris, one = sewn_cloth(ob)
-    normals = normals_of(sewn, tris)
+    sewn, edges, tris, one, joins = sewn_cloth(ob)
+    normals = normals_of(sewn, tris, body)
     moves = np.zeros_like(sewn)
     for i, (p, n) in enumerate(zip(sewn, normals)):
-        location, facing = body.tree.ray_cast(Vector(p), Vector(-n), FIT_TIGHT_REACH)[:2]
-        if location is not None:
+        location, facing, _, far = body.tree.ray_cast(Vector(p), Vector(-n), FIT_TIGHT_REACH)
+        # (Only cloth standing off the skin: a dress's skirt sewn on a little out from its bodice stays out.)
+        if location is not None and far > clear + FIT_TIGHT_NEAR:
             moves[i] = np.array(location) + np.array(facing) * clear - p
-    moves = evened(moves, edges)
+    moves = evened(moves, np.concatenate([edges, joins]))
     log(f"  made skin-tight: points moved {np.linalg.norm(moves, axis=1).mean() * 1000:.1f} mm on average, "
         f"{np.linalg.norm(moves, axis=1).max() * 1000:.1f} at most")
     return moves[one]
 
 
-def settled_moves(ob, shape, faces, hold, ease):
+def settled_moves(ob, body, hold, ease):
     """How far each of a garment's points (`ob`) moves made looser: let out `ease` all round, its panels sewn
     together, and let settle on the body (`shape`, `faces`) by Blender's cloth simulation, held where `hold` (each
     point's share, 0 to 1) says, as a top hangs from its shoulders. It falls from the bust instead of tucking under
     it. Its openings, a cuff or the hem, are held where they're let out to, wider but no lower: free, they slid
-    down, and the sleeves flared over the hands. (A band that hugs, an elastic or a rib, the maker draws in.)"""
+    down, and the sleeves flared over the hands. (A band that hugs, an elastic or a rib, the maker draws in.) The
+    body: `body`, the skin smoothed for cloth (a tailor.Body)."""
     scene = bpy.context.scene
     body_mesh = bpy.data.meshes.new("fit-body")
-    body_mesh.from_pydata([tuple(p) for p in shape], [], [list(f) for f in faces])
+    body_mesh.from_pydata([tuple(p) for p in body.shape], [], [tuple(int(i) for i in t) for t in body.tris])
     body_mesh.update()
-    body = bpy.data.objects.new("fit-body", body_mesh)
-    scene.collection.objects.link(body)
-    body.modifiers.new("collision", "COLLISION")
-    body.collision.thickness_outer = 0.002
-    body.collision.cloth_friction = 5
-    sewn, edges, tris, one = sewn_cloth(ob)
+    skin = bpy.data.objects.new("fit-body", body_mesh)
+    scene.collection.objects.link(skin)
+    skin.modifiers.new("collision", "COLLISION")
+    skin.collision.thickness_outer = 0.002
+    skin.collision.cloth_friction = 5
+    sewn, edges, tris, one, joins = sewn_cloth(ob)
+    normals = normals_of(sewn, tris, body)
     mesh = bpy.data.meshes.new("fit-cloth")
-    mesh.from_pydata([tuple(p) for p in sewn], [], tris)
+    mesh.from_pydata([tuple(p) for p in sewn], [tuple(int(i) for i in pair) for pair in joins], tris)
     mesh.update()
     sim = bpy.data.objects.new("fit-cloth", mesh)
     scene.collection.objects.link(sim)
     held = np.zeros(len(sewn))
     np.maximum.at(held, one, hold)
-    normals = np.array([v.normal for v in mesh.vertices])
     mesh.vertices.foreach_set("co", (sewn + normals * ease * (1 - held)[:, None]).ravel())
     mesh.update()
+    # (Its openings: the edges of its faces, not where a piece is sewn on, `joins`.)
     bm = bmesh.new()
     bm.from_mesh(mesh)
-    edge = [v.co.copy() for v in bm.verts if v.is_boundary]
+    sewn_on = set(joins.ravel().tolist())
+    edge = [v.co.copy() for v in bm.verts if v.link_faces and v.is_boundary and v.index not in sewn_on]
     bm.free()
     pinned = held
     if edge:
@@ -2186,6 +2222,8 @@ def settled_moves(ob, shape, faces, hold, ease):
     settings.bending_stiffness = 0.01
     settings.air_damping = 2
     settings.vertex_group_mass = "hold"
+    if len(joins):
+        settings.use_sewing_springs = True
     cloth.collision_settings.distance_min = 0.002
     cloth.collision_settings.collision_quality = 4
     cloth.point_cache.frame_start, cloth.point_cache.frame_end = 1, FIT_FRAMES
@@ -2193,8 +2231,8 @@ def settled_moves(ob, shape, faces, hold, ease):
         scene.frame_set(frame)
     settled = np.array([v.co for v in sim.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.vertices])
     scene.frame_set(1)
-    moves = evened(settled - sewn, edges)
-    for thing in (sim, body):
+    moves = evened(settled - sewn, np.concatenate([edges, joins]))
+    for thing in (sim, skin):
         data = thing.data
         bpy.data.objects.remove(thing)
         bpy.data.meshes.remove(data)
@@ -2287,7 +2325,7 @@ def make_clothes(C, joints, tails):
             points = np.array([v.co for v in ob.data.vertices])
             moves = {"tight": tight_moves(ob, body, LAYER_CLEAR[layer])}
             for fit, ease in FIT_EASES.items():
-                moves[fit] = settled_moves(ob, smooth, faces, fits(F, points), ease)  # (on the skin smoothed for cloth)
+                moves[fit] = settled_moves(ob, body, fits(F, points), ease)  # (on the skin smoothed for cloth)
             for fit, move in moves.items():
                 ob.data.attributes.new(f"_FIT_{fit.upper()}", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", move.ravel())
         skin_to(ob, rig, "pelvis")

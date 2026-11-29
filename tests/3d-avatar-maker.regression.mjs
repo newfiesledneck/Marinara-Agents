@@ -1906,6 +1906,17 @@ for (const figure of Object.values(made)) figure.dispose();
         for (let p = 0; p < a.made; p++) sum += Math.hypot(...[0, 1, 2].map((c) => a.at[p * 3 + c] - b.at[p * 3 + c]));
         return sum / a.made;
       };
+      // (A dress too: its skirt, a piece of its own, is sewn to its bodice as they settle.)
+      const dressOf = async (fit) => {
+        const figure = await createAvatar(dressed({ top: { item: "tshirt_dress", fit } }), "Test", "auto");
+        const { geometry } = mesh(figure, "cloth-tshirt_dress");
+        const made = geometry.attributes.position.count - (geometry.userData.rimOf?.length ?? 0);
+        const out = { made, at: geometry.attributes.position.array.slice() };
+        figure.dispose();
+        return out;
+      };
+      const dressOut = outFrom(await dressOf("baggy"), await dressOf(undefined));
+      assert.ok(dressOut > 0.008, `a baggy dress hangs further out (${(dressOut * 1000).toFixed(1)} mm)`);
       assert.ok(
         outFrom(relaxed, usual) > 0.004 && outFrom(baggy, usual) > outFrom(relaxed, usual) * 1.5,
         `a relaxed and a baggy fit hang further out (${(outFrom(relaxed, usual) * 1000).toFixed(1)} and ${(outFrom(baggy, usual) * 1000).toFixed(1)} mm)`,
@@ -2064,7 +2075,11 @@ for (const figure of Object.values(made)) figure.dispose();
         const [top, low] = [Math.max(...zs), Math.min(...zs)];
         const rise = heightOf(marks, variant.edges.top);
         const length = heightOf(marks, variant.edges.leg);
-        assert.ok(Math.abs(top - rise) < 0.004, `pants (${named}): its waistband at its rise (${top.toFixed(3)} m)`);
+        // (Its top at its rise, or that much higher over the hips with a waistband that rises over them.)
+        assert.ok(
+          top > rise - 0.004 && top < rise + (variant.edges.top.hipRise ?? 0) + 0.004,
+          `pants (${named}): its waistband at its rise (${top.toFixed(3)} m)`,
+        );
         const { side = 0, front = 0, back = 0 } = variant.edges.leg;
         assert.ok(low > length - 0.002, `pants (${named}): its legs end no lower than their length`);
         if (!side && !front && !back)
@@ -2200,7 +2215,10 @@ for (const figure of Object.values(made)) figure.dispose();
         const zs = pointsOf(cut).map(([, , z]) => z);
         const [top, low] = [Math.max(...zs), Math.min(...zs)];
         const [waist, hem] = [heightOf(marks, variant.edges.top), heightOf(marks, variant.edges.hem)];
-        assert.ok(Math.abs(top - waist) < 0.004, `skirt (${named}): its waistband at its waist (${top.toFixed(3)} m)`);
+        assert.ok(
+          top > waist - 0.004 && top < waist + (variant.edges.top.hipRise ?? 0) + 0.004,
+          `skirt (${named}): its waistband at its waist (${top.toFixed(3)} m)`,
+        );
         assert.ok(Math.abs(low - hem) < 0.004, `skirt (${named}): its hem at its length (${low.toFixed(3)} m)`);
       }
       // (Round the hem, 2 cm over it: each point's distance from the skirt's middle there.)

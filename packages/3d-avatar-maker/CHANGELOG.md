@@ -1,5 +1,12 @@
 # 3D Avatar Maker release notes
 
+## 0.1.50 — 2026-11-29
+
+- Panties cover the crotch again: a gusset strip runs under it from front to back, which 0.1.47 had cut away.
+- Booty shorts no longer hang a flap of cloth between the thighs behind.
+- Waistband shapes look as they say: Straight reads straight from the front, Curved dips to the middle, and High on the hips lifts the whole side of a pair of panties, keeping it as tall. Pants and skirts have the same Waistband shape choice as panties.
+- Dresses have a Fit too: skin-tight (close over the hips and thighs), fitted, relaxed and baggy, the bodice and skirt letting out together.
+
 ## 0.1.49 — 2026-11-29
 
 - Tops and pants have a Fit: skin-tight, fitted, relaxed or baggy. Relaxed and baggy were let out and settled on the body in Blender's cloth simulation, so they fall from the bust and hang easy, with clean hems at the same length.
