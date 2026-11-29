@@ -564,6 +564,19 @@ export function createPanel(actions) {
                 says,
               ),
             ),
+            // (How wide a split is at its foot, when it has one: realistic-cut.js splitOf `splitWidth`.)
+            chosen.split && chosen.split !== "none"
+              ? slider({
+                  name: `${label}: split width`,
+                  says: "How wide the split is where it meets the hem. 0 is the split's own: a slit's edges nearly meeting, an arch as on dolphin shorts. 100 reaches a quarter of the way round, from a split at the sides to the middle in front and behind, so the hem rises from there to the split's height.",
+                  ends: ["Narrower", "Wider"],
+                  least: 0,
+                  most: 1,
+                  at: worn.splitWidth ?? 0,
+                  onInput: (value) => put({ ...worn, splitWidth: Math.round(value * 100) / 100 || undefined }, false),
+                  onReset: () => put({ ...worn, splitWidth: undefined }),
+                })
+              : null,
             colours(`${label} colour`, CLOTH_COLOURS, worn.colour ?? item[5], (hex, redraw) =>
               put({ ...worn, colour: hex }, redraw),
             ),

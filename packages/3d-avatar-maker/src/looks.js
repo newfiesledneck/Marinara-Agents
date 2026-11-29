@@ -13,7 +13,7 @@
 //     makeup: { eyeshadow: { colour, amount }, eyeliner, blush, lipstick: { amount } },  MAKEUP_LAYERS
 //     stubble: { shape, density, colour },  stubble painted on the skin (STUBBLE)
 //     toenails, realBare,              painted toenails or not; its painted underwear off
-//     realWear: { slot: { item, options, colour, colour2, blend, trims, fabric, thickness, hemThickness, hemWidth, fit } },
+//     realWear: { slot: { item, options, colour, colour2, blend, trims, fabric, thickness, hemThickness, hemWidth, splitWidth, fit } },
 //                                      its clothes (docs/GARMENTS.md)
 //     physics: { part: { on, amount } },  what moves on springs (physics.js)
 //     preset }                         the name of the preset it began from
@@ -113,6 +113,9 @@ export function checkLook(raw) {
       // (And how wide its hems and bands are, a share of its finishes' own: HEM_WIDTH.)
       if (Number.isFinite(entry.hemWidth))
         worn[slot].hemWidth = Math.round(Math.max(HEM_WIDTH[0], Math.min(HEM_WIDTH[1], entry.hemWidth)) * 100) / 100;
+      // (And how wide its split's foot is, 0 (the split's own) to 1 (to the middle in front and behind): realistic-cut.js splitOf.)
+      if (Number.isFinite(entry.splitWidth) && entry.splitWidth > 0)
+        worn[slot].splitWidth = Math.round(Math.min(1, entry.splitWidth) * 100) / 100;
       // (And how it fits, one of REALISTIC_FITS: a family's that has fits.)
       if (REALISTIC_FITS.some(([fit]) => fit === entry.fit)) worn[slot].fit = entry.fit;
       if (REALISTIC_BLENDS.some(([blend]) => blend === entry.blend)) worn[slot].blend = entry.blend;
