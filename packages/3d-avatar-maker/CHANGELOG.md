@@ -1,5 +1,9 @@
 # 3D Avatar Maker release notes
 
+## 0.1.55 — 2026-11-29
+
+- A Split width slider, shown while a garment has a split, sets how wide the split is where it meets the hem: from a narrow slit or arch up to one that starts at the middle in front and behind, so the whole hem rises to the split's height, like a shirttail hem.
+
 ## 0.1.54 — 2026-11-29
 
 - Splits for anything with a hem: tops, skirts, dresses and pants can have a slit or a rounded arch, at the sides, the front or the back, from a small notch up to the hip.

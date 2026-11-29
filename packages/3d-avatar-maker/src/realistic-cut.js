@@ -66,18 +66,23 @@ const SLIT_WIDE = 0.007; // metres either side of a slit's line at its foot: a n
 
 /**
  * A hem's split (`edge.splitShape`: "slit", a narrow V, or "arch", a rounded arch whose foot eases into the hem), as
- * a function of how far round the body or the leg a point is from the split's middle (metres) giving how far over
- * the hem the edge is there; `splitHeight` metres tall, or with `splitTo` up to that landmark (the hips). Null for
- * none. `height`: the hem's.
+ * a function of how far round the body or the leg a point is from the split's middle (`s`, metres) and how far the
+ * point is from the body's or the leg's middle (`round`), giving how far over the hem the edge is there;
+ * `splitHeight` metres tall, or with `splitTo` up to that landmark (the hips). Its foot is the shape's own width
+ * either side (SLIT_WIDE, SPLIT_WIDE) at `splitWidth` 0, widening to a quarter of the way round at 1, as far as the
+ * middle in front and behind from a side's split: the split's two sides then rise from there. Null for none.
+ * `height`: the hem's.
  */
 function splitOf(marks, edge, height) {
   if (!edge.splitShape || edge.splitShape === "none") return null;
   const tall = edge.splitTo ? Math.max(0, marks.heights[edge.splitTo] - height) : (edge.splitHeight ?? 0);
   if (!(tall > 0)) return null;
-  if (edge.splitShape === "slit") return (s) => tall * Math.max(0, 1 - s / SLIT_WIDE);
-  const wide = edge.splitWide ?? SPLIT_WIDE;
-  return (s) => {
-    const g = 1 - (s / wide) ** 2;
+  const own = edge.splitShape === "slit" ? SLIT_WIDE : (edge.splitWide ?? SPLIT_WIDE);
+  const widen = edge.splitWidth ?? 0;
+  const wideAt = (round) => own + widen * Math.max(0, (round * Math.PI) / 2 - own);
+  if (edge.splitShape === "slit") return (s, round) => tall * Math.max(0, 1 - s / wideAt(round));
+  return (s, round) => {
+    const g = 1 - (s / wideAt(round)) ** 2;
     return tall * Math.sqrt((g + Math.hypot(g, SPLIT_FOOT)) / 2);
   };
 }
@@ -230,7 +235,7 @@ export const EDGES = {
         const dy = y - interp(marks.middle, "y", z);
         const round = Math.hypot(x, dy);
         const from = Math.abs(Math.abs(Math.atan2(x, -dy)) - centre) * round;
-        return sign * (height + shape(x, y, z) + split(from) - z);
+        return sign * (height + shape(x, y, z) + split(from, round) - z);
       },
       along: (x, y, z) => {
         const dy = y - interp(marks.middle, "y", z);
@@ -272,7 +277,7 @@ export const EDGES = {
           front * (1 - behind) * (1 - Math.exp(-Math.abs(x) / FRONT_SPREAD)) +
           back * behind * (1 - Math.exp(-(Math.abs(x) + cleft) / BACK_SPREAD));
         const round = Math.hypot(Math.abs(x) - legX(z), y - legY(z));
-        const split = splitLeg ? splitLeg(Math.abs(angleOf(x, y, z) - legCentre) * round) : 0;
+        const split = splitLeg ? splitLeg(Math.abs(angleOf(x, y, z) - legCentre) * round, round) : 0;
         const legs = z - (height + rise + split);
         if (!cutHigh) return legs;
         // (A cut that rises up the leg (cheeky): by the middle behind, no lower than the top of the gap between the
@@ -447,7 +452,7 @@ export const EDGES = {
  * option it names filled in), file (the built base it's cut from: the family's, or `<family>-<base>` for a family
  * with `bases`, whose cut chooses one) }, or null for a family with no edges (one garment, as built).
  */
-export function variantOf(familyName, options = {}, { hemWidth = 1 } = {}) {
+export function variantOf(familyName, options = {}, { hemWidth = 1, splitWidth = 0 } = {}) {
   const family = GARMENTS.families[familyName];
   if (!family?.edges) return null;
   const edges = Object.fromEntries(Object.entries(family.edges).map(([name, edge]) => [name, { ...edge }]));
@@ -468,8 +473,21 @@ export function variantOf(familyName, options = {}, { hemWidth = 1 } = {}) {
     .map((option) => `${option}=${options[option] ?? ""}`)
     .join(",")}`;
   const file = family.bases ? `${familyName}-${base}` : familyName;
+  // (A split's foot widened by `splitWidth`, a look's, 0 to 1: splitOf.)
+  if (splitWidth > 0)
+    for (const edge of Object.values(edges))
+      if (edge.splitShape && edge.splitShape !== "none") edge.splitWidth = splitWidth;
   // (Its hems and bands as wide as their finishes say, times `hemWidth`, a look's: looks.js HEM_WIDTH.)
-  return { key: `${key},hem=${hemWidth}`, family: familyName, file, edges, finish, picture: filled, hemWidth };
+  const splitKey = splitWidth > 0 ? `,splitWidth=${splitWidth}` : "";
+  return {
+    key: `${key},hem=${hemWidth}${splitKey}`,
+    family: familyName,
+    file,
+    edges,
+    finish,
+    picture: filled,
+    hemWidth,
+  };
 }
 
 const STEP = 0.003; // metres: how far apart a field is sampled to measure how steeply it changes along the cloth

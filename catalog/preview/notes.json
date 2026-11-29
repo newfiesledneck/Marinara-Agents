@@ -4,6 +4,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.55",
+          "date": "2026-11-29",
+          "notes": "- A Split width slider, shown while a garment has a split, sets how wide the split is where it meets the hem: from a narrow slit or arch up to one that starts at the middle in front and behind, so the whole hem rises to the split's height, like a shirttail hem.",
+          "highlight": false
+        },
+        {
           "version": "0.1.54",
           "date": "2026-11-29",
           "notes": "- Splits for anything with a hem: tops, skirts, dresses and pants can have a slit or a rounded arch, at the sides, the front or the back, from a small notch up to the hip.\n- The dolphin shorts keep their split sides, and saved looks with the old split sides open as before.",
@@ -115,12 +121,6 @@
           "version": "0.1.36",
           "date": "2026-11-28",
           "notes": "- The Realistic body's pants come in many cuts. Pick leggings, bike, booty or dolphin shorts, skinny jeans, leather pants or denim shorts, then change the rise, the length, the style (panelled, seamless knit, jeans, or sporty with binding) and whether the sides are split.\n- Booty shorts are cut up towards the hips in front and behind, with no cloth hanging between the thighs. Dolphin shorts are shorter, with a broad rounded split up each side. Short hems run evenly across the side seams.\n- A garment can fade from one colour at the top to another at the bottom, and a waistband or binding can have a colour of its own.\n- 26 fabrics, up from six: more denims, knits, a check, more leathers, scuba, sheer georgette and tulle, fishnet, sport mesh and three laces. The skin and underwear show through the sheer and cut-out ones. All are CC0.\n- Saved files now keep the clothes' seams, pockets and hems as shading. Before this, only the maker showed them.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.35",
-          "date": "2026-11-28",
-          "notes": "- The bare midriff between a crop top and leggings shows again. Only skin that a garment covers is hidden.\n- The leggings' waistband sits below the navel, level, with a slight dip at the front, as a real waistband does. It's a wide band sewn on with a visible seam.\n- The leggings and dolphin shorts are made of front and back panels with side seams. Their fabric now lies evenly instead of in blotches.\n- Trouser and legging hems no longer show notches of missing skin under them.",
           "highlight": false
         }
       ]

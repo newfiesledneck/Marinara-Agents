@@ -135,7 +135,7 @@ export function wornOf(look) {
       hangs: !!family.hangs,
       layer: family.layer,
       options,
-      variant: variantOf(preset.family, options, { hemWidth: entry.hemWidth ?? 1 }),
+      variant: variantOf(preset.family, options, { hemWidth: entry.hemWidth ?? 1, splitWidth: entry.splitWidth ?? 0 }),
       fabric: REALISTIC_FABRICS.find(([kind]) => kind === (entry.fabric ?? preset.fabric)) ?? REALISTIC_FABRICS[0],
       // (How thick it's made and its hems are, shares of its fabric's own: looks.js CLOTH_THICKNESS.)
       thickness: entry.thickness ?? 1,

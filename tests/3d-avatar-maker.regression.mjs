@@ -2286,6 +2286,28 @@ for (const figure of Object.values(made)) figure.dispose();
           Math.abs(lowestAt(arched, beside) - marks.heights.hips) < 0.03,
           `splits: an arch up a skirt's sides to the hip reaches the hips (${lowestAt(arched, beside).toFixed(3)} m)`,
         );
+        // (Widened all the way, a side arch lifts the hem halfway round to the front too, where the usual one doesn't.)
+        const halfway = ([x, y, z]) => {
+          const dy = middleY(z) - y;
+          return dy > 0.03 && Math.abs(Math.abs(x) - dy) < 0.01;
+        };
+        const sides = { split: "arch", splitAt: "sides", splitHeight: "mid" };
+        const usual = skirtOf(sides).cut;
+        const wide = cutMeshes(
+          skirtBases[skirtOf(sides).variant.file.slice("skirt-".length)],
+          variantOf("skirt", sides, { splitWidth: 1 }),
+          marks,
+        );
+        assert.ok(
+          Math.abs(lowestAt(usual, halfway) - lowestAt(plain, halfway)) < 0.01 &&
+            lowestAt(wide, halfway) > lowestAt(plain, halfway) + 0.04,
+          `splits: a side arch widened all the way rises halfway to the front (${lowestAt(plain, halfway).toFixed(3)}, ${lowestAt(usual, halfway).toFixed(3)}, ${lowestAt(wide, halfway).toFixed(3)} m)`,
+        );
+        assert.equal(
+          checkLook({ realWear: { bottom: { item: "dolphin_shorts", splitWidth: 3 } } }).realWear.bottom.splitWidth,
+          1,
+          "splits: a look's split width is kept within 0 to 1",
+        );
         const migrated = checkLook({ realWear: { bottom: { item: "dolphin_shorts", options: { sides: "split" } } } });
         assert.equal(migrated.realWear.bottom.options.split, "arch", "splits: pants' old split sides open as an arch");
       }
