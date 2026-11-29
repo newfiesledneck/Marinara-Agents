@@ -159,9 +159,14 @@ function skinnedPrimitives(gltf) {
             ? { values: new Float64Array(gltf.json.accessors[primitive.attributes.POSITION].count * 2) }
             : gltf.accessor(primitive.attributes.TEXCOORD_0),
         uv1: primitive.attributes.TEXCOORD_1 === undefined ? null : gltf.accessor(primitive.attributes.TEXCOORD_1),
-        // (A garment's moves made its loosest, make_realistic.py loose_moves: Blender's axes, as its exporter
-        // writes a mesh's own attributes.)
-        loose: primitive.attributes._LOOSE === undefined ? null : gltf.accessor(primitive.attributes._LOOSE),
+        // (A garment's moves for each of its fits, make_realistic.py tight_moves and settled_moves: Blender's
+        // axes, as its exporter writes a mesh's own attributes.)
+        fits: Object.fromEntries(
+          FITS.filter((fit) => primitive.attributes[`_FIT_${fit.toUpperCase()}`] !== undefined).map((fit) => [
+            fit,
+            gltf.accessor(primitive.attributes[`_FIT_${fit.toUpperCase()}`]),
+          ]),
+        ),
         joints: gltf.accessor(primitive.attributes.JOINTS_0),
         weights: gltf.accessor(primitive.attributes.WEIGHTS_0),
         index: gltf.accessor(primitive.indices),
@@ -180,6 +185,8 @@ const b64 = (typed) => Buffer.from(typed.buffer, typed.byteOffset, typed.byteLen
 // finer than can be seen (src/avatar.js morphsOf reads `q`). (Its normals keep int8's: fewer turned the
 // shading by a degree or two in places.)
 const MORPH_STEPS = 511;
+/** A garment's fits besides as made (make_realistic.py `_FIT_<FIT>`; src/looks.js REALISTIC_FITS). */
+const FITS = ["tight", "relaxed", "baggy"];
 
 /** One mesh, quantized: positions int16 within its box, normals int8, uvs uint16 (0…1, wrapped), joint
  *  indices uint8 into the part's joint list, weights uint8. `keep(triangle)` can drop triangles. With
@@ -232,21 +239,22 @@ function packMesh(primitive, texture, jointIndex, keep = () => true, share = 1, 
   }
   const partOf = primitive.partOf ? new Uint8Array(count) : null;
   if (partOf) for (const [v, n] of remap) partOf[n] = primitive.partOf[v];
-  // (A garment's moves made its loosest, in glTF's axes (x, up, forward from Blender's x, back, up), int16 in
-  // steps of its largest each way, `looseScale`.)
-  let loose = null;
-  const looseScale = [0, 0, 0];
-  if (primitive.loose) {
+  // (A garment's moves for each of its fits, in glTF's axes (x, up, forward from Blender's x, back, up), int16
+  // in steps of its largest each way, `scale`.)
+  const fits = {};
+  for (const [fit, accessor] of Object.entries(primitive.fits ?? {})) {
+    const scale = [0, 0, 0];
     const moveOf = (v) => {
-      const [x, y, z] = [0, 1, 2].map((c) => primitive.loose.values[v * 3 + c]);
+      const [x, y, z] = [0, 1, 2].map((c) => accessor.values[v * 3 + c]);
       return [x, z, -y];
     };
-    for (const v of remap.keys())
-      moveOf(v).forEach((value, c) => (looseScale[c] = Math.max(looseScale[c], Math.abs(value))));
-    loose = new Int16Array(count * 3);
+    for (const v of remap.keys()) moveOf(v).forEach((value, c) => (scale[c] = Math.max(scale[c], Math.abs(value))));
+    const moves = new Int16Array(count * 3);
     for (const [v, n] of remap)
-      moveOf(v).forEach((value, c) => (loose[n * 3 + c] = Math.round((value / (looseScale[c] || 1)) * 32767)));
+      moveOf(v).forEach((value, c) => (moves[n * 3 + c] = Math.round((value / (scale[c] || 1)) * 32767)));
+    fits[fit] = { moves: b64(moves), scale: scale.map((value) => Number(value.toPrecision(6))) };
   }
+
   const index = count > 65535 ? new Uint32Array(triangles.length * 3) : new Uint16Array(triangles.length * 3);
   triangles.forEach((tri, i) => tri.forEach((v, c) => (index[i * 3 + c] = remap.get(v))));
   const places = new Float32Array(count * 3);
@@ -304,7 +312,7 @@ function packMesh(primitive, texture, jointIndex, keep = () => true, share = 1, 
     index: b64(index),
     ...(far ? { far: b64(far) } : {}),
     ...(partOf ? { partOf: b64(partOf) } : {}),
-    ...(loose ? { loose: b64(loose), looseScale: looseScale.map((value) => Number(value.toPrecision(6))) } : {}),
+    ...(Object.keys(fits).length ? { fits } : {}),
     wide: index instanceof Uint32Array,
   };
 }

@@ -7,6 +7,7 @@ import {
   BUILT_IN_PRESETS,
   CLOTH_COLOURS,
   CLOTH_THICKNESS,
+  REALISTIC_FITS,
   EYE_COLOURS,
   EYE_PICTURES,
   HAIR_COLOURS,
@@ -647,6 +648,19 @@ export function createPanel(actions) {
                 onReset: () => put({ ...worn, [field]: undefined }),
               }),
             ),
+            // (How it fits, a family's that has fits: make_realistic.py tight_moves, settled_moves.)
+            family?.fits
+              ? row(
+                  `${label} fit`,
+                  select(
+                    REALISTIC_FITS.map(([value, text]) => [value, text]),
+                    worn.fit ?? "fitted",
+                    (value) => put({ ...worn, fit: value === "fitted" ? undefined : value }),
+                    `${label} fit`,
+                  ),
+                  REALISTIC_FITS.map(([, text, says]) => `${text}: ${says}`).join(" "),
+                )
+              : null,
           ]
         : [
             h(

@@ -1,5 +1,10 @@
 # 3D Avatar Maker release notes
 
+## 0.1.49 — 2026-11-29
+
+- Tops and pants have a Fit: skin-tight, fitted, relaxed or baggy. Relaxed and baggy were let out and settled on the body in Blender's cloth simulation, so they fall from the bust and hang easy, with clean hems at the same length.
+- Ribbed and elastic cuffs and hems still pull in on a relaxed or baggy fit.
+
 ## 0.1.48 — 2026-11-29
 
 - Clothes have real thickness: each fabric has its own (satin thin, denim and knits thicker), and two new sliders under each garment, Thickness and Hem thickness, make it thinner or thicker.

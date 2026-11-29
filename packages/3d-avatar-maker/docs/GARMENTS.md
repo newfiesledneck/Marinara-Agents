@@ -253,6 +253,27 @@ A gathered band (a finish's `gathers`: elastic 1.2 mm, a narrow rib 2 mm, a rib 
 just past it stand out that far, easing off over 4.5 cm, as cloth gathered in puffs out over an elastic waist or
 cuff. The gathers themselves are drawn in the finish's picture (`realistic-finish.js`).
 
+## Fits
+
+Tops and pants (a family's `fits`) can be worn four ways, a look's `fit` (looks.js `REALISTIC_FITS`):
+
+- **Skin-tight:** each point of the cloth moved in along its own normal onto the skin under it (the skin smoothed
+  for cloth), its layer's gap off it: in under the bust and between the breasts where the garment was made to span
+  them (`make_realistic.py` `tight_moves`). Not sideways, or a sleeve's underside would be drawn to the chest.
+- **Fitted:** as it's made.
+- **Relaxed** and **baggy:** let out 1.2 cm and 3 cm all round and left to settle on the body by Blender's cloth
+  simulation (`settled_moves`). It's held within 3 cm of its top (a top's shoulders, a waistband), and
+  its openings (cuffs, the hem) are held where they were let out to, wider but no lower: free, they slid down and
+  the sleeves flared over the hands. It falls from the bust instead of tucking under it and hangs easy.
+
+Each fit's moves are evened out over the cloth (`FIT_SMOOTH`), so no jitter of the simulation shows at its hems,
+and kept in the garment's file as `_FIT_TIGHT`, `_FIT_RELAXED` and `_FIT_BAGGY`. The maker moves each point by its
+fit's move before carrying it over the skin the sliders shape, so a fit holds on any build. An edge whose finish
+hugs (an elastic, a rib) is still drawn in to the skin, so a baggy top with ribbed cuffs gathers at the wrist.
+
+Not dresses yet: a dress's skirt is a piece of its own sewn on over the bodice's hem, and let out, the bodice
+stood off the skirt like a crop top over it. Its bodice and skirt need settling as one cloth first.
+
 ## Garments that aren't families yet
 
 The bra, T-shirt and joggers are each one fixed garment, built with their own hems. They're listed in
