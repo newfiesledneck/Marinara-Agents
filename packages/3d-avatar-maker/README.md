@@ -13,19 +13,23 @@ VRM the eyes move, and long hair, skirts and the bust swing too. What's built an
 1. Install **3D Avatar Maker** from **Agents → Agent Organizer**. It needs no restart.
 2. Open **Home → 3D Avatar Maker**.
 3. In **For**, pick the character or persona the avatar is for, or leave it on a free draft.
-4. Work through the tabs: **Start**, **Body**, **Face**, **Skin and eyes**, **Hair**, **Clothes**, or let a model
-   start you off on the **Generate** tab (optional, below). Drag the picture to turn the avatar, scroll or pinch
-   to zoom, and use **Whole body** and **Face** to jump between views. The **Face** list under the picture plays
-   the face's moves: blinking and looking at you, talking, or one expression held. In the pose list, **Moving**
-   turns the head and hips now and then and lifts each knee in a small step, to show the hair and clothes swing.
-   The **Animation** list starts with **In a chat**: the avatar as Marinara Engine shows it in a chat, waiting,
-   talking, thinking and listening. A chat plays no recorded animation: the Engine stands the avatar with its
-   arms at its sides and moves it a little itself, and these four do the same sums. The rest of the list is
+4. Work through the tabs across the top: **Presets**, **Face**, **Hair**, **Body** and **Outfit**, or let a model
+   start you off on the **Generate** tab (optional, below). Each tab lists its categories on the left (the face's
+   eyes, nose and mouth, say), with pictures to pick from where a category has them, such as hairstyles, beards,
+   brows, makeup and garments. The chosen category's sliders and colours are on the right, and each slider has a box
+   beside it with its value, which you can also type. **Reset these** puts a group of sliders back to the body's own
+   shape. On a phone, the avatar stays at the top and the choices scroll under it. Drag the picture to turn the
+   avatar, scroll or pinch to zoom, and use **Whole body** and **Face** to jump between views. The **Face** list
+   under the picture plays the face's moves: blinking and looking at you, talking, or one expression held. In the
+   pose list, **Moving** turns the head and hips now and then and lifts each knee in a small step, to show the hair
+   and clothes swing. The **Animation** list starts with **In a chat**: the avatar as Marinara Engine shows it in a
+   chat, waiting, talking, thinking and listening. A chat plays no recorded animation: the Engine stands the avatar
+   with its arms at its sides and moves it a little itself, and these four do the same sums. The rest of the list is
    there to see how the clothes and hair move: standing, looking around, talking, walking on the spot, turning
-   round, waving, dancing, celebrating, nodding, shaking its head, folding its arms, surprise, crying,
-   drinking, sitting, crouching and stretching. **Pause** holds it where it is and **Stop** goes back to the
-   pose. The **Face** and **Hand** views follow the part they show while it plays. Animations play only when
-   you pick one, and they're for the preview only: a saved file still rests in its A- or T-pose.
+   round, waving, dancing, celebrating, nodding, shaking its head, folding its arms, surprise, crying, drinking,
+   sitting, crouching and stretching. **Pause** holds it where it is and **Stop** goes back to the pose. The
+   **Face** and **Hand** views follow the part they show while it plays. Animations play only when you pick one, and
+   they're for the preview only: a saved file still rests in its A- or T-pose.
 5. On the **Save** tab, select **Save as VRM** (or **Save as GLB**).
 6. Open **Agents → 3D Avatars** and pick the same character or persona. Under **Avatar type**, choose
    **VRM model** and select **Import VRM** with the `.vrm` you saved. For a `.glb`, choose **GLB or FBX
@@ -37,7 +41,7 @@ file you save, and you import that file yourself.
 
 ## What you can change
 
-- **Start:** ten ready-made faces, six women (a freckled redhead with elf ears; East Asian, African, South Asian
+- **Presets:** ten ready-made faces, six women (a freckled redhead with elf ears; East Asian, African, South Asian
   and Hispanic features; a blonde in her forties) and four men (a young man, a bearded man; African and Middle
   Eastern features). Each sets the sliders, skin, eyes, brows, hair and a little makeup, all of which stay
   adjustable. **New avatar** starts from the body as made.
@@ -45,23 +49,23 @@ file you save, and you import that file yourself.
   groups (build, chest and shoulders, waist and hips, arms and hands, legs and feet, neck; head shape, forehead
   and brow, eyes, nose, cheeks, mouth, chin and jaw, ears, regional features) and mix freely. A Fantasy group
   has pointed ears, slit pupils, fangs, sharp teeth, a forked tongue and no nose.
-- **Skin and eyes:** a skin tone slider from the light skin to the dark one, and two more for the skin's own
-  colour: **Natural colour**, the blood under the skin (all of it a little warmer, rosy cheeks, a little on the
-  nose, ears and chin, and the lips' own rose; on to start with, less of it on a darker skin), and
-  **Freckles** across the nose and cheeks. Both are painted into the skin's picture, so a saved avatar looks as
-  the maker shows it. Eyes in any colour laid on the body's own iris, or one of 24 eye pictures. Makeup
-  (eyeshadow, eyeliner, blush and lipstick, each a colour and a strength, or one of seven ready-made looks) and
-  a nail colour for fingernails and toenails.
-- **Hair:** twenty styles, each made of thousands of separate strands, in any colour: four that came with the
-  model, and sixteen grown for this package (buzz cut, short crop, pixie, side part, undercut, mohawk, afro,
-  curly, straight to the shoulders, long with a fringe, long and wavy, ponytail, low ponytail, braid, bun, twin
-  tails). The scalp under a style is painted in the hair's colour, so no skin shows between the strands.
-  Fourteen brow styles, in the hair's colour or their own, and eyelashes in the brows' colour, darker, which
-  close with the eyes. Eight beards, also of separate strands, moving with the face (short, full and long
-  beards, a goatee, a moustache, a walrus moustache, a chin curtain and mutton chops), in the hair's colour or
-  their own; and stubble painted on the skin, alone or under a beard. Under a beard the skin is painted towards
-  its colour, so no pale gaps show.
-- **Clothes:** one garment each for bra, panties, top and bottom.
+- **Skin, eyes, makeup and nails** (Skin and Nails on the Body tab; Eyes and Makeup on the Face tab): a skin tone
+  slider from the light skin to the dark one, and two more for the skin's own colour: **Natural colour**, the blood
+  under the skin (all of it a little warmer, rosy cheeks, a little on the nose, ears and chin, and the lips' own
+  rose; on to start with, less of it on a darker skin), and **Freckles** across the nose and cheeks. Both are
+  painted into the skin's picture, so a saved avatar looks as the maker shows it. Eyes in any colour laid on the
+  body's own iris, or one of 24 eye pictures. Makeup (eyeshadow, eyeliner, blush and lipstick, each a colour and a
+  strength, or one of seven ready-made looks) and a nail colour for fingernails and toenails.
+- **Hair:** twenty styles, each made of thousands of separate strands, in any colour: four that came with the model,
+  and sixteen grown for this package (buzz cut, short crop, pixie, side part, undercut, mohawk, afro, curly,
+  straight to the shoulders, long with a fringe, long and wavy, ponytail, low ponytail, braid, bun, twin tails). The
+  scalp under a style is painted in the hair's colour, so no skin shows between the strands. Fourteen brow styles
+  (on the Face tab), in the hair's colour or their own, and eyelashes in the brows' colour, darker, which close with
+  the eyes. Eight beards, also of separate strands, moving with the face (short, full and long beards, a goatee, a
+  moustache, a walrus moustache, a chin curtain and mutton chops), in the hair's colour or their own; and stubble
+  painted on the skin, alone or under a beard. Under a beard the skin is painted towards its colour, so no pale gaps
+  show.
+- **Outfit:** one garment each for top, bottom, bra and panties, each picked from pictures.
   - Bra and panties: a plunge bra and cheeky panties.
   - Tops: a tank top, a crop top, a T-shirt and a minidress.
   - Bottoms: leggings (regular, high-waisted, seamless and capri), bike shorts, booty shorts, dolphin shorts,
@@ -79,7 +83,7 @@ file you save, and you import that file yourself.
   Each garment follows the shape sliders and moves with the body, the bust and buttocks too. The skin under
   fitted clothes isn't drawn, so it can't show through. Underneath, underwear is painted on the skin: cheeky
   panties and a strapless bra on a female build, boxer briefs on a male one (the first slider decides which).
-  **Painted underwear** on the Clothes tab is ticked to start with; untick it for bare skin as the model has
+  **Painted underwear** on the Outfit tab is ticked to start with; untick it for bare skin as the model has
   it. Your choice is remembered in the browser, so a new or generated avatar starts the way you last left it.
 
 Every slider's middle (or, for a slider with one end, its left) is the body's own shape, and each control says
@@ -94,7 +98,7 @@ horns and more) are to be fitted to this body.
 
 Long hair and skirts swing, and the bust and the buttocks move a little as the body does, in the preview and in
 a saved VRM. Each has its own controls under **Movement**: the bust and buttocks on the Body tab, the hair on
-the Hair tab, skirts on the Clothes tab.
+the Hair tab, skirts on the Outfit tab.
 
 - The tick box turns a part's movement off. Its spring bones are then left out of the avatar and its saved
   file.
@@ -217,6 +221,10 @@ its own copy of those files and code. A look saved from Wanderworld's Look card 
 - Test page outside the Engine: `node packages/3d-avatar-maker/dev/serve.mjs`, then open
   `http://127.0.0.1:5197/`. `/viewer?file=/dev/out/last.glb` loads a saved file the way the Engine's 3D
   Avatars agent loads a GLB, and a `.vrm` the way it loads a VRM model.
+- The pictures on the grids: `src/thumbs.js` lists each kind's tiles, and `/thumbs` on the test page draws its
+  picture sheets from the avatar (`dev/thumbs.js`) into `dev/out/`. Copy them to `assets/textures/realistic/`
+  and run `node scripts/build-3d-avatar-maker-kit.mjs`. Draw them again after adding a hair style, beard,
+  garment, fabric, makeup preset or ready-made face.
 - Test: `node tests/3d-avatar-maker.regression.mjs`.
 - The body: `assets/scripts/make_realistic.py` builds its model, hair and pictures from the Vitruvian character
   (kept outside the repository; `VITRUVIAN_DATA` says where, and `VITRUVIAN_PROJECT` where the Vitruvian

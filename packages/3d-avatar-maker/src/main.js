@@ -143,7 +143,7 @@ function mount(element, props) {
     owner: null,
     name: "",
     look: startingLook(),
-    tab: "start",
+    tab: "presets",
     filled: null,
     choices: null,
     exported: null,
@@ -339,7 +339,8 @@ function mount(element, props) {
       ),
       openInput,
     ),
-    h("main", {}, stageBox, panel.element),
+    panel.tabs,
+    h("main", {}, panel.side, stageBox, panel.element),
   );
   shadow.replaceChildren(h("style", {}, STYLES), app);
 
