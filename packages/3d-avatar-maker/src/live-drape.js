@@ -260,7 +260,7 @@ export function liveDrape({ hair, styled, order, skins, head, over, clear }) {
   return { update };
 }
 
-const CLOTH_REACH = 0.05; // metres: skin this far from a hanging garment's point can push it out (a knee come through)
+const CLOTH_REACH = 0.05; // metres: skin this far from a garment's point can push it out (a knee come through)
 const CLOTH_SKIN_EVERY = 0.007; // metres: of the legs' and hands' skin, one point is kept for each cube this wide
 const LEG_BINS = 10; // pieces along each leg bone over which its thickness is measured (liveCloth)
 const LEG_SIDES = 16; // sides round each leg bone over which its thickness is measured (liveCloth)
@@ -270,18 +270,24 @@ const LEG_MOST = 0.1;
 const LEG_FROM = 0.3;
 
 /**
- * A hanging garment (a skirt: realistic-clothes.js hangs it on chains) kept out of the legs and hands as they are
- * now, frame by frame: the maker's preview only, as the hair's drape is. A skirt's cloth is carried by the skin and
- * its chains as the body rests; a knee lifted in a stride, a seated thigh or a hand in the lap comes through it.
- * So each frame the body has moved, every point of `meshes` (the garment's cloth and trim) where the bones put it
- * is pushed out to `clear` off the skin of `skins` ([{ mesh, keep(x, y, z), round }]), as posed now, and what each
- * was pushed by is added after it is skinned (`drapeOffset`). A saved file has only the springs, and leaves this out.
- * The skin is only looked for a few centimetres round a point, and the nearest skin to a point inside a knee can
- * be beside it, so cloth inside a leg is first pushed out from the line of its bone (`legs`: [[bone, the next bone
- * down]]) to the leg's thickness there and on that side, measured from the skin of the sets marked `round`.
+ * The garments worn on the hips and legs kept out of the legs and the hands under the hips as they are
+ * now, frame by frame: the maker's preview only, as the hair's drape is. A garment is carried by the skin and
+ * weighted to the bones as the skin under it is, but evened out over its cloth, so posed, a knee lifted in a stride,
+ * a seated thigh or a hand in the lap can come through it. So each frame the body has moved, every point of each of
+ * `garments` ([{ meshes (its cloth and trim), clear (metres off the skin), loose }]) where the bones put it is pushed out to
+ * `clear` off the drawn skin of `skins` ([{ mesh, keep(x, y, z), round }]: skin hidden under a garment can't show
+ * through it), and what each was pushed by is added after it is skinned (`drapeOffset`). (A garment worn under
+ * another isn't drawn where that covers it: realistic-clothes.js wear.) As much as a point is pushed with the body at rest is taken off (cloth made to sink a
+ * little under hidden skin stays as made), so the avatar standing still looks as it was built. A saved file has
+ * only the springs, and leaves this out. The skin is only looked for a few centimetres round a point, and the
+ * nearest skin to a point inside a knee can be beside it, so cloth inside a leg is first pushed out from the line of
+ * its bone (`legs`: [[bone, the next bone down]]) to the leg's thickness there and on that side, measured from the
+ * skin of the sets marked `round`: only a `loose` garment's (a skirt's: a fitted one's cloth follows the skin, and
+ * pushed to a leg's mean thickness, where the thigh meets the buttock, it stood out).
  */
-export function liveCloth({ meshes, skins, legs, clear }) {
-  const pieces = meshes.map((mesh) => {
+export function liveCloth({ garments, skins, legs }) {
+  const meshes = garments.flatMap((garment) => garment.meshes);
+  const pieceOf = (mesh) => {
     const { geometry } = mesh;
     const bind = geometry.attributes.position.array;
     const count = bind.length / 3;
@@ -301,15 +307,27 @@ export function liveCloth({ meshes, skins, legs, clear }) {
       each.needsUpdate = true;
     }
     const ids = Array.from({ length: count }, (_, i) => i);
-    return { mesh, bind, ids, now: new Float32Array(count * 3), pushed: new Float32Array(count * 3) };
-  });
+    return {
+      mesh,
+      bind,
+      ids,
+      bindNormals: geometry.attributes.normal.array,
+      now: new Float32Array(count * 3),
+      normal: new Float32Array(count * 3),
+      pushed: new Float32Array(count * 3),
+      atRest: null, // (how far each point is pushed with the body at rest: taken off what it's pushed posed)
+    };
+  };
+  const worn = garments.map(({ meshes: own, clear, loose }) => ({ pieces: own.map(pieceOf), clear, loose }));
   const skinSets = skins.map(({ mesh, keep }) => {
     const bind = mesh.geometry.attributes.position.array;
+    const drawn = new Uint8Array(bind.length / 3);
+    for (const v of mesh.geometry.index.array) drawn[v] = 1;
     const taken = new Set();
     const ids = [];
     for (let v = 0; v < bind.length / 3; v++) {
       const [x, y, z] = [bind[v * 3], bind[v * 3 + 1], bind[v * 3 + 2]];
-      if (!keep(x, y, z)) continue;
+      if (!drawn[v] || !keep(x, y, z)) continue;
       const cube = `${Math.floor(x / CLOTH_SKIN_EVERY)},${Math.floor(y / CLOTH_SKIN_EVERY)},${Math.floor(z / CLOTH_SKIN_EVERY)}`;
       if (taken.has(cube)) continue;
       taken.add(cube);
@@ -421,24 +439,36 @@ export function liveCloth({ meshes, skins, legs, clear }) {
       skinSets.map(({ position, normal }) => ({ position, normal, keep: () => true })),
       0,
     );
-    for (const { mesh, bind, ids, now, pushed } of pieces) {
-      const offset = mesh.geometry.attributes.drapeOffset;
-      if (!cloud) {
-        offset.array.fill(0);
+    for (const { pieces, clear, loose } of worn) {
+      for (const piece of pieces) {
+        const { mesh, bind, ids, now, normal, pushed, bindNormals } = piece;
+        const offset = mesh.geometry.attributes.drapeOffset;
+        posed(mesh, bind, ids, now, normal, bindNormals);
+        pushed.set(now);
+        if (cloud) {
+          if (loose) outOfLegs(pushed);
+          keepClear(pushed, cloud, clear, CLOTH_REACH);
+        }
+        // (Less what the point is pushed by at rest, the first time: the cloth as it was built.)
+        piece.atRest ??= Float32Array.from({ length: now.length / 3 }, (_, p) =>
+          Math.hypot(
+            pushed[p * 3] - now[p * 3],
+            pushed[p * 3 + 1] - now[p * 3 + 1],
+            pushed[p * 3 + 2] - now[p * 3 + 2],
+          ),
+        );
+        toLocal.setFromMatrix4(mat.copy(mesh.matrixWorld).invert());
+        for (let p = 0; p < now.length; p += 3) {
+          off.set(pushed[p] - now[p], pushed[p + 1] - now[p + 1], pushed[p + 2] - now[p + 2]);
+          const length = off.length();
+          off.multiplyScalar(length > 0 ? Math.max(0, length - piece.atRest[p / 3]) / length : 0);
+          for (let c = 0; c < 3; c++) pushed[p + c] = now[p + c] + off.getComponent(c);
+          off.applyMatrix3(toLocal).toArray(offset.array, p);
+        }
         offset.needsUpdate = true;
-        continue;
       }
-      posed(mesh, bind, ids, now);
-      pushed.set(now);
-      outOfLegs(pushed);
-      keepClear(pushed, cloud, clear, CLOTH_REACH);
-      toLocal.setFromMatrix4(mat.copy(mesh.matrixWorld).invert());
-      for (let p = 0; p < now.length; p += 3) {
-        off.set(pushed[p] - now[p], pushed[p + 1] - now[p + 1], pushed[p + 2] - now[p + 2]).applyMatrix3(toLocal);
-        off.toArray(offset.array, p);
-      }
-      offset.needsUpdate = true;
     }
   }
+  update(); // (as built, at rest: what each point is pushed by here is taken off from now on)
   return { update };
 }

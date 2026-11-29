@@ -1673,9 +1673,41 @@ the painted underwear.
 - **Checked:** every new and two-way slider drawn at its ends on the faces page; the regression test (slider keys,
   ranges and reach); the panel's resets tried in the browser.
 
+## Built: clothes that don't clip on fuller builds or in poses (0.1.45)
+
+The user made the buttocks larger and saw skin and panties through micro shorts, a gap at the cleft, and the
+crotch coming through in a crouch.
+
+- **Skin under another garment's edge** (`coveredSkin`): the skin a garment's edge is tied to was drawn whatever
+  covered it, so the panties' leg line was drawn under the shorts and showed through as the legs moved. It's drawn
+  only for that garment now; another that covers it well in from its own edges hides it. A patch of skin is filled
+  in when one garment covers three quarters of its rim (`ENCLOSED_BY`), not all of it: under the shorts' fly, the
+  panties covering a little of the rim left a patch drawn. The bare midriff between two garments still shows.
+- **The cleft:** the panels either side of the seam down the back were made lighter apart in Blender, and their
+  points were up to half a millimetre apart, past the weld (0.1 mm): each took its weights from its own buttock and
+  the seam opened 2 mm posed. The weld is 0.5 mm now (`WELD`); about 230 more seam points of the pants are one.
+- **A garment worn under another isn't drawn where that covers it** (`hideUnder`): within 12 mm of the outer
+  garment's cloth, well in from its edges, not under a sheer one. Each is weighted as its own cloth, so posed, tight
+  panties came through shorts; hidden, they can't, and a saved file is lighter.
+- **The preview keeps every bottom out of the drawn skin as the body moves** (`liveCloth`, which the skirts had):
+  shorts, pants, leggings and joggers too, not only what hangs. Only drawn skin counts (what's hidden can't show
+  through), and only a loose garment is pushed out from the legs' bones; underwear is left as it lies. As much as a
+  point is pushed at rest is taken off, so the avatar standing still looks as built.
+- **Checked:** the regression test (panties under shorts leave no skin drawn that the shorts alone hide; the
+  midriff still drawn); on the motions page micro shorts over panties on a fuller build standing, walking, dancing,
+  sitting and crouching. Left: in the deepest crouch a fleck at the bottom of the cleft.
+
 ## Next, in order
 
-1. **A top knotted under the bust.**
+1. **Panties as a family** (cut along the crease of the leg; thong, cheeky, bikini, high-cut, brief, boyshort,
+   boxer briefs; rise; elastic, lace, bonded or bound edges), then **bras** the same way.
+2. **Splits** for anything with a hem: a sharp slit or a rounded arch, from a notch to the hip, at the sides,
+   front or back.
+3. **The Outfit tab by item:** Leggings, Pants, Skirt, Joggers and so on, each item's styles and options under it,
+   saved looks moved over.
+4. **Pants of their own** (jeans, leather pants, trousers): a modelled button, rivets, zip and belt loops, real
+   pocket openings, a cut of their own.
+5. **A top knotted under the bust.**
 2. **Fit the accessories to this body:** the Accessories pack's jewellery, glasses, hats, horns, tails, wings and
    things to hold (`assets/models/packs`), then race presets with them (pointed ears are already a slider).
 3. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and
