@@ -11,7 +11,9 @@
 // A .vrm (VRM 1.0) is the same file with three changes: the figure rests in a T-pose, as VRM asks, with that
 // pose made the meshes' own (their points moved there and the bones bound there, so a tool that reads the
 // bind pose sees a T-pose too); a `VRMC_vrm` block names the humanoid bones and holds the author's terms;
-// and the hair's locks and a tail, when worn, swing on spring bones (`VRMC_springBone`, springs.js).
+// and the hair's locks and a tail, when worn, swing on spring bones (`VRMC_springBone`, springs.js). A part with
+// its Look on (look.js) is drawn in toon shading, which a VRM saves with its material (`VRMC_materials_mtoon`);
+// a GLB has no place for it and is saved with the part's realistic material.
 import {
   BufferAttribute,
   BufferGeometry,
@@ -354,6 +356,24 @@ function addVrm(json, figure, meta) {
 }
 
 /**
+ * Each written material that has toon values (`toons`: its name → look.js mtoonValues) given them as
+ * `VRMC_materials_mtoon`, its shade drawn over its own base colour picture, as the preview draws it.
+ */
+function addToons(json, toons) {
+  if (!toons.size) return;
+  for (const material of json.materials ?? []) {
+    const values = toons.get(material.name);
+    if (!values) continue;
+    const picture = material.pbrMetallicRoughness?.baseColorTexture;
+    material.extensions = {
+      ...material.extensions,
+      VRMC_materials_mtoon: { ...values, ...(picture ? { shadeMultiplyTexture: structuredClone(picture) } : {}) },
+    };
+  }
+  json.extensionsUsed = [...new Set([...(json.extensionsUsed ?? []), "VRMC_materials_mtoon"])];
+}
+
+/**
  * The figure as a .glb: { bytes (Uint8Array), vertices, triangles }. `look` and `name` are stored in the
  * file so it can be opened again. `maxTextureSize` shrinks the pictures (2048 keeps them as they are).
  */
@@ -382,14 +402,18 @@ async function exportFile(figure, { look = {}, name = "", maxTextureSize = 2048 
   const made = [];
   const mimeTypes = new Map(); // a picture's type while exporting: JPEG unless something see-through uses it
   const inverses = new Map(); // (a VRM's skeletons as they were: they're bound in the T-pose while it's written)
+  const toons = new Map(); // a VRM material's name → its MToon values (look.js), for a part with its Look on
   let vertices = 0;
   let triangles = 0;
   try {
     figure.meshes.forEach((mesh, at) => {
-      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-      const ranges = Array.isArray(mesh.material)
-        ? mesh.geometry.groups.map(({ start, count, materialIndex }) => ({ start, count, materialIndex }))
-        : [{ start: 0, count: mesh.geometry.index.count, materialIndex: 0 }];
+      // (A part with its Look on is written from its realistic material, once: its outline is the reader's to draw.)
+      const looked = mesh.userData.look;
+      const materials = looked ? [looked.plain] : Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      const ranges =
+        Array.isArray(mesh.material) && !looked
+          ? mesh.geometry.groups.map(({ start, count, materialIndex }) => ({ start, count, materialIndex }))
+          : [{ start: 0, count: mesh.geometry.index.count, materialIndex: 0 }];
       const slim = slimGeometry(mesh.geometry, ranges);
       // (What only the maker's preview draws by, as live-drape.js's hair in its style, stays behind.)
       for (const name of mesh.geometry.userData.previewOnly ?? []) slim.geometry.deleteAttribute(name);
@@ -398,6 +422,18 @@ async function exportFile(figure, { look = {}, name = "", maxTextureSize = 2048 
       triangles += slim.triangles;
       const standard = materials.map((material, i) => {
         const converted = standardMaterial(material, `${mesh.name || "part"}-${at}-${i}`);
+        // (In a VRM, its toon values, and the colour it's drawn in as its base colour: toon shading has no place for
+        // a garment's colours on its points or its detail picture, so the preview draws it without them too.)
+        if (vrm && looked) {
+          converted.color.copy(looked.colour);
+          converted.vertexColors = false;
+          converted.aoMap = null;
+          // (Nor for how rough it is: a toon part has no shine to give.)
+          converted.roughnessMap = null;
+          converted.metalnessMap = null;
+          converted.metalness = 0;
+          toons.set(converted.name, looked.values);
+        }
         if (converted.map) {
           const clear = converted.transparent || converted.alphaTest > 0;
           mimeTypes.set(
@@ -415,7 +451,7 @@ async function exportFile(figure, { look = {}, name = "", maxTextureSize = 2048 
       swapped.push({ mesh, geometry: mesh.geometry, material: mesh.material });
       made.push(slim.geometry, ...standard);
       mesh.geometry = slim.geometry;
-      mesh.material = Array.isArray(mesh.material) ? standard : standard[0];
+      mesh.material = Array.isArray(mesh.material) && !looked ? standard : standard[0];
     });
     // A VRM's points are in world space now, so its meshes go to the top of the file with no transform of
     // their own (three's loader moves a skinned mesh by its node's transform where glTF says not to, so with
@@ -451,7 +487,10 @@ async function exportFile(figure, { look = {}, name = "", maxTextureSize = 2048 
     const { json, bin } = readGlb(glb);
     json.asset = { ...json.asset, generator: GENERATOR, copyright: licenceNote(look) };
     json.extras = { ...json.extras, avatarMaker: { format: FILE_FORMAT, name: String(name ?? ""), look } };
-    if (vrm) addVrm(json, figure, vrmMeta(name, look, terms));
+    if (vrm) {
+      addToons(json, toons);
+      addVrm(json, figure, vrmMeta(name, look, terms));
+    }
     return { bytes: writeGlb(json, bin), vertices, triangles };
   } finally {
     for (const { mesh, geometry, material } of swapped) {

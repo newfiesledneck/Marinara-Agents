@@ -26,6 +26,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.40",
+          "date": "2026-11-28",
+          "notes": "- A **Look** tab: toon shading for the skin, hair, eyes and clothes, each turned on by itself. A part keeps its realistic material until you turn its Look on.\n- Each part has a shade colour, a softer or harder edge between light and shade, a rim of light along its edges, and an outline (not on the eyes) in millimetres.\n- Presets set every part at once: Realistic, Soft toon, Outlined and Cel shaded.\n- The Look is saved in a VRM, so every VRM app shows it, the 3D Avatars agent too, as the maker shows it. A GLB is saved without it, and the Look tab and **Save as GLB** say so.\n- A garment with its Look on is drawn in one colour, without its seams and stitching.",
+          "highlight": false
+        },
+        {
           "version": "0.1.39",
           "date": "2026-11-28",
           "notes": "- A new layout. The tabs run across the top: Presets, Face, Hair, Body, Outfit, Generate and Save. Each tab lists its categories on the left, the avatar is in the middle, and the chosen category's controls are on the right.\n- Ready-made faces, hairstyles, beards, brows, makeup, eyes, garments and fabrics are picked from pictures.\n- Every slider has a box beside it with its value, which you can also type. **Reset these** puts a group of sliders back to the body's own shape.\n- On a phone, the avatar stays at the top and the choices scroll under it.\n- The maker takes its colours from your Engine theme, custom themes included, so it matches the rest of the app.",
@@ -137,12 +143,6 @@
           "version": "0.1.21",
           "date": "2026-11-27",
           "notes": "- The Realistic body's painted underwear for a female build is a strapless bra, sitting close under the breasts, and cheeky panties that end where the legs meet. They no longer run down the inner thighs.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.20",
-          "date": "2026-11-27",
-          "notes": "- The Realistic body wears underwear painted on its skin: panties and a bra on a female build, boxer briefs on a male one. It is part of the skin's picture, so nothing shows through it in any pose.\n- A **Painted underwear** tick box on its Clothes tab takes it off, for bare skin as the model has it. It replaces the blurred patch 0.1.19 had between the legs.",
           "highlight": false
         }
       ]

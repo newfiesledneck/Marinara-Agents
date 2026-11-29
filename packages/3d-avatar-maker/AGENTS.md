@@ -111,3 +111,7 @@ The pictures on the maker's grids come from picture sheets in the kit (`src/thum
 style, beard, garment, fabric, makeup preset or ready-made face, open `/thumbs` to draw the sheets again from the
 avatar (`/thumbs?kinds=hair,clothes` draws only those), look them over in `dev/out/`, copy the `.webp` files to
 `assets/textures/realistic/` and pack the kit.
+
+After a change to the Look tab (`src/look.js`) or how a VRM is written, compare the preview with a saved VRM:
+`/faces?looks=[...]&saved=vrm&lights=engine` (or `from=<name>` for looks in `dev/out/<name>.json`) draws each
+look beside its VRM, read back with three-vrm's loader under the Engine's chat lighting. They must match.

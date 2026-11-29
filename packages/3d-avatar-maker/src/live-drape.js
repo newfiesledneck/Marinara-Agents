@@ -83,13 +83,20 @@ export function liveDrape({ hair, styled, order, skins, head, over, clear }) {
   geometry.setAttribute("styled", new geometry.attributes.position.constructor(styled, 3));
   geometry.setAttribute("drapeOffset", new geometry.attributes.position.constructor(offset, 3));
   geometry.userData.previewOnly = ["styled", "drapeOffset"];
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = `attribute vec3 styled;\nattribute vec3 drapeOffset;\n${shader.vertexShader}`
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed = styled;")
-      .replace("#include <skinning_vertex>", "#include <skinning_vertex>\ntransformed += drapeOffset;");
-  };
-  material.customProgramCacheKey = () => "live-drape";
-  material.needsUpdate = true;
+  // (Every material the hair is drawn with: with its Look on, a toon one and its outline, look.js. Their own
+  // shader set-up, MToon's, runs first.)
+  for (const each of [material].flat()) {
+    const own = each.onBeforeCompile;
+    const ownKey = each.customProgramCacheKey;
+    each.onBeforeCompile = (shader, renderer) => {
+      own?.call(each, shader, renderer);
+      shader.vertexShader = `attribute vec3 styled;\nattribute vec3 drapeOffset;\n${shader.vertexShader}`
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed = styled;")
+        .replace("#include <skinning_vertex>", "#include <skinning_vertex>\ntransformed += drapeOffset;");
+    };
+    each.customProgramCacheKey = () => `${ownKey?.call(each) ?? ""}|live-drape`;
+    each.needsUpdate = true;
+  }
 
   // The guides: every so many strands, each with its points' middles (the vertex each is posed by: a point's
   // vertices share their weights) and how far along its strand each is.
