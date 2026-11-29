@@ -28,7 +28,7 @@
         {
           "version": "0.1.39",
           "date": "2026-11-28",
-          "notes": "- A new layout, like VRoid Studio's. The tabs run across the top: Presets, Face, Hair, Body, Outfit, Generate and Save. Each tab lists its categories on the left, the avatar is in the middle, and the chosen category's controls are on the right.\n- Ready-made faces, hairstyles, beards, brows, makeup, eyes, garments and fabrics are picked from pictures.\n- Every slider has a box beside it with its value, which you can also type. **Reset these** puts a group of sliders back to the body's own shape.\n- On a phone, the avatar stays at the top and the choices scroll under it.",
+          "notes": "- A new layout. The tabs run across the top: Presets, Face, Hair, Body, Outfit, Generate and Save. Each tab lists its categories on the left, the avatar is in the middle, and the chosen category's controls are on the right.\n- Ready-made faces, hairstyles, beards, brows, makeup, eyes, garments and fabrics are picked from pictures.\n- Every slider has a box beside it with its value, which you can also type. **Reset these** puts a group of sliders back to the body's own shape.\n- On a phone, the avatar stays at the top and the choices scroll under it.\n- The maker takes its colours from your Engine theme, custom themes included, so it matches the rest of the app.",
           "highlight": false
         },
         {
