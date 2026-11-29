@@ -1,5 +1,10 @@
 # 3D Avatar Maker release notes
 
+## 0.1.52 — 2026-11-29
+
+- Panties and short shorts span the crotch from thigh to thigh, with no flap of cloth hanging between the thighs behind.
+- Relaxed and baggy fits hang and fold where they can instead of standing an even distance off the body, and a pair of shorts' legs no longer pass through each other between the thighs.
+
 ## 0.1.51 — 2026-11-29
 
 - Edges and hems are clean: a garment's edges and the line where a band meets its cloth are smooth curves, not zigzags.
