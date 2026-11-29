@@ -210,19 +210,28 @@ One family, `panties`, built at its fullest as boxer briefs reaching over the na
 `panties_fit`), seamed as pants are (down the middle in front and behind, the sides and inside the legs). The maker
 cuts the leg openings with their own kind of edge, `opening` (`realistic-cut.js`): from a narrow gusset between the
 legs (`gusset` either side of the middle, `drop` over the crotch landmark: 4 cm, the crotch's own middle, so the
-gusset doesn't line the fold between the thighs) up the crease of the leg to the hip (`side` over the hips) as a
+gusset doesn't line the fold between the thighs) up the crease of the leg to the hip (`side` over the hips, and as
+much higher again as a waistband up on the hips rises there, so the side moves up whole and keeps its height) as a
 curve, `front` and `back` its power (under 1 it climbs steeply from the gusset along the crease; over 1 it stays
 low and covers the buttocks), `backGusset` the width of the strip behind where it starts. Wherever the waistband
 runs, the line stays 1.5 cm under it (a waistband that dips behind takes it down there too). With `string` it runs
 up to 4 mm under the waistband, so only the band is left, a string round the back too; with `down` it's a level
 line round each thigh (boyshorts, boxer briefs).
 
+The leg line starts at the top of the gap between the thighs (`drop` 4 cm over the crotch landmark), so no cloth
+lines that gap; the crotch's underside dips under it, so a gusset strip runs under the crotch from front to back as
+well, 80% of the gusset's width either side of the middle, from 2.8 cm over the landmark up (`GUSSET_STRIP`,
+`GUSSET_FROM`). A pants leg cut that rises up the leg (cheeky) is no lower than the gap's top by the middle behind,
+with the same strip (`GAP_TOP`, `GAP_STRIP`).
+
 The cut goes along each edge in turn, not by whichever edge is nearer at each corner of a triangle: at the hips
 the band between the waistband and a low pair's leg openings is narrower than the cloth's triangles, and cut by
 the nearer edge it fell out in pieces.
 
-- **Waist:** low, mid or high; **waistband shape:** straight, curved (lower in front) or high on the hips (a
-  `level` edge's `hipRise` over each hip and `dip` and `backDip` at the middle).
+- **Waist:** low, mid or high; **waistband shape** (pants and skirts have the same choice): straight, curved or
+  high on the hips (a `level` edge's `hipRise` over each hip and `dip` and `backDip` at the middle). A level line
+  reads as rising at the middle in front, where the belly curves away under it, so straight dips 1.5 cm there and
+  curved 4.5 cm, spread wider.
 - **Cut:** thong, tanga, Brazilian, cheeky, bikini, high-cut, hipster, brief, boyshorts, boxer briefs;
   **sides:** a band of the cloth or a string.
 - **Edges:** elastic, a scalloped lace trim (the finish's `fabric`: the trim is drawn in lace, cut out where it's
@@ -255,14 +264,14 @@ cuff. The gathers themselves are drawn in the finish's picture (`realistic-finis
 
 ## Fits
 
-Tops and pants (a family's `fits`) can be worn four ways, a look's `fit` (looks.js `REALISTIC_FITS`):
+Tops, pants and dresses (a family's `fits`) can be worn four ways, a look's `fit` (looks.js `REALISTIC_FITS`):
 
 - **Skin-tight:** each point of the cloth moved in along its own normal onto the skin under it (the skin smoothed
   for cloth), its layer's gap off it: in under the bust and between the breasts where the garment was made to span
   them (`make_realistic.py` `tight_moves`). Not sideways, or a sleeve's underside would be drawn to the chest.
 - **Fitted:** as it's made.
 - **Relaxed** and **baggy:** let out 1.2 cm and 3 cm all round and left to settle on the body by Blender's cloth
-  simulation (`settled_moves`). It's held within 3 cm of its top (a top's shoulders, a waistband), and
+  simulation (`settled_moves`). It's held within 3 cm of its top (a top's or a dress's shoulders, a waistband), and
   its openings (cuffs, the hem) are held where they were let out to, wider but no lower: free, they slid down and
   the sleeves flared over the hands. It falls from the bust instead of tucking under it and hangs easy.
 
@@ -271,8 +280,12 @@ and kept in the garment's file as `_FIT_TIGHT`, `_FIT_RELAXED` and `_FIT_BAGGY`.
 fit's move before carrying it over the skin the sliders shape, so a fit holds on any build. An edge whose finish
 hugs (an elastic, a rib) is still drawn in to the skin, so a baggy top with ribbed cuffs gathers at the wrist.
 
-Not dresses yet: a dress's skirt is a piece of its own sewn on over the bodice's hem, and let out, the bodice
-stood off the skirt like a crop top over it. Its bodice and skirt need settling as one cloth first.
+Each fit is worked out on the garment as one cloth: its panels' points along a seam are sewn together, and a piece
+still apart after that (a dress's skirt, sewn on over the bodice's hem) is sewn to the nearest points of the rest
+within 3 cm, by Blender's sewing springs, so the bodice and skirt let out together. The cloth is let out along
+normals turned away from the body: a skirt's rings face in, and let out along them it went in under the bodice.
+Skin-tight draws in only cloth standing more than 2.5 mm further off the skin than its gap, so a dress's skirt stays
+out over its bodice where it's sewn on.
 
 ## Garments that aren't families yet
 

@@ -64,7 +64,7 @@
         },
         "id": "3d-avatar-maker",
         "name": "3D Avatar Maker",
-        "version": "0.1.49",
+        "version": "0.1.50",
         "description": "Build a realistic 3D avatar for a character or persona on its own Home tab: start from a ready-made face, shape the body and face, pick skin, eyes, hair and clothes, then save it as a VRM or GLB file and import it under the 3D Avatars agent. No other software is needed. Alpha: the avatar blinks, talks, shows feelings and swings its hair; more is coming. Install it, then open Home → 3D Avatar Maker.",
         "engine": {
           "min": "2.4.6",
@@ -284,8 +284,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "85a91a7570691a0ddda2fb82c34cc69f6616fb07d7b77933cd7cef7f824f4153",
-            "bytes": 1487756
+            "sha256": "0c5fc9583cfb5df3dbd4097e2b0762bc892fa9971962c0e454bbf0aa5fc91790",
+            "bytes": 1489080
           },
           {
             "path": "3d-avatar-maker-icon.webp",
@@ -464,8 +464,8 @@
           },
           {
             "path": "kit/avatar/realistic-cloth-dress-aline.pack.png",
-            "sha256": "cd1e3d8ed54aa8e755fd46baaa50598e9e3beefb31f12b07987fa7ed46d93b64",
-            "bytes": 223616
+            "sha256": "620f74a9d37943bfa6cf987f4d1087baec76e086e17cc3a4f23e547b3f6f7b4c",
+            "bytes": 462074
           },
           {
             "path": "kit/avatar/realistic-cloth-dress-pleated-plain-detail.webp",
@@ -474,8 +474,8 @@
           },
           {
             "path": "kit/avatar/realistic-cloth-dress-pleated.pack.png",
-            "sha256": "f4ce0ddd61b8d5bffb1de5aa416a2362aa308db6a29f7b7cbb4d4176cec877f2",
-            "bytes": 284257
+            "sha256": "800766fc1620a204c3d89f90c3249a25df7dec0fa17544d50d26347d8d6cb70d",
+            "bytes": 614466
           },
           {
             "path": "kit/avatar/realistic-cloth-dress-straight-plain-detail.webp",
@@ -484,8 +484,8 @@
           },
           {
             "path": "kit/avatar/realistic-cloth-dress-straight.pack.png",
-            "sha256": "1ca366978ba911019017e125d36c83ef38f6efde0a6144c72be1ba439d279563",
-            "bytes": 210258
+            "sha256": "a5a79d627a33cab05f39d5da8007403427b829f4cee998684aa34867a813c447",
+            "bytes": 450401
           },
           {
             "path": "kit/avatar/realistic-cloth-joggers.pack.png",
@@ -529,8 +529,8 @@
           },
           {
             "path": "kit/avatar/realistic-cloth-pants.pack.png",
-            "sha256": "c0c73a5447593aa8b42a2c97a7369c500c3b245948ae92197a1498e42168f9bc",
-            "bytes": 277446
+            "sha256": "dec7baa16bdcd4069a32692da598c1b83d413d6a998ea52d70701b9290258558",
+            "bytes": 248181
           },
           {
             "path": "kit/avatar/realistic-cloth-skirt-aline-jeans-high-detail.webp",
@@ -614,8 +614,8 @@
           },
           {
             "path": "kit/avatar/realistic-cloth-top.pack.png",
-            "sha256": "2e95c71b60b35bb30fc7cfcc6aebbaff31ee63b7825e2668e75be0754f44a47a",
-            "bytes": 375381
+            "sha256": "e53f16ae5262171a7376dfb7d4ec36f15059cfe756ff76442a67dd9b279b67ad",
+            "bytes": 350829
           },
           {
             "path": "kit/avatar/realistic-cloth-tshirt.pack.png",
@@ -1216,9 +1216,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/3d-avatar-maker.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/3d-avatar-maker-0.1.49.zip",
-        "sha256": "4fdef8b0bf3f5226103564c650d439c21d132b8c825f222b9f3f0906bff807e6",
-        "bytes": 33880865
+        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/3d-avatar-maker-0.1.50.zip",
+        "sha256": "c2d0e91c3a0a4ba198dc99b97d10151ce944bce414f6f01823204ba331dd9db2",
+        "bytes": 34637182
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/3d-avatar-maker/README.md"
     },

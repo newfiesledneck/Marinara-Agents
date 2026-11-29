@@ -477,14 +477,15 @@
         },
         "waistband": {
           "label": "Waistband shape",
-          "says": "How the waistband runs round: level, dipping a little in front, or up over the hips and dipping at the middle in front and behind.",
+          "says": "How the waistband runs round, seen from the front: straight across, curving down to the middle in front, or up high over the hips and down at the middle in front and behind.",
           "values": [
             [
               "straight",
               "Straight",
               {
                 "top": {
-                  "dip": 0,
+                  "dip": 0.015,
+                  "dipWide": 0.09,
                   "backDip": 0,
                   "hipRise": 0
                 }
@@ -495,8 +496,9 @@
               "Curved",
               {
                 "top": {
-                  "dip": 0.015,
-                  "backDip": 0,
+                  "dip": 0.045,
+                  "dipWide": 0.14,
+                  "backDip": 0.008,
                   "hipRise": 0
                 }
               }
@@ -506,8 +508,9 @@
               "High on the hips",
               {
                 "top": {
-                  "dip": 0.012,
-                  "backDip": 0.012,
+                  "dip": 0.025,
+                  "dipWide": 0.11,
+                  "backDip": 0.015,
                   "hipRise": 0.03
                 }
               }
@@ -1043,6 +1046,7 @@
       "layer": 2
     },
     "dress": {
+      "fits": true,
       "slot": "top",
       "layer": 2,
       "hangs": true,
@@ -1545,6 +1549,48 @@
             ]
           ]
         },
+        "waistband": {
+          "label": "Waistband shape",
+          "says": "How the waistband runs round, seen from the front: straight across, curving down to the middle in front, or up high over the hips and down at the middle in front and behind.",
+          "values": [
+            [
+              "straight",
+              "Straight",
+              {
+                "top": {
+                  "dip": 0.015,
+                  "dipWide": 0.09,
+                  "backDip": 0,
+                  "hipRise": 0
+                }
+              }
+            ],
+            [
+              "curved",
+              "Curved",
+              {
+                "top": {
+                  "dip": 0.045,
+                  "dipWide": 0.14,
+                  "backDip": 0.008,
+                  "hipRise": 0
+                }
+              }
+            ],
+            [
+              "hips",
+              "High on the hips",
+              {
+                "top": {
+                  "dip": 0.025,
+                  "dipWide": 0.11,
+                  "backDip": 0.015,
+                  "hipRise": 0.03
+                }
+              }
+            ]
+          ]
+        },
         "length": {
           "label": "Length",
           "says": "Where the hem is.",
@@ -1702,9 +1748,7 @@
           "type": "level",
           "label": "Waistband",
           "at": "navel",
-          "by": -0.022,
-          "dip": 0.012,
-          "dipWide": 0.09
+          "by": -0.022
         },
         "leg": {
           "type": "leg",
@@ -1755,6 +1799,48 @@
                   "at": "navel",
                   "by": -0.07,
                   "dip": 0.015
+                }
+              }
+            ]
+          ]
+        },
+        "waistband": {
+          "label": "Waistband shape",
+          "says": "How the waistband runs round, seen from the front: straight across, curving down to the middle in front, or up high over the hips and down at the middle in front and behind.",
+          "values": [
+            [
+              "straight",
+              "Straight",
+              {
+                "top": {
+                  "dip": 0.015,
+                  "dipWide": 0.09,
+                  "backDip": 0,
+                  "hipRise": 0
+                }
+              }
+            ],
+            [
+              "curved",
+              "Curved",
+              {
+                "top": {
+                  "dip": 0.045,
+                  "dipWide": 0.14,
+                  "backDip": 0.008,
+                  "hipRise": 0
+                }
+              }
+            ],
+            [
+              "hips",
+              "High on the hips",
+              {
+                "top": {
+                  "dip": 0.025,
+                  "dipWide": 0.11,
+                  "backDip": 0.015,
+                  "hipRise": 0.03
                 }
               }
             ]

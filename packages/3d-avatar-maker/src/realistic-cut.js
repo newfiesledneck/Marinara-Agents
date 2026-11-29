@@ -62,6 +62,14 @@ const CLEFT_TO = 0.06;
 // A split's arch: SPLIT_WIDE round the leg either side of its top, unless the edge says; its foot rounded off
 // into the hem (SPLIT_FOOT: the larger, the rounder and the more of the arch's height is left at its foot).
 const SPLIT_WIDE = 0.07;
+// A leg cut that rises up the leg near the crotch (EDGES.leg: a hem within GAP_SHORT under the crotch, rising in
+// front or behind): within GAP_WIDE of the middle, easing off over as far again, no lower than GAP_TOP over the
+// crotch landmark, the top of the gap between the thighs; and a strip GAP_STRIP either side of the middle under
+// the crotch, as panties' gusset is (GUSSET_FROM).
+const GAP_SHORT = 0.05;
+const GAP_WIDE = 0.02;
+const GAP_TOP = 0.045;
+const GAP_STRIP = 0.014;
 const SPLIT_FOOT = 0.15;
 
 const LEGS_EVEN = 3; // rows of the legs' table (a centimetre each) either side each row is evened out with
@@ -161,6 +169,8 @@ function onArm(marks, x, y, z) {
 
 const HIP_RISE_FROM = [0.03, 0.15]; // metres across over which a waistband's `hipRise` comes in (EDGES.level)
 const SIDE_UNDER = 0.015; // metres under the waistband a pair of panties' leg openings reach at the hip, at most
+const GUSSET_STRIP = 0.8; // of a pair of panties' gusset's width either side of the middle the strip under the crotch is (EDGES.opening)…
+const GUSSET_FROM = 0.028; // …from this far over the crotch landmark up: the crotch's underside is 4 to 5 cm over it, the thighs under it
 const STRING_UNDER = 0.004; // and with strings at the sides (`string`): the waistband's band is all that's left there
 const STRAP_OUT_MOST = 0.145; // metres from the middle an armhole may leave the shoulders' ridge, at most
 const ARM_ROUND = 0.045; // metres: about an arm's radius, which turns an angle round it into a distance along a sleeve's hem
@@ -218,6 +228,8 @@ export const EDGES = {
       const g = 1 - (s / sideWide) ** 2;
       return Math.sqrt((g + Math.hypot(g, SPLIT_FOOT)) / 2);
     };
+    const crotch = marks.heights.crotch;
+    const cutHigh = (front > 0 || back > 0) && height > crotch - GAP_SHORT;
     return {
       inside: (x, y, z) => {
         const behind = smoothstep(-BACK_EASE, BACK_EASE, y - legY(z));
@@ -227,7 +239,14 @@ export const EDGES = {
           front * (1 - behind) * (1 - Math.exp(-Math.abs(x) / FRONT_SPREAD)) +
           back * behind * (1 - Math.exp(-(Math.abs(x) + cleft) / BACK_SPREAD));
         const split = side ? side * arch(angleOf(x, y, z) * Math.hypot(Math.abs(x) - legX(z), y - legY(z))) : 0;
-        return z - (height + rise + split);
+        const legs = z - (height + rise + split);
+        if (!cutHigh) return legs;
+        // (A cut that rises up the leg (cheeky): by the middle behind, no lower than the top of the gap between the
+        // thighs, and a gusset strip under the crotch. Left as it rose, the cloth lining that gap hung below the hem
+        // behind; in front the line is up the crease already, and lifted there too it was cut in notches.)
+        const ax = Math.abs(x);
+        const gap = legs + (z - crotch - GAP_TOP - legs) * (1 - smoothstep(GAP_WIDE, 2 * GAP_WIDE, ax)) * behind;
+        return Math.max(Math.min(legs, gap), Math.min(GAP_STRIP - ax, z - crotch - GUSSET_FROM));
       },
       along: (x, y, z) => angleOf(x, y, z) * Math.hypot(Math.abs(x) - legX(z), y - legY(z)),
     };
@@ -265,9 +284,10 @@ export const EDGES = {
     const down = edge.down ?? 0;
     if (down > 0) return EDGES.level(marks, { at: "crotch", by: -down, keep: "above" });
     const top = edges?.top ? heightOf(marks, edges.top) + (edges.top.hipRise ?? 0) : Infinity;
+    // (A waistband up high over the hips takes the sides up with it, as high again: the side stays as tall.)
     const side = edge.string
       ? top - STRING_UNDER
-      : Math.min(marks.heights.hips + (edge.side ?? 0.065), top - SIDE_UNDER);
+      : Math.min(marks.heights.hips + (edge.side ?? 0.065) + (edges?.top?.hipRise ?? 0), top - SIDE_UNDER);
     const sideX = interp(marks.sides, "x", side);
     const base = crotch + (edge.drop ?? 0);
     const rise = (ax, gusset, power) =>
@@ -284,7 +304,15 @@ export const EDGES = {
         const front = rise(ax, edge.gusset ?? 0.018, edge.front ?? 0.5);
         const back = rise(ax, edge.backGusset ?? edge.gusset ?? 0.018, edge.back ?? 0.7);
         const line = base + back + (front - back) * f;
-        return z - (waistband ? Math.min(line, z + waistband.inside(x, y, z) - under) : line);
+        const legs = z - (waistband ? Math.min(line, z + waistband.inside(x, y, z) - under) : line);
+        // (And the gusset itself, a strip under the crotch from front to back as wide as the gusset's middle,
+        // whatever its height: the leg line starts at the top of the gap between the thighs, `drop`, which the
+        // crotch's underside dips under, and cut by it alone the crotch was left bare.)
+        const wide =
+          ((edge.backGusset ?? edge.gusset ?? 0.018) +
+            ((edge.gusset ?? 0.018) - (edge.backGusset ?? edge.gusset ?? 0.018)) * f) *
+          GUSSET_STRIP;
+        return Math.max(legs, Math.min(wide - ax, z - crotch - GUSSET_FROM));
       },
       along: level.along,
     };
