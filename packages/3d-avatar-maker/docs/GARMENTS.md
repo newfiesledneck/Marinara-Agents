@@ -231,6 +231,28 @@ the nearer edge it fell out in pieces.
 The old cheeky panties are a preset under their old name; thirteen in all. The Censor tab's painted panties
 (`make_realistic.py` `panties`) follow the cheeky cut's leg line, their gusset 1 cm lower, into the fold.
 
+## Thickness and hems
+
+Every garment has a thickness (`realistic-clothes.js` wear). Its cloth's inside lies where it's fitted, and its
+outside stands out from that by the fabric's `thickness` (satin 0.3 mm, jersey 0.6 mm, denim about 1.1 mm, chunky
+knit 4 mm) times the look's `thickness` (half to four times, `CLOTH_THICKNESS`). A hem stands out further, as many
+layers as its finish has (`layers`: 2 turned under, 3 for a jeans hem, 2.5 for a binding or elastic, 1.3 bonded),
+the extra layers times the look's `hemThickness`. All of it is 8 mm at most.
+
+Along each opening (an edge 15 cm and more round, as the skin hiding counts them) a rim joins the outside to the
+inside (`rimmed`), so an edge shows its thickness and never stands off the skin:
+
+- **Turned under or bound** (a finish of 1.5 layers or more, and every garment as built): a half round, the fold
+  of the cloth standing out past the edge by half its thickness.
+- **Bonded or cut out** (lace): flat across.
+
+The rim's weave runs on from the cloth's, as far round as the rim goes. Where another garment covers it, a rim is
+hidden with the cloth it's on.
+
+A gathered band (a finish's `gathers`: elastic 1.2 mm, a narrow rib 2 mm, a rib 3 mm, a casing 4 mm) makes the cloth
+just past it stand out that far, easing off over 4.5 cm, as cloth gathered in puffs out over an elastic waist or
+cuff. The gathers themselves are drawn in the finish's picture (`realistic-finish.js`).
+
 ## Garments that aren't families yet
 
 The bra, T-shirt and joggers are each one fixed garment, built with their own hems. They're listed in

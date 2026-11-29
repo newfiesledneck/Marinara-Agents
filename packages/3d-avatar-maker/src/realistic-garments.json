@@ -4,6 +4,7 @@
     {
       "name": "jersey",
       "label": "Cotton jersey",
+      "thickness": 0.0006,
       "tile": 0.26,
       "shine": false,
       "sheer": 0,
@@ -12,6 +13,7 @@
     {
       "name": "stretch",
       "label": "Stretch (activewear)",
+      "thickness": 0.0006,
       "tile": 0.26,
       "shine": false,
       "sheer": 0,
@@ -20,6 +22,7 @@
     {
       "name": "satin",
       "label": "Satin",
+      "thickness": 0.0003,
       "tile": 0.26,
       "shine": true,
       "sheer": 0,
@@ -28,6 +31,7 @@
     {
       "name": "denim",
       "label": "Denim",
+      "thickness": 0.0011,
       "tile": 0.27,
       "shine": false,
       "sheer": 0,
@@ -37,6 +41,7 @@
     {
       "name": "leather",
       "label": "Leather",
+      "thickness": 0.0012,
       "tile": 0.3,
       "shine": true,
       "sheer": 0,
@@ -45,6 +50,7 @@
     {
       "name": "fleece",
       "label": "Fleece",
+      "thickness": 0.0022,
       "tile": 0.27,
       "shine": false,
       "sheer": 0,
@@ -53,6 +59,7 @@
     {
       "name": "denim_raw",
       "label": "Raw denim",
+      "thickness": 0.0012,
       "tile": 0.25,
       "shine": false,
       "sheer": 0,
@@ -62,6 +69,7 @@
     {
       "name": "denim_twill",
       "label": "Denim, bold twill",
+      "thickness": 0.0011,
       "tile": 0.13,
       "shine": false,
       "sheer": 0,
@@ -71,6 +79,7 @@
     {
       "name": "denim_washed",
       "label": "Washed denim",
+      "thickness": 0.001,
       "tile": 0.3,
       "shine": false,
       "sheer": 0,
@@ -81,6 +90,7 @@
     {
       "name": "sport",
       "label": "Smooth sportswear",
+      "thickness": 0.0005,
       "tile": 0.3,
       "shine": false,
       "sheer": 0,
@@ -89,6 +99,7 @@
     {
       "name": "scuba",
       "label": "Scuba knit",
+      "thickness": 0.0018,
       "tile": 0.285,
       "shine": false,
       "sheer": 0,
@@ -97,6 +108,7 @@
     {
       "name": "stretch_knit",
       "label": "Fine stretch knit",
+      "thickness": 0.0008,
       "tile": 0.1,
       "shine": false,
       "sheer": 0,
@@ -105,6 +117,7 @@
     {
       "name": "fine_knit",
       "label": "Fine knit",
+      "thickness": 0.0009,
       "tile": 0.3,
       "shine": false,
       "sheer": 0,
@@ -113,6 +126,7 @@
     {
       "name": "sweater",
       "label": "Sweater knit",
+      "thickness": 0.0025,
       "tile": 0.25,
       "shine": false,
       "sheer": 0,
@@ -121,6 +135,7 @@
     {
       "name": "chunky_knit",
       "label": "Chunky knit",
+      "thickness": 0.004,
       "tile": 0.15,
       "shine": false,
       "sheer": 0,
@@ -129,6 +144,7 @@
     {
       "name": "wool_loop",
       "label": "Loopy wool knit",
+      "thickness": 0.002,
       "tile": 0.3,
       "shine": false,
       "sheer": 0,
@@ -137,6 +153,7 @@
     {
       "name": "check",
       "label": "Loose-weave check",
+      "thickness": 0.0009,
       "tile": 0.2,
       "shine": false,
       "sheer": 0,
@@ -145,6 +162,7 @@
     {
       "name": "leather_smooth",
       "label": "Smooth leather",
+      "thickness": 0.0011,
       "tile": 0.3,
       "shine": true,
       "sheer": 0,
@@ -153,6 +171,7 @@
     {
       "name": "leather_pebbled",
       "label": "Pebbled leather",
+      "thickness": 0.0013,
       "tile": 0.45,
       "shine": true,
       "sheer": 0,
@@ -161,6 +180,7 @@
     {
       "name": "georgette",
       "label": "Georgette (sheer)",
+      "thickness": 0.0003,
       "tile": 0.26,
       "shine": false,
       "sheer": 0.45,
@@ -169,6 +189,7 @@
     {
       "name": "tulle",
       "label": "Tulle (sheer net)",
+      "thickness": 0.0002,
       "tile": 0.06,
       "shine": false,
       "sheer": 0.6,
@@ -178,6 +199,7 @@
     {
       "name": "sport_mesh",
       "label": "Sport mesh (perforated)",
+      "thickness": 0.0006,
       "tile": 0.08,
       "shine": false,
       "sheer": 0,
@@ -187,6 +209,7 @@
     {
       "name": "fishnet",
       "label": "Fishnet",
+      "thickness": 0.0008,
       "tile": 0.2,
       "shine": false,
       "sheer": 0,
@@ -196,6 +219,7 @@
     {
       "name": "net_lace",
       "label": "Geometric lace",
+      "thickness": 0.0004,
       "tile": 0.15,
       "shine": false,
       "sheer": 0,
@@ -205,6 +229,7 @@
     {
       "name": "lace",
       "label": "Floral lace",
+      "thickness": 0.0005,
       "tile": 0.15,
       "shine": false,
       "sheer": 0,
@@ -214,6 +239,7 @@
     {
       "name": "lace_sheer",
       "label": "Floral lace on sheer net",
+      "thickness": 0.0004,
       "tile": 0.2,
       "shine": false,
       "sheer": 0,
@@ -225,76 +251,95 @@
   "finishes": {
     "band": {
       "hugs": true,
+      "layers": 2,
       "width": 0.06,
       "says": "A sewn-on waistband: the cloth doubled, its seam coverstitched either side."
     },
     "hem": {
       "hugs": true,
+      "layers": 2,
       "width": 0.016,
       "says": "Turned under and coverstitched in two rows."
     },
     "rib": {
       "hugs": true,
+      "gathers": 0.003,
+      "layers": 1.6,
       "width": 0.07,
       "says": "A ribbed knit band, knitted in: no stitches."
     },
     "bonded": {
       "hugs": true,
+      "layers": 1.3,
       "width": 0.012,
       "says": "Cut clean and bonded inside: a faint ridge, no stitches."
     },
     "jeans_band": {
       "hugs": true,
+      "layers": 2.5,
       "width": 0.038,
       "says": "A jeans waistband, topstitched along both edges."
     },
     "jeans_hem": {
       "hugs": false,
+      "layers": 3,
       "width": 0.02,
       "says": "Turned under twice and topstitched."
     },
     "casing": {
       "hugs": true,
+      "gathers": 0.004,
+      "layers": 2.5,
       "width": 0.035,
       "says": "An elastic casing, gathered in fine ripples, stitched along its lower edge."
     },
     "binding": {
       "hugs": false,
+      "layers": 2.5,
       "width": 0.009,
       "says": "A narrow binding round the edge, in the trim colour, stitched near its inner edge."
     },
     "neckband": {
       "hugs": false,
+      "layers": 2,
       "width": 0.011,
       "says": "A band of the same knit sewn round the edge and coverstitched in two rows."
     },
     "narrow_rib": {
       "hugs": true,
+      "gathers": 0.002,
+      "layers": 1.6,
       "width": 0.014,
       "says": "A narrow ribbed band knitted on: no stitches."
     },
     "loose_hem": {
       "hugs": false,
+      "layers": 2,
       "width": 0.016,
       "says": "Turned under and coverstitched in two rows, hanging free."
     },
     "skirt_band": {
       "hugs": true,
+      "layers": 2,
       "width": 0.032,
       "says": "A sewn-on waistband, narrower than a pair of leggings': the cloth doubled, its seam coverstitched either side."
     },
     "blind_hem": {
       "hugs": false,
+      "layers": 2,
       "width": 0.03,
       "says": "A deep hem turned under and blind-stitched: a fold, no stitches showing."
     },
     "elastic": {
       "hugs": true,
+      "gathers": 0.0012,
+      "layers": 2.5,
       "width": 0.009,
       "says": "A soft elastic sewn round the edge, gathered a little, stitched in a zigzag."
     },
     "lace_trim": {
       "hugs": true,
+      "layers": 1,
       "width": 0.022,
       "fabric": "lace",
       "says": "A band of lace with a scalloped edge, sewn on: the cloth shows through where the lace is open."

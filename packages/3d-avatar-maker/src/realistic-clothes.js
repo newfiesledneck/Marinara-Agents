@@ -19,6 +19,7 @@ import {
   SkinnedMesh,
   SRGBColorSpace,
   Uint16BufferAttribute,
+  Uint32BufferAttribute,
   Vector2,
   Vector3,
 } from "three";
@@ -87,6 +88,11 @@ const SWINGS = 0.035;
 const SWING_EVEN = 8; // times each point's share on the chains is evened out with the cloth round it
 // Metres past a hugging finish's band over which the cloth goes from hugging the skin to lying as made (hugSkin).
 const HUG_EASE = 0.03;
+const HEM_EASE = 0.003; // metres past a hem its doubled cloth eases back to one layer over
+const THICK_MOST = 0.008;
+const ROLL_STEPS = 4; // pieces round the fold along a garment's openings (rimmed)
+const BLOUSE_OVER = 0.045; // metres past a gathered band the cloth puffs out over (finishes' `gathers`)
+const ROLLED_LAYERS = 1.5; // layers a finish has from which its edge is a fold, drawn round, not cut flat // metres thick a garment's cloth and hems are at most, however thick it's made
 const PUSH_EVEN = 6; // times a garment's push out over what's under it is evened over the cloth round it (evenPush)
 
 // Metres of cloth in a unit of a garment's texture coordinates (tailor.py UV_METRES): the kit keeps them between 0
@@ -128,6 +134,9 @@ export function wornOf(look) {
       options,
       variant: variantOf(preset.family, options),
       fabric: REALISTIC_FABRICS.find(([kind]) => kind === (entry.fabric ?? preset.fabric)) ?? REALISTIC_FABRICS[0],
+      // (How thick it's made and its hems are, shares of its fabric's own: looks.js CLOTH_THICKNESS.)
+      thickness: entry.thickness ?? 1,
+      hemThickness: entry.hemThickness ?? 1,
       colour,
       colour2: entry.blend === "gradient" && Number.isInteger(entry.colour2) ? entry.colour2 : null,
       trims: Object.fromEntries(
@@ -420,12 +429,35 @@ function garmentKit(body, family, variant) {
           if (same[p] !== p) continue;
           for (const q of near[p]) inside[p] = Math.min(inside[p], inside[q] + length(p, q));
         }
+      // (Its openings' edges, four numbers each: the mesh, the two points of a triangle on an opening and the
+      // triangle's third, the side the cloth is on. The garment's thickness is drawn along them, wear's rims.)
+      const rims = [];
+      meshes.forEach((mesh, m) => {
+        const index = mesh.geometry.index.array;
+        for (let t = 0; t < index.length; t += 3) {
+          if (flat(mesh, t)) continue;
+          for (let k = 0; k < 3; k++) {
+            const [i, j, o] = [index[t + k], index[t + ((k + 1) % 3)], index[t + ((k + 2) % 3)]];
+            const [a, b] = [same[mesh.start + i], same[mesh.start + j]];
+            if (inside[a] === 0 && inside[b] === 0 && edges.get(a < b ? `${a},${b}` : `${b},${a}`) === 1)
+              rims.push(m, i, j, o);
+          }
+        }
+      });
       // (How much each point hugs the skin: all of it in a band whose finish hugs (an elastic or a waistband),
       // easing out over HUG_EASE past it; none elsewhere, or in a garment as built.)
       const hug = new Float32Array(count);
       // (And how far in from its nearest edge the skin under it stays drawn: past a band of a cut-out fabric, a lace
       // trim, the skin shows through that band.)
       const shown = new Float32Array(count);
+      // (And how many layers of cloth each point is: a hem's as its finish has it (turned under, a band doubled),
+      // easing to one over HEM_EASE past it.)
+      const layers = new Float32Array(count).fill(1);
+      // (And whether its edge is turned under or bound, so drawn round (rimmed): not one bonded or cut out, a lace's.)
+      const rolled = new Float32Array(count).fill(1);
+      // (And how far it stands out just past a gathered band, an elastic's or a cuff's: metres, rising from the band
+      // and easing off over BLOUSE_OVER, as cloth gathered in puffs out over it.)
+      const blouse = new Float32Array(count);
       if (variant) {
         const finishes = Object.keys(variant.edges).map((edge) => REALISTIC_GARMENTS.finishes[variant.finish[edge]]);
         for (const mesh of meshes) {
@@ -433,6 +465,12 @@ function garmentKit(body, family, variant) {
           for (let p = 0; p < mesh.geometry.attributes.position.count; p++) {
             const finish = finishes[hem[p * 3 + 2]];
             if (finish.fabric) shown[mesh.start + p] = finish.width + TRIM_SHOWN;
+            const doubled = Math.min(1, Math.max(0, (hem[p * 3] - finish.width) / HEM_EASE));
+            layers[mesh.start + p] = 1 + (finish.layers - 1) * (1 - doubled * doubled * (3 - 2 * doubled));
+            rolled[mesh.start + p] = finish.layers >= ROLLED_LAYERS ? 1 : 0;
+            const past = (hem[p * 3] - finish.width) / BLOUSE_OVER;
+            if (finish.gathers && past > 0 && past < 1)
+              blouse[mesh.start + p] = finish.gathers * Math.sin(Math.PI * past);
             if (!finish.hugs) continue;
             const t = Math.min(1, Math.max(0, (hem[p * 3] - finish.width) / HUG_EASE));
             hug[mesh.start + p] = 1 - t * t * (3 - 2 * t);
@@ -461,6 +499,10 @@ function garmentKit(body, family, variant) {
         near: near.map((set) => [...set]),
         inside: Float32Array.from(same, (p) => inside[p]),
         shown: Float32Array.from(same, (p) => shown[p]),
+        layers,
+        rolled,
+        blouse,
+        rims: Int32Array.from(rims),
       };
     }),
   );
@@ -542,7 +584,13 @@ function hideUnder(placed) {
       }
       inner.drawn.forEach((mesh, m) => {
         const start = inner.kit.meshes[m].start;
-        const own = covered.subarray(start, start + mesh.geometry.attributes.position.count);
+        // (A rim's points as the point on the opening each is on: rimmed's `rimOf`.)
+        const rimOf = mesh.geometry.userData.rimOf ?? [];
+        const made = mesh.geometry.attributes.position.count - rimOf.length;
+        const own = Uint8Array.from(
+          { length: made + rimOf.length },
+          (_, i) => covered[start + (i < made ? i : rimOf[i - made])],
+        );
         mesh.geometry.setIndex(uncovered(mesh.geometry.index, own));
       });
     }
@@ -875,6 +923,22 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
     // (A seam's two copies of a point where they're one: its cloth and trim stay sewn together.)
     for (let p = 0; p < kit.count; p++)
       if (kit.same[p] !== p) for (let c = 0; c < 3; c++) position[p * 3 + c] = position[kit.same[p] * 3 + c];
+    // Its thickness: the cloth's inside lies where it was put, and its outside stands out from it by the fabric's
+    // thickness as chosen, more in a hem as many layers as its finish has (kit.layers). A rim joins the two along its
+    // openings (rimmed), so an edge shows the cloth's thickness and doesn't stand off the skin. (And just past a
+    // gathered band the cloth puffs out over it, kit.blouse: away from the edge, so no rim shows it.)
+    const inside = position.slice();
+    for (let p = 0; p < kit.count; p++) {
+      const q = kit.same[p];
+      const thick =
+        Math.min(THICK_MOST, garment.fabric[7] * garment.thickness * (1 + (kit.layers[q] - 1) * garment.hemThickness)) +
+        kit.blouse[q];
+      const [nx, ny, nz] = [kit.normal[q * 3], kit.normal[q * 3 + 1], kit.normal[q * 3 + 2]];
+      const n = Math.hypot(nx, ny, nz) || 1;
+      position[p * 3] += (nx / n) * thick;
+      position[p * 3 + 1] += (ny / n) * thick;
+      position[p * 3 + 2] += (nz / n) * thick;
+    }
     const cloud = skinCloud([{ position, normal: kit.normal, keep: () => true }], 0);
     if (cloud) under.push(cloud);
     let { skinIndex, skinWeight } = weightsOf(kit, joint, weight, bones);
@@ -941,8 +1005,8 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
     if (lowerPart) lower.push(lowerPart);
     const placedNow = { garment, kit, position, drawn: [] };
     placed.push(placedNow);
-    for (const mesh of kit.meshes) {
-      const geometry = new BufferGeometry();
+    for (const [m, mesh] of kit.meshes.entries()) {
+      let geometry = new BufferGeometry();
       const count = mesh.geometry.attributes.position.count;
       geometry.setAttribute(
         "position",
@@ -983,6 +1047,7 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
         colours.set([at.r, at.g, at.b], p * 3);
       }
       geometry.setAttribute("color", new BufferAttribute(colours, 3));
+      geometry = rimmed(geometry, kit, m, inside);
       // (A sheer fabric lets what's under it show, and a cut-out one (lace, fishnet) has holes, or is see-through
       // as far as its picture is: the skin under either isn't hidden, coveredSkin. A band or binding is the cloth
       // doubled, and solid.)
@@ -1034,6 +1099,109 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
   }
   hideUnder(placed);
   return { meshes, lower, springs, dressed, dispose: () => owned.forEach((letGo) => letGo()) };
+}
+
+/**
+ * A garment's mesh (`geometry`, the kit's `m`th, its points where the garment's outside is) with a rim along its
+ * openings (kit.rims), from its outside round to its inside (`inside`: each of the kit's points where the cloth's
+ * inside is). Where the edge is turned under or bound (kit.rolled) the rim is a half round, the fold of the cloth
+ * standing out past the edge as far as half its thickness; else (bonded, lace) it's flat across. Each point on an
+ * opening is there ROLL_STEPS + 1 times more, from the outside round to the inside, facing out of the fold, and
+ * the triangles between them; their other attributes are those of the point they're on, their picture running on
+ * from the cloth's by as far as they are round the fold.
+ */
+function rimmed(geometry, kit, m, inside) {
+  const start = kit.meshes[m].start;
+  const count = geometry.attributes.position.count;
+  const own = []; // (this mesh's rims: [a, b, o] its points)
+  for (let r = 0; r < kit.rims.length; r += 4) if (kit.rims[r] === m) own.push(kit.rims.slice(r + 1, r + 4));
+  if (!own.length) return geometry;
+  const position = geometry.attributes.position.array;
+  const normal = geometry.attributes.normal.array;
+  // (Each point on an opening once, with the way across the edge out of the cloth, summed over its edges; and the
+  // way into the cloth in its picture.)
+  const across = new Map();
+  const inward = new Map();
+  const uv = geometry.attributes.uv?.array;
+  for (const [a, b, o] of own) {
+    if (uv)
+      for (const p of [a, b]) {
+        const into = [0, 1].map((c) => uv[o * 2 + c] - (uv[a * 2 + c] + uv[b * 2 + c]) / 2);
+        const length = Math.hypot(...into) || 1;
+        if (!inward.has(p)) inward.set(p, [0, 0]);
+        for (const c of [0, 1]) inward.get(p)[c] += into[c] / length;
+      }
+    const [pa, pb, po] = [a, b, o].map((p) => [0, 1, 2].map((c) => position[p * 3 + c]));
+    const along = [0, 1, 2].map((c) => pb[c] - pa[c]);
+    const toward = [0, 1, 2].map((c) => po[c] - (pa[c] + pb[c]) / 2);
+    const dot =
+      along.reduce((sum, value, c) => sum + value * toward[c], 0) / (along.reduce((sum, v) => sum + v * v, 0) || 1);
+    const out = [0, 1, 2].map((c) => -(toward[c] - along[c] * dot));
+    for (const p of [a, b]) {
+      if (!across.has(p)) across.set(p, [0, 0, 0]);
+      const sum = across.get(p);
+      for (let c = 0; c < 3; c++) sum[c] += out[c];
+    }
+  }
+  const unit = (vector) => {
+    const length = Math.hypot(...vector);
+    return length ? vector.map((value) => value / length) : null;
+  };
+  // (Each copy of each point round its fold: where it is, which way it faces, how far round it is.)
+  const points = [...across.keys()];
+  const copies = ROLL_STEPS + 1;
+  const round = points.map((p) => {
+    const outside = [0, 1, 2].map((c) => position[p * 3 + c]);
+    const within = [0, 1, 2].map((c) => inside[(start + p) * 3 + c]);
+    const thick = Math.hypot(...outside.map((value, c) => value - within[c]));
+    const up = unit(outside.map((value, c) => value - within[c])) ??
+      unit([0, 1, 2].map((c) => normal[p * 3 + c])) ?? [0, 1, 0];
+    const out = unit(across.get(p)) ?? [0, 0, 0];
+    const rolled = kit.rolled[start + p];
+    return Array.from({ length: copies }, (_, k) => {
+      const angle = (Math.PI * k) / ROLL_STEPS;
+      const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+      return {
+        at: [0, 1, 2].map(
+          (c) => (outside[c] + within[c]) / 2 + up[c] * (thick / 2) * cos + out[c] * (thick / 2) * sin * rolled,
+        ),
+        facing: rolled ? (unit([0, 1, 2].map((c) => up[c] * cos + out[c] * sin)) ?? out) : out,
+        far: rolled ? (Math.PI * thick * k) / (2 * ROLL_STEPS) : (thick * k) / ROLL_STEPS,
+      };
+    });
+  });
+  const firstOf = new Map(points.map((p, i) => [p, count + i * copies]));
+  const total = count + points.length * copies;
+  const result = new BufferGeometry();
+  for (const [name, attribute] of Object.entries(geometry.attributes)) {
+    const size = attribute.itemSize;
+    const array = new attribute.array.constructor(total * size);
+    array.set(attribute.array);
+    points.forEach((p, i) =>
+      round[i].forEach(({ at, facing, far }, k) => {
+        const to = (count + i * copies + k) * size;
+        for (let c = 0; c < size; c++) array[to + c] = attribute.array[p * size + c];
+        if (name === "position") array.set(at, to);
+        if (name === "normal") array.set(facing, to);
+        if (name === "uv") {
+          const into = unit(inward.get(p)) ?? [0, 0];
+          for (const c of [0, 1]) array[to + c] += into[c] * (far / CLOTH_UV_METRES);
+        }
+      }),
+    );
+    result.setAttribute(name, new BufferAttribute(array, size, attribute.normalized));
+  }
+  const index = Array.from(geometry.index.array);
+  for (const [a, b] of own)
+    for (let k = 0; k < ROLL_STEPS; k++) {
+      const [ak, bk] = [firstOf.get(a) + k, firstOf.get(b) + k];
+      index.push(ak, bk, bk + 1, ak, bk + 1, ak + 1);
+    }
+  result.setIndex(total > 65535 ? new Uint32BufferAttribute(index, 1) : new Uint16BufferAttribute(index, 1));
+  // (Which point on the opening each of the rim's points is on, in order after the mesh's own: hideUnder.)
+  result.userData.rimOf = Int32Array.from(points.flatMap((p) => Array(copies).fill(p)));
+  geometry.dispose();
+  return result;
 }
 
 /**

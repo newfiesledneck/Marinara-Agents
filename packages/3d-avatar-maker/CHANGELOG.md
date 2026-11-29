@@ -1,5 +1,11 @@
 # 3D Avatar Maker release notes
 
+## 0.1.48 — 2026-11-29
+
+- Clothes have real thickness: each fabric has its own (satin thin, denim and knits thicker), and two new sliders under each garment, Thickness and Hem thickness, make it thinner or thicker.
+- Edges show the cloth's thickness: hems, bands and bindings are a rounded fold, bonded and lace edges are cut flat, and no edge stands off the skin.
+- The cloth just past an elastic, a ribbed cuff or a casing puffs out a little over it, as gathered cloth does.
+
 ## 0.1.47 — 2026-11-29
 
 - Panties fit at the crotch: the gusset sits at the crotch instead of hanging down the inside of each thigh.

@@ -13,7 +13,8 @@
 //     makeup: { eyeshadow: { colour, amount }, eyeliner, blush, lipstick: { amount } },  MAKEUP_LAYERS
 //     stubble: { shape, density, colour },  stubble painted on the skin (STUBBLE)
 //     toenails, realBare,              painted toenails or not; its painted underwear off
-//     realWear: { slot: { item, options, colour, colour2, blend, trims, fabric } },  its clothes (docs/GARMENTS.md)
+//     realWear: { slot: { item, options, colour, colour2, blend, trims, fabric, thickness, hemThickness } },
+//                                      its clothes (docs/GARMENTS.md)
 //     physics: { part: { on, amount } },  what moves on springs (physics.js)
 //     preset }                         the name of the preset it began from
 import { checkPhysics } from "./physics.js";
@@ -80,8 +81,8 @@ export function checkLook(raw) {
   // Its skin's own colour (realistic.js): the flush of blood under it (missing: REALISTIC_FLUSH_USUAL) and freckles, 0…1.
   for (const field of ["realFlush", "realFreckles"])
     if (Number.isFinite(raw[field])) look[field] = Math.round(Math.max(0, Math.min(1, raw[field])) * 1000) / 1000;
-  // Its clothes: { slot: { item, options, colour, colour2, blend, trims, fabric } }, each a garment of that slot's,
-  // its options, colours and fabric its own if given (docs/GARMENTS.md).
+  // Its clothes: { slot: { item, options, colour, colour2, blend, trims, fabric, thickness, hemThickness } }, each a
+  // garment of that slot's, its options, colours, fabric and thicknesses its own if given (docs/GARMENTS.md).
   if (isRecord(raw.realWear)) {
     const worn = {};
     for (const [slot] of REALISTIC_SLOTS) {
@@ -99,6 +100,11 @@ export function checkLook(raw) {
         if (Object.keys(options).length) worn[slot].options = options;
       }
       if (isColour(entry.colour2)) worn[slot].colour2 = entry.colour2;
+      // (How thick its cloth and its hems are, each a share of its fabric's own: CLOTH_THICKNESS.)
+      for (const field of ["thickness", "hemThickness"])
+        if (Number.isFinite(entry[field]))
+          worn[slot][field] =
+            Math.round(Math.max(CLOTH_THICKNESS[0], Math.min(CLOTH_THICKNESS[1], entry[field])) * 100) / 100;
       if (REALISTIC_BLENDS.some(([blend]) => blend === entry.blend)) worn[slot].blend = entry.blend;
       // (Each edge's band its own colour: only the edges its family has.)
       if (isRecord(entry.trims)) {
@@ -943,7 +949,7 @@ export const REALISTIC_GARMENTS = GARMENTS;
  * picture covers, whether it shines like satin, how sheer it is (0 opaque, 1 all but clear), whether it's cut
  * out where its picture is clear (lace, fishnet, mesh: as far as the picture is, so holes too fine to draw from
  * afar are a haze, not gone), its stitching's thread ("gold" on denim; null: the cloth's own colour, a little
- * darker)].
+ * darker), how thick it is (metres)].
  */
 export const REALISTIC_FABRICS = GARMENTS.fabrics.map((fabric) => [
   fabric.name,
@@ -953,7 +959,13 @@ export const REALISTIC_FABRICS = GARMENTS.fabrics.map((fabric) => [
   fabric.sheer,
   fabric.cut ?? false,
   fabric.thread ?? null,
+  fabric.thickness,
 ]);
+/**
+ * How much thinner or thicker a garment's cloth, and apart from it its hems, can be made than its fabric is: a
+ * share of the fabric's own thickness (a look's realWear `thickness` and `hemThickness`; 1 as made).
+ */
+export const CLOTH_THICKNESS = [0.5, 4];
 /** Where the Realistic body's clothes are worn, inner to outer: [slot, label]. One garment in each. */
 export const REALISTIC_SLOTS = GARMENTS.slots;
 /**

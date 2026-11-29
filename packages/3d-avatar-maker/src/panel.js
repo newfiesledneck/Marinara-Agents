@@ -6,6 +6,7 @@ import {
   BARE,
   BUILT_IN_PRESETS,
   CLOTH_COLOURS,
+  CLOTH_THICKNESS,
   EYE_COLOURS,
   EYE_PICTURES,
   HAIR_COLOURS,
@@ -618,6 +619,33 @@ export function createPanel(actions) {
                 `${label} fabric`,
                 true,
               ),
+            ),
+            // (How thick its cloth is, and apart from it its hems, each a share of its fabric's own, shown as a
+            // percentage; the slider runs in powers of two, so as made is near its middle.)
+            ...[
+              [
+                "thickness",
+                "Thickness",
+                "How thick its cloth is: thicker stands further out from the skin, its edges as thick.",
+              ],
+              [
+                "hemThickness",
+                "Hem thickness",
+                "How thick its hems and bands are, where the cloth is turned under or doubled, beside the rest of it.",
+              ],
+            ].map(([field, name, says]) =>
+              slider({
+                name: `${label}: ${name.toLowerCase()}`,
+                says: `${says} 100 is as its fabric is.`,
+                ends: ["Thinner", "Thicker"],
+                least: Math.log2(CLOTH_THICKNESS[0]),
+                most: Math.log2(CLOTH_THICKNESS[1]),
+                at: Math.log2(worn[field] ?? 1),
+                toBox: (value) => Math.round(2 ** value * 100),
+                fromBox: (typed) => Math.log2(Math.max(1, typed) / 100),
+                onInput: (value) => put({ ...worn, [field]: Math.round(2 ** value * 100) / 100 }, false),
+                onReset: () => put({ ...worn, [field]: undefined }),
+              }),
             ),
           ]
         : [

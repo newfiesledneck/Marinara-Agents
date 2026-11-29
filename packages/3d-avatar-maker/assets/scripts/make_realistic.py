@@ -37,6 +37,7 @@ import os
 import subprocess
 import sys
 
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Vector
@@ -1411,13 +1412,15 @@ def skin_to(ob, rig, weights):
     modifier.object = rig
 
 
-def export(path, objects):
+def export(path, objects, attributes=False):
+    """`objects` written as a GLB; with `attributes`, their meshes' own attributes too (a garment's `_LOOSE`)."""
     for ob in bpy.data.objects:
         ob.select_set(ob in objects)
     bpy.ops.export_scene.gltf(
         filepath=path, export_format="GLB", use_selection=True, export_yup=True, export_apply=False,
         export_skins=True, export_animations=False, export_morph=True, export_morph_normal=True,
         export_morph_tangent=False, export_tangents=False, export_materials="EXPORT", export_image_format="NONE",
+        export_attributes=attributes,
     )
     log(f"wrote {os.path.basename(path)}: {os.path.getsize(path) / 1e6:.1f} MB")
 
@@ -1934,7 +1937,8 @@ GARMENTS = {
     # (Tops: one family, cut from the trunk and the arms; sewn at the sides and over the shoulders, its sleeves set in
     # round the armholes and sewn along their undersides.)
     "top": dict(make=top, layer=1, pulls=30, seams=dict(sides=True, shoulders=True, arms=True), trim=None, fall=0.35,
-                parts=("torso", "arms", "legs")),
+                parts=("torso", "arms", "legs"),
+                loose=lambda F, P: 1 - smoothstep(LOOSE_HOLD, 2 * LOOSE_HOLD, F.shoulder - P[:, 2])),
     # (Skirts: one family, a ring skirt for each of its `bases` (the spec's: its cuts), from the waist to the ankles.)
     "skirt": dict(make="skirt", layer=2, pulls=0, seams=dict(back=True, sides=0.0), trim=None),
     # (Dresses: one family, a top's bodice to the waist with a ring skirt sewn on for each of its `bases`, as skirts'.)
@@ -2056,6 +2060,77 @@ def write_landmarks(F):
     log("wrote realistic-landmarks.json")
 
 
+LOOSE_EASE = 0.012  # metres a garment is let out all round before it settles, made its loosest
+LOOSE_FRAMES = 60  # frames (24 a second) Blender's cloth simulation lets it settle over
+LOOSE_HOLD = 0.03  # metres under the top of the shoulders a top is held up by, easing off over as far again
+LOOSE_SEW = 0.002  # metres apart its panels' points along a seam are sewn together for the simulation
+
+
+def loose_moves(ob, shape, faces, hold):
+    """How far each of a garment's points (`ob`, its panels apart) moves when it's made its loosest: let out
+    LOOSE_EASE all round, its panels sewn together, and let settle on the body (`shape`, `faces`) by Blender's cloth
+    simulation, held where `hold` (each point's share, 0 to 1) says, as a top hangs from the shoulders. As a top
+    made bigger hangs, it falls from the bust instead of tucking under it, gathers at the armpits and the waist, and
+    its sleeves fold. Returns each point's move (metres, Blender's axes)."""
+    scene = bpy.context.scene
+    body_mesh = bpy.data.meshes.new("loose-body")
+    body_mesh.from_pydata([tuple(p) for p in shape], [], [list(f) for f in faces])
+    body_mesh.update()
+    body = bpy.data.objects.new("loose-body", body_mesh)
+    scene.collection.objects.link(body)
+    body.modifiers.new("collision", "COLLISION")
+    body.collision.thickness_outer = 0.002
+    body.collision.cloth_friction = 5
+    # (The garment's copy, its panels sewn into one cloth: apart, they'd fall away from each other.)
+    sim = bpy.data.objects.new("loose-cloth", ob.data.copy())
+    scene.collection.objects.link(sim)
+    made = np.array([v.co for v in ob.data.vertices])
+    bm = bmesh.new()
+    bm.from_mesh(sim.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=LOOSE_SEW)
+    bm.to_mesh(sim.data)
+    bm.free()
+    sim.data.update()
+    sewn = np.array([v.co for v in sim.data.vertices])
+    tree = KDTree(len(sewn))
+    for i, p in enumerate(sewn):
+        tree.insert(p, i)
+    tree.balance()
+    one = np.array([tree.find(p)[1] for p in made])
+    held = np.zeros(len(sewn))
+    np.maximum.at(held, one, hold)
+    normals = np.array([v.normal for v in sim.data.vertices])
+    sim.data.vertices.foreach_set("co", (sewn + normals * LOOSE_EASE).ravel())
+    sim.data.update()
+    group = sim.vertex_groups.new(name="hold")
+    for i in np.nonzero(held > 0)[0]:
+        group.add([int(i)], float(held[i]), "REPLACE")
+    cloth = sim.modifiers.new("cloth", "CLOTH")
+    settings = cloth.settings
+    settings.quality = 8
+    settings.mass = 0.2
+    settings.tension_stiffness = settings.compression_stiffness = 12
+    settings.shear_stiffness = 5
+    settings.bending_stiffness = 0.05
+    settings.air_damping = 1
+    settings.vertex_group_mass = "hold"
+    cloth.collision_settings.distance_min = 0.002
+    cloth.collision_settings.collision_quality = 4
+    cloth.point_cache.frame_start, cloth.point_cache.frame_end = 1, LOOSE_FRAMES
+    for frame in range(1, LOOSE_FRAMES + 1):
+        scene.frame_set(frame)
+    settled = np.array([v.co for v in sim.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.vertices])
+    scene.frame_set(1)
+    moves = settled[one] - made
+    for thing in (sim, body):
+        data = thing.data
+        bpy.data.objects.remove(thing)
+        bpy.data.meshes.remove(data)
+    log(f"  let out and settled: points moved {np.linalg.norm(moves, axis=1).mean() * 1000:.1f} mm on average, "
+        f"{np.linalg.norm(moves, axis=1).max() * 1000:.1f} at most")
+    return moves
+
+
 def make_clothes(C, joints, tails):
     """The garments (GARMENTS, `CLOTHES_ONLY=bra,panties` to make a few) and the character's own shirt and pants,
     each written as assets/models/realistic-cloth-<name>.glb: its cloth and its trim, bound to the pelvis (the
@@ -2133,9 +2208,16 @@ def make_clothes(C, joints, tails):
             save_picture(f"realistic-cloth-{file}-detail", detail.bake(ob, recipes[name], DETAIL_SIZE), DETAIL_QUALITY)
         if trim is not None:
             tailor.edges_thick(ob, 0.0011 if layer else 0.0008)
+        # (How it settles made its loosest, a family's that has looseness: `_LOOSE`, each point's move, which the
+        # maker takes as much of as a look's looseness says.)
+        loose = GARMENTS.get(name, {}).get("loose")
+        if loose:
+            points = np.array([v.co for v in ob.data.vertices])
+            moves = loose_moves(ob, smooth, faces, loose(F, points))  # (on the skin smoothed for cloth)
+            ob.data.attributes.new("_LOOSE", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", moves.ravel())
         skin_to(ob, rig, "pelvis")
         log(f"cloth {file}: {len(ob.data.vertices)} points, {len(ob.data.polygons)} faces")
-        export(os.path.join(MODELS, f"realistic-cloth-{file}.glb"), [rig, ob])
+        export(os.path.join(MODELS, f"realistic-cloth-{file}.glb"), [rig, ob], attributes=bool(loose))
         bpy.data.objects.remove(ob)
 
     for name, garment in GARMENTS.items():
