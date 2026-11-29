@@ -1,5 +1,14 @@
 # 3D Avatar Maker release notes
 
+## 0.1.44 — 2026-11-29
+
+- Eye tilt now tilts the eyes: each eye's opening turns about its middle. Inner eye corners moves the corners by the tear ducts. Both used to move only the skin over the eyes.
+- New sliders: Nose width (along the sides of the nose), Beside the nose and Mouth height (the teeth and tongue move with it). The old nose width is Nose base width.
+- 19 sliders now go both ways, such as narrower lids, a thinner neck, narrower shoulders and a flatter belly.
+- Each slider has its own reset button, and each section has a Reset this section button. Slider ends say Min instead of As built.
+- The painted underwear's section is called Censor.
+- Micro-length pants are level all the way round.
+
 ## 0.1.43 — 2026-11-29
 
 - Dresses are one garment with choices: the tops' necklines and sleeves, the skirts' lengths and cuts, and how the edges are finished.

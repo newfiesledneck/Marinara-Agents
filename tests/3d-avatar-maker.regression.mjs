@@ -195,7 +195,10 @@ const VRM_REQUIRED = [
     }
     assert.ok(Math.abs(furthest * times * 1000 - mm) < 0.2, `${key}: its reach is measured on the body as it is`);
     assert.equal(SHAPE_REACH_MM[key], mm);
-    if (tab === "face" && times > 1) assert.ok(mm >= 5.9 || times === 3, `${key}: its end shows (${mm} mm)`);
+    // (Bar the eye's tilt and inner corners, held to about 4 mm by hand in dev/reach.mjs: further, the lids come
+    // away from the eyeball.)
+    if (tab === "face" && times > 1 && !["eye_tilt", "inner_corners"].includes(key))
+      assert.ok(mm >= 5.9 || times === 3, `${key}: its end shows (${mm} mm)`);
   }
   assert.equal(SHAPE_RANGE.breasts[1], 2, "the bust can be larger than its key's end");
   // A value within its range is kept as it is (a look made before reads the same); past it, held at its end.

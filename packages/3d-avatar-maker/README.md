@@ -17,8 +17,8 @@ VRM the eyes move, and long hair, skirts and the bust swing too. What's built an
    a model start you off on the **Generate** tab (optional, below). Each tab lists its categories on the left (the
    face's eyes, nose and mouth, say), with pictures to pick from where a category has them, such as hairstyles,
    beards, brows, makeup and garments. The chosen category's sliders and colours are on the right, and each slider
-   has a box beside it with its value, which you can also type. **Reset these** puts a group of sliders back to the
-   body's own shape. On a phone, the avatar stays at the top and the choices scroll under it. The maker takes its
+   has a box beside it with its value, which you can also type, and a reset button (↺) for that slider alone.
+   **Reset this section** puts all of a section's sliders back where they start. On a phone, the avatar stays at the top and the choices scroll under it. The maker takes its
    colours from your Engine theme. Drag the picture to turn the avatar, scroll or pinch to zoom, and use **Whole
    body** and **Face** to jump between views. The **Face** list under the picture plays the face's moves: blinking
    and looking at you, talking, or one expression held. In the pose list, **Moving** turns the head and hips now and
@@ -46,16 +46,19 @@ file you save, and you import that file yourself.
   and Hispanic features; a blonde in her forties) and four men (a young man, a bearded man; African and Middle
   Eastern features). Each sets the sliders, skin, eyes, brows, hair and a little makeup, all of which stay
   adjustable. **New avatar** starts from the body as made.
-- **Body and Face:** 146 shape sliders, the first a male-to-female slider, and a height slider. They come in
+- **Body and Face:** 149 shape sliders, the first a male-to-female slider, and a height slider. They come in
   groups (build, chest and shoulders, waist and hips, arms and hands, legs and feet, neck; head shape, forehead
   and brow, eyes, nose, cheeks, mouth, chin and jaw, ears, regional features) and mix freely. A Fantasy group
   has pointed ears, slit pupils, fangs, sharp teeth, a forked tongue and no nose. Face sliders whose shape is
   small run further, up to three times it, so their ends show (the nose's width, the lips, the lids); Breast size
-  runs to twice its shape, for larger chests.
+  runs to twice its shape, for larger chests. Most sliders go both ways (narrower or wider lids, a thinner or
+  thicker neck). Eye tilt turns each eye's opening about its middle, and the inner eye corners move up and down
+  by the tear ducts; the nose's width along its sides, the fuller skin beside the nose, and the mouth's height
+  (with its teeth and tongue) each have a slider.
 - **Skin, eyes, makeup and nails** (Skin and Nails on the Body tab; Eyes and Makeup on the Face tab): a skin tone
-  slider from the light skin to the dark one, and two more for the skin's own colour: **Natural colour**, the blood
-  under the skin (all of it a little warmer, rosy cheeks, a little on the nose, ears and chin, and the lips' own
-  rose; on to start with, less of it on a darker skin), and **Freckles** across the nose and cheeks. Both are
+  slider from the light skin to the dark one, and two more for the skin's colour: **Natural colour**, the blood
+  under the skin (all of it a little warmer, rosy cheeks, a little on the nose, ears and chin, and a rosy colour
+  on the lips; on to start with, less of it on a darker skin), and **Freckles** across the nose and cheeks. Both are
   painted into the skin's picture, so a saved avatar looks as the maker shows it. Eyes in any colour laid on the
   body's own iris, or one of 24 eye pictures. Makeup (eyeshadow, eyeliner, blush and lipstick, each a colour and a
   strength, or one of seven ready-made looks) and a nail colour for fingernails and toenails. A strength of 100 is
@@ -98,8 +101,7 @@ file you save, and you import that file yourself.
   Each garment follows the shape sliders and moves with the body, the bust and buttocks too. The skin under
   fitted clothes isn't drawn, so it can't show through. Underneath, underwear is painted on the skin: cheeky
   panties and a strapless bra on a female build, boxer briefs on a male one (the first slider decides which).
-  **Painted underwear** on the Outfit tab is ticked to start with; untick it for bare skin as the model has
-  it. Your choice is remembered in the browser, so a new or generated avatar starts the way you last left it.
+  **Censor** on the Outfit tab is ticked to start with; untick it for bare skin. Your choice is remembered in the browser, so a new or generated avatar starts the way you last left it.
 
 - **Look:** toon shading for the skin, the hair (with the brows, lashes and beard), the eyes and the clothes,
   each turned on by itself; every part keeps its realistic material until you do. For each part: the shade
@@ -112,8 +114,8 @@ file you save, and you import that file yourself.
   and the **Save as GLB** button both say so. A garment with its Look on is drawn in one colour (a fading one in
   a colour between its two), without its seams and stitching, as toon shading has no place for them.
 
-Every slider's middle (or, for a slider with one end, its left) is the body's own shape, and each control says
-what it changes. Makeup and stubble start at none.
+Every slider starts in its middle (or, for a slider with one end, at its left), and each control says what it
+changes. Makeup and stubble start at none.
 
 The maker began with two other bodies, Male and Female, made from MakeHuman. They were retired in 0.1.38, with
 their clothes. A look saved for one of them opens on this body, as a male or female build with its height, hair

@@ -101,8 +101,10 @@ FACE_MOVES = {
 
 # The shape sliders: the shape key's name (src/looks.js REALISTIC_SHAPES has the same names), the character's
 # morph (morphs/L2), and whether it also goes the other way (the same move, backwards: as the character's own
-# morphs.json says, -1 to 1). Left out: Gender_Male (the first slider, backwards), Age_Baby (adults only),
-# Mouth_NoTeeth, and the two of the eye's inner corner, which move it under a millimetre.
+# morphs.json says, -1 to 1, or where backwards reads as the opposite: narrower lids, a thinner neck). Left out:
+# Gender_Male (the first slider, backwards), Age_Baby (adults only), Mouth_NoTeeth, the two of the eye's inner
+# corner, which move it under a millimetre, and Eyes_EyelidsAngle and Eyes_EyelidsAngle2, which move only the fold
+# over the eye and pull it off the eyeball further out (the eye's tilt and inner corners are carved: CARVED).
 SLIDERS = [
     ("gender", "Gender_Female", True),
     ("fat", "BodyType_Fat", False),
@@ -118,26 +120,26 @@ SLIDERS = [
     ("breasts", "Chest_Breast_Size", False),
     ("flat_chest", "Chest_FemaleFlatChested", False),
     ("round_breasts", "Chest_FemaleSiliconeImplants", False),
-    ("areolas", "Chest_Areola_Radius", False),
-    ("nipples", "Chest_Nipple_Potrusion", False),
-    ("shoulders", "Shoulders_ShoulderWidth", False),
-    ("upper_back", "Shoulders_ShoulderBladeWidth", False),
-    ("trapezius", "Shoulders_ShoulderTrapeziusSize", False),
-    ("ribs", "Torso_RibWidth", False),
+    ("areolas", "Chest_Areola_Radius", True),
+    ("nipples", "Chest_Nipple_Potrusion", True),
+    ("shoulders", "Shoulders_ShoulderWidth", True),
+    ("upper_back", "Shoulders_ShoulderBladeWidth", True),
+    ("trapezius", "Shoulders_ShoulderTrapeziusSize", True),
+    ("ribs", "Torso_RibWidth", True),
     ("waist", "Waist_Width", True),
-    ("belly", "Stomach_Bloating", False),
-    ("navel", "Stomach_BellyButtonPotrusion", False),
+    ("belly", "Stomach_Bloating", True),
+    ("navel", "Stomach_BellyButtonPotrusion", True),
     ("hips", "Waist_Hips_Width", True),
     ("glutes", "Waist_GluteSize", True),
-    ("glute_fold", "Waist_GlutealFold", False),
-    ("cleft_width", "Waist_GlutealCleft_Width", False),
-    ("cleft_depth", "Waist_GlutealCleft_Depth", False),
+    ("glute_fold", "Waist_GlutealFold", True),
+    ("cleft_width", "Waist_GlutealCleft_Width", True),
+    ("cleft_depth", "Waist_GlutealCleft_Depth", True),
     ("biceps", "Arms_BicepSize", True),
     ("triceps", "Arms_TricepSize", True),
-    ("forearms", "Arms_Forearm_Girth", False),
+    ("forearms", "Arms_Forearm_Girth", True),
     ("armpits", "Arms_Armpit_Loc_Z", True),
     ("hand_size", "Hands_Size", True),
-    ("hand_girth", "Hands_Girth", False),
+    ("hand_girth", "Hands_Girth", True),
     ("nail_length", "Hands_FingernailLength", False),
     ("nail_points", "Hands_FingernailPointiness", False),
     ("thighs", "Legs_Thigh_Size", True),
@@ -148,7 +150,7 @@ SLIDERS = [
     ("feet_size", "Legs_FeetSize", True),
     ("flat_feet", "Legs_FlatFoot", False),
     ("toenail_length", "Legs_Toenail_Length", False),
-    ("neck_girth", "Neck_Girth", False),
+    ("neck_girth", "Neck_Girth", True),
     ("neck_length", "Neck_Length", True),
     ("adams_apple", "Neck_AdamsApple", False),
     ("under_chin", "Neck_ChinConnection", True),
@@ -171,10 +173,8 @@ SLIDERS = [
     ("eye_size", "Eyes_Size", True),
     ("eye_distance", "Eyes_Distance", True),
     ("eye_height", "Eyes_VerticalShift", True),
-    ("eye_tilt", "Eyes_EyelidsAngle", True),
-    ("inner_corners", "Eyes_EyelidsAngle2", True),
-    ("upper_lids", "Eyes_UpperLidOpenness", False),
-    ("lower_lids", "Eyes_LowerLidOpenness", False),
+    ("upper_lids", "Eyes_UpperLidOpenness", True),
+    ("lower_lids", "Eyes_LowerLidOpenness", True),
     ("lid_crease", "Eyes_EyelidsCrease", True),
     ("monolid", "Eyes_Eyelid_Monolid", False),
     ("hooded", "Eyes_Eyelid_hooded", False),
@@ -223,11 +223,11 @@ SLIDERS = [
     ("chin_cleft", "Chin_ChinCleft", False),
     ("ears_out", "Ears_Potrusion", True),
     ("ears_out_top", "Ears_PotrusionTop", True),
-    ("ear_height", "Ears_Height", False),
-    ("ear_length", "Ears_Length", False),
+    ("ear_height", "Ears_Height", True),
+    ("ear_length", "Ears_Length", True),
     ("ear_turn", "Ears_Rot", False),
     ("ear_round", "Ears_Round", False),
-    ("ear_lobes", "Ears_Lobe", False),
+    ("ear_lobes", "Ears_Lobe", True),
     ("lobes_attached", "Ears_LobeAttached", False),
     ("ear_canal", "Ears_Canal_Size", False),
     ("ear_canal_depth", "Ears_Canal_Depth", False),
@@ -535,6 +535,90 @@ def log(what):
 
 def named(array):
     return bytes(array).decode().split("\0")
+
+
+def _fade(low, high, x):
+    """0 at `low`, 1 at `high`, smooth between (either way round)."""
+    t = np.clip((x - low) / (high - low), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def _eye_angle(shape, eyes_at, skip):
+    """Each eye's opening turned about the eye's middle (seen from the front), the outer corner up: both lids, the
+    corners and the skin round them, fading out before the brows and the nose's side; the eyeballs stay."""
+    out = np.zeros_like(shape)
+    for side, sign in (("l", 1), ("r", -1)):
+        rel = shape - eyes_at[side]
+        reach = np.hypot(rel[:, 0] / EYE_TURN_REACH[0], rel[:, 2] / EYE_TURN_REACH[1])
+        w = 1 - _fade(0.55, 1.0, reach)
+        w *= (rel[:, 1] < 0.02) & (shape[:, 0] * sign > 0) & ~skip
+        w *= _fade(0.008, 0.016, np.abs(shape[:, 0]))
+        a = sign * EYE_TURN
+        out[:, 0] += w * (rel[:, 0] * (np.cos(a) - 1) - rel[:, 2] * np.sin(a))
+        out[:, 2] += w * (rel[:, 0] * np.sin(a) + rel[:, 2] * (np.cos(a) - 1))
+    return out
+
+
+def _inner_corners(shape, eyes_at, skip):
+    """Each eye's inner corner, by the tear duct, moved up, the lids easing into it and the nose's side left still."""
+    out = np.zeros_like(shape)
+    for side, sign in (("l", 1), ("r", -1)):
+        centre = eyes_at[side]
+        corner_x = centre[0] - sign * INNER_CORNER[0]
+        g = np.exp(-(((shape[:, 0] - corner_x) / INNER_CORNER[1]) ** 2) - ((shape[:, 2] - centre[2]) / INNER_CORNER[2]) ** 2)
+        g *= (shape[:, 1] - centre[1] < 0.02) & (shape[:, 0] * sign > 0) & ~skip
+        g *= _fade(0.009, 0.015, np.abs(shape[:, 0]))
+        out[:, 2] += INNER_CORNER[3] * g
+    return out
+
+
+def _nose_sides(shape, nose_tip, skip):
+    """The nose between the eyes and the nostrils made wider, scaled out from its middle (narrower, in towards it,
+    never past it; the base by the nostrils is nose_width's)."""
+    x, y, z = shape[:, 0], shape[:, 1], shape[:, 2]
+    across = 1 - _fade(0.012, 0.026, np.abs(x))
+    up = _fade(nose_tip[2] - 0.015, nose_tip[2] - 0.005, z) * (1 - _fade(nose_tip[2] + 0.025, nose_tip[2] + 0.04, z))
+    w = across * up * (y < -0.055) * ~skip
+    out = np.zeros_like(shape)
+    out[:, 0] = x * NOSE_SIDES * w
+    return out
+
+
+def _nose_cheeks(shape, nose_tip, skip):
+    """The fuller skin beside the nose, between it and the cheek under the eye, brought forward and a little out."""
+    out = np.zeros_like(shape)
+    for sign in (1, -1):
+        centre_x, centre_z = sign * BESIDE_NOSE[0], nose_tip[2] + BESIDE_NOSE[1]
+        g = np.exp(-(((shape[:, 0] - centre_x) / BESIDE_NOSE[2]) ** 2) - ((shape[:, 2] - centre_z) / BESIDE_NOSE[3]) ** 2)
+        g *= (shape[:, 1] < -0.045) & (shape[:, 0] * sign > 0) & ~skip
+        out[:, 0] += sign * 0.4 * BESIDE_NOSE[4] * g
+        out[:, 1] -= BESIDE_NOSE[4] * g
+    return out
+
+
+def _mouth_height(shape, mouth, skip):
+    """The mouth moved up: the lips and the skin round them, fading out before the nose and down the chin, and inside
+    it the teeth, gums and tongue all the way."""
+    x, y, z = shape[:, 0], shape[:, 1], shape[:, 2]
+    w = (1 - _fade(0.028, 0.048, np.abs(x))) * _fade(MOUTH_FROM[0], MOUTH_FROM[1], z) * (1 - _fade(MOUTH_TO[0], MOUTH_TO[1], z))
+    w *= (y < -0.03) & ~skip
+    w[mouth] = 1
+    out = np.zeros_like(shape)
+    out[:, 2] = MOUTH_MOVE * w
+    return out
+
+
+# Carved sliders: shape keys made here, not the character's morphs, for what it has none of (their names are in
+# src/looks.js REALISTIC_SHAPES as the others' are). Metres, and radians for the eye's turn.
+EYE_TURN = 0.15  # how far each eye's opening turns at 1 (outer corner up), about the eye's middle
+EYE_TURN_REACH = (0.03, 0.021)  # metres across and up from the eye's middle over which the skin turns with it
+INNER_CORNER = (0.016, 0.007, 0.007, 0.0025)  # the inner corner's way in from the eye's middle, how wide and tall it moves, how far
+NOSE_SIDES = 0.25  # how much wider the nose is at 1, of its width (its track runs to 2: half as wide, or half again)
+BESIDE_NOSE = (0.021, 0.004, 0.009, 0.011, 0.003)  # across and up from the nose's tip, how wide and tall, how far
+MOUTH_FROM = (1.528, 1.552)  # heights over which the skin under the mouth comes to move with it
+MOUTH_TO = (1.578, 1.589)  # and over the mouth, up to the nose's base
+MOUTH_MOVE = 0.004  # how far up the mouth goes at 1
+CARVED = ("eye_tilt", "inner_corners", "nose_sides", "nose_cheeks", "mouth_height")  # each both ways, -1 to 1
 
 
 def morph(folder, name, count):
@@ -2176,7 +2260,33 @@ def main():
         per = {bone: to_gltf(moved[bone] - joints[bone]) for bone in BONE_NAMES if np.linalg.norm(moved[bone] - joints[bone]) > 0.0002}
         if per:
             moves[name] = per
-    log(f"{len(FACE_MOVES)} face moves, {len(SLIDERS)} sliders")
+    # (The carved sliders, each a move of every vertex made here: CARVED.)
+    mouth_ids = np.array(sorted({i for f, face in enumerate(faces) if SLOTS[slots[f]] == "Mouth" for i in face}))
+    eyeballs = np.zeros(count, dtype=bool)
+    eyeballs[np.concatenate([eye_ids["l"], eye_ids["r"]])] = True
+    in_mouth = np.zeros(count, dtype=bool)
+    in_mouth[mouth_ids] = True
+    front = shape[(shape[:, 2] > 1.5) & (np.abs(shape[:, 0]) < 0.003)]
+    nose_tip = front[np.argmin(front[:, 1])]
+    eyes_mid = {side: joints[f"eye_{side}"] for side in ("l", "r")}
+    carved = {
+        "eye_tilt": _eye_angle(shape, eyes_mid, eyeballs | in_mouth),
+        "inner_corners": _inner_corners(shape, eyes_mid, eyeballs | in_mouth),
+        "nose_sides": _nose_sides(shape, nose_tip, eyeballs | in_mouth),
+        "nose_cheeks": _nose_cheeks(shape, nose_tip, eyeballs | in_mouth),
+        "mouth_height": _mouth_height(shape, mouth_ids, eyeballs),
+    }
+    assert tuple(carved) == CARVED
+    for name, delta in carved.items():
+        keys[name] = delta
+        moved = joints_of(shape + delta)
+        for side in ("l", "r"):
+            moved[f"eye_{side}"] = joints[f"eye_{side}"] + delta[eye_ids[side]].mean(axis=0)
+        per = {bone: to_gltf(moved[bone] - joints[bone]) for bone in BONE_NAMES if np.linalg.norm(moved[bone] - joints[bone]) > 0.0002}
+        if per:
+            moves[name] = per
+        log(f"  carved {name}: {int((np.linalg.norm(delta, axis=1) > 1e-4).sum())} vertices, at most {np.linalg.norm(delta, axis=1).max() * 1000:.1f} mm")
+    log(f"{len(FACE_MOVES)} face moves, {len(SLIDERS)} sliders, {len(carved)} carved")
 
     eyes_at = {side: joints[f"eye_{side}"] for side in ("l", "r")}
     if wanted("paints"):
@@ -2293,7 +2403,8 @@ def main():
         export(os.path.join(MODELS, "realistic-body.glb"), [rig, body, lashes])
         with open(os.path.join(MODELS, "realistic-body.json"), "w", encoding="utf8") as f:
             json.dump({"source": "make_realistic.py", "jointMoves": moves,
-                       "sliders": [[name, -1 if both else 0, 1] for name, _source, both in SLIDERS]}, f, separators=(",", ":"))
+                       "sliders": [[name, -1 if both else 0, 1] for name, _source, both in SLIDERS]
+                       + [[name, -1, 1] for name in CARVED]}, f, separators=(",", ":"))
         bpy.data.objects.remove(body)
         bpy.data.objects.remove(lashes)
 
