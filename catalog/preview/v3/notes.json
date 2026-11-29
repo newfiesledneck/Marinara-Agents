@@ -4,6 +4,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.37",
+          "date": "2026-11-28",
+          "notes": "- Ten ready-made Realistic faces on the Start tab, six women and four men, each with a face shape of its own. They set the face, skin, eyes, brows, hair and a little makeup, and everything can be changed afterwards.\n- The Realistic skin has its own colour: a **Natural colour** slider (rosy cheeks, nose, ears and lips, on by default) and a **Freckles** slider. Both are part of the skin's picture, so a saved avatar looks the same. The skin also has a soft shine.\n- The Realistic hair no longer holds the body's shape as it moves. In the preview it lies over a shoulder or arm that's under it and falls back into its style when that moves away. A saved file still rests draped as the body stands.",
+          "highlight": false
+        },
+        {
           "version": "0.1.36",
           "date": "2026-11-28",
           "notes": "- The Realistic body's pants come in many cuts. Pick leggings, bike, booty or dolphin shorts, skinny jeans, leather pants or denim shorts, then change the rise, the length, the style (panelled, seamless knit, jeans, or sporty with binding) and whether the sides are split.\n- Booty shorts are cut up towards the hips in front and behind, with no cloth hanging between the thighs. Dolphin shorts are shorter, with a broad rounded split up each side. Short hems run evenly across the side seams.\n- A garment can fade from one colour at the top to another at the bottom, and a waistband or binding can have a colour of its own.\n- 26 fabrics, up from six: more denims, knits, a check, more leathers, scuba, sheer georgette and tulle, fishnet, sport mesh and three laces. The skin and underwear show through the sheer and cut-out ones. All are CC0.\n- Saved files now keep the clothes' seams, pockets and hems as shading. Before this, only the maker showed them.",
@@ -115,12 +121,6 @@
           "version": "0.1.18",
           "date": "2026-11-26",
           "notes": "- The preview is much lighter on the graphics card. It was drawn as often as the screen asked, 120 times a second and more on many screens; it's now drawn 30 times a second at rest and 60 while you turn the view or an animation plays.\n- Fixed: every change to the avatar left textures and buffers on the graphics card until the page was closed, so a long session kept using more.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.17",
-          "date": "2026-11-26",
-          "notes": "- Skirts and dresses hang from the waist and move as one piece of cloth: a leg lifts the cloth over it and the cloth beside it follows, walking, dancing, sitting and crouching. A thigh no longer shows at the hip, and pleated skirts no longer crumple.\n- An open mouth shows the upper teeth and little of the lower, where it showed a full lower row and no upper teeth. The teeth are ivory in place of grey.\n- Known: the kit's own Long skirt is made of few, large panels, so a lifted thigh can still cut through it. Skirts from the Clothes pack don't have this.",
           "highlight": false
         }
       ]

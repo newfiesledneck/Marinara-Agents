@@ -3507,6 +3507,47 @@ for (const figure of Object.values(made)) figure.dispose();
       "the navel under a tank top isn't drawn",
     );
     outfit.dispose();
+    // Long hair draped again as the body moves (live-drape.js, the preview's): drawn in its style and pushed out
+    // over the body as it is, so with the shoulders shrugged it lies differently; a saved file has the hair as
+    // draped at rest.
+    {
+      const figure = await createAvatar(start({ realHair: "eve" }), "Test", "auto");
+      relaxedPose(figure, 0); // (the arms down, under the hair, as the preview stands)
+      figure.root.updateMatrixWorld(true);
+      const hair = mesh(figure, "hair");
+      assert.ok(
+        figure.liveDrape && hair.geometry.attributes.styled,
+        "realistic: long hair is draped live in the preview",
+      );
+      figure.liveDrape();
+      const atRest = hair.geometry.attributes.drapeOffset.array.slice();
+      assert.ok(
+        atRest.some((value) => Math.abs(value) > 0.005),
+        "realistic: live-draped hair lies over the body at rest",
+      );
+      // (The shoulders shrugged up under it.)
+      for (const side of ["l", "r"]) figure.bones.get(`clavicle_${side}`).rotateZ(side === "r" ? -0.4 : 0.4);
+      figure.root.updateMatrixWorld(true);
+      figure.liveDrape();
+      const raised = hair.geometry.attributes.drapeOffset.array;
+      const most = raised.reduce((worst, value, i) => Math.max(worst, Math.abs(value - atRest[i])), 0);
+      assert.ok(
+        most > 0.01,
+        `realistic: with the shoulders shrugged it lies differently (${(most * 1000).toFixed(0)} mm)`,
+      );
+      for (const each of figure.meshes)
+        for (const material of [each.material].flat())
+          Object.assign(material, { map: null, normalMap: null, roughnessMap: null }); // (no pictures in Node)
+      const { json } = readGlb((await exportGlb(figure, { look: {} })).bytes);
+      const names = json.meshes.flatMap((each) =>
+        each.primitives.flatMap((primitive) => Object.keys(primitive.attributes)),
+      );
+      assert.ok(
+        !names.some((name) => /styled|drape/iu.test(name)),
+        "realistic: a saved file leaves the live drape out",
+      );
+      figure.dispose();
+    }
     // Every cut of the pants family (realistic-cut.js, docs/GARMENTS.md): each choice of rise, length, style and
     // sides gives cloth and a trim, its waistband at its rise and its legs ending no lower than their length (at
     // it, for a length with no rise). A cheeky cut leaves no cloth hanging under the buttocks between the thighs,

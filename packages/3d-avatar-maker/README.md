@@ -137,7 +137,9 @@ A build has a bust to move once it stands out: a female build, or a raised breas
 
 The Realistic body's hair is also draped over the body as you shape it: on wider shoulders or a fuller chest
 it lies on top of the skin and hangs on from there, and when it swings it meets the shoulders, arms and chest
-it rests on.
+it rests on. With its movement on, the preview drapes it again as the body moves: it lies over a shoulder or
+an arm that's under it, and falls back into its style when that moves away. A saved file can't do this, as
+other apps have only the springs: there the hair rests draped as the body stands and swings on its chains.
 
 On the Realistic body, the miniskirt and the minidress's skirt swing where they stand off the body, towards the
 hem; where they lie close on the hips and thighs they move with the skin. In the preview they also follow the

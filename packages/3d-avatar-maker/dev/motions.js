@@ -199,6 +199,7 @@ async function main() {
         springs?.step(1 / 30);
         animateFace(figure, "still", 0, null, true);
       }
+      figure.liveDrape?.(); // (the hair over the body as it is now, as the preview has it)
       aim(figure, view);
       renderer.render(scene, camera);
       const [x, y] = faces ? [row * width, 0] : [frame * width, row * (height + 18)];
@@ -255,6 +256,7 @@ async function hairSheet(look, body) {
     await texturesReady();
     await new Promise((resolve) => setTimeout(resolve, 300));
     for (let frame = 0; frame < 60; frame++) springs?.step(1 / 30);
+    figure.liveDrape?.();
     animateFace(figure, "still", 0, null, true);
     if (face) setFace(figure, { [face[0]]: Number(face[1] ?? 1) });
     for (const [column, view] of views.entries()) {

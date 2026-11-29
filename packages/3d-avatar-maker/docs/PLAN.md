@@ -1412,35 +1412,60 @@ What changed:
   draws beside each the avatar saved as a GLB and read back with three's GLTFLoader, to check the file looks as
   the maker shows it; `lights=engine` lights them as the Engine's 3D Avatars agent does.
 
+## Built: hair draped as the body moves (0.1.37)
+
+The user saw the Realistic hair hold the body's shape as it moved: swung off a shoulder it still bent round
+where the shoulder had been, and with the arms up it bulged where they had been. The drape (drape.js) ran once,
+as the avatar was built, and its bends were part of the hair from then on.
+
+- **Tried and dropped.** Leaving the swinging part of the hair in its style and letting the springs' chains meet
+  the body made it poof out: a style's strands run through the shoulders and arms as groomed, and a chain has only
+  a few joints down each side, so it bends the hair at those alone. Draping over the trunk but not the arms left a
+  bulge at the shoulders with the arms raised: the shoulder's top is the trunk's skin.
+- **Draped as it moves** (`live-drape.js`, the preview only, with the hair's Movement switch): the hair is drawn
+  in its style (`styled`), and each frame anything has moved, 700 guide strands are posed by the hair's bones (the
+  springs' chains among them) and draped (drape.js) over the skin round the neck, shoulders, chest, back and arms,
+  a centimetre apart and posed by its own bones. Every other strand follows its two nearest guides, point for
+  point along its length. What each is pushed by is added after the hair is skinned (`drapeOffset`). About 9 ms
+  each time on the user's machine; nothing is done while nothing moves.
+- **Saved files** keep the hair draped as the body rests (its `position`); the exporter leaves the preview's own
+  attributes out (`userData.previewOnly`).
+- A style groomed to fan out over the shoulders (the wavy one) still does where nothing is under it: that's its
+  groomed shape.
+
 ## Next, in order
 
-1. **Hair that rests in its style.** Draped hair swings holding its draped shape. It should fall in its own
-   style and rest over the shoulders only where they're under it, falling back as they move away.
-2. **Tops, skirts and dresses as families.** Tops: necklines (scoop, V, deep V, square), crop and knotted under
+1. **Retire the MakeHuman bodies** (the user's ask): the Male and Female bodies and the kit's own clothing go
+   (git history keeps them); the Accessories pack's jewellery, glasses, horns and other bone-fixed pieces stay, to
+   be fitted to the Realistic body. Our own Realistic presets for the races. One **New Avatar** button, for the
+   Realistic body (and later one for an anime preset). The maker is mainly the bodies and their features; clothes
+   and accessories can live in the wardrobe packs.
+2. **A friendlier layout, like VRoid Studio's** (the user sent its screenshots): tabs across the top (Face,
+   Hairstyle, Body, Outfit, Accessories, Look), a grid of pictures of the presets and items on the left, the avatar
+   in the middle, and the chosen item's sliders, with their values, on the right.
+3. **A Look tab:** outline, rim light and shading, as VRoid's, each per part (hair, face, body, accessories). They
+   are MToon's settings, which a saved VRM carries.
+4. **Tops, skirts and dresses as families.** Tops: necklines (scoop, V, deep V, square), crop and knotted under
    the bust, straps and sleeves. Skirts: lengths. Dresses: lengths, necklines, shoulders, sleeves. Each needs a
    neckline and armhole edge (`_unrolled`).
-3. **Retire the MakeHuman clothes** from the maker (the user's ask): remove their clothing and wardrobe items, keep
-   the jewellery, glasses, horns and other bone-fixed pieces to fit to the Realistic body. The maker is mainly
-   the bodies and their features; clothes and accessories can live in the wardrobe packs.
-
-4. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and
+5. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and
    the hair swinging.
-5. **Smaller saved files.** three's exporter writes each face key for every vertex of the body; sparse
+6. **Smaller saved files.** three's exporter writes each face key for every vertex of the body; sparse
    accessors (only the vertices a key moves) would take a few megabytes off each file. A VRM thumbnail
    picture in the meta.
-6. **Faces on what's worn.** Hair, hats, masks and other clothes don't follow the face's keys yet (a face
+7. **Faces on what's worn.** Hair, hats, masks and other clothes don't follow the face's keys yet (a face
    mask doesn't open with the mouth); the maker could carry them from the skin as it does the sliders.
-7. **More expressions.** Visemes beyond VRM's five vowels, a wink and a smirk as custom expressions.
-8. **Colliders that allow for what's worn:** a cloak over a dress swings on its own chains through the
+8. **More expressions.** Visemes beyond VRM's five vowels, a wink and a smirk as custom expressions.
+9. **Colliders that allow for what's worn:** a cloak over a dress swings on its own chains through the
    dress's, and hair passes into a thick cloak.
-9. **More to change:** a grip for a hand that holds something (the sword, microphone, racket and bag sit in an
-   open hand, and the guitar's neck floats where a hand would hold it); a held piece for the other hand (each is
-   fitted for one); skin texture layers (scars, tattoos) painted as the makeup is; patterns and
-   pictures on clothing; more face sliders.
-10. **Generate avatar, tried on real models.** Check how well a few connections (with and without sight)
-   follow the menu, and tune the instructions or the menu's wording from what they get wrong.
-11. **Anime style.** A head for each body built for it, eye pictures, a hair set, flat shading with an
-   outline (MToon, VRM only). The body below the neck and all clothing are shared.
+10. **More to change:** a grip for a hand that holds something (the sword, microphone, racket and bag sit in an
+    open hand, and the guitar's neck floats where a hand would hold it); a held piece for the other hand (each is
+    fitted for one); skin texture layers (scars, tattoos) painted as the makeup is; patterns and
+    pictures on clothing; more face sliders.
+11. **Generate avatar, tried on real models.** Check how well a few connections (with and without sight)
+    follow the menu, and tune the instructions or the menu's wording from what they get wrong.
+12. **Anime style.** A head for each body built for it, eye pictures, a hair set, flat shading with an
+    outline (MToon, VRM only). The body below the neck and all clothing are shared.
 
 ## Known rough edges
 

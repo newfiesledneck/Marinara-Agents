@@ -27,6 +27,7 @@ import {
 } from "three";
 import { CARRY_NEAREST, carry, nearestOf } from "./carry.js";
 import { drape, skinCloud, strandOrder } from "./drape.js";
+import { liveDrape } from "./live-drape.js";
 import { FACE_MOVES } from "./face.js";
 import { standFigure } from "./figure.js";
 import { geometryOf, load, rigOf, texture, urlOf, view } from "./kitfiles.js";
@@ -946,11 +947,14 @@ export async function createRealistic(look = {}) {
   if (filled.realHair !== "none") strands.push([hairFile(filled.realHair), false]);
   // (A beard moves with the face, as the brows do, and is draped over the chest and neck, as the hair is.)
   if (filled.realBeard !== "none") strands.push([beardFile(filled.realBeard), true, BEARD_CLEAR]);
+  // (The hair as styled, before it's draped as the body rests: in the preview it's draped again as the body moves.)
+  const lives = [];
   for (const [file, faces, drape] of strands) {
     const kept = await strandKit(body, file, faces, drape);
     for (const mesh of kept.meshes) {
       const position = mesh.position.slice();
       carry(position, mesh.tied, headMove, 1);
+      const styled = position.slice();
       if (mesh.order) drapeHair(position, mesh, skins, bones, JSON.stringify(weights));
       const geometry = new BufferGeometry();
       geometry.setAttribute("position", new BufferAttribute(position, 3));
@@ -968,16 +972,30 @@ export async function createRealistic(look = {}) {
         made.morphTargetInfluences = mesh.faceMoves.map(() => 0);
       }
       soft.wearHair(made, mesh);
+      if (mesh.part === "hair" && filled.physics.hair.on) lives.push({ hair: made, styled, order: mesh.order });
       owned.push(() => {
         geometry.dispose();
         material.dispose();
       });
     }
   }
+  const headAt = bones.get("Head").getWorldPosition(new Vector3()); // (as built: the skin's points as bound)
   const figure = standFigure(root, bones, filled.height);
   figure.springs = [];
   figure.colliders = [];
   soft.finish(figure);
+  // The hair draped over the body as it is now, each frame (the preview's: live-drape.js), with the hair's Movement
+  // switch: over the neck, shoulders, chest, back and arms.
+  if (lives.length) {
+    const near = (_x, y) => y < headAt.y + DRAPE_OVER * 2 && y > headAt.y - DRAPE_DOWN;
+    const skinsNow = figure.meshes
+      .filter((each) => ["skin_torso", "skin_arms", "skin_head"].includes(each.name))
+      .map((each) => ({ mesh: each, keep: near }));
+    const drapes = lives.map((each) =>
+      liveDrape({ ...each, skins: skinsNow, head: bones.get("Head"), over: DRAPE_OVER, clear: DRAPE_CLEAR }),
+    );
+    figure.liveDrape = () => drapes.forEach((each) => each.update());
+  }
   figure.dispose = () => {
     for (const letGo of owned) letGo();
     for (const mesh of figure.meshes) mesh.skeleton?.dispose();

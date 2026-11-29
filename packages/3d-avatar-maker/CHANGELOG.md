@@ -1,5 +1,11 @@
 # 3D Avatar Maker release notes
 
+## 0.1.37 — 2026-11-28
+
+- Ten ready-made Realistic faces on the Start tab, six women and four men, each with a face shape of its own. They set the face, skin, eyes, brows, hair and a little makeup, and everything can be changed afterwards.
+- The Realistic skin has its own colour: a **Natural colour** slider (rosy cheeks, nose, ears and lips, on by default) and a **Freckles** slider. Both are part of the skin's picture, so a saved avatar looks the same. The skin also has a soft shine.
+- The Realistic hair no longer holds the body's shape as it moves. In the preview it lies over a shoulder or arm that's under it and falls back into its style when that moves away. A saved file still rests draped as the body stands.
+
 ## 0.1.36 — 2026-11-28
 
 - The Realistic body's pants come in many cuts. Pick leggings, bike, booty or dolphin shorts, skinny jeans, leather pants or denim shorts, then change the rise, the length, the style (panelled, seamless knit, jeans, or sporty with binding) and whether the sides are split.
