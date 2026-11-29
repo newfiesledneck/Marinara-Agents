@@ -268,12 +268,12 @@
     "mm": 8.3
   },
   "eye_tilt": {
-    "reach": 2.5,
-    "mm": 6.4
+    "reach": 1.5,
+    "mm": 3.9
   },
   "inner_corners": {
-    "reach": 2,
-    "mm": 7
+    "reach": 1.5,
+    "mm": 3.7
   },
   "upper_lids": {
     "reach": 2,
@@ -317,6 +317,14 @@
   },
   "nose_width": {
     "reach": 2.5,
+    "mm": 6.3
+  },
+  "nose_sides": {
+    "reach": 2,
+    "mm": 6.6
+  },
+  "nose_cheeks": {
+    "reach": 2,
     "mm": 6.3
   },
   "nose_root": {
@@ -414,6 +422,10 @@
   "philtrum_height": {
     "reach": 3,
     "mm": 6.9
+  },
+  "mouth_height": {
+    "reach": 2,
+    "mm": 8
   },
   "jaw_width": {
     "reach": 2,

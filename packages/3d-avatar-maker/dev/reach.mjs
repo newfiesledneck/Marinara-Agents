@@ -8,8 +8,9 @@
 // slider whose far end moves less than REACH_FOR is given a longer track, so it reaches about that far, up to
 // MOST_REACH times its key. A slider's value is still how much of its key is used, so a look made before reads the
 // same; only the ends go further. Its ethnic features (each a blend towards an average face) and its fantasy
-// shapes keep their own ends. A few run further by choice (FURTHER): the breasts, to twice their key, for larger
-// chests.
+// shapes keep their own ends. A few have their track set by hand (FURTHER): the breasts, to twice their key, for
+// larger chests; the eye's tilt and inner corners to one and a half, about 4 mm at the corner (further, the lids
+// come away from the eyeball).
 //
 // For development only; not part of the package.
 import { readFile, writeFile } from "node:fs/promises";
@@ -31,7 +32,7 @@ export const REACH_FOR = 0.006;
 export const MOST_REACH = 3;
 const KEPT_GROUPS = new Set(["Features", "Fantasy"]);
 /** Sliders whose track runs further by choice, not because their key is weak: the bust, for larger chests. */
-const FURTHER = { breasts: 2 };
+const FURTHER = { breasts: 2, eye_tilt: 1.5, inner_corners: 1.5 };
 
 const file = await kit.load("realistic-body.pack.png");
 /** The furthest any point moves at a key's full weight, metres. */

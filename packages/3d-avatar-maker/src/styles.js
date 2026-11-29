@@ -96,6 +96,7 @@ select { max-width: 100%; }
 input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 28px; }
 .slide { display: flex; gap: 8px; align-items: center; }
 .slide input[type="range"] { flex: 1 1 auto; min-width: 0; }
+.slide .reset-one { flex: none; width: 26px; height: 26px; padding: 0; line-height: 1; font-size: 15px; }
 input.value { flex: 0 0 62px; width: 62px; font: inherit; color: var(--text); background: var(--raised); border: 1px solid var(--line);
   border-radius: var(--round); padding: 3px 4px 3px 6px; min-height: 30px; text-align: right; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

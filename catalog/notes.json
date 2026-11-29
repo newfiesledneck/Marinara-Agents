@@ -26,6 +26,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.44",
+          "date": "2026-11-29",
+          "notes": "- Eye tilt now tilts the eyes: each eye's opening turns about its middle. Inner eye corners moves the corners by the tear ducts. Both used to move only the skin over the eyes.\n- New sliders: Nose width (along the sides of the nose), Beside the nose and Mouth height (the teeth and tongue move with it). The old nose width is Nose base width.\n- 19 sliders now go both ways, such as narrower lids, a thinner neck, narrower shoulders and a flatter belly.\n- Each slider has its own reset button, and each section has a Reset this section button. Slider ends say Min instead of As built.\n- The painted underwear's section is called Censor.\n- Micro-length pants are level all the way round.",
+          "highlight": false
+        },
+        {
           "version": "0.1.43",
           "date": "2026-11-29",
           "notes": "- Dresses are one garment with choices: the tops' necklines and sleeves, the skirts' lengths and cuts, and how the edges are finished.\n- New dresses: a slip dress, a T-shirt dress, a sundress, a maxi dress, a long-sleeved dress, a pleated midi dress, a strapless dress and an off-shoulder dress. The minidress keeps its name, so saved looks open as they were.",
@@ -137,12 +143,6 @@
           "version": "0.1.25",
           "date": "2026-11-27",
           "notes": "- The Realistic body has makeup on its Skin and eyes tab: eyeshadow, eyeliner, blush and lipstick, each a colour and a strength, with the presets the other bodies have.\n- It has nail colour for fingernails and toenails, and stubble on its Hair tab: light or heavy stubble, a moustache or goatee shadow, or a short beard, in the hair's colour or its own.\n- Its **Painted underwear** choice is remembered in this browser. A new or generated avatar starts the way you last left it, where before it was switched back on.\n- **Generate** and **Revise avatar** send the model only the options of the body the avatar has, and keep that body. A design used to choose between the Male and Female bodies itself; now choose the body on the Body tab first.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.24",
-          "date": "2026-11-27",
-          "notes": "- The Realistic body has eye colours on its Skin and eyes tab: any colour on its own iris, or one of the 24 eye pictures the other bodies have.\n- It has eyelashes, which close with the eyes, and fourteen brow styles on its Hair tab. The brows are the hair's colour unless you give them their own; the lashes are the brows' colour, darker.\n- Its hair is darker at the roots than at the tips. It was the other way round.\n- Generate and Revise avatar can choose its eye colour or picture, its brow style and its brow colour.",
           "highlight": false
         }
       ]

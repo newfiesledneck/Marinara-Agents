@@ -125,7 +125,8 @@ function select(options, value, onPick, label) {
  * A slider on a track from `least` to `most`, with what its ends are under it and a number box beside it.
  * `onInput` hears every move (the figure follows the thumb), with the value the look keeps. The box shows the
  * track's place as `toBox` gives it (a hundredth of the track each, so −100 to 100 or 0 to 100); a number typed
- * in it is read back by `fromBox`, kept to the track's ends and applied as a drag would be.
+ * in it is read back by `fromBox`, kept to the track's ends and applied as a drag would be. `onReset` puts this
+ * slider back where it starts (its own button beside the box).
  */
 function slider({
   name,
@@ -139,6 +140,7 @@ function slider({
   toBox = (value) => Math.round(value * 100),
   fromBox = (typed) => typed / 100,
   boxStep = 1,
+  onReset,
 }) {
   const id = nextId();
   const control = h("input", {
@@ -182,7 +184,25 @@ function slider({
     h(
       "div",
       {},
-      h("div", { class: "slide" }, control, box),
+      h(
+        "div",
+        { class: "slide" },
+        control,
+        box,
+        onReset
+          ? h(
+              "button",
+              {
+                type: "button",
+                class: "reset-one",
+                title: `Reset ${name}`,
+                "aria-label": `Reset ${name}`,
+                onclick: onReset,
+              },
+              "↺",
+            )
+          : null,
+      ),
       h("div", { class: "ends", id: `${id}-says` }, h("span", {}, ends?.[0] ?? ""), h("span", {}, ends?.[1] ?? "")),
     ),
   );
@@ -249,7 +269,7 @@ const group = (title, says, ...children) =>
 
 /** What every slider category says first: how its sliders read. */
 const SLIDERS_SAY =
-  "A slider with two ends has the model's own shape in the middle; the others start at the left. Sliders can be mixed freely.";
+  "A slider with two ends starts in the middle and goes either way; the others start at the left. Each slider has its own reset (↺) beside its value, and the section has one under them. Sliders can be mixed freely.";
 
 /** The body's slider groups on `tab` ("face" or "body"), in REALISTIC_SHAPES' order: [[title, entries], …]. */
 function shapeGroups(tab) {
@@ -336,6 +356,7 @@ export function createPanel(actions) {
         least: 0,
         most: 1,
         at: stubble.density,
+        onReset: () => change({ stubble: { ...now, density: undefined } }),
         onInput: (value) => {
           now = { ...now, density: value };
           change({ stubble: now }, false);
@@ -379,6 +400,7 @@ export function createPanel(actions) {
           now = { ...now, strength: value };
           change(set(now.hex, value), false);
         },
+        onReset: () => change(set(now.hex, 0)),
       });
       return [
         colours(
@@ -399,7 +421,7 @@ export function createPanel(actions) {
     h(
       "button",
       { type: "button", onclick: () => change({ makeup: undefined, colours: { lips: undefined } }) },
-      "No makeup (the skin's own lips)",
+      "Remove all makeup",
     ),
   ];
 
@@ -412,11 +434,7 @@ export function createPanel(actions) {
       (hex, redraw) => change({ colours: { nails: hex } }, redraw),
       "Finger and toe nails.",
     ),
-    h(
-      "button",
-      { type: "button", onclick: () => change({ colours: { nails: undefined } }) },
-      "Back to the skin's own nails",
-    ),
+    h("button", { type: "button", onclick: () => change({ colours: { nails: undefined } }) }, "Remove nail colour"),
   ];
 
   /**
@@ -452,6 +470,7 @@ export function createPanel(actions) {
       most,
       at: filled.realShape?.[key] ?? 0,
       onInput: (at) => change({ realShape: { [key]: at } }, false),
+      onReset: () => change({ realShape: { [key]: undefined } }),
       toBox: (value) => Math.round((value / most) * 100),
       fromBox: (typed) => (typed / 100) * most,
     });
@@ -490,6 +509,7 @@ export function createPanel(actions) {
               most: PHYSICS_AMOUNT[1],
               at: now.amount,
               onInput: (amount) => set({ amount }, false),
+              onReset: () => set({ amount: 1 }, true),
             })
           : null,
       ];
@@ -632,6 +652,7 @@ export function createPanel(actions) {
           most,
           at: now[setting],
           onInput: (value) => set({ [setting]: value }, false),
+          onReset: () => set({ [setting]: lookPart({})[setting] }),
           ...box,
         });
       };
@@ -644,6 +665,8 @@ export function createPanel(actions) {
       };
       return {
         says: `${covers} ${LOOK_SAYS}`,
+        // (Every setting of this part back to its usual, the part left on or off as it is.)
+        reset: { realLook: { [part]: { on: now.on } } },
         controls: [
           h(
             "label",
@@ -663,7 +686,7 @@ export function createPanel(actions) {
               LOOK_SWATCHES,
               settings.shade,
               (hex, redraw) => set({ shade: hex }, redraw),
-              "The colour of the shaded side, laid over the part's own picture. Left alone, the part's own colour, darker.",
+              "The colour of the shaded side, laid over the part's picture. Left alone, a darker shade of the part's colour.",
             ),
             settings.shade !== undefined
               ? h(
@@ -676,7 +699,7 @@ export function createPanel(actions) {
                       change({ realLook: { [part]: rest } });
                     },
                   },
-                  "Shade in the part's own colour, darker",
+                  "Shade in a darker shade of the part's colour",
                 )
               : null,
             lookSlider(
@@ -688,7 +711,7 @@ export function createPanel(actions) {
             lookSlider(
               "shift",
               "Shade area",
-              "Where the edge falls: more of the part in shade, or more of it lit. The middle is the toon material's own.",
+              "Where the edge falls: more of the part in shade, or more of it lit. The middle is the usual setting.",
               ["More shade", "More light"],
             ),
           ),
@@ -742,7 +765,7 @@ export function createPanel(actions) {
                   "outlineMix",
                   "Outline lighting",
                   "Whether the outline keeps its colour everywhere, or is darker on the shaded side, as the part is.",
-                  ["Its own colour", "Lit as the part"],
+                  ["Same everywhere", "Lit as the part"],
                 ),
               )
             : null,
@@ -765,7 +788,7 @@ export function createPanel(actions) {
       label: "Presets",
       build: () => ({
         title: "Look presets",
-        says: `Ready-made toon looks, each for the skin, hair, eyes and clothes at once. Every setting stays adjustable on each part's own page. ${LOOK_SAYS}`,
+        says: `Ready-made toon looks, each for the skin, hair, eyes and clothes at once. Every setting stays adjustable on each part's page. ${LOOK_SAYS}`,
         controls: LOOK_PRESETS.map(([value, label, says]) =>
           h(
             "div",
@@ -834,7 +857,7 @@ export function createPanel(actions) {
       ...shapeCategories("face", filled, {
         Eyes: {
           grid: () => ({
-            says: "An eye picture, or the model's own iris in any colour.",
+            says: "An eye picture, or the standard iris in any colour.",
             element: grid(
               "eyes",
               [[TINT, "A colour of your own"], ...EYE_PICTURES],
@@ -851,7 +874,7 @@ export function createPanel(actions) {
                     EYE_COLOURS,
                     filled.colours?.eyes ?? EYE_COLOURS[1][0],
                     (hex, redraw) => change({ colours: { eyes: hex } }, redraw),
-                    "The colour of the model's own iris.",
+                    "The colour of the standard iris.",
                   ),
                 ]
               : [],
@@ -997,6 +1020,7 @@ export function createPanel(actions) {
               most: HEIGHTS[1],
               at: filled.height,
               onInput: (value) => change({ height: value }, false),
+              onReset: () => change({ height: 1 }),
             }),
           ],
           reset: { height: 1 },
@@ -1016,15 +1040,17 @@ export function createPanel(actions) {
               most: 1,
               at: filled.realTone ?? 0,
               onInput: (at) => change({ realTone: at }, false),
+              onReset: () => change({ realTone: undefined }),
             }),
             slider({
               name: "Natural colour",
-              says: "The blood under the skin: all of it a little warmer, rosy cheeks, a little colour on the nose, ears and chin, and the lips' own rose. It shows less on a darker skin, as it does in life. It is part of the skin's picture, so a saved avatar looks the same. At the left end the skin is its picture's own, greyer colour.",
+              says: "The blood under the skin: all of it a little warmer, rosy cheeks, a little colour on the nose, ears and chin, and a rosy colour on the lips. It shows less on a darker skin, as it does in life. It is part of the skin's picture, so a saved avatar looks the same. At the left end the skin is greyer, with no added colour.",
               ends: ["None", "Rosy"],
               least: 0,
               most: 1,
               at: filled.realFlush ?? REALISTIC_FLUSH_USUAL,
               onInput: (at) => change({ realFlush: at }, false),
+              onReset: () => change({ realFlush: undefined }),
             }),
             slider({
               name: "Freckles",
@@ -1034,15 +1060,17 @@ export function createPanel(actions) {
               most: 1,
               at: filled.realFreckles ?? 0,
               onInput: (at) => change({ realFreckles: at }, false),
+              onReset: () => change({ realFreckles: undefined }),
             }),
           ],
+          reset: { realTone: undefined, realFlush: undefined, realFreckles: undefined },
         }),
       },
       {
         id: "nails",
         label: "Nails",
         build: () => ({
-          says: "Nail colour is painted on the nails themselves. Left alone, they are the skin's own.",
+          says: "Nail colour is painted on the nails themselves. Left alone, they're unpainted.",
           controls: [
             ...nailColourRows(filled),
             h(
@@ -1084,7 +1112,7 @@ export function createPanel(actions) {
       },
       {
         id: "painted",
-        label: "Painted underwear",
+        label: "Censor",
         build: () => ({
           says: "Dark underwear painted on the skin: cheeky panties and a strapless bra on a female build, boxer briefs on a male one. It is part of the skin's picture, so nothing can show through it, and it is saved with the avatar. Your choice here is remembered in this browser for the next new or generated avatar.",
           controls: [
@@ -1096,7 +1124,7 @@ export function createPanel(actions) {
                 checked: !filled.realBare,
                 onchange: (event) => change({ realBare: event.target.checked ? undefined : true }),
               }),
-              " Painted underwear (untick for bare skin, as the model has it)",
+              " Censor the body with painted underwear.",
             ),
           ],
         }),
@@ -1360,10 +1388,10 @@ export function createPanel(actions) {
                 {
                   type: "button",
                   class: "reset",
-                  title: "Puts every slider here back to the body's own shape",
+                  title: "Puts every slider in this section back where it starts",
                   onclick: () => change(made.reset),
                 },
-                "Reset these",
+                "Reset this section",
               )
             : null,
         ].filter(Boolean),

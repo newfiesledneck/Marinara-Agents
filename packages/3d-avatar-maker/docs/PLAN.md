@@ -1642,6 +1642,37 @@ dress, long-sleeved dress, pleated midi dress, strapless dress and off-shoulder 
   nothing over its line. On the motions page the presets standing, walking, dancing and sitting, and the clothes
   picture sheet drawn again.
 
+## Built: sliders that do what they say, both ways, each with its reset (0.1.44)
+
+The user found Eye tilt and Inner eye corners moved the skin over the eyes rather than the eyes, many sliders
+couldn't go below where they start (lids couldn't narrow, the neck couldn't thin), there was no slider for the
+nose's width along its sides or the fuller skin beside it, nor for the mouth's height; they asked for plain words
+at the sliders' ends instead of "As built", a reset for each slider as well as each section, and "Censor" for
+the painted underwear.
+
+- **Carved keys** (`make_realistic.py` `CARVED`): shape keys made in the script, for what the character has no
+  morph for, named in the body file's slider list with the rest. Eye tilt turns each eye's opening (both lids and
+  corners, the skin round them, not the eyeball) about the eye's middle, fading out before the brows and the nose;
+  Inner eye corners moves the corner by the tear duct up or down. They take the place of the character's
+  Eyes_EyelidsAngle morphs, which moved only the fold over the eye (116 points of the upper lid) and, further out,
+  pulled it off the eyeball. Both are held to about 4 mm at the corner (`dev/reach.mjs` FURTHER). Nose width
+  scales the nose between the eyes and the nostrils out from its middle (half as wide to half again; the old one,
+  the base by the nostrils, is Nose base width now); Beside the nose brings the skin between the nose and the
+  cheek forward; Mouth height moves the lips and the skin round them, and the teeth, gums and tongue inside, up or
+  down, fading out before the nose and down the chin.
+- **Both ways:** 19 sliders that only added their morph now run backwards too (areolas, nipples, shoulders, upper
+  back, trapezius, ribs, belly, navel, the buttocks' crease and cleft, forearms, hand thickness, neck thickness,
+  both lids, ear height, depth and lobes), each looked at at its far end. Breast size stays one way: backwards it
+  caves the chest in (Flat chest makes it smaller).
+- **Words:** one-way sliders start at "Min"; nothing says "As built" or "the skin's own" any more.
+- **Resets:** a ↺ beside each slider's box puts that one back (a makeup layer's takes that layer off); "Reset this
+  section" under each section's sliders, Skin and each Look part included. The painted underwear's section is
+  Censor.
+- Pants: the micro length is level all round (it rose 3 cm behind).
+- The faces page takes `distance` and `drop` to frame the body.
+- **Checked:** every new and two-way slider drawn at its ends on the faces page; the regression test (slider keys,
+  ranges and reach); the panel's resets tried in the browser.
+
 ## Next, in order
 
 1. **A top knotted under the bust.**
