@@ -240,6 +240,15 @@ the nearer edge it fell out in pieces.
 The old cheeky panties are a preset under their old name; thirteen in all. The Censor tab's painted panties
 (`make_realistic.py` `panties`) follow the cheeky cut's leg line, their gusset 1 cm lower, into the fold.
 
+## The gap between the thighs
+
+The thighs nearly touch under the crotch, leaving a gap about 7 cm deep, and fitted to the skin a garment lines it.
+A garment whose legs end near the crotch (panties' leg openings, or a leg cut within 5 cm under it) has the cloth in
+that gap lifted onto the gap's top before it's cut (`realistic-cut.js` `bridgeCrotch`): within 1.75 cm of the
+middle, easing off out to 3.5 cm, everything from 8 cm under the crotch landmark up to 4.5 cm over it. There it
+spans from one thigh to the other as a crotch seam does; cut where it lined the gap, it hung between the thighs as a
+flap. A longer leg keeps lining the gap, as cloth sandwiched between the thighs does.
+
 ## Clean edges and hem widths
 
 A cut runs straight across each of the cloth's triangles, about a centimetre wide, so a curved edge came out as a
@@ -286,12 +295,14 @@ Tops, pants and dresses (a family's `fits`) can be worn four ways, a look's `fit
   for cloth), its layer's gap off it: in under the bust and between the breasts where the garment was made to span
   them (`make_realistic.py` `tight_moves`). Not sideways, or a sleeve's underside would be drawn to the chest.
 - **Fitted:** as it's made.
-- **Relaxed** and **baggy:** let out 1.2 cm and 3 cm all round and left to settle on the body by Blender's cloth
-  simulation (`settled_moves`). It's held within 3 cm of its top (a top's or a dress's shoulders, a waistband), and
-  its openings (cuffs, the hem) are held where they were let out to, wider but no lower: free, they slid down and
-  the sleeves flared over the hands. It falls from the bust instead of tucking under it and hangs easy.
+- **Relaxed** and **baggy:** the cloth made 6% and 14% bigger (Blender's shrinking, run backwards) and left to
+  settle on the body by Blender's cloth simulation, colliding with itself (`settled_moves`). It's held within 3 cm
+  of its top (a top's or a dress's shoulders, a waistband), a dress at its waist seam too, and its openings (cuffs,
+  the hem) a little: what it has more of in length stacks above them instead of sliding down. It falls from the
+  bust instead of tucking under it and hangs and folds where it can. Let out evenly along its normals instead, it
+  stood an even distance off the body all round, and a pair of shorts' legs passed through each other.
 
-Each fit's moves are evened out over the cloth (`FIT_SMOOTH`), so no jitter of the simulation shows at its hems,
+Each fit's moves are evened out over the cloth twice (`FIT_SMOOTH`), so no jitter of the simulation shows at its hems,
 and kept in the garment's file as `_FIT_TIGHT`, `_FIT_RELAXED` and `_FIT_BAGGY`. The maker moves each point by its
 fit's move before carrying it over the skin the sliders shape, so a fit holds on any build. An edge whose finish
 hugs (an elastic, a rib) is still drawn in to the skin, so a baggy top with ribbed cuffs gathers at the wrist.

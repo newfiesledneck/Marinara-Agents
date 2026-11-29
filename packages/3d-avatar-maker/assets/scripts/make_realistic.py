@@ -1944,7 +1944,7 @@ GARMENTS = {
     "skirt": dict(make="skirt", layer=2, pulls=0, seams=dict(back=True, sides=0.0), trim=None),
     # (Dresses: one family, a top's bodice to the waist with a ring skirt sewn on for each of its `bases`, as skirts'.)
     "dress": dict(make="dress", layer=2, pulls=30, seams=dict(back=True, sides=True, shoulders=True, arms=True), trim=None, fall=0.35,
-                  fits=lambda F, P: held_from_top(P)),
+                  fits=lambda F, P: np.maximum(held_from_top(P), held_at_waist_seam(F, P))),
 }
 INSEAM_UP = 0.06  # metres over the crotch the seams down the legs run, to meet the one down the middle (the cloth spans the crotch above it)
 DETAIL_SIZE, DETAIL_QUALITY = 2048, 92  # a garment's detail picture (detail.py): pixels across, and WebP quality
@@ -2062,21 +2062,31 @@ def write_landmarks(F):
     log("wrote realistic-landmarks.json")
 
 
-FIT_EASES = {"relaxed": 0.012, "baggy": 0.03}  # metres a garment is let out all round before it settles, each fit
+FIT_GROWS = {"relaxed": 0.06, "baggy": 0.14}  # how much bigger a garment's cloth is made before it settles, each fit
 FIT_FRAMES = 100  # frames (24 a second) Blender's cloth simulation lets it settle over
 FIT_HOLD = 0.03  # metres under its top a garment is held up by (a top's shoulders, a waistband), easing off over as far again
 FIT_SEW = 0.002  # metres apart its panels' points along a seam are sewn together, for a fit's moves
 FIT_TIGHT_REACH = 0.1  # metres in along its own normal a skin-tight garment's cloth looks for the skin under it
-FIT_EDGE = 0.012  # metres from an opening (a cuff, the hem) the cloth is held where it's let out to, easing off over as far again
+FIT_EDGE = 0.012  # metres from an opening (a cuff, the hem) the cloth is held a little, easing off over as far again…
+FIT_EDGE_HOLD = 0.4  # …this much
 FIT_TIGHT_NEAR = 0.0025  # metres further off the skin than its gap a skin-tight garment's cloth must be to be drawn in
 FIT_JOIN = 0.03  # metres from a piece's edge another piece of the garment is sewn to it for its fits (a dress's skirt)
-FIT_SMOOTH = 8  # times a fit's moves are evened out over the cloth: the simulation's jitter left its hems ragged
+FIT_SMOOTH = 2  # times a fit's moves are evened out over the cloth: the simulation's jitter left its hems ragged
 
 
 def held_from_top(points):
     """How much each of a garment's points is held up as it settles (`fits` in GARMENTS): within FIT_HOLD of its
     top, a top's or a dress's shoulders, a waistband, easing off over as far again."""
     return 1 - smoothstep(FIT_HOLD, 2 * FIT_HOLD, points[:, 2].max() - points[:, 2])
+
+
+def held_at_waist_seam(F, points):
+    """A dress held at its waist seam as it settles (`fits` in GARMENTS): within FIT_HOLD of where its skirt is sewn
+    on, easing off over as far again. Grown, the skirt hung from the bodice's hem and pulled away from it, a gap at
+    the waist."""
+    built = SPEC["families"]["dress"]["built"]
+    seam = _height(F, built.get("top", built.get("waist"))) + DRESS_SEAM / 2
+    return 1 - smoothstep(FIT_HOLD / 2, FIT_HOLD, np.abs(points[:, 2] - seam))
 
 
 def sewn_cloth(ob):
@@ -2168,13 +2178,15 @@ def tight_moves(ob, body, clear):
     return moves[one]
 
 
-def settled_moves(ob, body, hold, ease):
-    """How far each of a garment's points (`ob`) moves made looser: let out `ease` all round, its panels sewn
-    together, and let settle on the body (`shape`, `faces`) by Blender's cloth simulation, held where `hold` (each
-    point's share, 0 to 1) says, as a top hangs from its shoulders. It falls from the bust instead of tucking under
-    it. Its openings, a cuff or the hem, are held where they're let out to, wider but no lower: free, they slid
-    down, and the sleeves flared over the hands. (A band that hugs, an elastic or a rib, the maker draws in.) The
-    body: `body`, the skin smoothed for cloth (a tailor.Body)."""
+def settled_moves(ob, body, hold, grow):
+    """How far each of a garment's points (`ob`) moves made looser: its panels sewn together, its cloth made `grow`
+    bigger (Blender's shrinking, run backwards) and let settle on the body (`body`, the skin smoothed for cloth, a
+    tailor.Body) by Blender's cloth simulation, colliding with itself. It's held where `hold` (each point's share,
+    0 to 1) says, its top (a top's shoulders, a waistband), and its openings (a cuff, the hem) a little, FIT_EDGE_HOLD:
+    the cloth hangs and folds where it can, falling from the bust, and what it has more of in length stacks above
+    a cuff instead of sliding down over the hand. Let out evenly instead, it stood an even distance off the body
+    all round, and a pair of shorts' legs passed through each other between the thighs. (A band that hugs, an
+    elastic or a rib, the maker draws in.)"""
     scene = bpy.context.scene
     body_mesh = bpy.data.meshes.new("fit-body")
     body_mesh.from_pydata([tuple(p) for p in body.shape], [], [tuple(int(i) for i in t) for t in body.tris])
@@ -2185,7 +2197,6 @@ def settled_moves(ob, body, hold, ease):
     skin.collision.thickness_outer = 0.002
     skin.collision.cloth_friction = 5
     sewn, edges, tris, one, joins = sewn_cloth(ob)
-    normals = normals_of(sewn, tris, body)
     mesh = bpy.data.meshes.new("fit-cloth")
     mesh.from_pydata([tuple(p) for p in sewn], [tuple(int(i) for i in pair) for pair in joins], tris)
     mesh.update()
@@ -2193,8 +2204,6 @@ def settled_moves(ob, body, hold, ease):
     scene.collection.objects.link(sim)
     held = np.zeros(len(sewn))
     np.maximum.at(held, one, hold)
-    mesh.vertices.foreach_set("co", (sewn + normals * ease * (1 - held)[:, None]).ravel())
-    mesh.update()
     # (Its openings: the edges of its faces, not where a piece is sewn on, `joins`.)
     bm = bmesh.new()
     bm.from_mesh(mesh)
@@ -2208,7 +2217,12 @@ def settled_moves(ob, body, hold, ease):
             edges_near.insert(p, i)
         edges_near.balance()
         far = np.array([edges_near.find(v.co)[2] for v in mesh.vertices])
-        pinned = np.maximum(held, 1 - smoothstep(FIT_EDGE, 2 * FIT_EDGE, far))
+        pinned = np.maximum(held, FIT_EDGE_HOLD * (1 - smoothstep(FIT_EDGE, 2 * FIT_EDGE, far)))
+    # (And where a piece is sewn on, a dress's waist seam, held where it's fitted: the skirt grown hung from it,
+    # and its sewing springs let it pull away from the bodice, a gap at the waist.)
+    if len(joins):
+        pinned = pinned.copy()
+        pinned[joins.ravel()] = 1
     group = sim.vertex_groups.new(name="hold")
     for i in np.nonzero(pinned > 0)[0]:
         group.add([int(i)], float(pinned[i]), "REPLACE")
@@ -2222,10 +2236,13 @@ def settled_moves(ob, body, hold, ease):
     settings.bending_stiffness = 0.01
     settings.air_damping = 2
     settings.vertex_group_mass = "hold"
+    settings.shrink_min = -grow
     if len(joins):
         settings.use_sewing_springs = True
     cloth.collision_settings.distance_min = 0.002
     cloth.collision_settings.collision_quality = 4
+    cloth.collision_settings.use_self_collision = True
+    cloth.collision_settings.self_distance_min = 0.0025
     cloth.point_cache.frame_start, cloth.point_cache.frame_end = 1, FIT_FRAMES
     for frame in range(1, FIT_FRAMES + 1):
         scene.frame_set(frame)
@@ -2236,7 +2253,7 @@ def settled_moves(ob, body, hold, ease):
         data = thing.data
         bpy.data.objects.remove(thing)
         bpy.data.meshes.remove(data)
-    log(f"  let out {ease * 100:.1f} cm and settled: points moved {np.linalg.norm(moves, axis=1).mean() * 1000:.1f} mm "
+    log(f"  made {grow * 100:.0f}% bigger and settled: points moved {np.linalg.norm(moves, axis=1).mean() * 1000:.1f} mm "
         f"on average, {np.linalg.norm(moves, axis=1).max() * 1000:.1f} at most")
     return moves[one]
 
@@ -2324,8 +2341,8 @@ def make_clothes(C, joints, tails):
         if fits:
             points = np.array([v.co for v in ob.data.vertices])
             moves = {"tight": tight_moves(ob, body, LAYER_CLEAR[layer])}
-            for fit, ease in FIT_EASES.items():
-                moves[fit] = settled_moves(ob, body, fits(F, points), ease)  # (on the skin smoothed for cloth)
+            for fit, grow in FIT_GROWS.items():
+                moves[fit] = settled_moves(ob, body, fits(F, points), grow)  # (on the skin smoothed for cloth)
             for fit, move in moves.items():
                 ob.data.attributes.new(f"_FIT_{fit.upper()}", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", move.ravel())
         skin_to(ob, rig, "pelvis")

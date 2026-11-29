@@ -494,6 +494,36 @@ function splitAt(soup, values, level) {
   return under;
 }
 
+// The gap between the thighs under the crotch: SLOT_X either side of the middle, from SLOT_DOWN under the crotch
+// landmark up to GAP_TOP over it, where the crotch's underside is.
+const SLOT_X = 0.035;
+const SLOT_DOWN = 0.08;
+
+/**
+ * A garment whose legs end near the crotch (panties' leg openings, or a leg cut within GAP_SHORT under it) with its
+ * cloth in the gap between the thighs lifted onto the gap's top, in place, before it's cut: there it spans from one
+ * thigh to the other as a crotch seam does, where fitted to the skin it lined the gap, and cut there it hung as a flap
+ * between the thighs, behind most. Eased off over the gap's outer half. A longer leg keeps lining the gap, as cloth
+ * sandwiched between the thighs does.
+ */
+function bridgeCrotch(soup, variant, marks) {
+  const crotch = marks.heights.crotch;
+  const short = Object.values(variant.edges).some(
+    (edge) =>
+      (edge.type === "opening" && !(edge.down > 0)) ||
+      (edge.type === "leg" && heightOf(marks, edge) > crotch - GAP_SHORT),
+  );
+  if (!short) return;
+  const position = soup.attributes.position.list;
+  const top = crotch + GAP_TOP;
+  for (let v = 0; v < soup.count; v++) {
+    const [x, up] = [position[v * 3], position[v * 3 + 1]];
+    if (up >= top || up < crotch - SLOT_DOWN) continue;
+    const lift = 1 - smoothstep(SLOT_X / 2, SLOT_X, Math.abs(x));
+    position[v * 3 + 1] = up + (top - up) * lift;
+  }
+}
+
 const CUT_SMOOTH = 3; // times the points along a cut are evened out with their neighbours along it (smoothCuts)
 const CUT_WELD = 0.0006; // metres: points this near are one for smoothCuts (a seam's two panels lie up to 0.5 mm apart)
 
@@ -623,6 +653,7 @@ export function cutMeshes(meshes, variant, marks) {
     for (let i = 0; i < index.length; i++) soup.tris.push(index[i] + soup.count);
     soup.count += geometry.attributes.position.count;
   }
+  bridgeCrotch(soup, variant, marks);
   // Each edge's field, in true metres, and how far along it each point is.
   const position = Float32Array.from(soup.attributes.position.list);
   const normal = weldedNormals(position, Float32Array.from(soup.attributes.normal.list));
