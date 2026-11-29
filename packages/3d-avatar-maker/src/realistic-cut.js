@@ -512,7 +512,7 @@ export function cutMeshes(meshes, variant, marks) {
   const widths = kinds.map(([name]) => GARMENTS.finishes[variant.finish[name]].width);
   // One soup of every base mesh's points and triangles.
   const soup = { count: 0, tris: [], attributes: {}, fields: {} };
-  const names = ["position", "normal", "uv", "uv1", "skinIndex", "skinWeight"];
+  const names = ["position", "normal", "uv", "uv1", "fitTight", "fitRelaxed", "fitBaggy", "skinIndex", "skinWeight"];
   for (const name of names) {
     const sample = meshes[0].geometry.attributes[name];
     if (sample)

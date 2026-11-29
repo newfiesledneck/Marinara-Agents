@@ -137,6 +137,8 @@ export function wornOf(look) {
       // (How thick it's made and its hems are, shares of its fabric's own: looks.js CLOTH_THICKNESS.)
       thickness: entry.thickness ?? 1,
       hemThickness: entry.hemThickness ?? 1,
+      // (And how it fits: skin-tight, fitted (as made), relaxed or baggy, a family's that has fits.)
+      fit: family.fits ? (entry.fit ?? "fitted") : "fitted",
       colour,
       colour2: entry.blend === "gradient" && Number.isInteger(entry.colour2) ? entry.colour2 : null,
       trims: Object.fromEntries(
@@ -241,6 +243,18 @@ function garmentKit(body, family, variant) {
       }
       const position = new Float32Array(count * 3);
       const normal = new Float32Array(count * 3);
+      // (And each point's move for each of its fits, a family's that has them: make_realistic.py tight_moves and
+      // settled_moves.)
+      const fits = Object.fromEntries(
+        ["tight", "relaxed", "baggy"]
+          .map((fit) => [fit, `fit${fit[0].toUpperCase()}${fit.slice(1)}`])
+          .filter(([, name]) => meshes.every(({ geometry }) => geometry.attributes[name]))
+          .map(([fit, name]) => {
+            const moves = new Float32Array(count * 3);
+            for (const mesh of meshes) moves.set(mesh.geometry.attributes[name].array, mesh.start * 3);
+            return [fit, moves];
+          }),
+      );
       for (const mesh of meshes) {
         position.set(mesh.geometry.attributes.position.array, mesh.start * 3);
         normal.set(mesh.geometry.attributes.normal.array, mesh.start * 3);
@@ -500,6 +514,7 @@ function garmentKit(body, family, variant) {
         inside: Float32Array.from(same, (p) => inside[p]),
         shown: Float32Array.from(same, (p) => shown[p]),
         layers,
+        fits,
         rolled,
         blouse,
         rims: Int32Array.from(rims),
@@ -896,7 +911,12 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
   const centre = rig.get("pelvis")?.getWorldPosition(new Vector3());
   for (const garment of garments) {
     const { kit } = garment;
+    // (Its fit: skin-tight, relaxed or baggy, each point moved as the family was made to fit so in Blender
+    // (make_realistic.py tight_moves, settled_moves); fitted, as it's made. Carried over the skin after, it fits
+    // so on any build.)
     const position = kit.position.slice();
+    const fit = kit.fits[garment.fit];
+    if (fit) for (let i = 0; i < position.length; i++) position[i] += fit[i];
     carry(position, kit.tied, moved, 1);
     // (Its hugging bands drawn onto the skin, drawn or hidden, where the garment was made to bridge a hollow.)
     if (kit.hug.some((share) => share > 0)) {

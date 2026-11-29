@@ -685,6 +685,7 @@
       }
     },
     "top": {
+      "fits": true,
       "slot": "top",
       "layer": 1,
       "built": {
@@ -1683,6 +1684,7 @@
       "layer": 2
     },
     "pants": {
+      "fits": true,
       "slot": "bottom",
       "layer": 1,
       "built": {

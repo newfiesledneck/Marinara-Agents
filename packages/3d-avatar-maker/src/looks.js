@@ -13,7 +13,7 @@
 //     makeup: { eyeshadow: { colour, amount }, eyeliner, blush, lipstick: { amount } },  MAKEUP_LAYERS
 //     stubble: { shape, density, colour },  stubble painted on the skin (STUBBLE)
 //     toenails, realBare,              painted toenails or not; its painted underwear off
-//     realWear: { slot: { item, options, colour, colour2, blend, trims, fabric, thickness, hemThickness } },
+//     realWear: { slot: { item, options, colour, colour2, blend, trims, fabric, thickness, hemThickness, fit } },
 //                                      its clothes (docs/GARMENTS.md)
 //     physics: { part: { on, amount } },  what moves on springs (physics.js)
 //     preset }                         the name of the preset it began from
@@ -105,6 +105,8 @@ export function checkLook(raw) {
         if (Number.isFinite(entry[field]))
           worn[slot][field] =
             Math.round(Math.max(CLOTH_THICKNESS[0], Math.min(CLOTH_THICKNESS[1], entry[field])) * 100) / 100;
+      // (And how it fits, one of REALISTIC_FITS: a family's that has fits.)
+      if (REALISTIC_FITS.some(([fit]) => fit === entry.fit)) worn[slot].fit = entry.fit;
       if (REALISTIC_BLENDS.some(([blend]) => blend === entry.blend)) worn[slot].blend = entry.blend;
       // (Each edge's band its own colour: only the edges its family has.)
       if (isRecord(entry.trims)) {
@@ -966,6 +968,16 @@ export const REALISTIC_FABRICS = GARMENTS.fabrics.map((fabric) => [
  * share of the fabric's own thickness (a look's realWear `thickness` and `hemThickness`; 1 as made).
  */
 export const CLOTH_THICKNESS = [0.5, 4];
+/**
+ * How a garment can fit, a family's that has fits (realistic-garments.json `fits`; make_realistic.py tight_moves,
+ * settled_moves): [name, label, what it is]. Fitted is as the garment is made.
+ */
+export const REALISTIC_FITS = [
+  ["tight", "Skin-tight", "In close to the body all over: under the bust and between the breasts too."],
+  ["fitted", "Fitted", "Close to the body, spanning its hollows, as it's made."],
+  ["relaxed", "Relaxed", "Let out a little: it falls from the bust and hangs easy."],
+  ["baggy", "Baggy", "Let out a lot: it hangs loose and wide, its sleeves and hem falling free."],
+];
 /** Where the Realistic body's clothes are worn, inner to outer: [slot, label]. One garment in each. */
 export const REALISTIC_SLOTS = GARMENTS.slots;
 /**

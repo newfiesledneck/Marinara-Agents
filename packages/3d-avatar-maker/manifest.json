@@ -10,7 +10,7 @@
   },
   "id": "3d-avatar-maker",
   "name": "3D Avatar Maker",
-  "version": "0.1.48",
+  "version": "0.1.49",
   "description": "Build a realistic 3D avatar for a character or persona on its own Home tab: start from a ready-made face, shape the body and face, pick skin, eyes, hair and clothes, then save it as a VRM or GLB file and import it under the 3D Avatars agent. No other software is needed. Alpha: the avatar blinks, talks, shows feelings and swings its hair; more is coming. Install it, then open Home → 3D Avatar Maker.",
   "engine": {
     "min": "2.4.6",
@@ -230,8 +230,8 @@
     },
     {
       "path": "client.js",
-      "sha256": "7aaa95df705736b7b04c6678616514d391ab9aa32368790d6ebeaaee40533fc3",
-      "bytes": 1486517
+      "sha256": "85a91a7570691a0ddda2fb82c34cc69f6616fb07d7b77933cd7cef7f824f4153",
+      "bytes": 1487756
     },
     {
       "path": "3d-avatar-maker-icon.webp",
@@ -450,33 +450,33 @@
     },
     {
       "path": "kit/avatar/realistic-cloth-pants-jeans-high-detail.webp",
-      "sha256": "a754292b8b5a09e97c4f142319a0e6167d81f9f8c8f0f0692024b7ce8c6ce3c3",
-      "bytes": 158788
+      "sha256": "69367a52013dce5707a0933d1e40e8aa9582f37b914f612ebdb9feb74a19634f",
+      "bytes": 158820
     },
     {
       "path": "kit/avatar/realistic-cloth-pants-jeans-low-detail.webp",
-      "sha256": "6fbcdb3c1067467073c2800ddf982934238c41f2b3105bd18dc1102e538ff253",
-      "bytes": 161492
+      "sha256": "e844c37d8daa34aa7cfc0aff829c0d79b7e468ef75e1bd887b8790f69a2d5445",
+      "bytes": 161584
     },
     {
       "path": "kit/avatar/realistic-cloth-pants-jeans-regular-detail.webp",
-      "sha256": "69f6ee11b5986b31add59cf1da39c0630259724b0f36768ab6517fa0fb691623",
-      "bytes": 159242
+      "sha256": "96a9baa1541394d8dacf316f5cdd75939dc73ae1ace11e85df50a7839198c125",
+      "bytes": 159278
     },
     {
       "path": "kit/avatar/realistic-cloth-pants-plain-detail.webp",
-      "sha256": "1dc8d3257e9a23fa393a43c3732a4180d529e25b1c5b4248507eaf0eec8b5a6f",
-      "bytes": 80228
+      "sha256": "65a8234317ff30da45ef15e1a0e30c8528bbce472654d79acfe34ad96c11b856",
+      "bytes": 80226
     },
     {
       "path": "kit/avatar/realistic-cloth-pants-seamless-detail.webp",
-      "sha256": "40db0b70fd421b0a96cb2ee2636e1e872d818ea59fb5bc0fb1d9f5d76811fcca",
-      "bytes": 96930
+      "sha256": "8668557b09c3a2c0d67564120a2fbd15dd7c9ed8aa8b504ebc9192c314634d9e",
+      "bytes": 96992
     },
     {
       "path": "kit/avatar/realistic-cloth-pants.pack.png",
-      "sha256": "566d71241912e80ee181ee65480dcd2911985fe8909b665e02136195aeef526f",
-      "bytes": 161390
+      "sha256": "c0c73a5447593aa8b42a2c97a7369c500c3b245948ae92197a1498e42168f9bc",
+      "bytes": 277446
     },
     {
       "path": "kit/avatar/realistic-cloth-skirt-aline-jeans-high-detail.webp",
@@ -560,8 +560,8 @@
     },
     {
       "path": "kit/avatar/realistic-cloth-top.pack.png",
-      "sha256": "eb8b58c0e1b8e0174568b14af3d4a4997997049fe0545ea8fdcfba0d4137f95e",
-      "bytes": 219339
+      "sha256": "2e95c71b60b35bb30fc7cfcc6aebbaff31ee63b7825e2668e75be0754f44a47a",
+      "bytes": 375381
     },
     {
       "path": "kit/avatar/realistic-cloth-tshirt.pack.png",

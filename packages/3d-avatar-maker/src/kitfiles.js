@@ -184,6 +184,16 @@ export function geometryOf(mesh) {
         2,
       ),
     );
+  // (A Realistic garment's moves for each of its fits, `fit<Fit>`: make_realistic.py tight_moves and
+  // settled_moves, each scaled by its `scale`.)
+  for (const [fit, { moves, scale }] of Object.entries(mesh.fits ?? {}))
+    geometry.setAttribute(
+      `fit${fit[0].toUpperCase()}${fit.slice(1)}`,
+      new BufferAttribute(
+        Float32Array.from(view(Int16Array, moves), (value, i) => (value / 32767) * scale[i % 3]),
+        3,
+      ),
+    );
   geometry.setAttribute("skinIndex", new Uint16BufferAttribute(Uint16Array.from(view(Uint8Array, mesh.joints)), 4));
   // Each vertex's four weights made to add up to one again: rounded to bytes they can be a few 255ths out.
   const weights = Float32Array.from(view(Uint8Array, mesh.weights));

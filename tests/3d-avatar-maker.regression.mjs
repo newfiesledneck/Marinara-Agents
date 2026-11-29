@@ -1890,6 +1890,26 @@ for (const figure of Object.values(made)) figure.dispose();
         moved / usual.made > jersey * 2.5,
         `a thicker garment stands further out (${((moved / usual.made) * 1000).toFixed(2)} mm)`,
       );
+      // (Its fit, a family's that has fits: kept only if it's one of REALISTIC_FITS; relaxed and baggy each stand
+      // further out than the one before, as Blender's cloth simulation let them settle.)
+      assert.equal(
+        checkLook({ realWear: { top: { item: "fitted_tee", fit: "huge" } } }).realWear.top.fit,
+        undefined,
+        "a garment's fit is one of its fits",
+      );
+      const [relaxed, baggy] = [
+        await teeOf({ item: "fitted_tee", fit: "relaxed" }),
+        await teeOf({ item: "fitted_tee", fit: "baggy" }),
+      ];
+      const outFrom = (a, b) => {
+        let sum = 0;
+        for (let p = 0; p < a.made; p++) sum += Math.hypot(...[0, 1, 2].map((c) => a.at[p * 3 + c] - b.at[p * 3 + c]));
+        return sum / a.made;
+      };
+      assert.ok(
+        outFrom(relaxed, usual) > 0.004 && outFrom(baggy, usual) > outFrom(relaxed, usual) * 1.5,
+        `a relaxed and a baggy fit hang further out (${(outFrom(relaxed, usual) * 1000).toFixed(1)} and ${(outFrom(baggy, usual) * 1000).toFixed(1)} mm)`,
+      );
     }
     outfit.dispose();
     // Long hair draped again as the body moves (live-drape.js, the preview's): drawn in its style and pushed out
