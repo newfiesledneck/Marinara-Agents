@@ -1366,34 +1366,106 @@ leather pants, dolphin and booty shorts) and marked up what was still wrong as i
   and 29 now, with the new leggings over them changing what skin is hidden.
 - The motions page gains `save=1`, which saves the figure as a `.glb` for the check page.
 
+## Built: ready-made Realistic faces, and the skin's own colour (0.1.37)
+
+The user tried to make a young woman to match their character's portrait and got a face that didn't look like
+a real woman. Close renders on the faces page showed why, before any slider was touched:
+
+- **Flat, grey skin.** The skin picture is one even beige with grey, unsaturated patches round the eyes, and the
+  lips are nearly the skin's own colour. Real faces are redder on the cheeks, nose, ears and lips. The skin was
+  also fully rough, with no shine at all, and the light stopped dead at its shadow's edge, which looks like
+  plaster.
+- **The base face.** At the middle of every slider the face is broad, with a long, square lower face, a wide
+  nose with a round tip, and small eyes under heavy, straight brows (the default brow style is a thick one). No
+  one slider fixes it; it takes twenty or so together (below).
+- **Lashes and brows.** The lashes are there but too fine to read from a chat's distance; a little brown or black
+  liner along them makes the eyes read. Red hair gives orange brows, where real ones are a darker auburn.
+
+What changed:
+
+- **The skin's own colour** (`realistic.js` `paintsOf`, `MADE`): two masks drawn in the browser instead of
+  kept in the kit, as the head's picture is the face seen from the front. **Natural colour** (`realFlush`, 0…1,
+  0.6 unless set) is soft patches on the cheeks (reaching up under the eyes, so the grey there doesn't show as a
+  band), the nose, ears, chin and forehead, and a rose tint through the kit's lips mask; less of it on the dark
+  skin (`FLUSH_DARK`). **Freckles** (`realFreckles`) are 900 dots of every size, the same every time, thickest
+  over the nose and upper cheeks. Both go on under stubble and makeup, and are in a saved file's skin picture.
+  A Blender rebuild wasn't needed.
+- **Warmer skin** (`WARMTH_COLOURS`, through `made-all`): with the flush, every part of the skin gets a little
+  warmer colour, its light and dark kept, so the face, neck and body still meet in one colour. A first try let
+  light wrap round the skin in a shader (red furthest), but only the preview had it: a saved file looked greyer
+  than the maker showed. The user's rule is that the maker shows what the file is, so everything here is in the
+  skin's picture or the plain material. Sheen (`KHR_materials_sheen`, which glTF can hold) was tried too and laid
+  a pink, powdery veil over the face. **A little shine** (`SKIN_ROUGHNESS` 0.92 of what the picture says) gives
+  the forehead, nose and cheekbones a soft highlight; 0.8 looked oily.
+- **Ten ready-made faces** (`looks.js` `REALISTIC_PRESETS`, in `BUILT_IN_PRESETS`), each with a face shape of
+  its own: an oval, fine face (the freckled redhead, built from the user's portrait), a round, flat one, a long
+  one with strong cheekbones, a long, narrow one with large eyes, a heart-shaped one, a square one in her
+  forties; a slim, boyish man, a broad, heavy one, a long, chiselled one and a narrow one with a strong nose.
+  At first the women shared one face shape and the men another, with small changes, and the user saw the same
+  person with different skin and hair: each face slider moves a face only a little, even at its end, and the
+  features sliders do too. A shape comes from many sliders together, the strong ones (build, age, head width,
+  eye size and spacing, nose and chin length) far along. Eye size past about 0.5 makes the eyes bulge, and the
+  lid sliders open them into a stare; chin length past -0.6 on a narrow chin leaves a kink at the jaw. The
+  goatee and moustache read as stuck on, so the men use the short beard and stubble.
+- The faces page (`/faces`, `dev/faces.js`) draws looks close up from the front and three-quarters under the
+  stage's own lights: the Realistic presets unless `looks=` or `from=` (a file in `dev/out/`) says. `saved=1`
+  draws beside each the avatar saved as a GLB and read back with three's GLTFLoader, to check the file looks as
+  the maker shows it; `lights=engine` lights them as the Engine's 3D Avatars agent does.
+
+## Built: hair draped as the body moves (0.1.37)
+
+The user saw the Realistic hair hold the body's shape as it moved: swung off a shoulder it still bent round
+where the shoulder had been, and with the arms up it bulged where they had been. The drape (drape.js) ran once,
+as the avatar was built, and its bends were part of the hair from then on.
+
+- **Tried and dropped.** Leaving the swinging part of the hair in its style and letting the springs' chains meet
+  the body made it poof out: a style's strands run through the shoulders and arms as groomed, and a chain has only
+  a few joints down each side, so it bends the hair at those alone. Draping over the trunk but not the arms left a
+  bulge at the shoulders with the arms raised: the shoulder's top is the trunk's skin.
+- **Draped as it moves** (`live-drape.js`, the preview only, with the hair's Movement switch): the hair is drawn
+  in its style (`styled`), and each frame anything has moved, 700 guide strands are posed by the hair's bones (the
+  springs' chains among them) and draped (drape.js) over the skin round the neck, shoulders, chest, back and arms,
+  a centimetre apart and posed by its own bones. Every other strand follows its two nearest guides, point for
+  point along its length. What each is pushed by is added after the hair is skinned (`drapeOffset`). About 9 ms
+  each time on the user's machine; nothing is done while nothing moves.
+- **Saved files** keep the hair draped as the body rests (its `position`); the exporter leaves the preview's own
+  attributes out (`userData.previewOnly`).
+- A style groomed to fan out over the shoulders (the wavy one) still does where nothing is under it: that's its
+  groomed shape.
+
 ## Next, in order
 
-1. **Hair that rests in its style.** Draped hair swings holding its draped shape. It should fall in its own
-   style and rest over the shoulders only where they're under it, falling back as they move away.
-2. **Tops, skirts and dresses as families.** Tops: necklines (scoop, V, deep V, square), crop and knotted under
+1. **Retire the MakeHuman bodies** (the user's ask): the Male and Female bodies and the kit's own clothing go
+   (git history keeps them); the Accessories pack's jewellery, glasses, horns and other bone-fixed pieces stay, to
+   be fitted to the Realistic body. Our own Realistic presets for the races. One **New Avatar** button, for the
+   Realistic body (and later one for an anime preset). The maker is mainly the bodies and their features; clothes
+   and accessories can live in the wardrobe packs.
+2. **A friendlier layout, like VRoid Studio's** (the user sent its screenshots): tabs across the top (Face,
+   Hairstyle, Body, Outfit, Accessories, Look), a grid of pictures of the presets and items on the left, the avatar
+   in the middle, and the chosen item's sliders, with their values, on the right.
+3. **A Look tab:** outline, rim light and shading, as VRoid's, each per part (hair, face, body, accessories). They
+   are MToon's settings, which a saved VRM carries.
+4. **Tops, skirts and dresses as families.** Tops: necklines (scoop, V, deep V, square), crop and knotted under
    the bust, straps and sleeves. Skirts: lengths. Dresses: lengths, necklines, shoulders, sleeves. Each needs a
    neckline and armhole edge (`_unrolled`).
-3. **Retire the MakeHuman bodies** from the maker (the user's ask), keeping a backup and perhaps their
-   accessories.
-
-4. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and
+5. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and
    the hair swinging.
-5. **Smaller saved files.** three's exporter writes each face key for every vertex of the body; sparse
+6. **Smaller saved files.** three's exporter writes each face key for every vertex of the body; sparse
    accessors (only the vertices a key moves) would take a few megabytes off each file. A VRM thumbnail
    picture in the meta.
-6. **Faces on what's worn.** Hair, hats, masks and other clothes don't follow the face's keys yet (a face
+7. **Faces on what's worn.** Hair, hats, masks and other clothes don't follow the face's keys yet (a face
    mask doesn't open with the mouth); the maker could carry them from the skin as it does the sliders.
-7. **More expressions.** Visemes beyond VRM's five vowels, a wink and a smirk as custom expressions.
-8. **Colliders that allow for what's worn:** a cloak over a dress swings on its own chains through the
+8. **More expressions.** Visemes beyond VRM's five vowels, a wink and a smirk as custom expressions.
+9. **Colliders that allow for what's worn:** a cloak over a dress swings on its own chains through the
    dress's, and hair passes into a thick cloak.
-9. **More to change:** a grip for a hand that holds something (the sword, microphone, racket and bag sit in an
-   open hand, and the guitar's neck floats where a hand would hold it); a held piece for the other hand (each is
-   fitted for one); skin texture layers (freckles, scars, tattoos) painted as the makeup is; patterns and
-   pictures on clothing; more face sliders.
-10. **Generate avatar, tried on real models.** Check how well a few connections (with and without sight)
-   follow the menu, and tune the instructions or the menu's wording from what they get wrong.
-11. **Anime style.** A head for each body built for it, eye pictures, a hair set, flat shading with an
-   outline (MToon, VRM only). The body below the neck and all clothing are shared.
+10. **More to change:** a grip for a hand that holds something (the sword, microphone, racket and bag sit in an
+    open hand, and the guitar's neck floats where a hand would hold it); a held piece for the other hand (each is
+    fitted for one); skin texture layers (scars, tattoos) painted as the makeup is; patterns and
+    pictures on clothing; more face sliders.
+11. **Generate avatar, tried on real models.** Check how well a few connections (with and without sight)
+    follow the menu, and tune the instructions or the menu's wording from what they get wrong.
+12. **Anime style.** A head for each body built for it, eye pictures, a hair set, flat shading with an
+    outline (MToon, VRM only). The body below the neck and all clothing are shared.
 
 ## Known rough edges
 
@@ -1401,6 +1473,9 @@ leather pants, dolphin and booty shorts) and marked up what was still wrong as i
   maker's relief or thread colour (no gold topstitching). A garment's edges are cut straight across the base's
   triangles, so a tight curve on one is drawn as short straight pieces. Under the booty shorts' cheeky back, the
   body's painted underwear shows below the cloth unless it's switched off.
+- The Realistic body's faces: stubble is painted with a hard upper edge across the cheeks; a swept-back or
+  parted style shows the painted scalp at its hairline; the side part has a band of strands across the
+  forehead. The preview has no smile to give a ready-made face, which a portrait often has.
 - The Realistic body: painted nails and lips are as glossy as bare ones (paint goes on the colour picture only); the lashes keep their open-eye angle on a shut lid (they move with it but don't turn); long hair passes through a body made much heavier than the one it was
   styled on; the hairline is a cap with a soft edge, which shows as a band where a style is swept back from
   it; the eye's clear front is drawn 30% solid, so the iris is a little darker than its picture.

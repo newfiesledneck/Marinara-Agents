@@ -261,6 +261,9 @@ export function checkLook(raw) {
   if (REALISTIC_BEARDS.some(([style]) => style === raw.realBeard)) look.realBeard = raw.realBeard;
   // (Its painted underwear is on unless this is set.)
   if (raw.realBare === true) look.realBare = true;
+  // Its skin's own colour (realistic.js): the flush of blood under it (missing: REALISTIC_FLUSH_USUAL) and freckles, 0…1.
+  for (const field of ["realFlush", "realFreckles"])
+    if (Number.isFinite(raw[field])) look[field] = Math.round(Math.max(0, Math.min(1, raw[field])) * 1000) / 1000;
   // Its clothes: { slot: { item, options, colour, colour2, blend, trims, fabric } }, each a garment of that slot's,
   // its options, colours and fabric its own if given (docs/GARMENTS.md).
   if (isRecord(raw.realWear)) {
@@ -1093,6 +1096,8 @@ export const REALISTIC_SHAPES = [
 /** The Realistic body's brow styles (kit/avatar/realistic-brows-<nn>): how many, and the one it has unless told. */
 export const REALISTIC_BROWS = 14;
 export const REALISTIC_BROWS_USUAL = 11;
+/** How much of the skin's own flush (cheeks, nose, ears, lips) a Realistic look has unless it says. */
+export const REALISTIC_FLUSH_USUAL = 0.6;
 /**
  * The Realistic body's beards: strands grown on its beard's ground (assets/scripts/make_realistic.py
  * GROOMED_BEARDS; kit/avatar/realistic-beard-<style>), [value, label, what it is]. "none" is none.
@@ -2590,7 +2595,17 @@ export const REALISTIC_FIELDS = [
   "realWear",
 ];
 /** The fields of a look only the Realistic body has: a design for another body never sets or is shown them. */
-export const REALISTIC_ONLY = ["realShape", "realTone", "realHair", "realBrows", "realBeard", "realBare", "realWear"];
+export const REALISTIC_ONLY = [
+  "realShape",
+  "realTone",
+  "realHair",
+  "realBrows",
+  "realBeard",
+  "realBare",
+  "realWear",
+  "realFlush",
+  "realFreckles",
+];
 /** The colours of a look the Realistic body uses (the rest are the other bodies'). */
 export const REALISTIC_COLOURS = ["eyes", "brows", "beard", "lips", "nails"];
 
@@ -2843,7 +2858,342 @@ export const BUILT_IN_PRESETS = [
       colours: { scales: SCALE_COLOURS[ancestry][0], scales2: SCALE_COLOURS[ancestry][2], eyes },
     },
   })),
+  ...REALISTIC_PRESETS(),
 ].map((preset) => ({ ...preset, look: checkLook(preset.look) }));
+
+/**
+ * The Realistic body's ready-made faces (BUILT_IN_PRESETS), made from its sliders (REALISTIC_SHAPES), its skin's
+ * tone, flush and freckles, its eyes, brows, hair and a little makeup. Each has a face shape of its own (oval,
+ * round, long, heart-shaped, square; slim, broad, chiselled), as one slider alone changes a face only a little:
+ * a shape comes from many of them, the strong ones (build, age, head width, eye size and spacing, nose and chin
+ * length) far along. The features sliders give each its descent. (A function, so it is read once
+ * REALISTIC_SHAPES and the rest above it are.)
+ */
+function REALISTIC_PRESETS() {
+  const liner = (colour, amount) => ({ eyeliner: { colour, amount } });
+  const MAN_FLUSH = 0.35; // (a man's cheeks and lips less rosy)
+  return [
+    {
+      name: "Realistic: freckled redhead",
+      look: {
+        // (Oval and fine: a narrow jaw and a short, narrow chin, high cheekbones, a small turned-up nose, full
+        // lips with a clear Cupid's bow; elf ears, as the portrait it was made from has.)
+        realShape: {
+          gender: 1,
+          features_white: 0.4,
+          ectomorph: 0.4,
+          head_width: -0.2,
+          cheekbones: 0.6,
+          cheekbone_height: 0.5,
+          upper_cheekbones: 0.5,
+          jaw_width: -0.9,
+          jaw_back_width: -0.6,
+          chin_width: -0.6,
+          chin_sides: -0.5,
+          chin_length: -0.5,
+          chin_height: -0.3,
+          nose_height: -0.3,
+          nose_width: -0.6,
+          nostrils: -0.5,
+          nose_tip: -0.5,
+          nose_out: -0.3,
+          nose_base: -0.4,
+          nose_angle: 0.3,
+          eye_size: 0.35,
+          eye_distance: 0.2,
+          eye_tilt: 0.2,
+          lips_height: 0.6,
+          upper_lip: 0.4,
+          lower_lip: 0.3,
+          lip_arch: 0.6,
+          pointed_ears: 0.6,
+        },
+        realHair: "eve",
+        hairTint: 0xb04a22,
+        colours: { brows: 0x6a3420 },
+        realBrows: 3,
+        eyePicture: "lightblue",
+        realFlush: 0.7,
+        realFreckles: 0.55,
+        makeup: liner(0x3a2416, 0.35),
+      },
+    },
+    {
+      name: "Realistic: East Asian features, bob",
+      look: {
+        // (Round and flat: full cheeks, a wide head and wide-set eyes under single lids, a short chin, a short,
+        // low nose, a small mouth.)
+        realShape: {
+          gender: 1,
+          features_east_asian: 1,
+          puffy: 0.5,
+          cheek_fat: 0.8,
+          cheekbones: 0.8,
+          head_width: 0.6,
+          forehead: 0.5,
+          chin_length: -0.8,
+          nose_height: -0.6,
+          nose_out: -1,
+          nose_root: -1,
+          eye_size: 0.25,
+          eye_distance: 0.6,
+          monolid: 0.6,
+          lips_width: -0.5,
+          lips_height: 0.4,
+          lip_arch: 0.5,
+        },
+        realTone: 0.15,
+        realHair: "bob",
+        hairColour: 5,
+        colours: { brows: 0x1e1612 },
+        realBrows: 2,
+        eyePicture: "darkbrown",
+        makeup: liner(0x050505, 0.35),
+      },
+    },
+    {
+      name: "Realistic: African features, curls",
+      look: {
+        // (Long, with strong, high cheekbones, a high forehead, a broad nose and full lips.)
+        realShape: {
+          gender: 1,
+          features_african: 1,
+          mesomorph: 0.3,
+          head_width: -0.4,
+          forehead: 1,
+          cheekbones: 1,
+          upper_cheekbones: 0.8,
+          cheek_hollows: 0.3,
+          jaw_width: -0.2,
+          chin_out: 0.6,
+          nose_width: 0.8,
+          nostrils: 0.6,
+          eye_size: 0.5,
+          lips_height: 1,
+          upper_lip: 0.8,
+          lower_lip: 1,
+          lips_width: 0.4,
+        },
+        realTone: 0.9,
+        realHair: "curly",
+        hairColour: 5,
+        colours: { brows: 0x141010 },
+        realBrows: 4,
+        eyePicture: "darkbrown",
+        makeup: liner(0x050505, 0.4),
+      },
+    },
+    {
+      name: "Realistic: South Asian features, braid",
+      look: {
+        // (Long and narrow, with large, high-set eyes and a longer, straight nose.)
+        realShape: {
+          gender: 1,
+          features_south_asian: 0.7,
+          features_tamil: 0.5,
+          thin: 0.1,
+          head_width: -0.6,
+          cheekbones: 0.6,
+          jaw_width: -0.6,
+          chin_width: -0.4,
+          chin_length: -0.2,
+          eye_size: 0.65,
+          eye_height: 0.3,
+          nose_height: 0.4,
+          nose_bridge: 0.5,
+          nose_out: 0.4,
+          nose_tip: 0.2,
+          lips_height: 0.5,
+          lower_lip: 0.3,
+          lip_arch: 0.5,
+        },
+        realTone: 0.5,
+        realHair: "braid",
+        hairColour: 5,
+        colours: { brows: 0x161210 },
+        realBrows: 9,
+        eyePicture: "darkbrown",
+        makeup: liner(0x050505, 0.65),
+      },
+    },
+    {
+      name: "Realistic: Hispanic features, dark hair",
+      look: {
+        // (Heart-shaped and soft: full cheeks over a small chin, a wide, full mouth.)
+        realShape: {
+          gender: 1,
+          features_hispanic: 1,
+          fat: 0.25,
+          puffy: 0.3,
+          head_width: 0.3,
+          cheek_fat: 1,
+          jaw_width: -0.3,
+          chin_width: -0.8,
+          chin_length: -0.4,
+          eye_size: 0.3,
+          eye_tilt: -0.3,
+          lips_width: 0.5,
+          lips_height: 0.9,
+        },
+        realTone: 0.3,
+        realHair: "lob",
+        hairColour: 0,
+        colours: { brows: 0x241810 },
+        realBrows: 8,
+        eyePicture: "hazel",
+        makeup: liner(0x3a2416, 0.4),
+      },
+    },
+    {
+      name: "Realistic: blonde, in her forties",
+      look: {
+        // (Square and defined: a firm jaw, lean cheeks with a little hollow, a high forehead, close-set eyes under
+        // lids that have begun to fold.)
+        realShape: {
+          gender: 0.85,
+          features_white: 1,
+          old: 0.5,
+          lean: 0.4,
+          forehead: 0.5,
+          cheekbones: 0.6,
+          cheek_fat: -0.3,
+          cheek_hollows: 0.35,
+          jaw_width: 0.3,
+          jaw_definition: 0.8,
+          chin_width: 0.1,
+          nose_height: 0.2,
+          nose_width: -0.4,
+          nose_bridge: 0.4,
+          eye_size: 0.2,
+          eye_distance: -0.4,
+          hooded: 0.3,
+          lips_height: 0.1,
+        },
+        realHair: "bob",
+        hairColour: 3,
+        colours: { brows: 0x6a5034 },
+        realBrows: 3,
+        eyePicture: "blue",
+        makeup: { ...liner(0x3a2416, 0.3), eyeshadow: { colour: 0x8a6a5a, amount: 0.3 } },
+      },
+    },
+    {
+      name: "Realistic: young man",
+      look: {
+        // (Slim and boyish: a narrow head and jaw, high cheekbones, a pointed chin, larger eyes.)
+        realShape: {
+          gender: -0.8,
+          features_white: 0.5,
+          thin: 0.3,
+          ectomorph: 0.6,
+          head_width: -0.4,
+          cheekbones: 0.8,
+          jaw_width: -0.4,
+          chin_width: -0.5,
+          chin_length: 0.2,
+          nose_height: 0.2,
+          nose_width: -0.5,
+          eye_size: 0.4,
+          lips_height: 0.3,
+        },
+        realHair: "crop",
+        hairColour: 1,
+        eyePicture: "green",
+        realFlush: MAN_FLUSH,
+        stubble: { shape: "light", density: 0.4 },
+      },
+    },
+    {
+      name: "Realistic: bearded man",
+      look: {
+        // (Broad and heavy: a wide head and square jaw, a heavy brow over small, deep-set eyes, a broad nose.)
+        realShape: {
+          gender: -1,
+          fat: 0.45,
+          endomorph: 0.6,
+          old: 0.4,
+          puffy: 0.4,
+          head_width: 0.8,
+          brow_ridge: 1,
+          cheek_fat: 0.5,
+          jaw_width: 1,
+          jaw_corners: 0.6,
+          nose_width: 0.6,
+          nostrils: 0.6,
+          nose_tip: 0.6,
+          eye_size: -0.3,
+          eye_sockets: 0.6,
+        },
+        realHair: "slicked",
+        hairColour: 0,
+        realBeard: "short",
+        eyePicture: "brownlight",
+        realFlush: MAN_FLUSH,
+      },
+    },
+    {
+      name: "Realistic: African features, buzz cut",
+      look: {
+        // (Long and chiselled: a narrow head, high cheekbones over hollow cheeks, a long, strong chin and jaw.)
+        realShape: {
+          gender: -1,
+          features_african: 1,
+          mesomorph: 0.8,
+          lean: 0.6,
+          head_width: -0.6,
+          brow_ridge: 0.6,
+          cheekbones: 1,
+          cheek_hollows: 0.5,
+          jaw_width: 0.3,
+          jaw_definition: 1,
+          chin_length: 0.6,
+          chin_height: 0.6,
+          chin_out: 0.8,
+          nose_width: 0.7,
+          eye_size: 0.2,
+          lips_height: 0.8,
+          lower_lip: 0.8,
+        },
+        realTone: 0.85,
+        realHair: "buzz",
+        hairColour: 5,
+        eyePicture: "darkbrown",
+        realFlush: MAN_FLUSH,
+        stubble: { shape: "light", density: 0.5 },
+      },
+    },
+    {
+      name: "Realistic: Middle Eastern features, stubble",
+      look: {
+        // (Long and narrow, with a strong, high-bridged nose and deep-set eyes under a heavy brow.)
+        realShape: {
+          gender: -1,
+          features_middle_eastern: 1,
+          lean: 0.4,
+          head_width: -0.4,
+          brow_ridge: 0.8,
+          cheek_hollows: 0.4,
+          jaw_width: 0.2,
+          chin_length: 0.3,
+          nose_height: 0.7,
+          nose_out: 0.8,
+          nose_bridge: 1,
+          nose_tip: 0.5,
+          nose_angle: -0.6,
+          eye_sockets: 0.7,
+          eye_distance: -0.4,
+          hooded: 0.3,
+        },
+        realTone: 0.35,
+        realHair: "undercut",
+        hairColour: 5,
+        eyePicture: "brown",
+        realFlush: MAN_FLUSH,
+        stubble: { shape: "heavy", density: 0.6 },
+      },
+    },
+  ].map(({ name, look }) => ({ name, look: { body: REALISTIC, ...look } }));
+}
 
 /**
  * Ready-made outfits: only the clothes, so the body stays as it is. Each body's pieces (some are made for

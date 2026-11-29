@@ -3008,13 +3008,16 @@ for (const figure of Object.values(made)) figure.dispose();
     const { paintsOf } = await import("../packages/3d-avatar-maker/src/realistic.js");
     const { Color } = await import("three");
     const hair = new Color(0x402010);
-    const masks = (part, look) => paintsOf(part, look, hair).map((paint) => paint.mask.replace("realistic-", ""));
+    // (These looks leave out the skin's own colour, realFlush, to see the rest alone; it is checked below.)
+    const masks = (part, look) =>
+      paintsOf(part, { realFlush: 0, ...look }, hair).map((paint) => paint.mask.replace("realistic-", ""));
     const plain = { realHair: "bob" };
     assert.deepEqual(masks("head", plain), ["hair-bob-scalp"], "a plain look paints only the scalp under its hair");
     assert.deepEqual(masks("head", { realHair: "none" }), [], "and nothing with no hair");
     for (const part of ["torso", "arms", "legs"]) assert.deepEqual(masks(part, plain), [], `nothing on the ${part}`);
     const made = {
       realHair: "none",
+      realFlush: 0,
       stubble: { shape: "goatee", density: 0.5 },
       makeup: {
         eyeshadow: { colour: 0x6a4fa0, amount: 0.8 },
@@ -3037,7 +3040,7 @@ for (const figure of Object.values(made)) figure.dispose();
       "a lipstick at half is half as strong",
     );
     assert.ok(lips.body > 0 && lips.body < 1, "makeup is a tint: the skin's own light and dark stay under it");
-    const stubble = (look) => paintsOf("head", { realHair: "none", stubble: look }, hair)[0];
+    const stubble = (look) => paintsOf("head", { realHair: "none", realFlush: 0, stubble: look }, hair)[0];
     assert.ok(
       stubble({ shape: "heavy", density: 1 }).strength > stubble({ shape: "light", density: 1 }).strength,
       "heavy stubble is stronger than light",
@@ -3072,6 +3075,50 @@ for (const figure of Object.values(made)) figure.dispose();
     assert.deepEqual(painted.avatar.makeup.blush, made.makeup.blush);
     assert.equal(painted.avatar.colours.nails, 0xb91c3c);
     painted.dispose();
+    // The skin's own colour: a flush under everything else unless it is turned off, and freckles if asked;
+    // each held to 0…1, and a little less of the flush on a darker skin.
+    const own = (look) => paintsOf("head", { realHair: "none", ...look }, hair);
+    assert.deepEqual(
+      own({}).map((paint) => paint.mask),
+      ["made-all", "made-flush", "realistic-paint-lips"],
+      "a plain look has its skin a little warmer, and the flush on its cheeks and its lips",
+    );
+    assert.deepEqual(
+      paintsOf("legs", {}, hair).map((paint) => paint.mask),
+      ["made-all"],
+      "the rest of the skin is as warm, so the parts meet in one colour",
+    );
+    assert.deepEqual(own({ realFlush: 0 }), [], "and none when it is turned off");
+    assert.deepEqual(
+      own({ realFlush: 0, realFreckles: 0.5, stubble: { shape: "light" } }).map((paint) => paint.mask),
+      ["made-freckles", "realistic-paint-stubble"],
+      "freckles go on under the rest",
+    );
+    assert.ok(own({ realTone: 1 })[1].strength < own({ realTone: 0 })[1].strength, "the flush shows less on dark skin");
+    assert.ok(own({ realFlush: 1 })[1].strength > own({ realFlush: 0.3 })[1].strength, "more flush is stronger");
+    const held = checkLook({ body: REALISTIC, realFlush: 3, realFreckles: -1 });
+    assert.equal(held.realFlush, 1, "the flush is held to 0…1");
+    assert.equal(held.realFreckles, 0, "and so are freckles");
+    assert.equal(checkLook({ body: REALISTIC, realFreckles: "many" }).realFreckles, undefined, "a number, or nothing");
+  }
+  // Ready-made faces (looks.js BUILT_IN_PRESETS): each Realistic one is a checked look, keeps its face as made,
+  // and builds with the sliders, hair, brows and eyes it names.
+  {
+    const faces = looks.BUILT_IN_PRESETS.filter((preset) => preset.look.body === REALISTIC);
+    assert.ok(faces.length >= 6, `the Realistic body has ready-made faces (${faces.length})`);
+    assert.ok(
+      faces.some((face) => face.look.realShape.gender > 0) && faces.some((face) => face.look.realShape.gender < 0),
+      "women and men",
+    );
+    for (const { name, look } of faces) {
+      assert.deepEqual(checkLook(look), look, `${name}: its look is already a checked one`);
+      assert.ok(Object.keys(look.realShape).length > 8, `${name}: its face is shaped`);
+      const made = await createAvatar(start(look), "Test", "auto");
+      assert.equal(made.avatar.realHair, look.realHair, `${name}: wears its hair`);
+      assert.equal(made.avatar.realBrows, look.realBrows ?? looks.REALISTIC_BROWS_USUAL, `${name}: and its brows`);
+      assert.ok(mesh(made, "skin_head").geometry.attributes.position, `${name}: builds`);
+      made.dispose();
+    }
   }
   // Sliders: every one is in a group of its tab, and moves the body. With the lids opened wider by a slider,
   // a blink still brings the upper lid's edge down to the lower lid's, as it does on the body as made.
@@ -3338,12 +3385,14 @@ for (const figure of Object.values(made)) figure.dispose();
     }
     heavy.dispose();
     const hair = new Color(0x402010);
-    const ground = (look) => paintsOf("head", { realHair: "none", ...look }, hair).map((paint) => paint.mask);
+    const ground = (look) =>
+      paintsOf("head", { realHair: "none", realFlush: 0, ...look }, hair).map((paint) => paint.mask);
     assert.deepEqual(ground({ realBeard: "full" }), ["realistic-beard-full-skin"], "the skin under a beard is painted");
     assert.deepEqual(ground({ realBeard: "none" }), [], "and nothing with none");
     const [own, left] = [
-      paintsOf("head", { realHair: "none", realBeard: "full", colours: { beard: 0xaa4411 } }, hair)[0].colour,
-      paintsOf("head", { realHair: "none", realBeard: "full" }, hair)[0].colour,
+      paintsOf("head", { realHair: "none", realFlush: 0, realBeard: "full", colours: { beard: 0xaa4411 } }, hair)[0]
+        .colour,
+      paintsOf("head", { realHair: "none", realFlush: 0, realBeard: "full" }, hair)[0].colour,
     ];
     assert.notEqual(own, left, "in the beard's own colour, else the hair's");
   }
@@ -3458,6 +3507,47 @@ for (const figure of Object.values(made)) figure.dispose();
       "the navel under a tank top isn't drawn",
     );
     outfit.dispose();
+    // Long hair draped again as the body moves (live-drape.js, the preview's): drawn in its style and pushed out
+    // over the body as it is, so with the shoulders shrugged it lies differently; a saved file has the hair as
+    // draped at rest.
+    {
+      const figure = await createAvatar(start({ realHair: "eve" }), "Test", "auto");
+      relaxedPose(figure, 0); // (the arms down, under the hair, as the preview stands)
+      figure.root.updateMatrixWorld(true);
+      const hair = mesh(figure, "hair");
+      assert.ok(
+        figure.liveDrape && hair.geometry.attributes.styled,
+        "realistic: long hair is draped live in the preview",
+      );
+      figure.liveDrape();
+      const atRest = hair.geometry.attributes.drapeOffset.array.slice();
+      assert.ok(
+        atRest.some((value) => Math.abs(value) > 0.005),
+        "realistic: live-draped hair lies over the body at rest",
+      );
+      // (The shoulders shrugged up under it.)
+      for (const side of ["l", "r"]) figure.bones.get(`clavicle_${side}`).rotateZ(side === "r" ? -0.4 : 0.4);
+      figure.root.updateMatrixWorld(true);
+      figure.liveDrape();
+      const raised = hair.geometry.attributes.drapeOffset.array;
+      const most = raised.reduce((worst, value, i) => Math.max(worst, Math.abs(value - atRest[i])), 0);
+      assert.ok(
+        most > 0.01,
+        `realistic: with the shoulders shrugged it lies differently (${(most * 1000).toFixed(0)} mm)`,
+      );
+      for (const each of figure.meshes)
+        for (const material of [each.material].flat())
+          Object.assign(material, { map: null, normalMap: null, roughnessMap: null }); // (no pictures in Node)
+      const { json } = readGlb((await exportGlb(figure, { look: {} })).bytes);
+      const names = json.meshes.flatMap((each) =>
+        each.primitives.flatMap((primitive) => Object.keys(primitive.attributes)),
+      );
+      assert.ok(
+        !names.some((name) => /styled|drape/iu.test(name)),
+        "realistic: a saved file leaves the live drape out",
+      );
+      figure.dispose();
+    }
     // Every cut of the pants family (realistic-cut.js, docs/GARMENTS.md): each choice of rise, length, style and
     // sides gives cloth and a trim, its waistband at its rise and its legs ending no lower than their length (at
     // it, for a length with no rise). A cheeky cut leaves no cloth hanging under the buttocks between the thighs,

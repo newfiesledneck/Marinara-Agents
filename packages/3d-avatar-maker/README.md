@@ -66,7 +66,15 @@ bodies, which stay as they are with everything made for them. So far it has:
   groups (build, chest and shoulders, waist and hips, arms and hands, legs and feet, neck; head shape,
   forehead and brow, eyes, nose, cheeks, mouth, chin and jaw, ears, regional features) and mix freely. A
   Fantasy group has pointed ears, slit pupils, fangs, sharp teeth, a forked tongue and no nose.
-- A skin tone slider on the Skin and eyes tab, from its light skin to its dark one.
+- A skin tone slider on the Skin and eyes tab, from its light skin to its dark one, and two more for the skin's
+  own colour: **Natural colour**, the blood under the skin (all of it a little warmer, rosy cheeks, a little on
+  the nose, ears and chin, and the lips' own rose; on to start with, less of it on a darker skin), and
+  **Freckles** across the nose and cheeks. Both are painted into the skin's picture, so a saved avatar looks as
+  the maker shows it.
+- Ten ready-made faces on the Start tab, each named "Realistic: …": six women (a freckled redhead with elf
+  ears; East Asian, African, South Asian and Hispanic features; a blonde in her forties) and four men (a young
+  man, a bearded man; African and Middle Eastern features). Each sets the sliders, skin, eyes, brows, hair and a
+  little makeup, all of which stay adjustable.
 - Twenty hair styles on the Hair tab, each made of thousands of separate strands, in any hair colour: four
   that came with the model, and sixteen grown for this package (buzz cut, short crop, pixie, side part,
   undercut, mohawk, afro, curly, straight to the shoulders, long with a fringe, long and wavy, ponytail, low
@@ -129,7 +137,9 @@ A build has a bust to move once it stands out: a female build, or a raised breas
 
 The Realistic body's hair is also draped over the body as you shape it: on wider shoulders or a fuller chest
 it lies on top of the skin and hangs on from there, and when it swings it meets the shoulders, arms and chest
-it rests on.
+it rests on. With its movement on, the preview drapes it again as the body moves: it lies over a shoulder or
+an arm that's under it, and falls back into its style when that moves away. A saved file can't do this, as
+other apps have only the springs: there the hair rests draped as the body stands and swings on its chains.
 
 On the Realistic body, the miniskirt and the minidress's skirt swing where they stand off the body, towards the
 hem; where they lie close on the hips and thighs they move with the skin. In the preview they also follow the

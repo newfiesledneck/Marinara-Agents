@@ -195,6 +195,7 @@ export function createStage(canvas) {
       if (figure) animateFace(figure, faceMode, faceAt, camera.position, reduced && !animated);
       if (springs && (!reduced || animated)) springs.step(dt);
       else if (springs && wasAnimated) springs.reset(); // (with reduced motion, the hair at rest again)
+      figure?.liveDrape?.(); // (the hair laid over the body as it is now: live-drape.js)
       wasAnimated = animated;
       last = now;
       renderer.render(scene, camera);

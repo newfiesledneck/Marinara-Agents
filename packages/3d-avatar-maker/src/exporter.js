@@ -405,6 +405,8 @@ async function exportFile(figure, { look = {}, name = "", maxTextureSize = 2048 
         ? mesh.geometry.groups.map(({ start, count, materialIndex }) => ({ start, count, materialIndex }))
         : [{ start: 0, count: mesh.geometry.index.count, materialIndex: 0 }];
       const slim = slimGeometry(mesh.geometry, ranges);
+      // (What only the maker's preview draws by, as live-drape.js's hair in its style, stays behind.)
+      for (const name of mesh.geometry.userData.previewOnly ?? []) slim.geometry.deleteAttribute(name);
       if (vrm) bakePose(slim.geometry, mesh);
       vertices += slim.vertices;
       triangles += slim.triangles;
