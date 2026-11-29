@@ -159,6 +159,9 @@ function skinnedPrimitives(gltf) {
             ? { values: new Float64Array(gltf.json.accessors[primitive.attributes.POSITION].count * 2) }
             : gltf.accessor(primitive.attributes.TEXCOORD_0),
         uv1: primitive.attributes.TEXCOORD_1 === undefined ? null : gltf.accessor(primitive.attributes.TEXCOORD_1),
+        // (A garment's moves made its loosest, make_realistic.py loose_moves: Blender's axes, as its exporter
+        // writes a mesh's own attributes.)
+        loose: primitive.attributes._LOOSE === undefined ? null : gltf.accessor(primitive.attributes._LOOSE),
         joints: gltf.accessor(primitive.attributes.JOINTS_0),
         weights: gltf.accessor(primitive.attributes.WEIGHTS_0),
         index: gltf.accessor(primitive.indices),
@@ -229,6 +232,21 @@ function packMesh(primitive, texture, jointIndex, keep = () => true, share = 1, 
   }
   const partOf = primitive.partOf ? new Uint8Array(count) : null;
   if (partOf) for (const [v, n] of remap) partOf[n] = primitive.partOf[v];
+  // (A garment's moves made its loosest, in glTF's axes (x, up, forward from Blender's x, back, up), int16 in
+  // steps of its largest each way, `looseScale`.)
+  let loose = null;
+  const looseScale = [0, 0, 0];
+  if (primitive.loose) {
+    const moveOf = (v) => {
+      const [x, y, z] = [0, 1, 2].map((c) => primitive.loose.values[v * 3 + c]);
+      return [x, z, -y];
+    };
+    for (const v of remap.keys())
+      moveOf(v).forEach((value, c) => (looseScale[c] = Math.max(looseScale[c], Math.abs(value))));
+    loose = new Int16Array(count * 3);
+    for (const [v, n] of remap)
+      moveOf(v).forEach((value, c) => (loose[n * 3 + c] = Math.round((value / (looseScale[c] || 1)) * 32767)));
+  }
   const index = count > 65535 ? new Uint32Array(triangles.length * 3) : new Uint16Array(triangles.length * 3);
   triangles.forEach((tri, i) => tri.forEach((v, c) => (index[i * 3 + c] = remap.get(v))));
   const places = new Float32Array(count * 3);
@@ -286,6 +304,7 @@ function packMesh(primitive, texture, jointIndex, keep = () => true, share = 1, 
     index: b64(index),
     ...(far ? { far: b64(far) } : {}),
     ...(partOf ? { partOf: b64(partOf) } : {}),
+    ...(loose ? { loose: b64(loose), looseScale: looseScale.map((value) => Number(value.toPrecision(6))) } : {}),
     wide: index instanceof Uint32Array,
   };
 }

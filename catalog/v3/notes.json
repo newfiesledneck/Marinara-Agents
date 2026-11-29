@@ -26,6 +26,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.48",
+          "date": "2026-11-29",
+          "notes": "- Clothes have real thickness: each fabric has its own (satin thin, denim and knits thicker), and two new sliders under each garment, Thickness and Hem thickness, make it thinner or thicker.\n- Edges show the cloth's thickness: hems, bands and bindings are a rounded fold, bonded and lace edges are cut flat, and no edge stands off the skin.\n- The cloth just past an elastic, a ribbed cuff or a casing puffs out a little over it, as gathered cloth does.",
+          "highlight": false
+        },
+        {
           "version": "0.1.47",
           "date": "2026-11-29",
           "notes": "- Panties fit at the crotch: the gusset sits at the crotch instead of hanging down the inside of each thigh.\n- Low panties keep their sides whole at the hips, and a G-string's string goes all the way round the back.\n- Skin no longer shows through panties in flecks, and the small notch under one leg opening is gone.\n- The Censor tab's painted panties follow the crease of the leg, as the cheeky panties do.\n- The walk and the standing animations look more natural: feet under the hips, toes ahead, straighter arms, with no fighting stance.",
@@ -137,12 +143,6 @@
           "version": "0.1.29",
           "date": "2026-11-27",
           "notes": "- Sixteen new hair styles for the Realistic body, made of separate strands like its first four: buzz cut, short crop, pixie, side part, undercut, mohawk, afro, curly to the shoulders, straight to the shoulders, long with a fringe, long and wavy, ponytail, low ponytail, braid, bun and twin tails.\n- The long ones swing and lie over the shoulders and chest as the other strand styles do. The tails and the braid swing as one.\n- The hair is a little less shiny.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.28",
-          "date": "2026-11-27",
-          "notes": "- The Realistic body's hair is draped over the body. On a build with wider shoulders, a fuller chest or more weight, long hair used to pass through the skin; it now lies on the shoulders, chest and back and hangs on from there, in the preview and in a saved file.\n- In motion the hair meets the shoulders, upper arms, chest and breasts it rests on, where before it swung through whatever it lay against. It is also a little stiffer, so it comes back to how it lies.\n- With the hair's Movement slider at \"Held still\" the hair meets nothing and stays exactly as it lies.",
           "highlight": false
         }
       ]

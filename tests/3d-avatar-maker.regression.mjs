@@ -1860,6 +1860,37 @@ for (const figure of Object.values(made)) figure.dispose();
     const shorts = { bottom: { item: "leather_pants", options: { length: "micro" } } };
     const [alone, over] = [await drawnSkin(shorts), await drawnSkin({ ...shorts, panties: { item: "panties" } })];
     assert.ok(over <= alone, `panties under shorts leave no skin drawn under the shorts (${over} of ${alone})`);
+    // A garment's thickness: a look keeps it within CLOTH_THICKNESS; the cloth stands out from where it lies by its
+    // fabric's thickness as chosen, and a rim along its openings joins the two (realistic-clothes.js rimmed).
+    assert.equal(
+      checkLook({ realWear: { top: { item: "fitted_tee", thickness: 9, hemThickness: 0.1 } } }).realWear.top.thickness,
+      looks.CLOTH_THICKNESS[1],
+      "a garment's thickness is kept within its range",
+    );
+    {
+      const teeOf = async (top) => {
+        const figure = await createAvatar(dressed({ top }), "Test", "auto");
+        const { geometry } = mesh(figure, "cloth-fitted_tee");
+        const made = geometry.attributes.position.count - (geometry.userData.rimOf?.length ?? 0);
+        const out = {
+          made,
+          rims: geometry.userData.rimOf?.length ?? 0,
+          at: geometry.attributes.position.array.slice(),
+        };
+        figure.dispose();
+        return out;
+      };
+      const [usual, thick] = [await teeOf({ item: "fitted_tee" }), await teeOf({ item: "fitted_tee", thickness: 4 })];
+      assert.ok(usual.rims > 0 && thick.made === usual.made, "a garment has a rim along its openings");
+      let moved = 0;
+      for (let p = 0; p < usual.made; p++)
+        moved += Math.hypot(...[0, 1, 2].map((c) => thick.at[p * 3 + c] - usual.at[p * 3 + c]));
+      const jersey = looks.REALISTIC_FABRICS.find(([name]) => name === "jersey")[7];
+      assert.ok(
+        moved / usual.made > jersey * 2.5,
+        `a thicker garment stands further out (${((moved / usual.made) * 1000).toFixed(2)} mm)`,
+      );
+    }
     outfit.dispose();
     // Long hair draped again as the body moves (live-drape.js, the preview's): drawn in its style and pushed out
     // over the body as it is, so with the shoulders shrugged it lies differently; a saved file has the hair as

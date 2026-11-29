@@ -64,7 +64,7 @@
         },
         "id": "3d-avatar-maker",
         "name": "3D Avatar Maker",
-        "version": "0.1.47",
+        "version": "0.1.48",
         "description": "Build a realistic 3D avatar for a character or persona on its own Home tab: start from a ready-made face, shape the body and face, pick skin, eyes, hair and clothes, then save it as a VRM or GLB file and import it under the 3D Avatars agent. No other software is needed. Alpha: the avatar blinks, talks, shows feelings and swings its hair; more is coming. Install it, then open Home → 3D Avatar Maker.",
         "engine": {
           "min": "2.4.6",
@@ -284,8 +284,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "103102d872d5c78f74d465008485f4d307f1d13cecf6eee50287362a34cd1d3e",
-            "bytes": 1481825
+            "sha256": "7aaa95df705736b7b04c6678616514d391ab9aa32368790d6ebeaaee40533fc3",
+            "bytes": 1486517
           },
           {
             "path": "3d-avatar-maker-icon.webp",
@@ -1216,9 +1216,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/3d-avatar-maker.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/3d-avatar-maker-0.1.47.zip",
-        "sha256": "eefb29882a657031d3e4d5d59af6ca48804060b210b43c034bd34335366cacc8",
-        "bytes": 33602616
+        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/3d-avatar-maker-0.1.48.zip",
+        "sha256": "13af5078f661716933751667744283bdb24a09cf74b39520ce5820eddcf0e45e",
+        "bytes": 33607308
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/3d-avatar-maker/README.md"
     },
