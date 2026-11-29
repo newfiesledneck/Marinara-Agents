@@ -18,18 +18,19 @@ VRM the eyes move, and long hair, skirts and the bust swing too. What's built an
    eyes, nose and mouth, say), with pictures to pick from where a category has them, such as hairstyles, beards,
    brows, makeup and garments. The chosen category's sliders and colours are on the right, and each slider has a box
    beside it with its value, which you can also type. **Reset these** puts a group of sliders back to the body's own
-   shape. On a phone, the avatar stays at the top and the choices scroll under it. Drag the picture to turn the
-   avatar, scroll or pinch to zoom, and use **Whole body** and **Face** to jump between views. The **Face** list
-   under the picture plays the face's moves: blinking and looking at you, talking, or one expression held. In the
-   pose list, **Moving** turns the head and hips now and then and lifts each knee in a small step, to show the hair
-   and clothes swing. The **Animation** list starts with **In a chat**: the avatar as Marinara Engine shows it in a
-   chat, waiting, talking, thinking and listening. A chat plays no recorded animation: the Engine stands the avatar
-   with its arms at its sides and moves it a little itself, and these four do the same sums. The rest of the list is
-   there to see how the clothes and hair move: standing, looking around, talking, walking on the spot, turning
-   round, waving, dancing, celebrating, nodding, shaking its head, folding its arms, surprise, crying, drinking,
-   sitting, crouching and stretching. **Pause** holds it where it is and **Stop** goes back to the pose. The
-   **Face** and **Hand** views follow the part they show while it plays. Animations play only when you pick one, and
-   they're for the preview only: a saved file still rests in its A- or T-pose.
+   shape. On a phone, the avatar stays at the top and the choices scroll under it. The maker takes its colours from
+   your Engine theme. Drag the picture to turn the avatar, scroll or pinch to zoom, and use **Whole body** and
+   **Face** to jump between views. The **Face** list under the picture plays the face's moves: blinking and looking
+   at you, talking, or one expression held. In the pose list, **Moving** turns the head and hips now and then and
+   lifts each knee in a small step, to show the hair and clothes swing. The **Animation** list starts with **In a
+   chat**: the avatar as Marinara Engine shows it in a chat, waiting, talking, thinking and listening. A chat plays
+   no recorded animation: the Engine stands the avatar with its arms at its sides and moves it a little itself, and
+   these four do the same sums. The rest of the list is there to see how the clothes and hair move: standing,
+   looking around, talking, walking on the spot, turning round, waving, dancing, celebrating, nodding, shaking its
+   head, folding its arms, surprise, crying, drinking, sitting, crouching and stretching. **Pause** holds it where
+   it is and **Stop** goes back to the pose. The **Face** and **Hand** views follow the part they show while it
+   plays. Animations play only when you pick one, and they're for the preview only: a saved file still rests in its
+   A- or T-pose.
 5. On the **Save** tab, select **Save as VRM** (or **Save as GLB**).
 6. Open **Agents → 3D Avatars** and pick the same character or persona. Under **Avatar type**, choose
    **VRM model** and select **Import VRM** with the `.vrm` you saved. For a `.glb`, choose **GLB or FBX

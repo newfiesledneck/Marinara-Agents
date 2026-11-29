@@ -1455,9 +1455,10 @@ live in packages of their own.
 - **The Start tab** has the ten ready-made faces and one **New avatar** button. Race presets wait until ears,
   horns and tails fit this body (the user's choice).
 
-## Built: a layout like VRoid Studio's (0.1.39)
+## Built: tabs, picture grids and settings with their values (0.1.39)
 
-The user sent screenshots of VRoid Studio 2.16 and asked for a friendlier layout like it.
+The user asked for a friendlier layout: tabs across the top, picture grids on the left, the avatar in the middle,
+and the chosen item's settings, with their values, on the right.
 
 - **Tabs across the top:** Presets, Face, Hair, Body, Outfit, Generate and Save, in place of Start, Generate, Body,
   Face, Skin and eyes, Hair, Clothes and Save.
@@ -1480,6 +1481,11 @@ The user sent screenshots of VRoid Studio 2.16 and asked for a friendlier layout
   of `realistic-eyes.webp`. The kit has 168 files.
 - The test checks the tabs, that each sheet lists every item of its list, that every item finds its tile, and that
   each sheet in the kit is the size its list needs.
+- **The Engine's theme:** the maker's colours and rounding are the Engine theme's custom properties
+  (`--background`, `--card`, `--secondary`, `--border`, `--foreground`, `--muted-foreground`, `--primary`,
+  `--primary-foreground`, `--destructive`, `--warning`, `--radius`), which reach into its shadow root, so it
+  matches the user's app and any custom theme. The stage's glow is mixed from them too. Where a page has no theme
+  (the test page), the maker's own colours stand in, light or dark as the browser is set.
 
 ## Next, in order
 
