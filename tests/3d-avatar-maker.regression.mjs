@@ -3,13 +3,14 @@
 // back. Checks that a look is checked as it should be (an old one too), that a built figure stands on the floor
 // on a full humanoid skeleton, that a saved file holds only what is drawn, names its bones as Marinara Engine's
 // 3D Avatars agent reads them, needs no glTF extension the Engine refuses, and gives back the look it was made
-// from; and the face, the motions, the Generate tab and the parts that move on springs.
+// from; and the face, the motions, the Generate tab, the parts that move on springs and the Look tab's toon
+// shading, saved in a VRM as MToon.
 // Run: node tests/3d-avatar-maker.regression.mjs
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Box3 } from "three";
+import { Box3, Color } from "three";
 
 const kitRoot = join(dirname(fileURLToPath(import.meta.url)), "../packages/3d-avatar-maker/kit");
 globalThis.fetch = async (url) => {
@@ -168,7 +169,7 @@ const VRM_REQUIRED = [
   const { TABS } = await import("../packages/3d-avatar-maker/src/panel.js");
   assert.deepEqual(
     TABS.map(([tab]) => tab),
-    ["presets", "face", "hair", "body", "outfit", "generate", "save"],
+    ["presets", "face", "hair", "body", "outfit", "look", "generate", "save"],
     "the tabs across the top, in order",
   );
   const { SHEET_ACROSS, SHEETS, TILE, thumbStyle } = await import("../packages/3d-avatar-maker/src/thumbs.js");
@@ -2015,6 +2016,141 @@ for (const figure of Object.values(made)) figure.dispose();
   }
   for (const made of [figure, male, leggy, tall]) made.dispose();
 }
+// ── The Look tab (look.js): a part's toon shading, rim light and outline, drawn in the preview with MToon and saved
+// in a VRM as VRMC_materials_mtoon, which three-vrm (and so the Engine's VRM model) reads back as the preview draws it ──
+{
+  const { exportVrm } = await import("../packages/3d-avatar-maker/src/exporter.js");
+  const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
+  const { MToonMaterial, VRMLoaderPlugin } = await import("@pixiv/three-vrm");
+  const { lookIsOn, lookPartOf, MTOON_RENDER_ORDER } = await import("../packages/3d-avatar-maker/src/look.js");
+  // A look's Look settings are checked: only the parts there are, each setting within its range.
+  const checked = checkLook({
+    realLook: { skin: { on: true, toony: 5, outline: -2, shade: 0x123456, rim: "red" }, nose: { on: true } },
+  });
+  assert.deepEqual(Object.keys(checked.realLook), ["skin"], "only the Look's parts are kept");
+  assert.equal(checked.realLook.skin.toony, 1, "a setting is kept within its range");
+  assert.equal(checked.realLook.skin.outline, 0, "an outline is never less than none");
+  assert.equal(checked.realLook.skin.shade, 0x123456, "a shade colour of one's own is kept");
+  assert.equal(checked.realLook.skin.rim, 0xffffff, "a rim colour that isn't one is the usual");
+  assert.equal(
+    checkLook({ realLook: { skin: { toony: 0.5 } } }).realLook.skin.on,
+    false,
+    "a part is off unless it says",
+  );
+  assert.equal(looks.lookPreset("realistic"), undefined, "the Realistic preset turns every part off");
+  assert.ok(
+    looks.LOOK_PARTS.every(([part]) => looks.lookPreset("cel")[part].on),
+    "a toon preset turns every part on",
+  );
+  assert.equal(lookIsOn(startOf("female")), false, "a new avatar has its Look off");
+
+  // Off by default: a new avatar is drawn in its realistic materials.
+  const plain = await createAvatar(startOf("female"));
+  assert.ok(
+    plain.meshes.every((mesh) => !(mesh.material instanceof MToonMaterial) && !mesh.userData.look),
+    "with every part's Look off, nothing is drawn in toon shading",
+  );
+  plain.dispose();
+
+  const lookOn = startOf("female", {
+    realHair: "bob",
+    realWear: { top: { item: "tank_top", colour: 0x2a6a4a } },
+    realLook: {
+      ...looks.lookPreset("cel"),
+      skin: { ...looks.lookPreset("cel").skin, shade: 0x8a5a5a, outlineColour: 0x202040 },
+      eyes: { on: false },
+    },
+  });
+  const figure = await createAvatar(lookOn);
+  const partOf = (mesh) => lookPartOf(mesh.name);
+  const drawn = new Map();
+  for (const mesh of figure.meshes) {
+    const part = partOf(mesh);
+    const on = part && lookOn.realLook[part]?.on;
+    const [surface, outline] = [mesh.material].flat();
+    assert.equal(surface instanceof MToonMaterial, Boolean(on), `${mesh.name}: in toon shading only with its Look on`);
+    if (!on) continue;
+    drawn.set(mesh.name, { surface, outline });
+    assert.equal(mesh.renderOrder, MTOON_RENDER_ORDER, `${mesh.name}: drawn in the order a VRM app draws it`);
+    const outlined = /^skin_|^hair$|^beard$|^cloth-(?!.*-trim$)/u.test(mesh.name) && lookOn.realLook[part].outline > 0;
+    assert.equal(Boolean(outline?.isOutline), outlined, `${mesh.name}: an outline where the part may have one`);
+  }
+  assert.ok(drawn.has("skin_head") && drawn.has("hair") && drawn.has("cloth-tank_top"), "the parts turned on");
+  assert.ok(!drawn.get("hair").outline, "the presets leave the hair's strands without an outline");
+  assert.ok(!drawn.has("iris"), "a part left off keeps its realistic material");
+  const close = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-4, `${what}: ${a}, ${b} drawn`);
+  const sameColour = (a, b, what) => ["r", "g", "b"].forEach((c) => close(a[c], b[c], `${what} (${c})`));
+  const skin = drawn.get("skin_head").surface;
+  assert.ok(Math.abs(skin.shadingToonyFactor - 1) < 1e-6, "the preview draws the part's settings");
+  sameColour(skin.shadeColorFactor, new Color().setHex(0x8a5a5a), "the preview draws its shade colour");
+  assert.ok(Math.abs(drawn.get("skin_head").outline.outlineWidthFactor - 0.0016) < 1e-6, "and its outline, in metres");
+  // (A garment in toon shading is drawn in its colour as its base colour, its points' colours left aside.)
+  sameColour(drawn.get("cloth-tank_top").surface.color, new Color().setHex(0x2a6a4a), "a toon garment's colour");
+
+  // Node has no pictures to write: the realistic materials kept for the file lose theirs too (unpainted).
+  unpainted(figure);
+  for (const mesh of figure.meshes)
+    for (const [key, value] of Object.entries(mesh.userData.look?.plain ?? {}))
+      if (value?.isTexture) mesh.userData.look.plain[key] = null;
+
+  // A GLB is saved in the realistic materials, one for each part: no toon shading, no outline.
+  const glb = readGlb((await exportGlb(figure, { look: lookOn })).bytes).json;
+  assert.ok(!glb.extensionsUsed?.includes("VRMC_materials_mtoon"), "a GLB is saved without the Look");
+  assert.equal(glb.materials.length, figure.meshes.length, "a GLB has one material for each part, and no outline");
+
+  // A VRM keeps it: each toon part's material carries MToon, with the values the preview draws.
+  const saved = await exportVrm(figure, { look: lookOn, terms: { author: "Tester" } });
+  const json = readGlb(saved.bytes).json;
+  assert.ok(json.extensionsUsed.includes("VRMC_materials_mtoon"), "a VRM with the Look on says it uses MToon");
+  assert.equal(
+    json.materials.filter((material) => material.extensions?.VRMC_materials_mtoon).length,
+    drawn.size,
+    "a VRM has an MToon material for each toon part, and no outline material of its own",
+  );
+  const tank = json.materials.find((material) => material.name.startsWith("cloth-tank_top-"));
+  assert.ok(
+    !json.meshes.some((mesh) =>
+      mesh.primitives.some(
+        (primitive) =>
+          primitive.material === json.materials.indexOf(tank) && primitive.attributes.COLOR_0 !== undefined,
+      ),
+    ),
+    "a toon garment is saved without its points' colours, as it's drawn",
+  );
+  assert.equal(tank.occlusionTexture, undefined, "and without its detail picture");
+  const loader = new GLTFLoader();
+  loader.register((parser) => new VRMLoaderPlugin(parser));
+  const bytes = saved.bytes;
+  const gltf = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), "");
+  const read = new Map();
+  gltf.scene.traverse((node) => node.isMesh && read.set(node.name, node));
+  for (const [name, { surface, outline }] of drawn) {
+    const node = read.get(name);
+    assert.ok(node, `${name}: in the VRM`);
+    const [loaded, loadedOutline] = [node.material].flat();
+    assert.ok(loaded instanceof MToonMaterial, `${name}: three-vrm reads it as MToon`);
+    for (const key of [
+      "shadingToonyFactor",
+      "shadingShiftFactor",
+      "giEqualizationFactor",
+      "rimLightingMixFactor",
+      "parametricRimFresnelPowerFactor",
+      "parametricRimLiftFactor",
+      "outlineWidthFactor",
+      "outlineLightingMixFactor",
+    ])
+      close(loaded[key], surface[key], `${name}: ${key}`);
+    for (const key of ["color", "shadeColorFactor", "parametricRimColorFactor", "outlineColorFactor"])
+      sameColour(loaded[key], surface[key], `${name}: ${key}`);
+    assert.equal(loaded.outlineWidthMode, surface.outlineWidthMode, `${name}: its outline's mode`);
+    assert.equal(loaded.side, surface.side, `${name}: drawn from the same side`);
+    assert.equal(Boolean(loadedOutline?.isOutline), Boolean(outline), `${name}: outlined as the preview is`);
+    assert.equal(node.renderOrder, MTOON_RENDER_ORDER, `${name}: in the preview's order`);
+  }
+  assert.ok(!(read.get("iris").material instanceof MToonMaterial), "a part left off is read back realistic");
+  figure.dispose();
+}
+
 // ── Parts that move on springs, each with a switch and an amount in the look (physics.js): the hair, the bust
 // and the buttocks, on the Realistic body (realistic-physics.js) ──
 {

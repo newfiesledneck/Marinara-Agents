@@ -73,6 +73,7 @@ main { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: auto
 .panel.wide { width: 440px; }
 .panel > h2 { font-size: 17px; margin: 0 0 4px; font-weight: 650; }
 .picked { margin: 0 0 10px; }
+.preset { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 4px 10px; align-items: center; margin: 0 0 10px; }
 .panel > .swatches { margin: 0 0 16px; }
 button.reset { margin-top: 4px; }
 .group { margin: 0 0 16px; }

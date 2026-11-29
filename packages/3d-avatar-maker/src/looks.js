@@ -136,7 +136,106 @@ export function checkLook(raw) {
   // only where it differs from the usual (on, amount 1).
   const physics = checkPhysics(raw.physics);
   if (physics) look.physics = physics;
+  // The Look tab's settings for each part (look.js): { part: { on, toony, shift, shade?, rim, rimStrength, rimPower,
+  // rimLift, outline, outlineColour, outlineMix } }, each within its range (LOOK_SETTINGS).
+  const realLook = checkRealLook(raw.realLook);
+  if (realLook) look.realLook = realLook;
   return look;
+}
+
+/**
+ * The Look tab's parts (look.js draws each with the toon material a VRM saves): [part, label, what it covers,
+ * whether it may have an outline]. A part keeps its realistic material until its Look is turned on.
+ */
+export const LOOK_PARTS = [
+  ["skin", "Skin", "The skin of the face and body, and the inside of the mouth.", true],
+  ["hair", "Hair", "The hair, brows, lashes and beard. The outline goes round the hair and beard only.", true],
+  ["eyes", "Eyes", "The whites, the irises and the clear front of each eye. Eyes have no outline.", false],
+  ["clothes", "Clothes", "Every garment worn.", true],
+];
+/**
+ * A part's Look settings, [setting, least, most, usual]: how sharp the edge between light and shade is (MToon's
+ * shading toony factor), where it falls (its shading shift), how strong, tight and lifted the rim of light is,
+ * the outline's width in millimetres and how much the light colours it. Colours (shade, rim, outlineColour) are
+ * apart: LOOK_COLOURS.
+ */
+export const LOOK_SETTINGS = [
+  ["toony", 0, 1, 0.9],
+  ["shift", -1, 1, 0],
+  ["rimStrength", 0, 1, 0],
+  ["rimPower", 0.5, 20, 5],
+  ["rimLift", 0, 1, 0],
+  ["outline", 0, 10, 0],
+  ["outlineMix", 0, 1, 1],
+];
+/** A part's Look colours and their usual ones: the shade has none (the part's own colour, darker, look.js). */
+export const LOOK_COLOURS = { shade: undefined, rim: 0xffffff, outlineColour: 0x1a1414 };
+
+/** A part's Look settings filled in: `raw`'s where valid, the usual for the rest; `on` only if it says so. */
+export function lookPart(raw = {}) {
+  const part = { on: raw?.on === true };
+  for (const [setting, least, most, usual] of LOOK_SETTINGS) {
+    const value = Number(raw?.[setting]);
+    part[setting] = Number.isFinite(value) ? Math.round(Math.max(least, Math.min(most, value)) * 1000) / 1000 : usual;
+  }
+  for (const [colour, usual] of Object.entries(LOOK_COLOURS)) {
+    if (isColour(raw?.[colour])) part[colour] = raw[colour];
+    else if (usual !== undefined) part[colour] = usual;
+  }
+  return part;
+}
+
+/** A look's `realLook` made safe: each part of LOOK_PARTS it names, filled in (lookPart); undefined if none. */
+function checkRealLook(raw) {
+  if (!isRecord(raw)) return undefined;
+  const parts = LOOK_PARTS.filter(([part]) => isRecord(raw[part])).map(([part]) => [part, lookPart(raw[part])]);
+  return parts.length ? Object.fromEntries(parts) : undefined;
+}
+
+/**
+ * Ready-made Looks, each for every part at once: [value, label, what it does, a part's settings (lookPart), or
+ * null for every part's Look off]. `parts` has what differs for a part: the hair is made of thin strands, which an
+ * outline would draw each in a dark line, so the presets leave it without one.
+ */
+export const LOOK_PRESETS = [
+  ["realistic", "Realistic", "Every part as it's made: each part's Look off.", null],
+  [
+    "soft",
+    "Soft toon",
+    "A soft edge between light and shade, a faint rim of light, and no outlines.",
+    { on: true, toony: 0.5, shift: -0.1, rimStrength: 0.2, rimPower: 4, rimLift: 0.1 },
+  ],
+  [
+    "outlined",
+    "Outlined",
+    "Smooth shading with a thin dark outline round the figure and its clothes.",
+    { on: true, toony: 0.7, shift: 0, outline: 1, outlineMix: 1, parts: { hair: { outline: 0 } } },
+  ],
+  [
+    "cel",
+    "Cel shaded",
+    "Light and shade as two flat tones with a hard edge, a bright rim, and a bold outline.",
+    {
+      on: true,
+      toony: 1,
+      shift: -0.05,
+      rimStrength: 0.35,
+      rimPower: 6,
+      rimLift: 0,
+      outline: 1.6,
+      outlineMix: 0.5,
+      // (A rim on thin strands lights a whole lock: the hair's is fainter.)
+      parts: { hair: { outline: 0, rimStrength: 0.12 } },
+    },
+  ],
+];
+
+/** The `realLook` a Look preset sets: every part with the preset's settings, or undefined (every part off). */
+export function lookPreset(value) {
+  const [, , , settings] = LOOK_PRESETS.find(([preset]) => preset === value) ?? [];
+  if (!settings) return undefined;
+  const { parts = {}, ...all } = settings;
+  return Object.fromEntries(LOOK_PARTS.map(([part]) => [part, lookPart({ ...all, ...parts[part] })]));
 }
 
 /** The body (realistic.js), the maker's one: a look's `body`. */

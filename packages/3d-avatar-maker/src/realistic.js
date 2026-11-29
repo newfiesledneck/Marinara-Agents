@@ -25,6 +25,7 @@ import {
 import { CARRY_NEAREST, carry, nearestOf } from "./carry.js";
 import { drape, skinCloud, strandOrder } from "./drape.js";
 import { liveDrape } from "./live-drape.js";
+import { applyLook } from "./look.js";
 import { FACE_MOVES } from "./face.js";
 import { standFigure } from "./figure.js";
 import { geometryOf, load, rigOf, texture, urlOf, view } from "./kitfiles.js";
@@ -981,6 +982,10 @@ export async function createRealistic(look = {}) {
   figure.springs = [];
   figure.colliders = [];
   soft.finish(figure);
+  // The Look tab's toon shading, rim light and outlines on the parts it's on for (look.js): before the hair is draped
+  // as it moves, so the drape reaches its toon material too.
+  const letLookGo = applyLook(figure, filled);
+  owned.push(letLookGo);
   // The hair draped over the body as it is now, each frame (the preview's: live-drape.js), with the hair's Movement
   // switch: over the neck, shoulders, chest, back and arms.
   if (lives.length) {

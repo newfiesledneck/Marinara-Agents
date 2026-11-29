@@ -24,6 +24,11 @@ import {
   REALISTIC_HAIR,
   REALISTIC_SHAPES,
   HEIGHTS,
+  LOOK_PARTS,
+  LOOK_PRESETS,
+  LOOK_SETTINGS,
+  lookPart,
+  lookPreset,
   MAKEUP_LAYERS,
   MAKEUP_PRESETS,
   makeupPreset,
@@ -33,6 +38,7 @@ import {
   TINT,
 } from "./looks.js";
 import { PHYSICS_AMOUNT, PHYSICS_PARTS, physicsOf } from "./physics.js";
+import { lookIsOn } from "./look.js";
 import { thumbStyle } from "./thumbs.js";
 import { hexNumber, hexText } from "./util.js";
 
@@ -73,6 +79,7 @@ export const TABS = [
   ["hair", "Hair"],
   ["body", "Body"],
   ["outfit", "Outfit"],
+  ["look", "Look"],
   ["generate", "Generate"],
   ["save", "Save"],
 ];
@@ -129,6 +136,7 @@ function slider({
   onInput,
   toBox = (value) => Math.round(value * 100),
   fromBox = (typed) => typed / 100,
+  boxStep = 1,
 }) {
   const id = nextId();
   const control = h("input", {
@@ -149,7 +157,7 @@ function slider({
     class: "value",
     min: toBox(least),
     max: toBox(most),
-    step: 1,
+    step: boxStep,
     value: toBox(at),
     "aria-label": `${name}: value`,
     title: `${name}: type a value from ${toBox(least)} to ${toBox(most)}`,
@@ -248,6 +256,23 @@ function shapeGroups(tab) {
     groups.set(entry[6], [...(groups.get(entry[6]) ?? []), entry]);
   return [...groups];
 }
+
+/** What the Look tab's every page says first: where its settings are kept. */
+const LOOK_SAYS =
+  "The Look is saved in a VRM, and any VRM app draws it, the 3D Avatars agent's too. A GLB is saved without it, in the realistic materials.";
+/** Colours to pick for a Look's shade, rim and outline: [hex, label]. */
+const LOOK_SWATCHES = [
+  [0x1a1414, "Near black"],
+  [0x3a2a3a, "Dark plum"],
+  [0x2a3550, "Dark blue"],
+  [0x5a3a3a, "Dark rose"],
+  [0x8a6a78, "Mauve"],
+  [0xb88a7a, "Warm shade"],
+  [0xffffff, "White"],
+  [0xffe8c8, "Warm white"],
+  [0xc8e0ff, "Cool white"],
+  [0xffb0d0, "Pink"],
+];
 
 /** The order the outfit's places are listed in: the outer garments first. */
 const OUTFIT_ORDER = ["top", "bottom", "bra", "panties"];
@@ -576,6 +601,179 @@ export function createPanel(actions) {
     };
   };
 
+  /** One part's Look (looks.js LOOK_PARTS): its switch, then its shading, rim light and outline. */
+  const lookCategory = ([part, label, covers, outlineAllowed], filled) => ({
+    id: part,
+    label,
+    build: () => {
+      const settings = lookPart(filled.realLook?.[part]);
+      // (The part's settings as they are now: a slider being dragged doesn't redraw the panel.)
+      let now = settings;
+      const set = (patch, redraw = true) => {
+        now = { ...now, ...patch };
+        change({ realLook: { [part]: now } }, redraw);
+      };
+      const lookSlider = (setting, name, says, ends, box = {}) => {
+        const [, least, most] = LOOK_SETTINGS.find(([each]) => each === setting);
+        return slider({
+          name,
+          says,
+          ends,
+          least,
+          most,
+          at: now[setting],
+          onInput: (value) => set({ [setting]: value }, false),
+          ...box,
+        });
+      };
+      // (Millimetres and the rim's tightness are shown as they are, to a tenth.)
+      const tenths = {
+        step: 0.1,
+        boxStep: 0.1,
+        toBox: (value) => Math.round(value * 10) / 10,
+        fromBox: (typed) => typed,
+      };
+      return {
+        says: `${covers} ${LOOK_SAYS}`,
+        controls: [
+          h(
+            "label",
+            { class: "check" },
+            h("input", {
+              type: "checkbox",
+              checked: settings.on,
+              onchange: (event) => set({ on: event.target.checked }),
+            }),
+            ` Toon look on for the ${label.toLowerCase()}. Off, it keeps its realistic material and the settings below wait.`,
+          ),
+          group(
+            "Shading",
+            "How the side away from the light is drawn.",
+            colours(
+              "Shade colour",
+              LOOK_SWATCHES,
+              settings.shade,
+              (hex, redraw) => set({ shade: hex }, redraw),
+              "The colour of the shaded side, laid over the part's own picture. Left alone, the part's own colour, darker.",
+            ),
+            settings.shade !== undefined
+              ? h(
+                  "button",
+                  {
+                    type: "button",
+                    onclick: () => {
+                      const { shade: _shade, ...rest } = now;
+                      now = rest;
+                      change({ realLook: { [part]: rest } });
+                    },
+                  },
+                  "Shade in the part's own colour, darker",
+                )
+              : null,
+            lookSlider(
+              "toony",
+              "Shading edge",
+              "How sharp the edge between light and shade is: a smooth fade, or two flat tones.",
+              ["Soft", "Hard"],
+            ),
+            lookSlider(
+              "shift",
+              "Shade area",
+              "Where the edge falls: more of the part in shade, or more of it lit. The middle is the toon material's own.",
+              ["More shade", "More light"],
+            ),
+          ),
+          group(
+            "Rim light",
+            "A glow along the part's edges as seen from the camera, as if lit from behind.",
+            colours(
+              "Rim colour",
+              LOOK_SWATCHES,
+              settings.rim,
+              (hex, redraw) => set({ rim: hex }, redraw),
+              "The colour of the rim of light.",
+            ),
+            lookSlider("rimStrength", "Rim strength", "How bright the rim is. At none, there's no rim.", [
+              "None",
+              "Strong",
+            ]),
+            lookSlider(
+              "rimPower",
+              "Rim width",
+              "How far in from the edge the rim reaches: wide and soft, or a thin line at the very edge.",
+              ["Wide", "Thin"],
+              tenths,
+            ),
+            lookSlider("rimLift", "Rim spread", "Spreads the rim inward over more of the part.", [
+              "At the edge",
+              "Spread",
+            ]),
+          ),
+          outlineAllowed
+            ? group(
+                "Outline",
+                part === "hair"
+                  ? "A line drawn round the hair and beard, in millimetres: the same width up close and far away."
+                  : "A line drawn round the part, in millimetres: the same width up close and far away.",
+                lookSlider(
+                  "outline",
+                  "Outline width",
+                  "How wide the outline is, in millimetres. At 0, none.",
+                  ["None", "10 mm"],
+                  tenths,
+                ),
+                colours(
+                  "Outline colour",
+                  LOOK_SWATCHES,
+                  settings.outlineColour,
+                  (hex, redraw) => set({ outlineColour: hex }, redraw),
+                  "The outline's colour.",
+                ),
+                lookSlider(
+                  "outlineMix",
+                  "Outline lighting",
+                  "Whether the outline keeps its colour everywhere, or is darker on the shaded side, as the part is.",
+                  ["Its own colour", "Lit as the part"],
+                ),
+              )
+            : null,
+          part === "clothes"
+            ? h(
+                "p",
+                { class: "says" },
+                "With its Look on, a garment is drawn in one colour (a fading one in a colour between its two), without its seams and stitching: toon shading has no place for them, in the preview or a saved VRM.",
+              )
+            : null,
+        ],
+      };
+    },
+  });
+
+  /** The Look tab: its presets, then a category for each part. */
+  const lookCategories = ({ filled }) => [
+    {
+      id: "presets",
+      label: "Presets",
+      build: () => ({
+        title: "Look presets",
+        says: `Ready-made toon looks, each for the skin, hair, eyes and clothes at once. Every setting stays adjustable on each part's own page. ${LOOK_SAYS}`,
+        controls: LOOK_PRESETS.map(([value, label, says]) =>
+          h(
+            "div",
+            { class: "preset" },
+            h(
+              "button",
+              { type: "button", title: says, onclick: () => change({ realLook: { $set: lookPreset(value) ?? {} } }) },
+              label,
+            ),
+            h("span", { class: "says" }, says),
+          ),
+        ),
+      }),
+    },
+    ...LOOK_PARTS.map((part) => lookCategory(part, filled)),
+  ];
+
   /**
    * Each tab's categories, as [{ id, label, build }]. `build()` gives what the chosen one shows: { title (its
    * label unless given), says, grid (pictures to pick from, for the left column: { says, element }), controls
@@ -861,6 +1059,8 @@ export function createPanel(actions) {
       },
     ],
 
+    look: (info) => lookCategories(info),
+
     outfit: ({ filled }) => [
       ...[...REALISTIC_SLOTS]
         .sort(([a], [b]) => (OUTFIT_ORDER.indexOf(a) + 1 || 99) - (OUTFIT_ORDER.indexOf(b) + 1 || 99))
@@ -948,6 +1148,13 @@ export function createPanel(actions) {
             "Save as GLB",
           ),
         ),
+        lookIsOn(look)
+          ? h(
+              "p",
+              { class: "says" },
+              "A GLB is saved without the Look tab's toon shading, rim light and outlines, in the realistic materials. A VRM keeps them.",
+            )
+          : null,
         exported
           ? h(
               "p",

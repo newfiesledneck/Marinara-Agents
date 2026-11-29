@@ -1487,32 +1487,65 @@ and the chosen item's settings, with their values, on the right.
   matches the user's app and any custom theme. The stage's glow is mixed from them too. Where a page has no theme
   (the test page), the maker's own colours stand in, light or dark as the browser is set.
 
+## Built: the Look tab, toon shading saved in a VRM (0.1.40)
+
+The user's rule: the Look tab holds only settings that are saved with the model, so they show wherever it's
+imported. They chose a VRM only (a GLB says it's saved without them) and each part on by itself, off to start.
+
+- **The Look tab** (after Outfit): Presets, then Skin, Hair (with the brows, lashes and beard), Eyes and
+  Clothes. Each part has its switch first, then Shading (a shade colour, or the part's own darker; the edge's
+  hardness and where it falls), Rim light (colour, strength, width, spread) and Outline (width in millimetres,
+  colour, how much the light darkens it; none for the eyes, and round the hair and beard only, not the brows
+  and lashes). The presets set every part at once: Realistic (all off), Soft toon, Outlined and Cel shaded;
+  the toon ones leave the hair without an outline, as its thin strands would each be drawn in a dark line.
+  Every page's first line says the Look is saved in a VRM and a GLB without it; Save as GLB says the same when
+  any part is on.
+- **The look:** `realLook`, { part: { on, toony, shift, shade?, rim, rimStrength, rimPower, rimLift, outline,
+  outlineColour, outlineMix } }, checked by `checkLook` (looks.js `LOOK_PARTS`, `LOOK_SETTINGS`,
+  `LOOK_PRESETS`), merged part by part like the other records. Generate leaves it alone.
+- **The preview** (`src/look.js applyLook`, at the end of the build): each mesh of a part that's on is drawn
+  with three-vrm's `MToonMaterial`, made from the same values the VRM saves (`mtoonValues`), with its base
+  colour, picture, relief, see-through and sides; an outline is a second material drawn from the back, as
+  three-vrm's loader adds it, and the mesh is drawn in the loader's render order. The shade is the shade colour
+  times the part's picture (`shadeMultiplyTexture`), so the skin keeps its freckles and makeup in shade. The
+  hair's live drape patches every material the hair is drawn with, after MToon's own set-up.
+- **What toon shading can't carry:** a garment's colours on its points (a fade between two colours), its detail
+  picture (seams, stitching) and roughness. A garment with its Look on is drawn in one colour, between its two
+  if it fades, without the detail, in the preview and the VRM alike, and its page says so.
+- **The VRM** (`exporter.js`): each toon part is written once, from its realistic material with the colour it's
+  drawn in, carrying `VRMC_materials_mtoon` (listed in `extensionsUsed`); its outline is the reader's to draw.
+  Its standard material stays as the fallback for readers that don't know VRM. A GLB is written from the
+  realistic materials, as before.
+- **Proof:** the test turns a look's parts on, checks the preview's materials, saves a GLB (no MToon, no outline)
+  and a VRM, and reads the VRM back with three-vrm's `VRMLoaderPlugin`: each toon part is an `MToonMaterial` with
+  the preview's values, colours and outline, and a part left off is read back realistic. In the browser,
+  `/faces?saved=vrm&lights=engine` drew two looks beside their saved VRMs under the Engine's chat lighting, and they
+  matched.
+
 ## Next, in order
 
-1. **A Look tab:** outline, rim light and shading, each per part (hair, face, body, accessories). They
-   are MToon's settings, which a saved VRM carries.
-2. **Tops, skirts and dresses as families.** Tops: necklines (scoop, V, deep V, square), crop and knotted under
+1. **Tops, skirts and dresses as families.** Tops: necklines (scoop, V, deep V, square), crop and knotted under
    the bust, straps and sleeves. Skirts: lengths. Dresses: lengths, necklines, shoulders, sleeves. Each needs a
    neckline and armhole edge (`_unrolled`).
-3. **Fit the accessories to this body:** the Accessories pack's jewellery, glasses, hats, horns, tails, wings and
+2. **Fit the accessories to this body:** the Accessories pack's jewellery, glasses, hats, horns, tails, wings and
    things to hold (`assets/models/packs`), then race presets with them (pointed ears are already a slider).
-4. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and
+3. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and
    the hair swinging.
-5. **Smaller saved files.** three's exporter writes each face key for every vertex of the body; sparse
+4. **Smaller saved files.** three's exporter writes each face key for every vertex of the body; sparse
    accessors (only the vertices a key moves) would take a few megabytes off each file. A VRM thumbnail
    picture in the meta.
-6. **Faces on what's worn.** Hair, hats, masks and other clothes don't follow the face's keys yet (a face
+5. **Faces on what's worn.** Hair, hats, masks and other clothes don't follow the face's keys yet (a face
    mask doesn't open with the mouth); the maker could carry them from the skin as it does the sliders.
-7. **More expressions.** Visemes beyond VRM's five vowels, a wink and a smirk as custom expressions.
-8. **Colliders that allow for what's worn:** a cloak over a dress swings on its own chains through the
+6. **More expressions.** Visemes beyond VRM's five vowels, a wink and a smirk as custom expressions.
+7. **Colliders that allow for what's worn:** a cloak over a dress swings on its own chains through the
    dress's, and hair passes into a thick cloak.
-9. **More to change:** a grip for a hand that holds something (the sword, microphone, racket and bag sit in an
+8. **More to change:** a grip for a hand that holds something (the sword, microphone, racket and bag sit in an
    open hand, and the guitar's neck floats where a hand would hold it); a held piece for the other hand (each is
    fitted for one); skin texture layers (scars, tattoos) painted as the makeup is; patterns and
    pictures on clothing; more face sliders.
-10. **Generate avatar, tried on real models.** Check how well a few connections (with and without sight)
-    follow the menu, and tune the instructions or the menu's wording from what they get wrong.
-11. **Anime style.** A head for each body built for it, eye pictures, a hair set, flat shading with an
+9. **Generate avatar, tried on real models.** Check how well a few connections (with and without sight)
+   follow the menu, and tune the instructions or the menu's wording from what they get wrong.
+10. **Anime style.** A head for each body built for it, eye pictures, a hair set, flat shading with an
     outline (MToon, VRM only). The body below the neck and all clothing are shared.
 
 ## Known rough edges

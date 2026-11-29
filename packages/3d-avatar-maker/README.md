@@ -13,24 +13,24 @@ VRM the eyes move, and long hair, skirts and the bust swing too. What's built an
 1. Install **3D Avatar Maker** from **Agents → Agent Organizer**. It needs no restart.
 2. Open **Home → 3D Avatar Maker**.
 3. In **For**, pick the character or persona the avatar is for, or leave it on a free draft.
-4. Work through the tabs across the top: **Presets**, **Face**, **Hair**, **Body** and **Outfit**, or let a model
-   start you off on the **Generate** tab (optional, below). Each tab lists its categories on the left (the face's
-   eyes, nose and mouth, say), with pictures to pick from where a category has them, such as hairstyles, beards,
-   brows, makeup and garments. The chosen category's sliders and colours are on the right, and each slider has a box
-   beside it with its value, which you can also type. **Reset these** puts a group of sliders back to the body's own
-   shape. On a phone, the avatar stays at the top and the choices scroll under it. The maker takes its colours from
-   your Engine theme. Drag the picture to turn the avatar, scroll or pinch to zoom, and use **Whole body** and
-   **Face** to jump between views. The **Face** list under the picture plays the face's moves: blinking and looking
-   at you, talking, or one expression held. In the pose list, **Moving** turns the head and hips now and then and
-   lifts each knee in a small step, to show the hair and clothes swing. The **Animation** list starts with **In a
-   chat**: the avatar as Marinara Engine shows it in a chat, waiting, talking, thinking and listening. A chat plays
-   no recorded animation: the Engine stands the avatar with its arms at its sides and moves it a little itself, and
-   these four do the same sums. The rest of the list is there to see how the clothes and hair move: standing,
-   looking around, talking, walking on the spot, turning round, waving, dancing, celebrating, nodding, shaking its
-   head, folding its arms, surprise, crying, drinking, sitting, crouching and stretching. **Pause** holds it where
-   it is and **Stop** goes back to the pose. The **Face** and **Hand** views follow the part they show while it
-   plays. Animations play only when you pick one, and they're for the preview only: a saved file still rests in its
-   A- or T-pose.
+4. Work through the tabs across the top: **Presets**, **Face**, **Hair**, **Body**, **Outfit** and **Look**, or let
+   a model start you off on the **Generate** tab (optional, below). Each tab lists its categories on the left (the
+   face's eyes, nose and mouth, say), with pictures to pick from where a category has them, such as hairstyles,
+   beards, brows, makeup and garments. The chosen category's sliders and colours are on the right, and each slider
+   has a box beside it with its value, which you can also type. **Reset these** puts a group of sliders back to the
+   body's own shape. On a phone, the avatar stays at the top and the choices scroll under it. The maker takes its
+   colours from your Engine theme. Drag the picture to turn the avatar, scroll or pinch to zoom, and use **Whole
+   body** and **Face** to jump between views. The **Face** list under the picture plays the face's moves: blinking
+   and looking at you, talking, or one expression held. In the pose list, **Moving** turns the head and hips now and
+   then and lifts each knee in a small step, to show the hair and clothes swing. The **Animation** list starts with
+   **In a chat**: the avatar as Marinara Engine shows it in a chat, waiting, talking, thinking and listening. A chat
+   plays no recorded animation: the Engine stands the avatar with its arms at its sides and moves it a little
+   itself, and these four do the same sums. The rest of the list is there to see how the clothes and hair move:
+   standing, looking around, talking, walking on the spot, turning round, waving, dancing, celebrating, nodding,
+   shaking its head, folding its arms, surprise, crying, drinking, sitting, crouching and stretching. **Pause**
+   holds it where it is and **Stop** goes back to the pose. The **Face** and **Hand** views follow the part they
+   show while it plays. Animations play only when you pick one, and they're for the preview only: a saved file still
+   rests in its A- or T-pose.
 5. On the **Save** tab, select **Save as VRM** (or **Save as GLB**).
 6. Open **Agents → 3D Avatars** and pick the same character or persona. Under **Avatar type**, choose
    **VRM model** and select **Import VRM** with the `.vrm` you saved. For a `.glb`, choose **GLB or FBX
@@ -86,6 +86,17 @@ file you save, and you import that file yourself.
   panties and a strapless bra on a female build, boxer briefs on a male one (the first slider decides which).
   **Painted underwear** on the Outfit tab is ticked to start with; untick it for bare skin as the model has
   it. Your choice is remembered in the browser, so a new or generated avatar starts the way you last left it.
+
+- **Look:** toon shading for the skin, the hair (with the brows, lashes and beard), the eyes and the clothes,
+  each turned on by itself; every part keeps its realistic material until you do. For each part: the shade
+  colour (left alone, the part's own colour, darker), how hard the edge between light and shade is and where it
+  falls; a rim of light along its edges, its colour, strength, width and spread; and an outline (not on the
+  eyes), its width in millimetres, its colour and whether the light darkens it. **Presets** sets every part at
+  once: Realistic (all off), Soft toon, Outlined and Cel shaded. The Look is saved in a VRM as its toon material
+  (MToon), which every VRM app draws, the 3D Avatars agent's **VRM model** too, and the preview draws the parts
+  just as the saved VRM does. A GLB has no place for it and is saved in the realistic materials; the Look tab
+  and the **Save as GLB** button both say so. A garment with its Look on is drawn in one colour (a fading one in
+  a colour between its two), without its seams and stitching, as toon shading has no place for them.
 
 Every slider's middle (or, for a slider with one end, its left) is the body's own shape, and each control says
 what it changes. Makeup and stubble start at none.
@@ -150,7 +161,9 @@ their colours, and their seams, pockets and hems as shading.
   little, and a skirt follows the legs; a VRM app only pushes each chain away from a leg.) The file carries the
   terms you set under **The VRM's terms** on the Save tab: your name as the author, who may use the avatar,
   commercial use, sharing and changes, credit, and four uses VRM forbids unless allowed. They start at VRM's
-  most careful choices, and the maker keeps yours in this browser for the next avatar.
+  most careful choices, and the maker keeps yours in this browser for the next avatar. A part with its Look
+  on is saved in toon shading (`VRMC_materials_mtoon`), with its standard material beside it for apps that
+  don't read VRM.
 - **GLB** (`.glb`) is a plain 3D model resting in an A-pose, for the 3D Avatars agent's **GLB or FBX model**
   or any 3D tool. It keeps the chains' and the bust's bones, but nothing swings them there.
 
@@ -211,7 +224,8 @@ however you like, with no credit required:
   Animation Library 2 (CC0). They play in the preview only; a saved file doesn't carry them.
 
 [kit/CREDITS.md](kit/CREDITS.md) lists each file. The package's code is under the repository's licence, and
-its bundle includes [three.js](https://threejs.org/) (MIT).
+its bundle includes [three.js](https://threejs.org/) and three-vrm's MToon material
+([three-vrm](https://github.com/pixiv/three-vrm)), both MIT.
 
 3D Avatar Maker began from the avatar built for Wanderworld, another package in this repository, and keeps
 its own copy of those files and code. A look saved from Wanderworld's Look card opens here, as described above.
@@ -226,6 +240,9 @@ its own copy of those files and code. A look saved from Wanderworld's Look card 
   picture sheets from the avatar (`dev/thumbs.js`) into `dev/out/`. Copy them to `assets/textures/realistic/`
   and run `node scripts/build-3d-avatar-maker-kit.mjs`. Draw them again after adding a hair style, beard,
   garment, fabric, makeup preset or ready-made face.
+- The Look tab: `src/look.js` draws a part in MToon and gives the values a VRM saves (`exporter.js` writes
+  them). `/faces?saved=vrm&lights=engine` draws each look beside its saved VRM, read back with three-vrm's
+  loader under the Engine's chat lighting, to compare them.
 - Test: `node tests/3d-avatar-maker.regression.mjs`.
 - The body: `assets/scripts/make_realistic.py` builds its model, hair and pictures from the Vitruvian character
   (kept outside the repository; `VITRUVIAN_DATA` says where, and `VITRUVIAN_PROJECT` where the Vitruvian

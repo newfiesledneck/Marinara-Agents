@@ -21,7 +21,7 @@ const NAME = "3D Avatar Maker";
 const packageRoot = join(repoRoot, "packages", PACKAGE_ID);
 const artifactsDir = join(repoRoot, "artifacts");
 
-const VERSION = "0.1.39";
+const VERSION = "0.1.40";
 // A Home tab with its own icon, serving its own asset files (the kit: bodies, hair, clothing). The
 // Capability API and Engine minimum are Wanderworld's, the package this one began from, which uses the
 // same two surfaces (a Home tab and package assets).
@@ -63,7 +63,7 @@ const bundled = await build({
   logLevel: "silent",
   banner: {
     js:
-      `// ${NAME} ${VERSION} — Marinara Engine Home tab app (single-file client bundle, includes three.js ${THREE_VERSION}, MIT)\n` +
+      `// ${NAME} ${VERSION} — Marinara Engine Home tab app (single-file client bundle, includes three.js ${THREE_VERSION} and three-vrm's MToon material, MIT)\n` +
       `// Built from packages/${PACKAGE_ID}/src by scripts/build-${PACKAGE_ID}-package.mjs. Do not edit; edit src/ and rebuild.`,
   },
 });

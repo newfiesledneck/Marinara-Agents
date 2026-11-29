@@ -7,7 +7,8 @@
 //   /faces?from=sweep               the same, read from dev/out/sweep.json
 //   &views=front,three,side  &w=360&h=440  &name=sheet  &face=still
 //   &saved=1      beside each, the avatar saved as a GLB (exporter.js) and read back with three's GLTFLoader,
-//                 to see that the file looks as the maker shows it
+//                 to see that the file looks as the maker shows it; &saved=vrm, saved as a VRM and read back with
+//                 three-vrm's loader, as the Engine's VRM model reads it (the Look tab's toon shading with it)
 //   &lights=engine  the Engine's 3D Avatars lighting (dev/viewer.js) in place of the maker's
 //
 // For development only; not part of the package.
@@ -24,7 +25,8 @@ import {
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { createAvatar } from "../src/avatar.js";
-import { exportGlb } from "../src/exporter.js";
+import { VRMLoaderPlugin } from "@pixiv/three-vrm";
+import { exportGlb, exportVrm } from "../src/exporter.js";
 import { animateFace } from "../src/face.js";
 import { relaxedPose } from "../src/figure.js";
 import { setKitBase, texturesReady } from "../src/kitfiles.js";
@@ -76,7 +78,8 @@ async function main() {
     ? JSON.parse(listed).map((look, i) => ({ name: look.name ?? `look ${i + 1}`, look }))
     : BUILT_IN_PRESETS.filter((preset) => preset.look.body === REALISTIC);
   const views = (asked.get("views") ?? "front,three").split(",");
-  const saved = asked.get("saved") === "1";
+  const saved = asked.get("saved") === "1" || asked.get("saved") === "vrm";
+  const asVrm = asked.get("saved") === "vrm";
   const shown = saved ? views.flatMap((view) => [view, `${view}, saved file`]) : views;
   const [width, height] = [number("w", 360), number("h", 440)];
   // (`columns=8`: pictures wrap after that many across, to set many looks side by side.)
@@ -108,10 +111,14 @@ async function main() {
     // (The saved file: written as the Save tab writes it, read back as another app would, in the same place.)
     let file = null;
     if (saved) {
-      const { bytes } = await exportGlb(figure, { look: figure.avatar, name });
-      file = (
-        await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), "")
-      ).scene;
+      const { bytes } = asVrm
+        ? await exportVrm(figure, { look: figure.avatar, name, terms: {} })
+        : await exportGlb(figure, { look: figure.avatar, name });
+      const loader = new GLTFLoader();
+      if (asVrm) loader.register((parser) => new VRMLoaderPlugin(parser));
+      const gltf = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), "");
+      file = gltf.userData.vrm?.scene ?? gltf.scene;
+      // (A VRM rests in a T-pose with its arms level; the face is what's compared, and stands the same.)
       relaxedPose(figure, 0);
       animateFace(figure, asked.get("face") ?? "still", 0, null, true);
     }

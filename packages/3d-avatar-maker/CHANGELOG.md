@@ -1,5 +1,13 @@
 # 3D Avatar Maker release notes
 
+## 0.1.40 — 2026-11-28
+
+- A **Look** tab: toon shading for the skin, hair, eyes and clothes, each turned on by itself. A part keeps its realistic material until you turn its Look on.
+- Each part has a shade colour, a softer or harder edge between light and shade, a rim of light along its edges, and an outline (not on the eyes) in millimetres.
+- Presets set every part at once: Realistic, Soft toon, Outlined and Cel shaded.
+- The Look is saved in a VRM, so every VRM app shows it, the 3D Avatars agent too, as the maker shows it. A GLB is saved without it, and the Look tab and **Save as GLB** say so.
+- A garment with its Look on is drawn in one colour, without its seams and stitching.
+
 ## 0.1.39 — 2026-11-28
 
 - A new layout. The tabs run across the top: Presets, Face, Hair, Body, Outfit, Generate and Save. Each tab lists its categories on the left, the avatar is in the middle, and the chosen category's controls are on the right.
