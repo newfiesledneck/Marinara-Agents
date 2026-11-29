@@ -361,7 +361,7 @@ export const EDGES = {
  * option it names filled in), file (the built base it's cut from: the family's, or `<family>-<base>` for a family
  * with `bases`, whose cut chooses one) }, or null for a family with no edges (one garment, as built).
  */
-export function variantOf(familyName, options = {}) {
+export function variantOf(familyName, options = {}, { hemWidth = 1 } = {}) {
   const family = GARMENTS.families[familyName];
   if (!family?.edges) return null;
   const edges = Object.fromEntries(Object.entries(family.edges).map(([name, edge]) => [name, { ...edge }]));
@@ -382,7 +382,8 @@ export function variantOf(familyName, options = {}) {
     .map((option) => `${option}=${options[option] ?? ""}`)
     .join(",")}`;
   const file = family.bases ? `${familyName}-${base}` : familyName;
-  return { key, family: familyName, file, edges, finish, picture: filled };
+  // (Its hems and bands as wide as their finishes say, times `hemWidth`, a look's: looks.js HEM_WIDTH.)
+  return { key: `${key},hem=${hemWidth}`, family: familyName, file, edges, finish, picture: filled, hemWidth };
 }
 
 const STEP = 0.003; // metres: how far apart a field is sampled to measure how steeply it changes along the cloth
@@ -493,6 +494,66 @@ function splitAt(soup, values, level) {
   return under;
 }
 
+const CUT_SMOOTH = 3; // times the points along a cut are evened out with their neighbours along it (smoothCuts)
+const CUT_WELD = 0.0006; // metres: points this near are one for smoothCuts (a seam's two panels lie up to 0.5 mm apart)
+
+/**
+ * The lines a cut made, its garment's edges and where its trim meets its cloth, evened out along themselves, in
+ * place (`trim`: whether each triangle is the trim's). Cut straight across each of the cloth's triangles, a centimetre
+ * or so wide, a curve was drawn as a zigzag; each point on the line moves halfway to the middle of its two
+ * neighbours along it, CUT_SMOOTH times. A point where lines meet, a corner, stays.
+ */
+function smoothCuts(soup, trim) {
+  const position = soup.attributes.position.list;
+  const one = new Int32Array(soup.count);
+  const firsts = new Map();
+  for (let v = 0; v < soup.count; v++) {
+    const key = [0, 1, 2].map((c) => Math.round(position[v * 3 + c] / CUT_WELD)).join(",");
+    if (!firsts.has(key)) firsts.set(key, v);
+    one[v] = firsts.get(key);
+  }
+  const uses = new Map(); // (an edge, its two points' first copies → [triangles, the trim's of them])
+  for (let t = 0; t < soup.tris.length / 3; t++)
+    for (let k = 0; k < 3; k++) {
+      const [a, b] = [one[soup.tris[t * 3 + k]], one[soup.tris[t * 3 + ((k + 1) % 3)]]];
+      if (a === b) continue;
+      const key = a < b ? a * soup.count + b : b * soup.count + a;
+      const use = uses.get(key) ?? [0, 0];
+      use[0]++;
+      if (trim[t]) use[1]++;
+      uses.set(key, use);
+    }
+  const along = new Map();
+  for (const [key, [count, trimmed]] of uses) {
+    if (!(count === 1 || (count === 2 && trimmed === 1))) continue;
+    const [a, b] = [Math.floor(key / soup.count), key % soup.count];
+    for (const [p, q] of [
+      [a, b],
+      [b, a],
+    ]) {
+      if (!along.has(p)) along.set(p, []);
+      along.get(p).push(q);
+    }
+  }
+  const at = new Map([...along.keys()].map((p) => [p, [0, 1, 2].map((c) => position[p * 3 + c])]));
+  for (let pass = 0; pass < CUT_SMOOTH; pass++) {
+    const next = new Map(at);
+    for (const [p, near] of along) {
+      if (near.length !== 2) continue;
+      const [a, b] = near.map((q) => at.get(q));
+      next.set(
+        p,
+        at.get(p).map((value, c) => value * 0.5 + (a[c] + b[c]) * 0.25),
+      );
+    }
+    for (const [p, value] of next) at.set(p, value);
+  }
+  for (let v = 0; v < soup.count; v++) {
+    const moved = at.get(one[v]);
+    if (moved) for (let c = 0; c < 3; c++) position[v * 3 + c] = moved[c];
+  }
+}
+
 /** A soup's triangles where `keep` (one a triangle) holds, as an indexed BufferGeometry of only the points they use. */
 function geometryFrom(soup, keep) {
   const remap = new Int32Array(soup.count).fill(-1);
@@ -537,7 +598,7 @@ export function cutMeshes(meshes, variant, marks) {
     name,
     EDGES[edge.type](marks, edge, variant.edges),
   ]);
-  const widths = kinds.map(([name]) => GARMENTS.finishes[variant.finish[name]].width);
+  const widths = kinds.map(([name]) => GARMENTS.finishes[variant.finish[name]].width * (variant.hemWidth ?? 1));
   // One soup of every base mesh's points and triangles.
   const soup = { count: 0, tris: [], attributes: {}, fields: {} };
   const names = ["position", "normal", "uv", "uv1", "fitTight", "fitRelaxed", "fitBaggy", "skinIndex", "skinWeight"];
@@ -591,6 +652,7 @@ export function cutMeshes(meshes, variant, marks) {
       return (a + b + c) / 3 < widths[e];
     }),
   );
+  smoothCuts(soup, trim);
   // Each point's nearest edge: its field, along it, which edge.
   const hem = [];
   for (let v = 0; v < soup.count; v++) {
@@ -602,6 +664,14 @@ export function cutMeshes(meshes, variant, marks) {
     hem.push(soup.fields[`in_${name}`][v], soup.fields[`along_${name}`][v], best);
   }
   soup.attributes.hem = { size: 3, list: hem, Type: Float32Array, normalized: false };
+  // (And how narrow the garment is at each point: its two nearest edges' fields together, metres; a string's
+  // side is a few millimetres. Where it's narrow a cut-out band is drawn solid: realistic-clothes.js withDetail.)
+  const span = [];
+  for (let v = 0; v < soup.count; v++) {
+    const near = kinds.map(([name]) => soup.fields[`in_${name}`][v]).sort((a, b) => a - b);
+    span.push(near.length > 1 ? near[0] + near[1] : 1);
+  }
+  soup.attributes.span = { size: 1, list: span, Type: Float32Array, normalized: false };
   const out = [];
   const cloth = geometryFrom(
     soup,

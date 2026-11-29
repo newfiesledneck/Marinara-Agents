@@ -1,5 +1,11 @@
 # 3D Avatar Maker release notes
 
+## 0.1.51 — 2026-11-29
+
+- Edges and hems are clean: a garment's edges and the line where a band meets its cloth are smooth curves, not zigzags.
+- A Hem width slider under each cut garment makes its hems, bands and trims narrower or wider.
+- Lace on a string side stays whole: where a garment is string-thin its lace is drawn solid, easing into open lace, and narrow lace sides keep their lace without the scallops cutting through.
+
 ## 0.1.50 — 2026-11-29
 
 - Panties cover the crotch again: a gusset strip runs under it from front to back, which 0.1.47 had cut away.

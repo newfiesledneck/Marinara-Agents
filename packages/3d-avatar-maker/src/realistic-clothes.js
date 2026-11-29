@@ -90,6 +90,9 @@ const SWING_EVEN = 8; // times each point's share on the chains is evened out wi
 const HUG_EASE = 0.03;
 const HEM_EASE = 0.003; // metres past a hem its doubled cloth eases back to one layer over
 const THICK_MOST = 0.008;
+const SOLID_SPAN = 0.011; // metres across a garment narrower than which a cut-out band (lace) is drawn solid (withDetail)…
+const SOLID_EASE = 1.5; // …easing back to open lace by this many times as wide
+const SCALLOPS_FROM = 0.02; // and metres across under which its edge has no scallops cut out: from both edges they cut through it
 const ROLL_STEPS = 4; // pieces round the fold along a garment's openings (rimmed)
 const BLOUSE_OVER = 0.045; // metres past a gathered band the cloth puffs out over (finishes' `gathers`)
 const ROLLED_LAYERS = 1.5; // layers a finish has from which its edge is a fold, drawn round, not cut flat // metres thick a garment's cloth and hems are at most, however thick it's made
@@ -132,7 +135,7 @@ export function wornOf(look) {
       hangs: !!family.hangs,
       layer: family.layer,
       options,
-      variant: variantOf(preset.family, options),
+      variant: variantOf(preset.family, options, { hemWidth: entry.hemWidth ?? 1 }),
       fabric: REALISTIC_FABRICS.find(([kind]) => kind === (entry.fabric ?? preset.fabric)) ?? REALISTIC_FABRICS[0],
       // (How thick it's made and its hems are, shares of its fabric's own: looks.js CLOTH_THICKNESS.)
       thickness: entry.thickness ?? 1,
@@ -478,15 +481,16 @@ function garmentKit(body, family, variant) {
           const hem = mesh.geometry.attributes.hem.array;
           for (let p = 0; p < mesh.geometry.attributes.position.count; p++) {
             const finish = finishes[hem[p * 3 + 2]];
-            if (finish.fabric) shown[mesh.start + p] = finish.width + TRIM_SHOWN;
-            const doubled = Math.min(1, Math.max(0, (hem[p * 3] - finish.width) / HEM_EASE));
+            const width = finish.width * variant.hemWidth;
+            if (finish.fabric) shown[mesh.start + p] = width + TRIM_SHOWN;
+            const doubled = Math.min(1, Math.max(0, (hem[p * 3] - width) / HEM_EASE));
             layers[mesh.start + p] = 1 + (finish.layers - 1) * (1 - doubled * doubled * (3 - 2 * doubled));
             rolled[mesh.start + p] = finish.layers >= ROLLED_LAYERS ? 1 : 0;
-            const past = (hem[p * 3] - finish.width) / BLOUSE_OVER;
+            const past = (hem[p * 3] - width) / BLOUSE_OVER;
             if (finish.gathers && past > 0 && past < 1)
               blouse[mesh.start + p] = finish.gathers * Math.sin(Math.PI * past);
             if (!finish.hugs) continue;
-            const t = Math.min(1, Math.max(0, (hem[p * 3] - finish.width) / HUG_EASE));
+            const t = Math.min(1, Math.max(0, (hem[p * 3] - width) / HUG_EASE));
             hug[mesh.start + p] = 1 - t * t * (3 - 2 * t);
           }
         }
@@ -546,6 +550,7 @@ export async function garmentsOf(body, look) {
             : `realistic-cloth-${worn.family}-detail`,
           worn.variant ? kit.meshes : [],
           worn.variant ? Object.keys(worn.variant.edges).map((edge) => worn.variant.finish[edge]) : [],
+          worn.variant?.hemWidth ?? 1,
         )
       : null;
     out.push({ ...worn, kit, detail });
@@ -806,22 +811,36 @@ function withDetail(material, garment, cutByDetail = false) {
   const gold = garment.fabric[6] === "gold";
   const thread = new Color().setHex(GOLD, SRGBColorSpace);
   material.onBeforeCompile = (shader) => {
+    // (A cut-out band, a lace trim's, unscalloped where the garment is narrower than SCALLOPS_FROM and solid where narrower than SOLID_SPAN: on a string its
+    // scallops and open net left only bits of it.)
+    if (cutByDetail)
+      shader.vertexShader = `attribute float span;\nvarying float vSpan;\n${shader.vertexShader}`.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\nvSpan = span;",
+      );
     shader.uniforms.threadColour = { value: thread };
     shader.uniforms.threadOwn = { value: gold ? 0 : THREAD_SHADE };
-    shader.fragmentShader = `uniform vec3 threadColour;\nuniform float threadOwn;\n${shader.fragmentShader}`
-      // (Height from the picture's green: three reads a bump map's red.)
-      .replace("#include <bumpmap_pars_fragment>", ShaderChunk.bumpmap_pars_fragment.replaceAll(").x", ").y"))
-      // (The bump over the fabric's normal map: three draws one or the other.)
-      .replace(
-        "#include <normal_fragment_maps>",
-        "#include <normal_fragment_maps>\nnormal = perturbNormalArb( - vViewPosition, normal, dHdxy_fwd(), faceDirection );",
-      )
-      .replace(
-        "#include <color_fragment>",
-        `#include <color_fragment>\ndiffuseColor.rgb = mix( diffuseColor.rgb, threadOwn > 0.0 ? diffuseColor.rgb * threadOwn : threadColour, texture2D( bumpMap, vBumpMapUv ).z );${
-          cutByDetail ? "\nif ( texture2D( bumpMap, vBumpMapUv ).a < 0.5 ) discard;" : ""
-        }`,
-      );
+    shader.fragmentShader =
+      `uniform vec3 threadColour;\nuniform float threadOwn;\n${cutByDetail ? "varying float vSpan;\n" : ""}${shader.fragmentShader}`
+        // (Height from the picture's green: three reads a bump map's red.)
+        .replace("#include <bumpmap_pars_fragment>", ShaderChunk.bumpmap_pars_fragment.replaceAll(").x", ").y"))
+        // (The bump over the fabric's normal map: three draws one or the other.)
+        .replace(
+          "#include <normal_fragment_maps>",
+          "#include <normal_fragment_maps>\nnormal = perturbNormalArb( - vViewPosition, normal, dHdxy_fwd(), faceDirection );",
+        )
+        .replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>\ndiffuseColor.rgb = mix( diffuseColor.rgb, threadOwn > 0.0 ? diffuseColor.rgb * threadOwn : threadColour, texture2D( bumpMap, vBumpMapUv ).z );${
+            cutByDetail
+              ? `\nfloat solid = 1.0 - smoothstep( ${SOLID_SPAN.toFixed(4)}, ${(SOLID_SPAN * SOLID_EASE).toFixed(4)}, vSpan );\nfloat whole = 1.0 - smoothstep( ${SCALLOPS_FROM.toFixed(4)}, ${(SCALLOPS_FROM * SOLID_EASE).toFixed(4)}, vSpan );\nif ( texture2D( bumpMap, vBumpMapUv ).a + whole < 0.5 ) discard;`
+              : ""
+          }`,
+        )
+        .replace(
+          "#include <alphatest_fragment>",
+          `${cutByDetail ? "diffuseColor.a = max( diffuseColor.a, solid );\n" : ""}#include <alphatest_fragment>`,
+        );
   };
   material.customProgramCacheKey = () => `realistic-cloth-detail${cutByDetail ? "-cut" : ""}`;
 }
@@ -1032,7 +1051,7 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
         "position",
         new BufferAttribute(position.slice(mesh.start * 3, (mesh.start + count) * 3), 3),
       );
-      for (const name of ["normal", "uv", "uv1"])
+      for (const name of ["normal", "uv", "uv1", "span"])
         if (mesh.geometry.attributes[name]) geometry.setAttribute(name, mesh.geometry.attributes[name]);
       geometry.setAttribute(
         "skinIndex",

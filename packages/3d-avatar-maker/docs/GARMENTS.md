@@ -240,6 +240,22 @@ the nearer edge it fell out in pieces.
 The old cheeky panties are a preset under their old name; thirteen in all. The Censor tab's painted panties
 (`make_realistic.py` `panties`) follow the cheeky cut's leg line, their gusset 1 cm lower, into the fold.
 
+## Clean edges and hem widths
+
+A cut runs straight across each of the cloth's triangles, about a centimetre wide, so a curved edge came out as a
+zigzag. After the cut, each line it made (the garment's edges, and where its trim meets its cloth) is evened out
+along itself (`realistic-cut.js` `smoothCuts`): each point on it moves halfway to the middle of its two neighbours
+along the line, three times. Corners stay.
+
+A look's `hemWidth` (looks.js `HEM_WIDTH`, 0.4 to 2; the Hem width slider) scales every finish's width for that
+garment: its trim, the finish drawn on it, where it hugs and how far the skin under a lace band stays drawn. It's
+part of the cut's key, so each width is a cut of its own.
+
+Each point of a cut garment also carries `span`, how narrow the garment is there: its two nearest edges' fields
+together. A cut-out band (lace) has no scallops where the garment is under 2 cm across (from both edges they cut
+through a narrow side), and is drawn solid where it's under 1.1 cm, a string's side, easing back to open lace by
+half as wide again (`withDetail`, `SCALLOPS_FROM`, `SOLID_SPAN`).
+
 ## Thickness and hems
 
 Every garment has a thickness (`realistic-clothes.js` wear). Its cloth's inside lies where it's fitted, and its
