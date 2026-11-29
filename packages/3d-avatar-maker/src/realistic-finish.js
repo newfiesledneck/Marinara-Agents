@@ -19,8 +19,12 @@ function dashes(along, length = 0.0035, gap = 0.0013) {
   return t < length ? Math.min(1, Math.min(t, length - t) / 0.0004) : 0;
 }
 
-/** What a finish adds at a point: { h (metres of height), k (light taken away, 0…1), t (thread, 0…1) }. */
-const made = () => ({ h: 0, k: 0, t: 0 });
+/**
+ * What a finish adds at a point: { h (metres of height), k (light taken away, 0…1), t (thread, 0…1), a (cut away:
+ * 1 where nothing of the cloth is drawn, the picture's alpha) }.
+ */
+const made = () => ({ h: 0, k: 0, t: 0, a: 0 });
+const LACE_SCALLOP = 0.012; // metres along a lace trim's edge from one scallop to the next
 const fold = (o, d, w, lift) => {
   if (d < w) o.h += lift * Math.sqrt(Math.max(0, 1 - (1 - Math.min(1, d / w)) ** 6));
   o.h -= lift * 0.5 * gauss(d - w, 0.0012);
@@ -62,6 +66,30 @@ export const FINISHES = {
     const o = made();
     fold(o, d, w, 0.0003);
     o.h += 0.00025 * gauss(d - w, 0.0012);
+    return o;
+  },
+  // A soft elastic sewn round the edge: a little gathered, a zigzag of stitches along its inner side.
+  elastic(d, a, w) {
+    const o = made();
+    fold(o, d, w, 0.0003);
+    if (d < w) {
+      const wave = Math.cos((a / 0.004) * 2 * Math.PI);
+      o.h += 0.00015 * wave;
+      o.k += (0.05 * (1 - wave)) / 2;
+    }
+    const zig = w - 0.0025 + 0.0012 * Math.abs(((a / 0.003) % 2) - 1);
+    stitch(o, d, a, zig);
+    return o;
+  },
+  // A band of lace with a scalloped edge: its lace is the trim's own fabric (the spec's `fabric`); here, the
+  // scallops cut out of its outer edge (`a`, how much of the cloth is cut away there) and a faint ridge where it's
+  // sewn on.
+  lace_trim(d, a, w) {
+    const o = made();
+    const scallop = 0.0035 * Math.abs(Math.sin((a / LACE_SCALLOP) * Math.PI));
+    if (d < 0.0035 - scallop) o.a = 1;
+    o.h += 0.0003 * gauss(d - w, 0.0012);
+    o.k += 0.12 * gauss(d - w, 0.0012);
     return o;
   },
   // Turned under and coverstitched in two rows.
@@ -214,6 +242,7 @@ async function drawn(key, name, meshes, finishes) {
           px[at] = Math.max(0, Math.min(255, px[at] * (1 - Math.min(1, o.k))));
           px[at + 1] = Math.max(0, Math.min(255, px[at + 1] + (o.h / (2 * DEPTH)) * 255));
           px[at + 2] = Math.max(px[at + 2], Math.min(255, o.t * 255));
+          px[at + 3] = Math.min(px[at + 3], Math.round((1 - o.a) * 255));
         }
     }
   }

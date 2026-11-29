@@ -10,7 +10,7 @@
   },
   "id": "3d-avatar-maker",
   "name": "3D Avatar Maker",
-  "version": "0.1.45",
+  "version": "0.1.46",
   "description": "Build a realistic 3D avatar for a character or persona on its own Home tab: start from a ready-made face, shape the body and face, pick skin, eyes, hair and clothes, then save it as a VRM or GLB file and import it under the 3D Avatars agent. No other software is needed. Alpha: the avatar blinks, talks, shows feelings and swings its hair; more is coming. Install it, then open Home → 3D Avatar Maker.",
   "engine": {
     "min": "2.4.6",
@@ -76,7 +76,7 @@
         "kit/avatar/realistic-cloth-dress-straight-plain-detail.webp",
         "kit/avatar/realistic-cloth-dress-straight.pack.png",
         "kit/avatar/realistic-cloth-joggers.pack.png",
-        "kit/avatar/realistic-cloth-panties-detail.webp",
+        "kit/avatar/realistic-cloth-panties-plain-detail.webp",
         "kit/avatar/realistic-cloth-panties.pack.png",
         "kit/avatar/realistic-cloth-pants-jeans-high-detail.webp",
         "kit/avatar/realistic-cloth-pants-jeans-low-detail.webp",
@@ -230,8 +230,8 @@
     },
     {
       "path": "client.js",
-      "sha256": "d9124fc7351a488f01304256af0776dbf299919b9ab71f2e7a8d60837931e304",
-      "bytes": 1469091
+      "sha256": "93ed50cd9f50997162cdaba4a63320ba125103201a5c773e99e26fa9b1ee9a3f",
+      "bytes": 1477958
     },
     {
       "path": "3d-avatar-maker-icon.webp",
@@ -395,43 +395,43 @@
     },
     {
       "path": "kit/avatar/realistic-cloth-bra-detail.webp",
-      "sha256": "3171ae8417df68094762c919af57c3f07f2ffbde982d57effd556f4083af2c67",
-      "bytes": 52854
+      "sha256": "fc3324956b1c029109d2318121037f123647899a055f57f0cd8bd3441dda7204",
+      "bytes": 62874
     },
     {
       "path": "kit/avatar/realistic-cloth-bra.pack.png",
-      "sha256": "b9445ba926c3778362417219bfecc85c190418bcb39c0dab34165647838a6cd5",
-      "bytes": 85049
+      "sha256": "54547ea4c1faa9b3e461d16bed8be0c7a6e3b0d6ecc8e08233fc107dbc9eb859",
+      "bytes": 85206
     },
     {
       "path": "kit/avatar/realistic-cloth-dress-aline-plain-detail.webp",
-      "sha256": "7ce5673f15744ac5a310ae158e49b7d0bec60bc24db58d22624583d2e501bc3b",
-      "bytes": 42784
+      "sha256": "4dbb71d439c102012b139d2afdf65e94c31c8bf0acfbc8ce238d69027a01b749",
+      "bytes": 43140
     },
     {
       "path": "kit/avatar/realistic-cloth-dress-aline.pack.png",
-      "sha256": "25d2d6518d0fdce83124d995e93ca9314c6b0671c6f34629ad53a6098652fa0a",
-      "bytes": 224897
+      "sha256": "cd1e3d8ed54aa8e755fd46baaa50598e9e3beefb31f12b07987fa7ed46d93b64",
+      "bytes": 223616
     },
     {
       "path": "kit/avatar/realistic-cloth-dress-pleated-plain-detail.webp",
-      "sha256": "c2ca8a79c0e241204e4ee7fff522063cca972fc0cce168920482f8cc7aceed71",
-      "bytes": 41826
+      "sha256": "cd608c24650036cf651951737f4eb903df2578307adeaf0eae88750951277252",
+      "bytes": 41650
     },
     {
       "path": "kit/avatar/realistic-cloth-dress-pleated.pack.png",
-      "sha256": "2d15035cb0813ea8300189cec42eb23412171205a16a826d536ec2a3c5af8d7c",
-      "bytes": 285421
+      "sha256": "f4ce0ddd61b8d5bffb1de5aa416a2362aa308db6a29f7b7cbb4d4176cec877f2",
+      "bytes": 284257
     },
     {
       "path": "kit/avatar/realistic-cloth-dress-straight-plain-detail.webp",
-      "sha256": "a170b0b173d381d8c4573545c0436055b939d9d3ea4961ccaf27ff98b8e1ea35",
-      "bytes": 50486
+      "sha256": "3342ee61f28d18134cbda08c36fd3ea28580d9c62674ab5e429c01fb8801443a",
+      "bytes": 48266
     },
     {
       "path": "kit/avatar/realistic-cloth-dress-straight.pack.png",
-      "sha256": "378eaa3bf4f990826357615816ced71ec5b6996f0dedf7455f752b0ac99d74cd",
-      "bytes": 211470
+      "sha256": "1ca366978ba911019017e125d36c83ef38f6efde0a6144c72be1ba439d279563",
+      "bytes": 210258
     },
     {
       "path": "kit/avatar/realistic-cloth-joggers.pack.png",
@@ -439,14 +439,14 @@
       "bytes": 247337
     },
     {
-      "path": "kit/avatar/realistic-cloth-panties-detail.webp",
-      "sha256": "afa3dd32860a02b50dfda65e37af78bfa62585e1c9bdc4d73c25daced2a3a309",
-      "bytes": 104726
+      "path": "kit/avatar/realistic-cloth-panties-plain-detail.webp",
+      "sha256": "eb14d5b34244b9b24b74be43ee5077a908e0c85d6131681b9b76013801ac5245",
+      "bytes": 26434
     },
     {
       "path": "kit/avatar/realistic-cloth-panties.pack.png",
-      "sha256": "b86770a460e7b18a3bf51a2eed6c6c594fbfe5de99d471fccbc70cf7da90c280",
-      "bytes": 58921
+      "sha256": "56a3c16f7521d1b7b012bdf3a7f7c8e30aacaec27400310d884dc12a283f69e3",
+      "bytes": 89161
     },
     {
       "path": "kit/avatar/realistic-cloth-pants-jeans-high-detail.webp",
@@ -530,38 +530,38 @@
     },
     {
       "path": "kit/avatar/realistic-cloth-skirt-straight-jeans-high-detail.webp",
-      "sha256": "5b3428b4ff91a70f5c277da58ef55ae6f1f5c5009a7ea4e6915168e988ab8b4e",
-      "bytes": 140078
+      "sha256": "8964e8d27ff4e7092cdefc833b770fe1ba0690e7ad20897b7f250da9b0d43d54",
+      "bytes": 140058
     },
     {
       "path": "kit/avatar/realistic-cloth-skirt-straight-jeans-low-detail.webp",
-      "sha256": "899791956520d4e261aafdd105803e375f7c105a032aafa084e6a4d3ea97a708",
-      "bytes": 134784
+      "sha256": "1542420ccbcb9401a96809bcf5397138dcd8aa2519df11d3344f1675523dfc1e",
+      "bytes": 134738
     },
     {
       "path": "kit/avatar/realistic-cloth-skirt-straight-jeans-mid-detail.webp",
-      "sha256": "4e2924817217a8a391d139454467c745ed97cefae0655656b005cba4f246b21d",
-      "bytes": 135734
+      "sha256": "a955f87858e298c88fced83b88f78723c87809e6cb09747d76cde4b7b79cb034",
+      "bytes": 135812
     },
     {
       "path": "kit/avatar/realistic-cloth-skirt-straight-plain-detail.webp",
-      "sha256": "5fac2f321011e6ea6fc6f2bfe9973010fdeba3f3294f6e5b6b4bb69d18aff183",
-      "bytes": 32506
+      "sha256": "99ca00aa0475e1a2218100f16f8cf9f3d82ac1e348003a99fef2f2d0fc6aecd4",
+      "bytes": 32492
     },
     {
       "path": "kit/avatar/realistic-cloth-skirt-straight.pack.png",
-      "sha256": "3b82f58ba8edc6acbcb90fcad8cad070a04caebfcf99eada32a3d9b6c19a3c2e",
-      "bytes": 94930
+      "sha256": "fd1fc01e79b08d759c8e439d790700445d0fccdb2c06745e322e4f5e651c02a2",
+      "bytes": 94932
     },
     {
       "path": "kit/avatar/realistic-cloth-top-plain-detail.webp",
-      "sha256": "37ff0119da9616d402098a33d0603785eab3535963ba2b8b2b08d41404b33f0c",
-      "bytes": 42786
+      "sha256": "ec22760b34ae6dded013ebd495660016b8d201f7d744f8f6e8da49d5b845e885",
+      "bytes": 36284
     },
     {
       "path": "kit/avatar/realistic-cloth-top.pack.png",
-      "sha256": "465d2a222ce2de340cb2091b421f72dba197c70287554adb406a04653d687a1a",
-      "bytes": 223484
+      "sha256": "eb8b58c0e1b8e0174568b14af3d4a4997997049fe0545ea8fdcfba0d4137f95e",
+      "bytes": 219339
     },
     {
       "path": "kit/avatar/realistic-cloth-tshirt.pack.png",
@@ -1130,8 +1130,8 @@
     },
     {
       "path": "kit/avatar/realistic-thumbs-clothes.webp",
-      "sha256": "f674f0093d41e199c793dfce927d6a6f2c7f6d2995672eb1fa8a3a4349efbbe3",
-      "bytes": 106942
+      "sha256": "3b7d097162967d50dd70fbcbf5c9806126341f6f4d6c4acd9106e9aa6ab504ca",
+      "bytes": 135032
     },
     {
       "path": "kit/avatar/realistic-thumbs-fabrics.webp",

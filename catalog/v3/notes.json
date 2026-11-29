@@ -26,6 +26,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.46",
+          "date": "2026-11-29",
+          "notes": "- Panties are one garment with choices: waist, waistband shape (straight, curved, high on the hips), cut (thong, tanga, Brazilian, cheeky, bikini, high-cut, hipster, brief, boyshorts, boxer briefs), band or string sides, and edges (elastic, lace trim, bonded, binding).\n- The leg line follows the crease of the leg from a narrow gusset, instead of running down the inner thigh.\n- Thirteen ready-made pairs, including a string bikini, a G-string, a tanga and lace-trimmed panties. The cheeky panties keep their name.\n- Less skin shows through tight clothes, and small gaps where seams cross no longer let skin through.",
+          "highlight": false
+        },
+        {
           "version": "0.1.45",
           "date": "2026-11-29",
           "notes": "- Panties under shorts no longer show through them, on fuller buttocks or as the avatar moves.\n- The seam down the back of shorts and pants no longer opens a gap at the buttocks' crease.\n- Shorts, pants and leggings stay outside the legs in the preview as the avatar walks, sits and crouches, as skirts already did.\n- A saved avatar is lighter: underwear covered by another garment isn't saved where it can't be seen.",
@@ -137,12 +143,6 @@
           "version": "0.1.27",
           "date": "2026-11-27",
           "notes": "- The Realistic body has 146 shape sliders, up from 39, in groups on its Body and Face tabs: build, chest and shoulders, waist and hips, arms and hands, legs and feet, neck; head shape, forehead and brow, eyes, nose, cheeks, mouth, chin and jaw, ears.\n- New among them: eyelid shapes (monolid, hooded, crease, how far each lid opens), eye bags, brow ridge, nose bridge, tip and width, lip shapes, chin cleft, jaw corners, ear shapes, skull shape, hand and foot size, fingernail and toenail length, and six more regional feature sets.\n- A **Fantasy** group: pointed ears, slit pupils, fangs, sharp teeth, a forked tongue and no nose.\n- Two sliders are renamed to say what they do: Nose length (how long the nose is) and Nose projection (how far it stands out).",
-          "highlight": false
-        },
-        {
-          "version": "0.1.26",
-          "date": "2026-11-27",
-          "notes": "- The Realistic body's hair swings, and its bust and buttocks move a little as the body does, in the preview and in a saved VRM. The long styles swing, the bob moves at its ends, and Slicked back stays on the head.\n- The buttocks move on the Male and Female bodies too, and tight clothes over them move with them.\n- Each moving part has its own **Movement** controls, on the Body tab (bust, buttocks) and the Hair tab (hair): a tick box that turns it off, and a slider from held still to twice as far. A part turned off leaves its spring bones out of the saved file.",
           "highlight": false
         }
       ]

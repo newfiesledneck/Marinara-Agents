@@ -204,8 +204,28 @@ lies within 7 cm of it, a flared skirt 32 cm or more). The minidress is a preset
 the slip dress, T-shirt dress, sundress, maxi dress, long-sleeved dress, pleated midi dress, strapless dress and
 off-shoulder dress.
 
+## Panties
+
+One family, `panties`, built at its fullest as boxer briefs reaching over the navel (`make_realistic.py`
+`panties_fit`), seamed as pants are (down the middle in front and behind, the sides and inside the legs). The maker
+cuts the leg openings with their own kind of edge, `opening` (`realistic-cut.js`): from a narrow gusset between the
+legs (`gusset` either side of the middle, `drop` over the crotch) up the crease of the leg to the hip (`side` over
+the hips, no higher than 1.5 cm under the waistband) as a curve, `front` and `back` its power (under 1 it climbs
+steeply from the gusset along the crease; over 1 it stays low and covers the buttocks), `backGusset` the width of
+the strip behind where it starts. With `string` it runs up to the waistband at the hip, so only the band is left
+there; with `down` it's a level line round each thigh (boyshorts, boxer briefs).
+
+- **Waist:** low, mid or high; **waistband shape:** straight, curved (lower in front) or high on the hips (a
+  `level` edge's `hipRise` over each hip and `dip` and `backDip` at the middle).
+- **Cut:** thong, tanga, Brazilian, cheeky, bikini, high-cut, hipster, brief, boyshorts, boxer briefs;
+  **sides:** a band of the cloth or a string.
+- **Edges:** elastic, a scalloped lace trim (the finish's `fabric`: the trim is drawn in lace, cut out where it's
+  open, its scallops cut from the detail picture's alpha), bonded, or a binding.
+
+The old cheeky panties are a preset under their old name; thirteen in all.
+
 ## Garments that aren't families yet
 
-The bra, panties, T-shirt and joggers are each one fixed garment, built with their own hems. They're listed in
+The bra, T-shirt and joggers are each one fixed garment, built with their own hems. They're listed in
 the spec as families with no edges and no options. Converting one means rebuilding it at its fullest without hems
 and giving it edges and options. The T-shirt and joggers (the character's own) stay as they are.

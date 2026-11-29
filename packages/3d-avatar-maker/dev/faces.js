@@ -5,7 +5,7 @@
 //   /faces                          the Realistic body's ready-made looks (looks.js BUILT_IN_PRESETS)
 //   /faces?looks=[{...},{...}]      looks of one's own (JSON), each over a new Realistic avatar
 //   /faces?from=sweep               the same, read from dev/out/sweep.json
-//   &views=front,three,side  &w=360&h=440  &name=sheet  &face=still
+//   &views=front,three,side,back  &w=360&h=440  &name=sheet  &face=still
 //   &distance=4&drop=0.7  the camera further off and lower, on the body (metres)
 //   &saved=1      beside each, the avatar saved as a GLB (exporter.js) and read back with three's GLTFLoader,
 //                 to see that the file looks as the maker shows it; &saved=vrm, saved as a VRM and read back with
@@ -65,7 +65,7 @@ const at = new Vector3();
 function aim(head, view) {
   head.getWorldPosition(at).y += 0.06 - number("drop", 0);
   const distance = number("distance", 0.95);
-  const turn = { front: 0, three: 0.62, side: 1.45, left: -0.62 }[view] ?? 0;
+  const turn = { front: 0, three: 0.62, side: 1.45, left: -0.62, back: Math.PI }[view] ?? 0;
   camera.position.set(at.x + Math.sin(turn) * distance, at.y + 0.01, at.z + Math.cos(turn) * distance);
   camera.lookAt(at);
 }

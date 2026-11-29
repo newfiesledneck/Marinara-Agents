@@ -1,5 +1,12 @@
 # 3D Avatar Maker release notes
 
+## 0.1.46 — 2026-11-29
+
+- Panties are one garment with choices: waist, waistband shape (straight, curved, high on the hips), cut (thong, tanga, Brazilian, cheeky, bikini, high-cut, hipster, brief, boyshorts, boxer briefs), band or string sides, and edges (elastic, lace trim, bonded, binding).
+- The leg line follows the crease of the leg from a narrow gusset, instead of running down the inner thigh.
+- Thirteen ready-made pairs, including a string bikini, a G-string, a tanga and lace-trimmed panties. The cheeky panties keep their name.
+- Less skin shows through tight clothes, and small gaps where seams cross no longer let skin through.
+
 ## 0.1.45 — 2026-11-29
 
 - Panties under shorts no longer show through them, on fuller buttocks or as the avatar moves.

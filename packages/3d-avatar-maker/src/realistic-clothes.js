@@ -41,8 +41,12 @@ const OVER_CLOTH = 0.0022; // metres a garment is kept off one worn under it
 const SINK = 0.002;
 const CLEAR_REACH = 0.012; // metres: only skin or cloth this near a garment's point can push it out (drape.js keepClear)
 const HIDE_IN = 0.015; // a garment's points this far in from its edges hide the skin under them…
+const HIDE_IN_UNDER = 0.008; // …and an undergarment's, this far in (coveredSkin)
 const HIDE_NEAR = 0.008; // …when that skin is no further under them than this
 const ENCLOSED_BY = 0.75; // of a patch's rim one garment must cover for the patch to be covered too (coveredSkin)
+const SEAM_CLOSE = 0.003; // metres: points on a garment's open edges this close are one, a seam closed up (garmentKit)
+const OPENING = 0.15; // metres round an open edge must be to count as one of a garment's edges (tailor.py OPENING)
+const FILL_AROUND = 0.75; // of a point of the skin's neighbours one garment must hide for it to hide that point too
 const COVER_NEAR = 0.012; // metres: a garment's cloth this near another's worn over it isn't drawn (hideUnder)
 const ENCLOSED = 600; // a patch of skin no bigger than this many points, one garment covering all round it, is covered too (coveredSkin)
 const LOOSE = 0.015; // a garment's points further than this off the skin hang: they share their weights with the cloth round them
@@ -154,7 +158,11 @@ function skinOf(body) {
       total += mesh.position.length / 3;
     }
     const position = new Float32Array(total * 3);
-    meshes.forEach((mesh, m) => position.set(mesh.position, starts[m] * 3));
+    const normal = new Float32Array(total * 3);
+    meshes.forEach((mesh, m) => {
+      position.set(mesh.position, starts[m] * 3);
+      normal.set(mesh.normal, starts[m] * 3);
+    });
     const same = new Uint32Array(total);
     const firsts = new Map();
     for (let v = 0; v < total; v++) {
@@ -187,7 +195,7 @@ function skinOf(body) {
     const next = new Uint32Array(nextAt[total]);
     for (let v = 0; v < total; v++) next.set([...sets[same[v]]], nextAt[v]);
     for (let v = 0; v < total; v++) open[v] = open[same[v]];
-    skins.set(body, { meshes, starts, position, same, open, next, nextAt, total });
+    skins.set(body, { meshes, starts, position, normal, same, open, next, nextAt, total });
   }
   return skins.get(body);
 }
@@ -227,12 +235,23 @@ function garmentKit(body, family, variant) {
       const tied = nearestOf(position, skin.position, REACH);
       // (How far each point is from the skin it's tied to: tight cloth hides the skin, loose cloth hangs.)
       const off = new Float32Array(count);
+      // (And how far out from the skin's surface, along its normal, for what it hides: the skin's points lie a
+      // centimetre and more apart on the buttocks, and measured to the nearest of them, panties 1.6 mm off it seemed
+      // 9 mm off and hid none of it.)
+      const above = new Float32Array(count);
       for (let p = 0; p < count; p++) {
         const v = tied.ids[p * CARRY_NEAREST];
         off[p] = Math.hypot(
           position[p * 3] - skin.position[v * 3],
           position[p * 3 + 1] - skin.position[v * 3 + 1],
           position[p * 3 + 2] - skin.position[v * 3 + 2],
+        );
+        const [nx, ny, nz] = [skin.normal[v * 3], skin.normal[v * 3 + 1], skin.normal[v * 3 + 2]];
+        above[p] = Math.abs(
+          ((position[p * 3] - skin.position[v * 3]) * nx +
+            (position[p * 3 + 1] - skin.position[v * 3 + 1]) * ny +
+            (position[p * 3 + 2] - skin.position[v * 3 + 2]) * nz) /
+            (Math.hypot(nx, ny, nz) || 1),
         );
       }
       // (One point where the cloth and its trim meet, so the two are one garment for its edges and weights.)
@@ -262,6 +281,51 @@ function garmentKit(body, family, variant) {
           cells.get(key).push(p);
         }
       }
+      // (And the panels either side of a seam closed up where they don't quite meet: made lighter apart, a panel's
+      // edge can stray a millimetre or two off its neighbour's where seams cross, and the skin showed through the gap.
+      // Points on an open edge within SEAM_CLOSE of another's are one.)
+      const uses = new Map();
+      for (const mesh of meshes) {
+        const index = mesh.geometry.index.array;
+        for (let t = 0; t < index.length; t += 3)
+          for (let k = 0; k < 3; k++) {
+            const [a, b] = [same[mesh.start + index[t + k]], same[mesh.start + index[t + ((k + 1) % 3)]]];
+            const key = a < b ? a * count + b : b * count + a;
+            uses.set(key, (uses.get(key) ?? 0) + 1);
+          }
+      }
+      const open = new Uint8Array(count);
+      for (const [key, n] of uses) if (n === 1) open[Math.floor(key / count)] = open[key % count] = 1;
+      const gaps = new Map(); // (a cell SEAM_CLOSE wide → the open points in it)
+      const gapOf = (c) => Math.floor(c / SEAM_CLOSE);
+      const closed = Int32Array.from(same);
+      for (let p = 0; p < count; p++) {
+        if (!open[p] || same[p] !== p) continue;
+        const [x, y, z] = [0, 1, 2].map((c) => gapOf(position[p * 3 + c]));
+        let best = -1;
+        let nearest = SEAM_CLOSE;
+        for (let dx = -1; dx <= 1; dx++)
+          for (let dy = -1; dy <= 1; dy++)
+            for (let dz = -1; dz <= 1; dz++)
+              for (const q of gaps.get(cellOf(x + dx, y + dy, z + dz)) ?? []) {
+                const far = Math.hypot(
+                  position[p * 3] - position[q * 3],
+                  position[p * 3 + 1] - position[q * 3 + 1],
+                  position[p * 3 + 2] - position[q * 3 + 2],
+                );
+                if (far < nearest && !uses.has(p < q ? p * count + q : q * count + p)) {
+                  nearest = far;
+                  best = q;
+                }
+              }
+        if (best >= 0) closed[p] = best;
+        else {
+          const key = cellOf(x, y, z);
+          if (!gaps.has(key)) gaps.set(key, []);
+          gaps.get(key).push(p);
+        }
+      }
+      for (let p = 0; p < count; p++) same[p] = closed[closed[same[p]]];
       const near = Array.from({ length: count }, () => new Set());
       const edges = new Map(); // an edge (its two welded points) → how many triangles have it
       for (const mesh of meshes) {
@@ -276,15 +340,44 @@ function garmentKit(body, family, variant) {
             edges.set(key, (edges.get(key) ?? 0) + 1);
           }
       }
-      // (How far in from an open edge each point is, along the cloth: a few hops out from the edges are enough.)
-      const inside = new Float32Array(count).fill(Infinity);
-      for (const [key, uses] of edges) if (uses === 1) for (const p of key.split(",")) inside[Number(p)] = 0;
+      // (How far in from an open edge each point is, along the cloth: a few hops out from the edges are enough. Only
+      // an opening OPENING round counts, a hem or a neckline: where two seams cross, a garment as made can have a gap
+      // of a few millimetres, and counted as an edge, it kept the skin round it drawn, which showed through.)
       const length = (a, b) =>
         Math.hypot(
           position[a * 3] - position[b * 3],
           position[a * 3 + 1] - position[b * 3 + 1],
           position[a * 3 + 2] - position[b * 3 + 2],
         );
+      const rim = new Map(); // (each point on an open edge → the points beside it along the edge)
+      for (const [key, uses] of edges)
+        if (uses === 1) {
+          const [a, b] = key.split(",").map(Number);
+          for (const [p, q] of [
+            [a, b],
+            [b, a],
+          ]) {
+            if (!rim.has(p)) rim.set(p, []);
+            rim.get(p).push(q);
+          }
+        }
+      const inside = new Float32Array(count).fill(Infinity);
+      const looked = new Set();
+      for (const start of rim.keys()) {
+        if (looked.has(start)) continue;
+        const loop = [start];
+        looked.add(start);
+        let round = 0;
+        for (let k = 0; k < loop.length; k++)
+          for (const q of rim.get(loop[k])) {
+            round += length(loop[k], q) / 2;
+            if (!looked.has(q)) {
+              looked.add(q);
+              loop.push(q);
+            }
+          }
+        if (round >= OPENING) for (const p of loop) inside[p] = 0;
+      }
       for (let pass = 0; pass < 8; pass++)
         for (let p = 0; p < count; p++) {
           if (same[p] !== p) continue;
@@ -322,6 +415,7 @@ function garmentKit(body, family, variant) {
         normal,
         tied,
         off,
+        above,
         same,
         near: near.map((set) => [...set]),
         inside: Float32Array.from(same, (p) => inside[p]),
@@ -423,13 +517,16 @@ export function coveredSkin(body, garments) {
   // under the hem. Skin under one garment's edge that another covers well in from its own stays hidden: panties'
   // leg line under shorts was drawn, and showed through the shorts as the legs moved.)
   const edge = new Uint32Array(skin.total);
-  garments.forEach(({ kit, fabric }, g) => {
+  garments.forEach(({ kit, fabric, layer }, g) => {
     // (A sheer or cut-out garment hides nothing: the skin shows through it.)
     if (fabric[4] > 0 || fabric[5]) return;
+    // (Underwear lies on the skin, its elastic drawn onto it: its edges can't stand off it, so it hides the skin
+    // closer to them, and over the hollows of the lower back the skin under its waistband didn't show through it.)
+    const hideIn = layer === 0 ? HIDE_IN_UNDER : HIDE_IN;
     for (let p = 0; p < kit.count; p++) {
-      if (kit.inside[p] < HIDE_IN / 2)
+      if (kit.inside[p] < hideIn / 2)
         for (let k = 0; k < CARRY_NEAREST; k++) edge[kit.tied.ids[p * CARRY_NEAREST + k]] |= 1 << g;
-      if (kit.inside[p] < HIDE_IN || kit.off[p] > HIDE_NEAR) continue;
+      if (kit.inside[p] < hideIn || kit.above[p] > HIDE_NEAR) continue;
       for (let k = 0; k < CARRY_NEAREST; k++) by[kit.tied.ids[p * CARRY_NEAREST + k]] |= 1 << g;
     }
   });
@@ -438,6 +535,23 @@ export function coveredSkin(body, garments) {
   // crop top and leggings, which two garments bound, one above and one below.)
   // (On the skin as one, each point's copies as the first: skinOf.)
   for (let v = 0; v < skin.total; v++) by[skin.same[v]] |= by[v];
+  // (And a point of the skin no point of a garment is nearest to, among skin it hides: where the cloth's points lie
+  // further apart than the skin's, such a point was left drawn, and its triangles showed through the cloth in a V.
+  // Hidden by a garment that hides FILL_AROUND of its neighbours, twice over, so it doesn't spread past an edge.)
+  for (let pass = 0; pass < 2; pass++) {
+    const next = by.slice();
+    for (let v = 0; v < skin.total; v++) {
+      if (skin.same[v] !== v || by[v]) continue;
+      const [from, to] = [skin.nextAt[v], skin.nextAt[v + 1]];
+      if (from === to) continue;
+      for (let g = 0; g < garments.length; g++) {
+        let count = 0;
+        for (let i = from; i < to; i++) if (by[skin.same[skin.next[i]]] & (1 << g)) count++;
+        if (count >= (to - from) * FILL_AROUND) next[v] |= 1 << g;
+      }
+    }
+    by.set(next);
+  }
   for (let v = 0; v < skin.total; v++) edge[skin.same[v]] |= edge[v];
   for (let v = 0; v < skin.total; v++) by[v] &= ~edge[skin.same[v]];
   // (And one ring of points in from where the covered skin meets drawn skin: the cloth reaches HIDE_IN past it.)
@@ -528,7 +642,7 @@ function fabricMaps([name, , tile]) {
  * (what a saved file keeps too); green, how high the cloth stands, as a bump over the fabric's own weave; blue,
  * where thread lies on top, in its thread's colour (gold on denim, else a little darker than the cloth).
  */
-function withDetail(material, garment) {
+function withDetail(material, garment, cutByDetail = false) {
   const { detail } = garment;
   detail.channel = 1;
   material.aoMap = detail;
@@ -552,10 +666,12 @@ function withDetail(material, garment) {
       )
       .replace(
         "#include <color_fragment>",
-        "#include <color_fragment>\ndiffuseColor.rgb = mix( diffuseColor.rgb, threadOwn > 0.0 ? diffuseColor.rgb * threadOwn : threadColour, texture2D( bumpMap, vBumpMapUv ).z );",
+        `#include <color_fragment>\ndiffuseColor.rgb = mix( diffuseColor.rgb, threadOwn > 0.0 ? diffuseColor.rgb * threadOwn : threadColour, texture2D( bumpMap, vBumpMapUv ).z );${
+          cutByDetail ? "\nif ( texture2D( bumpMap, vBumpMapUv ).a < 0.5 ) discard;" : ""
+        }`,
       );
   };
-  material.customProgramCacheKey = () => "realistic-cloth-detail";
+  material.customProgramCacheKey = () => `realistic-cloth-detail${cutByDetail ? "-cut" : ""}`;
 }
 
 /**
@@ -720,6 +836,13 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
         ]
       : [bones, inverses];
     const maps = fabricMaps(garment.fabric);
+    // (A finish of a fabric of its own, a lace trim: the trim drawn in that fabric, cut out where it's open, its
+    // scallops cut from the detail picture's alpha.)
+    const trimFabricName = Object.values(garment.variant?.finish ?? {})
+      .map((finish) => REALISTIC_GARMENTS.finishes[finish]?.fabric)
+      .find(Boolean);
+    const trimFabric = trimFabricName ? REALISTIC_FABRICS.find(([kind]) => kind === trimFabricName) : null;
+    const trimMaps = trimFabric ? fabricMaps(trimFabric) : maps;
     // (Not underwear: it lies on the skin, weighted as the skin is, and where it's under shorts it isn't drawn.)
     const lowerPart =
       garment.hangs || garment.slot === "bottom" ? { meshes: [], layer: garment.layer, hangs: garment.hangs } : null;
@@ -771,12 +894,13 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
       // (A sheer fabric lets what's under it show, and a cut-out one (lace, fishnet) has holes, or is see-through
       // as far as its picture is: the skin under either isn't hidden, coveredSkin. A band or binding is the cloth
       // doubled, and solid.)
-      const [, , , , sheer, cut] = garment.fabric;
-      const solid = mesh.part === "trim";
+      const ownTrim = mesh.part === "trim" && trimFabric;
+      const [, , , , sheer, cut] = ownTrim ? trimFabric : garment.fabric;
+      const solid = mesh.part === "trim" && !ownTrim;
       const material = new MeshStandardMaterial({
         name: `cloth_${garment.name}${mesh.part === "trim" ? "_trim" : ""}`,
         vertexColors: true,
-        ...maps,
+        ...(mesh.part === "trim" ? trimMaps : maps),
         // (glTF texture coordinates, and no tangents on the mesh: the map's up is the other way, as for the skin.)
         normalScale: new Vector2(1, -1),
         roughness: 1,
@@ -787,7 +911,7 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
         ...((sheer > 0 || cut) && !solid ? { transparent: true, opacity: 1 - sheer, depthWrite: false } : {}),
         ...(cut && !solid ? { alphaTest: CUT_AWAY } : {}),
       });
-      if (geometry.attributes.uv1 && garment.detail) withDetail(material, garment);
+      if (geometry.attributes.uv1 && garment.detail) withDetail(material, garment, Boolean(ownTrim));
       const drawn = new SkinnedMesh(geometry, material);
       drawn.name = `cloth-${garment.name}${mesh.part === "trim" ? "-trim" : ""}`;
       drawn.frustumCulled = false; // (its box is the rest pose's; an animation moves it out of it)

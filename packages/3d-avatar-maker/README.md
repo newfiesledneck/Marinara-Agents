@@ -73,7 +73,9 @@ file you save, and you import that file yourself.
   painted on the skin, alone or under a beard. Under a beard the skin is painted towards its colour, so no pale gaps
   show.
 - **Outfit:** one garment each for top, bottom, bra and panties, each picked from pictures.
-  - Bra and panties: a plunge bra and cheeky panties.
+  - Bra and panties: a plunge bra, and panties with choices: waist, waistband shape, cut (thong, tanga,
+    Brazilian, cheeky, bikini, high-cut, hipster, brief, boyshorts, boxer briefs), band or string sides, and
+    edges (elastic, a lace trim, bonded, binding). Thirteen ready-made pairs.
   - Tops: a tank top, a crop top, a cami, a tube top, fitted and V-neck T-shirts, a long-sleeved top, a
     square-neck top, an off-shoulder top and a loose T-shirt.
   - Dresses: a minidress, a slip dress, a T-shirt dress, a sundress, a maxi dress, a long-sleeved dress, a pleated
