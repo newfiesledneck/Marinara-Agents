@@ -936,7 +936,7 @@ export async function createRealistic(look = {}) {
       letGo?.();
     });
   }
-  const hanging = []; // (a skirt's meshes, kept out of the legs as they move: live-drape.js liveCloth)
+  const lower = []; // (what's worn on the hips and legs, kept out of the legs as they move: live-drape.js liveCloth)
   if (garments.length) {
     const clothes = wear({
       garments,
@@ -950,7 +950,7 @@ export async function createRealistic(look = {}) {
     });
     soft.wearClothes(clothes);
     owned.push(clothes.dispose);
-    hanging.push(...clothes.hanging);
+    lower.push(...clothes.lower);
   }
   // The hair, the brows and a beard: strands from files of their own, carried by the skin the sliders moved.
   const headMove = new Float32Array(headMoved.length);
@@ -1013,14 +1013,16 @@ export async function createRealistic(look = {}) {
         liveDrape({ ...each, skins: skinsNow, head: bones.get("Head"), over: DRAPE_OVER, clear: DRAPE_CLEAR }),
       );
   }
-  // And a skirt kept out of the legs, and the hands under the hips, as they move (the preview's: live-drape.js).
-  if (hanging.length) {
+  // And what's worn on the hips and legs kept out of the legs, the hands under the hips and each other, as they move
+  // (the preview's: live-drape.js). The skin from the waist down.
+  if (lower.length) {
     const hips = bones.get("pelvis").getWorldPosition(new Vector3()).y;
+    const waist = bones.get("spine_02").getWorldPosition(new Vector3()).y;
     const skinsNow = figure.meshes
-      .filter((each) => ["skin_legs", "skin_arms"].includes(each.name))
+      .filter((each) => ["skin_legs", "skin_torso", "skin_arms"].includes(each.name))
       .map((each) => ({
         mesh: each,
-        keep: (_x, y) => each.name === "skin_legs" || y < hips,
+        keep: (_x, y) => each.name === "skin_legs" || y < (each.name === "skin_torso" ? waist : hips),
         round: each.name === "skin_legs",
       }));
     const legs = ["l", "r"].flatMap((side) =>
@@ -1029,7 +1031,8 @@ export async function createRealistic(look = {}) {
         ["calf", "foot"],
       ].map(([from, to]) => [bones.get(`${from}_${side}`), bones.get(`${to}_${side}`)]),
     );
-    drapes.push(liveCloth({ meshes: hanging, skins: skinsNow, legs, clear: LAYER_CLEAR[2] }));
+    const garments = lower.map(({ meshes, layer, hangs }) => ({ meshes, clear: LAYER_CLEAR[layer], loose: hangs }));
+    drapes.push(liveCloth({ garments, skins: skinsNow, legs }));
   }
   if (drapes.length) figure.liveDrape = () => drapes.forEach((each) => each.update());
   figure.dispose = () => {

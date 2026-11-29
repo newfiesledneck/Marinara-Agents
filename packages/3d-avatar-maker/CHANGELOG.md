@@ -1,5 +1,12 @@
 # 3D Avatar Maker release notes
 
+## 0.1.45 — 2026-11-29
+
+- Panties under shorts no longer show through them, on fuller buttocks or as the avatar moves.
+- The seam down the back of shorts and pants no longer opens a gap at the buttocks' crease.
+- Shorts, pants and leggings stay outside the legs in the preview as the avatar walks, sits and crouches, as skirts already did.
+- A saved avatar is lighter: underwear covered by another garment isn't saved where it can't be seen.
+
 ## 0.1.44 — 2026-11-29
 
 - Eye tilt now tilts the eyes: each eye's opening turns about its middle. Inner eye corners moves the corners by the tear ducts. Both used to move only the skin over the eyes.

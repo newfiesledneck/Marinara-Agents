@@ -1849,6 +1849,17 @@ for (const figure of Object.values(made)) figure.dispose();
       0,
       "the navel under a tank top isn't drawn",
     );
+    // (Panties under shorts hide no less of the skin than the shorts alone: the skin along the panties' leg line,
+    // kept drawn for the panties' own hem, was drawn under the shorts too and showed through them as the legs moved.)
+    const drawnSkin = async (realWear) => {
+      const figure = await createAvatar(dressed(realWear, { gender: 1, glutes: 1 }), "Test", "auto");
+      const count = drawnTriangles(figure, "skin_torso") + drawnTriangles(figure, "skin_legs");
+      figure.dispose();
+      return count;
+    };
+    const shorts = { bottom: { item: "leather_pants", options: { length: "micro" } } };
+    const [alone, over] = [await drawnSkin(shorts), await drawnSkin({ ...shorts, panties: { item: "panties" } })];
+    assert.ok(over <= alone, `panties under shorts leave no skin drawn under the shorts (${over} of ${alone})`);
     outfit.dispose();
     // Long hair draped again as the body moves (live-drape.js, the preview's): drawn in its style and pushed out
     // over the body as it is, so with the shoulders shrugged it lies differently; a saved file has the hair as
