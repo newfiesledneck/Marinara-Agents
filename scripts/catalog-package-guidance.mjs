@@ -173,7 +173,7 @@ export const OFFICIAL_PACKAGE_GUIDANCE = Object.freeze({
   },
   "3d-avatar-maker-wardrobe-accessories": {
     modes: ["conversation", "roleplay", "game"],
-    activation: "Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Clothes.",
+    activation: "Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Outfit.",
   },
   "story-writer": {
     modes: ["conversation", "roleplay", "game"],

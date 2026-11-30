@@ -32,14 +32,20 @@ import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
 import { FACE_MOVES } from "./face.js";
 import { restPose, tPose } from "./figure.js";
 import { HUMANOID_BONES, texturesReady } from "./kitfiles.js";
+import { accessoryCredits } from "./packs.js";
 
 export const FILE_FORMAT = 1;
 export const GENERATOR = "3D Avatar Maker (Marinara Engine)";
 /** What travels with every exported file: everything in it is CC0, so it asks nothing of whoever gets it. */
 export const LICENCE_NOTE =
   "Body, hair and skin: Vitruvian for CharMorph by Sean Buckley, on Antonia Polygon by Olaf Delgado-Friedrichs (CC0 1.0), adapted in Blender by ThatOneCan (CC0 1.0). Clothes, horns, tusks and tail made in Blender by ThatOneCan (CC0 1.0), the clothes' fabrics from Poly Haven, ambientCG, 3dtextures.me, TextureCan and cgbookcase (CC0 1.0). Eye pictures: MakeHuman (CC0 1.0). No credit required.";
-/** The file's licence note for a look. */
-export const licenceNote = () => LICENCE_NOTE;
+/** The file's licence note for a look: LICENCE_NOTE, and the credits its accessories from the packs ask for. */
+export function licenceNote(look) {
+  const credits = accessoryCredits(look);
+  return credits.length
+    ? `${LICENCE_NOTE.replace(" No credit required.", "")} Accessories (credit required): ${credits.join("; ")}`
+    : LICENCE_NOTE;
+}
 
 const GLB_MAGIC = 0x46546c67; // "glTF"
 const CHUNK_JSON = 0x4e4f534a;
@@ -374,7 +380,8 @@ export function vrmMeta(name, look, terms) {
     modification:
       { change: "allowModification", changeAndShare: "allowModificationRedistribution" }[chosen.sharing] ??
       "prohibited",
-    creditNotation: chosen.creditNotation,
+    // (With a CC BY accessory worn, whoever uses it must give its credit: licenceNote.)
+    creditNotation: accessoryCredits(look).length ? "required" : chosen.creditNotation,
     ...Object.fromEntries(ALLOW_FLAGS.map((flag) => [flag, chosen[flag]])),
     thirdPartyLicenses: licenceNote(look),
   };

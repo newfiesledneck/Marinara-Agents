@@ -30,6 +30,7 @@ import {
   REALISTIC_HAIR,
   SKIN_COLOURS,
   SKIN_TINT_USUAL,
+  ACCESSORY_SLOTS,
   RACES,
   racePatch,
   REALISTIC_HORNS,
@@ -56,6 +57,7 @@ import { PHYSICS_AMOUNT, PHYSICS_PARTS, physicsOf } from "./physics.js";
 import { TEAR_KINDS, TEAR_SHIFT, TEAR_SIZE, TEAR_SPOTS, tearOf } from "./realistic-cut.js";
 import { lookIsOn } from "./look.js";
 import { thumbStyle } from "./thumbs.js";
+import { accessoriesIn } from "./packs.js";
 import { hexNumber, hexText } from "./util.js";
 
 /** The terms a VRM file carries (exporter.js vrmTerms), in the words Marinara Engine's 3D Avatars agent shows. */
@@ -1438,6 +1440,52 @@ export function createPanel(actions) {
       ...[...REALISTIC_SLOTS]
         .sort(([a], [b]) => (OUTFIT_ORDER.indexOf(a) + 1 || 99) - (OUTFIT_ORDER.indexOf(b) + 1 || 99))
         .map(([slot, label]) => ({ id: slot, label, build: () => garment(slot, label, filled) })),
+      // (Accessories from the installed packs, one a slot: packs.js, realistic-accessories.js.)
+      ...ACCESSORY_SLOTS.map(([slot, label, says]) => ({
+        id: `acc-${slot}`,
+        label,
+        build: () => {
+          const pieces = accessoriesIn(slot);
+          const worn = filled.realAccessories?.[slot];
+          const piece = pieces.find((each) => each.id === worn);
+          const pick = (value) => change({ realAccessories: { [slot]: value === BARE ? undefined : value } });
+          return {
+            says: pieces.length
+              ? `${says} From the accessory packs you have installed. Each is fitted to this body and follows the head as the sliders change it.`
+              : `${says} None are installed: install 3D Avatar Maker: Accessories beside the maker, then reopen it.`,
+            grid: pieces.length
+              ? {
+                  says: "Pick one, or None.",
+                  element: grid(
+                    "accessories",
+                    [[BARE, "None"], ...pieces.map((each) => [each.id, each.label, `by ${each.author}`])],
+                    worn ?? BARE,
+                    pick,
+                    label,
+                  ),
+                }
+              : undefined,
+            controls: [
+              piece
+                ? group(
+                    piece.label,
+                    piece.credit
+                      ? `By ${piece.author}, free to share with credit (${piece.licence.replace(/-/gu, " ")}). Every avatar file you save with it carries this credit, and asks whoever uses it to give it: ${piece.credit}`
+                      : `By ${piece.author}, free to share (CC0): no credit needed.`,
+                  )
+                : null,
+              worn && !piece
+                ? group(
+                    "Not installed",
+                    `This avatar wears "${worn}" here, from a pack that isn't installed. It's kept, and drawn again once the pack is installed. Pick None to take it off.`,
+                    h("button", { type: "button", onclick: () => pick(BARE) }, "Take it off"),
+                  )
+                : null,
+            ],
+            reset: { realAccessories: { [slot]: undefined } },
+          };
+        },
+      })),
       {
         id: "movement",
         label: "Movement",

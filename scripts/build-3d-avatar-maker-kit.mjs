@@ -42,7 +42,7 @@ const FFMPEG = process.env.FFMPEG || "ffmpeg";
 
 // ── A small glTF reader: accessors, skins and images, nothing else ──
 
-function readGltf(path) {
+export function readGltf(path) {
   let json;
   let buffers;
   if (path.toLowerCase().endsWith(".glb")) {
@@ -129,7 +129,7 @@ function readGltf(path) {
 }
 
 /** Every skinned mesh primitive in a file: geometry, its material's texture, and its skin's joints. */
-function skinnedPrimitives(gltf) {
+export function skinnedPrimitives(gltf) {
   const out = [];
   gltf.json.nodes.forEach((node) => {
     if (node.mesh === undefined || node.skin === undefined) return;
@@ -321,7 +321,7 @@ function packMesh(primitive, texture, jointIndex, keep = () => true, share = 1, 
  * A part file: its joints (names and inverse bind matrices) and meshes; a body also carries the skeleton.
  * `distant`: the share of its triangles each mesh keeps in its distant version (packMesh).
  */
-function packPart(primitives, { texture, keep, skeleton, distant = 1, still } = {}) {
+export function packPart(primitives, { texture, keep, skeleton, distant = 1, still } = {}) {
   const names = [];
   const ibms = [];
   const jointIndex = (name) => names.indexOf(name);

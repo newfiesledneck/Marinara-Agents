@@ -1,5 +1,10 @@
 # 3D Avatar Maker: Accessories release notes
 
+## 0.3.00 — 2026-11-30
+
+- Fitted to 3D Avatar Maker's Realistic body, starting with the pieces worn on the head: 10 glasses and goggles (with a gas mask), 2 face masks, 6 earrings and a headset, a circlet, face piercings and a head mirror, and 6 antlers and horns. Each follows the head and its sliders, and the masks move with the mouth. They're in the Outfit tab. Needs 3D Avatar Maker 0.1.71 or later.
+- The other pieces, fitted to the bodies the maker retired, are left out until they're fitted too.
+
 ## 0.2.04 — 2026-11-23
 
 - Every piece is fitted again, placed as MakeHuman places it, so socks, gloves, hats and jewellery keep the shape they have in their own pictures.

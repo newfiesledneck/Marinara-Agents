@@ -4,6 +4,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.71",
+          "date": "2026-11-30",
+          "notes": "- Accessories: with 3D Avatar Maker: Accessories 0.3.00 installed, the Outfit tab has pages for glasses and goggles, face masks, earrings and headsets, circlets and face jewellery, and antlers and animal horns. Each piece is fitted to this body and follows the head as the sliders change it. Earrings move with the ears, glasses stay on the nose, antlers grow with the head's size, and face masks move with the mouth.\n- A hood or helmet that covers the hair, such as the gas mask, leaves the hair out under it.\n- A saved avatar wearing a CC BY accessory carries its maker's credit, and its VRM asks whoever uses it to give that credit.",
+          "highlight": false
+        },
+        {
           "version": "0.1.70",
           "date": "2026-11-29",
           "notes": "- Tusks move with the lower lip as the mouth opens, talks, smiles or pouts, in the preview and in a saved VRM's expressions.",
@@ -116,11 +122,57 @@
           "date": "2026-11-29",
           "notes": "- Panties and short shorts span the crotch from thigh to thigh, with no flap of cloth hanging between the thighs behind.\n- Relaxed and baggy fits hang and fold where they can instead of standing an even distance off the body, and a pair of shorts' legs no longer pass through each other between the thighs.",
           "highlight": false
+        }
+      ]
+    },
+    "3d-avatar-maker-wardrobe-accessories": {
+      "versions": [
+        {
+          "version": "0.3.00",
+          "date": "2026-11-30",
+          "notes": "- Fitted to 3D Avatar Maker's Realistic body, starting with the pieces worn on the head: 10 glasses and goggles (with a gas mask), 2 face masks, 6 earrings and a headset, a circlet, face piercings and a head mirror, and 6 antlers and horns. Each follows the head and its sliders, and the masks move with the mouth. They're in the Outfit tab. Needs 3D Avatar Maker 0.1.71 or later.\n- The other pieces, fitted to the bodies the maker retired, are left out until they're fitted too.",
+          "highlight": true
         },
         {
-          "version": "0.1.51",
-          "date": "2026-11-29",
-          "notes": "- Edges and hems are clean: a garment's edges and the line where a band meets its cloth are smooth curves, not zigzags.\n- A Hem width slider under each cut garment makes its hems, bands and trims narrower or wider.\n- Lace on a string side stays whole: where a garment is string-thin its lace is drawn solid, easing into open lace, and narrow lace sides keep their lace without the scallops cutting through.",
+          "version": "0.2.04",
+          "date": "2026-11-23",
+          "notes": "- Every piece is fitted again, placed as MakeHuman places it, so socks, gloves, hats and jewellery keep the shape they have in their own pictures.",
+          "highlight": false
+        },
+        {
+          "version": "0.2.03",
+          "date": "2026-11-23",
+          "notes": "- 50 new pieces for the slots 3D Avatar Maker 0.1.10 added. Jewellery: four bracelets and bangles, five anklets, four necklaces and a spiked collar, three pairs of earrings, ear and face piercings, and four for the belly. Six kinds of horns and antlers, seven pairs of wings and two tails. Things to hold or carry: a sword, a microphone, a tennis racket, a shopping bag, a shoulder bag, a sling purse and an electric guitar. Also a headset, a head mirror, a stethoscope and two tactical vests.\n- Horns, wings, tails, held things, earrings and the solid bracelets and anklets are fixed to one bone, so they keep their shape as the avatar moves.",
+          "highlight": false
+        },
+        {
+          "version": "0.2.02",
+          "date": "2026-11-23",
+          "notes": "- 14 hair styles for the Hair tab, all by Elvaerwyn and CC BY 4.0: a 1950s updo, a braided bun, long straight, loose, side-parted, swept-back and tousled styles, two half-updos, a feathered cut to the shoulders, a layered cut with a fringe, a short straight cut, a wavy bob and a short swept-up men's cut. The long and loose ones swing as the avatar moves. They need 3D Avatar Maker 0.1.10 or later; an older maker still shows the rest of the pack.",
+          "highlight": false
+        },
+        {
+          "version": "0.2.01",
+          "date": "2026-11-23",
+          "notes": "- 2 new pieces: a feather headdress and a lace choker (in the Necklace slot). Needs 3D Avatar Maker 0.1.10 or later, which added that slot.",
+          "highlight": false
+        },
+        {
+          "version": "0.2.00",
+          "date": "2026-11-23",
+          "notes": "- The hats, hoods, veil, headband, top hat, pith helmet and brass circlet from the retired Historical and Fantasy and Modern Casual packs are here now, with the same names, so saved avatars still find them. Clothes went to the new 3D Avatar Maker: Clothes pack.\n- 15 new pieces: a Santa hat, a chef's hat, a fishing hat, a patrol cap, a sun visor, a swim cap, a steel helmet, an aero cycling helmet, a riding helmet, safety glasses, swimming goggles, sports sunglasses, a respirator mask, a gas mask and lace-top stockings.\n- 24 of the 45 pieces are CC BY now. A saved avatar credits the maker of every CC BY piece it wears.",
+          "highlight": true
+        },
+        {
+          "version": "0.1.01",
+          "date": "2026-11-23",
+          "notes": "- Took out the cat mask, the hero mask and the lightning earrings. Their model files say AGPL-3, which doesn't match the CC0 their catalogue gives, so they are left out like other such items. 19 pieces remain.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.00",
+          "date": "2026-11-23",
+          "notes": "- First version: 22 accessories for 3D Avatar Maker's Clothes tab: six pairs of glasses, two eye masks, a medical mask, pearl and lightning earrings, two rings, three lengths of gloves, four kinds of socks and leg warmers, a cloche hat and a Christmas hat.\n- Every piece is from the MakeHuman community and free to share (CC0). Needs 3D Avatar Maker 0.1.04 or later.",
           "highlight": false
         }
       ]

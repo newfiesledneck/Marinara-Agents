@@ -1,5 +1,11 @@
 # 3D Avatar Maker release notes
 
+## 0.1.71 — 2026-11-30
+
+- Accessories: with 3D Avatar Maker: Accessories 0.3.00 installed, the Outfit tab has pages for glasses and goggles, face masks, earrings and headsets, circlets and face jewellery, and antlers and animal horns. Each piece is fitted to this body and follows the head as the sliders change it. Earrings move with the ears, glasses stay on the nose, antlers grow with the head's size, and face masks move with the mouth.
+- A hood or helmet that covers the hair, such as the gas mask, leaves the hair out under it.
+- A saved avatar wearing a CC BY accessory carries its maker's credit, and its VRM asks whoever uses it to give that credit.
+
 ## 0.1.70 — 2026-11-29
 
 - Tusks move with the lower lip as the mouth opens, talks, smiles or pouts, in the preview and in a saved VRM's expressions.

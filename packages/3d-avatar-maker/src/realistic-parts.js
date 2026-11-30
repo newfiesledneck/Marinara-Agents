@@ -48,23 +48,8 @@ export async function partsFor(look, skins, grow, skin) {
     const position = geometry.attributes.position.array.slice();
     const { base, shaped } = kind === "tail" ? skins.torso : skins.head;
     const roots = mesh.roots ?? [];
+    const side = byRoots(position, roots, base, shaped, kind === "tail" ? 1 : grow);
     const rootMoves = roots.map((root) => moveAt(root, base, shaped));
-    // (Each point goes with the root nearest it: a pair's two sides move apart as the head widens.)
-    const side = new Uint8Array(position.length / 3);
-    for (let v = 0; v < position.length / 3; v++) {
-      let near = 0;
-      let nearest = Infinity;
-      roots.forEach((root, r) => {
-        const d = Math.hypot(...[0, 1, 2].map((c) => position[v * 3 + c] - root[c]));
-        if (d < nearest) [near, nearest] = [r, d];
-      });
-      const root = roots[near];
-      if (!root) continue;
-      side[v] = near;
-      const scale = kind === "tail" ? 1 : grow;
-      for (let c = 0; c < 3; c++)
-        position[v * 3 + c] = root[c] + (position[v * 3 + c] - root[c]) * scale + rootMoves[near][c];
-    }
     const own = new BufferGeometry();
     own.setAttribute("position", new BufferAttribute(position, 3));
     for (const name of ["normal", "uv", "skinIndex", "skinWeight"])
@@ -88,6 +73,29 @@ export async function partsFor(look, skins, grow, skin) {
     made.push({ piece, kind, geometry: own, material, centreline, joints: packed.joints, roots, side });
   }
   return made;
+}
+
+/**
+ * Moves `position` (a part's points, x, y, z each, as built) with the skin under `roots` ([x, y, z] each, as built):
+ * each point goes with the root nearest it, grown round it `scale` times, and moved as the skin there is (`base`,
+ * `shaped`: the skin's points as built and as the sliders shape it). So a pair's two sides move apart as the head
+ * widens. Gives which root each point went with.
+ */
+export function byRoots(position, roots, base, shaped, scale = 1) {
+  const side = new Uint8Array(position.length / 3);
+  if (!roots.length) return side;
+  const moves = roots.map((root) => moveAt(root, base, shaped));
+  for (let v = 0; v < position.length / 3; v++) {
+    let nearest = Infinity;
+    roots.forEach((root, r) => {
+      const d = Math.hypot(position[v * 3] - root[0], position[v * 3 + 1] - root[1], position[v * 3 + 2] - root[2]);
+      if (d < nearest) [side[v], nearest] = [r, d];
+    });
+    const root = roots[side[v]];
+    for (let c = 0; c < 3; c++)
+      position[v * 3 + c] = root[c] + (position[v * 3 + c] - root[c]) * scale + moves[side[v]][c];
+  }
+  return side;
 }
 
 /** How far the sliders moved the skin at `point` ([x, y, z]): its nearest vertices' moves, shared as carry.js shares them. */

@@ -16,6 +16,8 @@ export function lookPartOf(name = "") {
   if (["hair", "brows", "lashes", "beard"].includes(name)) return "hair";
   if (["iris", "eye_white", "cornea"].includes(name)) return "eyes";
   if (name.startsWith("cloth-")) return "clothes";
+  // (Accessories from the packs, realistic-accessories.js, are drawn as the clothes are, without an outline.)
+  if (name.startsWith("acc-")) return "clothes";
   return null;
 }
 

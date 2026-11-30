@@ -48,6 +48,8 @@ import { physicsOf } from "./physics.js";
 import { coveredSkin, garmentsOf, LAYER_CLEAR, uncovered, wear } from "./realistic-clothes.js";
 import { softParts } from "./realistic-physics.js";
 import { partsFor } from "./realistic-parts.js";
+import { accessoriesFor } from "./realistic-accessories.js";
+import { hidesHair, loadPacks } from "./packs.js";
 
 const BODY_FILE = "realistic-body.pack.png";
 const hairFile = (style) => `realistic-hair-${style}.pack.png`;
@@ -994,7 +996,8 @@ function drapeHair(position, mesh, skins, bones, key) {
 
 /** What the kit has for this body: what the maker's controls offer (avatar.js avatarChoices). */
 export async function realisticChoices() {
-  const body = await bodyKit();
+  // (The accessory packs too, so the Outfit tab lists their pieces from the first: packs.js.)
+  const [body] = await Promise.all([bodyKit(), loadPacks()]);
   return {
     keys: body.file.keys,
     sliders: body.file.sliders,
@@ -1041,6 +1044,9 @@ export async function createRealistic(look = {}) {
   const lids = lidBlinks(body, weights);
   // (The clothes worn, and the skin under them that isn't drawn: realistic-clothes.js.)
   const garments = await garmentsOf(body, filled);
+  // (Under a hood or helmet from the packs the hair is left out, its painted scalp too: packs.js hidesHair.)
+  if (filled.realAccessories) await loadPacks();
+  const drawn = hidesHair(filled) ? { ...filled, realHair: "none" } : filled;
   const covered = coveredSkin(body, garments);
   const owned = [];
   const skins = []; // the skin the hair is draped over, as shaped
@@ -1072,7 +1078,7 @@ export async function createRealistic(look = {}) {
       geometry.morphAttributes.position = moves;
       geometry.morphTargetsRelative = true;
     }
-    const { material, letGo } = await materialFor(mesh, filled, hairColour);
+    const { material, letGo } = await materialFor(mesh, drawn, hairColour);
     const made = skinned(mesh.piece ?? mesh.part, geometry, material, body.file.joints, bones, root);
     soft.wear(made, mesh);
     if (mesh.part.startsWith("skin_")) {
@@ -1136,11 +1142,36 @@ export async function createRealistic(look = {}) {
       material.dispose();
     });
   }
+  // Accessories from the packs, carried as the horns are, or point by point with the face's moves
+  // (realistic-accessories.js).
+  if (filled.realAccessories) {
+    const worn = await accessoriesFor(
+      filled,
+      { base: body.head.position, shaped: shapedSkin.get(body.head).position },
+      1 + HEAD_GROWS * (weights[HEAD_SIZE] ?? 0),
+      (key) => (body.head.morphs[key] ? wholeMove(body.head, key) : new Float32Array(body.head.position.length)),
+    );
+    for (const { id, geometry, material, joints, moves } of worn) {
+      if (moves.length) {
+        geometry.morphAttributes.position = moves;
+        geometry.morphTargetsRelative = true;
+      }
+      const made = skinned(`acc-${id}`, geometry, material, joints, bones, root);
+      if (moves.length) {
+        made.morphTargetDictionary = Object.fromEntries(moves.map((move, i) => [move.name, i]));
+        made.morphTargetInfluences = moves.map(() => 0);
+      }
+      owned.push(() => {
+        geometry.dispose();
+        material.dispose();
+      });
+    }
+  }
   // The hair, the brows and a beard: strands from files of their own, carried by the skin the sliders moved.
   const headMove = new Float32Array(headMoved.length);
   for (let i = 0; i < headMove.length; i++) headMove[i] = headMoved[i] - body.head.position[i];
   const strands = [[browsFile(filled.realBrows), true]];
-  if (filled.realHair !== "none") strands.push([hairFile(filled.realHair), false]);
+  if (drawn.realHair !== "none") strands.push([hairFile(drawn.realHair), false]);
   // (A beard moves with the face, as the brows do, and is draped over the chest and neck, as the hair is.)
   if (filled.realBeard !== "none") strands.push([beardFile(filled.realBeard), true, BEARD_CLEAR]);
   // (The hair as styled, before it's draped as the body rests: in the preview it's draped again as the body moves.)
