@@ -17,6 +17,7 @@ const CELL = 0.02;
 // Metres: of the skin's points, one is kept for each cube this wide. A body's skin is finer than this on the
 // neck and arms and about as fine on the chest and back, and a plane through a point this near is as good.
 const THIN = 0.008;
+const EDGE_CLEAR = 0.001; // metres each edge of a draped ribbon is kept off the skin at least (the middle: `clear`)
 const STEP = 0.02; // metres: a strand's piece longer than this is walked in steps, so it can't step through the skin
 const SAME = 1e-4;
 const PUSHES = 4; // times at most a point is pushed out again after sliding
@@ -293,12 +294,34 @@ export function drape(position, { order, points, strands }, cloud, { top, clear 
         nowZ = pz;
       }
       if (!draped) continue;
-      // (Every vertex of the point moves as its middle did.)
+      // (Every vertex of the point moves as its middle did. Then each edge of the ribbon is kept off the skin too:
+      // in a crease, as where the neck meets the shoulders, an edge's nearest skin faces another way than the
+      // middle's, and it could lie under it. The whole point, and the strand on from it, goes out by what it lacks.)
       for (let i = points[k]; i < points[k + 1]; i++) {
         const v = order[i] * 3;
         position[v] += nowX - madeX;
         position[v + 1] += nowY - madeY;
         position[v + 2] += nowZ - madeZ;
+      }
+      for (let i = points[k]; i < points[k + 1]; i++) {
+        const v = order[i] * 3;
+        const best = nearestIn(cloud, position[v], position[v + 1], position[v + 2]);
+        if (best < 0) continue;
+        const over =
+          (position[v] - at[best]) * normal[best] +
+          (position[v + 1] - at[best + 1]) * normal[best + 1] +
+          (position[v + 2] - at[best + 2]) * normal[best + 2];
+        if (over >= EDGE_CLEAR) continue;
+        const [ox, oy, oz] = [0, 1, 2].map((c) => (EDGE_CLEAR - over) * normal[best + c]);
+        for (let j = points[k]; j < points[k + 1]; j++) {
+          const u = order[j] * 3;
+          position[u] += ox;
+          position[u + 1] += oy;
+          position[u + 2] += oz;
+        }
+        nowX += ox;
+        nowY += oy;
+        nowZ += oz;
       }
       moved++;
     }

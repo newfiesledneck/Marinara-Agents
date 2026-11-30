@@ -1932,6 +1932,37 @@ circlet, face piercings and the head mirror, and the antlers and horns.
 - Next in the refit: hats over strand hair, then jewellery on the neck, wrists and ankles, wings and the pack's
   tails, held things with a grip.
 
+## Built: natural hairstyles, and hats the hair goes under (0.1.72, pack 0.3.01)
+
+The user asked for the hairstyles to look natural first ("a few of them poof out weirdly, or stick off the head at
+odd angles, or have weird bangs"), then hats over strand hair: "hats shouldn't be resized to fit over hair, hair
+should move to fit under the hats."
+
+- **Hair** (`assets/scripts/groom.py`, the recipes in `make_realistic.py`):
+  - The band across the pixie's and side part's forehead came from `clear_of_face`, which snapped fringe points to
+    the face's sides; now a strand near the brows ends there.
+  - A `hug` key lays the comb along the scalp and pulls a strand risen past its layer back down. That takes the
+    poof and flare out of the undercut and curly.
+  - Gathered styles lie on the skin up to the tie, over the ears, so no sheet stands off behind the ear.
+  - Ribbons narrow to a point at the root (`HAIR_ROOT`), and tails and braids face out from their own middle.
+  - The pixie, side part and fringe have fine fringes of their own. The mohawk is a crest, shorter behind.
+- **Hats** (`make_accessories.py` `PIECES["head"]`): 22 hats, hoods and helmets on the bald head at their own size.
+  Rigid helmets and the top hat sit on the crown; soft hats hug the skull. Each is kept 5 mm off it where hair
+  goes, the room flattened hair takes.
+- **The hair under a hat** (`realistic-accessories.js` `hatCeiling`, `pressHair`):
+  - The hat's inside is mapped from the head's middle in 96 × 48 directions, its triangles walked every 4 mm.
+  - Each hair point outside it is moved in towards the middle, 4 mm inside.
+  - Below the brim, a strand eases back to where it lay over 5 cm, so it falls from under the hat.
+  - The hair is pressed before the drape and again after it, and the drape's cache knows the hat.
+- **The drape keeps each edge of a ribbon off the skin** (`drape.js` `EDGE_CLEAR`, 1 mm), not only its middle: in the
+  crease where a broad build's neck meets its shoulders an edge's nearest skin faces another way than the middle's,
+  and two points of the long parted style lay 1.6 mm under it.
+- **Hugging pieces bound as the skin under them** (`skinAround`): each point takes the nearest head or torso skin's
+  weights, so a hood or veil moves with the neck and shoulders.
+- Rough edges: the sun visor's band shows a few flecks between strands behind; the santa hat and fishing hat ride
+  high, as the pack shaped them; bob and eve keep their own thin front hairlines; the long fringe has a light sheen
+  band on top.
+
 ## Next, in order
 
 1. **Accessories and race presets** (the user's order): then more options on what's there, then new items.

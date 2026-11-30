@@ -48,7 +48,7 @@ import { physicsOf } from "./physics.js";
 import { coveredSkin, garmentsOf, LAYER_CLEAR, uncovered, wear } from "./realistic-clothes.js";
 import { softParts } from "./realistic-physics.js";
 import { partsFor } from "./realistic-parts.js";
-import { accessoriesFor } from "./realistic-accessories.js";
+import { accessoriesFor, pressHair } from "./realistic-accessories.js";
 import { hidesHair, loadPacks } from "./packs.js";
 
 const BODY_FILE = "realistic-body.pack.png";
@@ -350,6 +350,54 @@ function tuskMoves(head, roots, side) {
     attribute.name = key;
     return [attribute];
   });
+}
+
+/**
+ * The head's and torso's skin together, for a hugging accessory (realistic-accessories.js accessoriesFor `around`):
+ * { base, shaped, index, weight, joints, faces }, the head's first.
+ */
+function skinAround(body, shapedSkin) {
+  const meshes = [body.head, body.meshes.find((mesh) => mesh.part === "skin_torso")];
+  const total = meshes.reduce((sum, mesh) => sum + mesh.position.length / 3, 0);
+  const out = {
+    base: new Float32Array(total * 3),
+    shaped: new Float32Array(total * 3),
+    index: new Uint16Array(total * 4),
+    weight: new Float32Array(total * 4),
+    joints: body.file.joints,
+    faces: body.head.position.length / 3,
+  };
+  let at = 0;
+  for (const mesh of meshes) {
+    const { skinIndex, skinWeight } = mesh.geometry.attributes;
+    out.base.set(mesh.position, at * 3);
+    out.shaped.set(shapedSkin.get(mesh).position, at * 3);
+    for (let v = 0; v < skinIndex.count; v++)
+      for (let k = 0; k < 4; k++) {
+        out.index[(at + v) * 4 + k] = skinIndex.getComponent(v, k);
+        out.weight[(at + v) * 4 + k] = skinWeight.getComponent(v, k);
+      }
+    at += mesh.position.length / 3;
+  }
+  return out;
+}
+
+/**
+ * The head's middle, as shaped, that a hat's inside is measured from (realistic-accessories.js hatCeiling): the middle
+ * of the head's skin above the eyes, across and front to back, at the eyes' height.
+ */
+function headMiddle(head, bones) {
+  const eyes = bones.get("eye_l").getWorldPosition(new Vector3()).y;
+  const low = [Infinity, Infinity];
+  const high = [-Infinity, -Infinity];
+  for (let v = 0; v < head.length; v += 3) {
+    if (head[v + 1] < eyes) continue;
+    low[0] = Math.min(low[0], head[v]);
+    high[0] = Math.max(high[0], head[v]);
+    low[1] = Math.min(low[1], head[v + 2]);
+    high[1] = Math.max(high[1], head[v + 2]);
+  }
+  return [(low[0] + high[0]) / 2, eyes, (low[1] + high[1]) / 2];
 }
 
 /** A mesh's key as a move for every one of its vertices (made once a key and kept). */
@@ -1144,13 +1192,17 @@ export async function createRealistic(look = {}) {
   }
   // Accessories from the packs, carried as the horns are, or point by point with the face's moves
   // (realistic-accessories.js).
+  const ceilings = [];
   if (filled.realAccessories) {
-    const worn = await accessoriesFor(
+    const { made: worn, ceilings: hats } = await accessoriesFor(
       filled,
       { base: body.head.position, shaped: shapedSkin.get(body.head).position },
       1 + HEAD_GROWS * (weights[HEAD_SIZE] ?? 0),
       (key) => (body.head.morphs[key] ? wholeMove(body.head, key) : new Float32Array(body.head.position.length)),
+      headMiddle(shapedSkin.get(body.head).position, bones),
+      skinAround(body, shapedSkin),
     );
+    ceilings.push(...hats);
     for (const { id, geometry, material, joints, moves } of worn) {
       if (moves.length) {
         geometry.morphAttributes.position = moves;
@@ -1181,8 +1233,21 @@ export async function createRealistic(look = {}) {
     for (const mesh of kept.meshes) {
       const position = mesh.position.slice();
       carry(position, mesh.tied, headMove, 1);
+      // (Under a hat, the hair pressed in under it: realistic-accessories.js pressHair.)
+      if (mesh.part === "hair" && mesh.order && ceilings.length) pressHair(position, mesh.order, ceilings);
       const styled = position.slice();
-      if (mesh.order) drapeHair(position, mesh, skins, bones, JSON.stringify(weights));
+      // (Draped again when the sliders or the hat change; under a hat, pressed again after: the drape keeps the hair
+      // off the skin, which may take it out past the hat's inside.)
+      if (mesh.order) {
+        drapeHair(
+          position,
+          mesh,
+          skins,
+          bones,
+          JSON.stringify([weights, ceilings.length ? filled.realAccessories.head : null]),
+        );
+        if (mesh.part === "hair" && ceilings.length) pressHair(position, mesh.order, ceilings);
+      }
       const geometry = new BufferGeometry();
       geometry.setAttribute("position", new BufferAttribute(position, 3));
       for (const name of ["normal", "uv", "skinIndex", "skinWeight"])
@@ -1210,6 +1275,7 @@ export async function createRealistic(look = {}) {
   const figure = standFigure(root, bones, filled.height);
   figure.springs = [];
   figure.colliders = [];
+  figure.ceilings = ceilings; // (the hats' insides the hair was pressed under, as built: for the checks)
   soft.finish(figure);
   // The Look tab's toon shading, rim light and outlines on the parts it's on for (look.js): before the hair is draped
   // as it moves, so the drape reaches its toon material too.
