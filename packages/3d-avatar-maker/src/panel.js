@@ -17,11 +17,13 @@ import {
   REALISTIC_BLENDS,
   REALISTIC_CLOTHES,
   REALISTIC_FABRICS,
+  REALISTIC_KINDS,
   REALISTIC_GARMENTS,
   REALISTIC_SLOTS,
   garmentPreset,
   optionsOf,
   wornOptions,
+  kindOf,
   REALISTIC_BROWS,
   REALISTIC_FLUSH_USUAL,
   REALISTIC_HAIR,
@@ -522,35 +524,61 @@ export function createPanel(actions) {
   const pickedLine = (label, says) =>
     label ? h("p", { class: "picked" }, h("strong", {}, label), says ? ` ${says}` : "") : null;
 
-  /** One place of the outfit (looks.js REALISTIC_SLOTS): its garments as pictures, and the one worn's controls. */
+  /**
+   * One place of the outfit (looks.js REALISTIC_SLOTS): its kinds of garment as pictures (REALISTIC_KINDS, each
+   * its first style's), and the one worn's controls, its styles first.
+   */
   const garment = (slot, label, filled) => {
     const worn = filled.realWear?.[slot];
     const item = REALISTIC_CLOTHES.find(([name]) => name === worn?.item);
+    const kind = item ? kindOf(item[0]) : null;
     const put = (entry, redraw = true) => change({ realWear: { [slot]: entry } }, redraw);
     const preset = item ? garmentPreset(item[0]) : null;
     const family = preset ? REALISTIC_GARMENTS.families[preset.family] : null;
     const chosen = preset ? wornOptions(preset, worn.options) : {};
     return {
-      says: "Made for this body and fitted to its shape: each follows the sliders and moves with the body, and the skin under it isn't drawn, so it can't show through. One garment in each place; each has its own colour and fabric, and many have choices of their own (rise, length, style).",
+      says: "Made for this body and fitted to its shape: each follows the sliders and moves with the body, and the skin under it isn't drawn, so it can't show through. One garment in each place: pick a kind of garment here, then its style and its choices (rise, length, edges) beside the avatar. Each has its own colour and fabric.",
       grid: {
         element: grid(
           "clothes",
           [
             ["", "None", `Nothing worn as the ${label.toLowerCase()}.`],
-            ...REALISTIC_CLOTHES.filter(([, , of]) => of === slot).map(([name, text, , , , , says]) => [
-              name,
+            // (A kind's tile is its first style's, and picks that style; the kind worn keeps its style.)
+            ...REALISTIC_KINDS.filter(([, , of]) => of === slot).map(([, text, , styles, says]) => [
+              styles[0],
               text,
               says,
             ]),
           ],
-          item?.[0] ?? "",
-          (value) => put(value ? { item: value } : undefined),
+          kind?.[3][0] ?? "",
+          (value) => {
+            if (value && value === kind?.[3][0]) return;
+            put(value ? { item: value } : undefined);
+          },
           label,
         ),
       },
       controls: item
         ? [
             pickedLine(item[1], item[6]),
+            // (Its kind's styles, each a preset: picked, it starts afresh with that one's choices, fabric and colour.)
+            kind[3].length > 1
+              ? group(
+                  `${kind[1]} style`,
+                  "Ready-made styles of this garment. Picking one starts it afresh with that style's choices, fabric and colour; the choices below change it from there.",
+                  grid(
+                    "clothes",
+                    kind[3].map((name) => {
+                      const [, text, , , , , says] = REALISTIC_CLOTHES.find(([value]) => value === name);
+                      return [name, text, says];
+                    }),
+                    item[0],
+                    (value) => put({ item: value }),
+                    `${kind[1]} style`,
+                    true,
+                  ),
+                )
+              : null,
             // (Its family's choices, each a list: realistic-garments.json, docs/GARMENTS.md.)
             ...optionsOf(preset.family).map(([option, { label: name, says, values }]) =>
               row(

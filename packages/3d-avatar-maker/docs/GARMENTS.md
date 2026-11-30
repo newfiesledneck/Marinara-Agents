@@ -21,6 +21,12 @@ reuses what is already here. Read it before adding or changing a garment. `AGENT
   colour. Leggings, dolphin shorts, bike shorts, skinny jeans and leather pants are all presets of pants. After
   picking a preset, any option can still be changed. Old item names stay as presets, so saved avatars open as
   they were.
+- **Kind:** what the Outfit tab lists in each place (the spec's `kinds`: a name, a label, what it is, and its
+  presets, its **styles**). Picking a kind wears its first style; its styles are a small picture grid above its
+  options, and picking one starts the garment afresh with that preset's options, fabric and colour. Every preset
+  is one kind's style, in that kind's place. A kind needn't be a family: Leggings and Pants are both presets of
+  pants (leggings and shorts; jeans, leather pants and denim shorts), and the downloaded T-shirt is a kind of its
+  own beside the Top family's. A saved look still names its preset (`item`), so the kinds changed nothing saved.
 - **Style picture:** baked once a family is built (`assets/scripts/detail.py`, a recipe in `make_realistic.py`
   `_details`). It holds what's sewn in one place on the garment however it's cut: seams, pockets, a yoke, a
   fly, rivets, a scrunch seam, knit zones. A style picture may depend on another option, as jeans' pockets

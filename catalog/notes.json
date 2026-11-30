@@ -26,6 +26,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.56",
+          "date": "2026-11-29",
+          "notes": "- The Outfit tab lists kinds of garment instead of every ready-made one: Top, Loose T-shirt and Dress; Leggings, Pants, Skirt and Joggers; Bra; Panties. Picking one shows its ready-made styles as pictures above its choices, so Leggings is listed once and high-waisted, capri, bike shorts and the rest are its styles.\n- Saved avatars open as they were, each garment under its kind.",
+          "highlight": false
+        },
+        {
           "version": "0.1.55",
           "date": "2026-11-29",
           "notes": "- A Split width slider, shown while a garment has a split, sets how wide the split is where it meets the hem: from a narrow slit or arch up to one that starts at the middle in front and behind, so the whole hem rises to the split's height, like a shirttail hem.",
@@ -137,12 +143,6 @@
           "version": "0.1.37",
           "date": "2026-11-28",
           "notes": "- Ten ready-made Realistic faces on the Start tab, six women and four men, each with a face shape of its own. They set the face, skin, eyes, brows, hair and a little makeup, and everything can be changed afterwards.\n- The Realistic skin has its own colour: a **Natural colour** slider (rosy cheeks, nose, ears and lips, on by default) and a **Freckles** slider. Both are part of the skin's picture, so a saved avatar looks the same. The skin also has a soft shine.\n- The Realistic hair no longer holds the body's shape as it moves. In the preview it lies over a shoulder or arm that's under it and falls back into its style when that moves away. A saved file still rests draped as the body stands.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.36",
-          "date": "2026-11-28",
-          "notes": "- The Realistic body's pants come in many cuts. Pick leggings, bike, booty or dolphin shorts, skinny jeans, leather pants or denim shorts, then change the rise, the length, the style (panelled, seamless knit, jeans, or sporty with binding) and whether the sides are split.\n- Booty shorts are cut up towards the hips in front and behind, with no cloth hanging between the thighs. Dolphin shorts are shorter, with a broad rounded split up each side. Short hems run evenly across the side seams.\n- A garment can fade from one colour at the top to another at the bottom, and a waistband or binding can have a colour of its own.\n- 26 fabrics, up from six: more denims, knits, a check, more leathers, scuba, sheer georgette and tulle, fishnet, sport mesh and three laces. The skin and underwear show through the sheer and cut-out ones. All are CC0.\n- Saved files now keep the clothes' seams, pockets and hems as shading. Before this, only the maker showed them.",
           "highlight": false
         }
       ]

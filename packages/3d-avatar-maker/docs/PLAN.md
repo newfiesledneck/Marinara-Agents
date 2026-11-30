@@ -1727,36 +1727,46 @@ the hips.
 - **Left:** with Censor off, a few flecks of skin still show through the back of some cuts; a small tab at the
   gusset from three-quarters; the painted underwear (Censor) keeps its old leg line.
 
+## Built: the Outfit tab by kind (0.1.56)
+
+The user asked for the Outfit tab to pick the type of clothing, with the item's style, cut, length and fit among
+its options, so that Leggings is listed once under Bottom and high-waisted is one of its choices, and jeans and
+leather pants stay apart from leggings to get details of their own.
+
+- **Kinds** (`realistic-garments.json` `kinds`, `looks.js` `REALISTIC_KINDS`, `kindOf`): Top, Loose T-shirt and
+  Dress in the top's place; Leggings (leggings and close shorts), Pants (jeans, leather pants, denim shorts),
+  Skirt and Joggers in the bottom's; Bra; Panties. Each kind's tile is its first style's picture.
+- **Styles:** a kind's presets, a small picture grid at the top of its controls (none for a kind with one).
+  Picking a style starts the garment afresh with that preset's choices, fabric and colour; picking the kind
+  already worn keeps its style and changes.
+- **Saved looks:** a look's realWear still names a preset as its `item`, each a kind's style, so every saved look
+  opens as it was, under its kind. Nothing had to be moved over.
+- The test checks every garment is one kind's style, once, in that kind's place.
+
 ## Next, in order
 
-1. **Bras as a family** (the reference pictures: plunge, balconette, demi, full cup, triangle, bralette, bandeau,
-   strapless, sports, longline), then the flecks above.
-2. **Splits** for anything with a hem: a sharp slit or a rounded arch, from a notch to the hip, at the sides,
-   front or back.
-3. **The Outfit tab by item:** Leggings, Pants, Skirt, Joggers and so on, each item's styles and options under it,
-   saved looks moved over.
-4. **Pants of their own** (jeans, leather pants, trousers): a modelled button, rivets, zip and belt loops, real
+1. **Pants of their own** (jeans, leather pants, trousers): a modelled button, rivets, zip and belt loops, real
    pocket openings, a cut of their own.
-5. **A top knotted under the bust.**
-2. **Fit the accessories to this body:** the Accessories pack's jewellery, glasses, hats, horns, tails, wings and
+2. **A top knotted under the bust.**
+3. **Fit the accessories to this body:** the Accessories pack's jewellery, glasses, hats, horns, tails, wings and
    things to hold (`assets/models/packs`), then race presets with them (pointed ears are already a slider).
-3. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and
+4. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and
    the hair swinging.
-4. **Smaller saved files.** three's exporter writes each face key for every vertex of the body; sparse
+5. **Smaller saved files.** three's exporter writes each face key for every vertex of the body; sparse
    accessors (only the vertices a key moves) would take a few megabytes off each file. A VRM thumbnail
    picture in the meta.
-5. **Faces on what's worn.** Hair, hats, masks and other clothes don't follow the face's keys yet (a face
+6. **Faces on what's worn.** Hair, hats, masks and other clothes don't follow the face's keys yet (a face
    mask doesn't open with the mouth); the maker could carry them from the skin as it does the sliders.
-6. **More expressions.** Visemes beyond VRM's five vowels, a wink and a smirk as custom expressions.
-7. **Colliders that allow for what's worn:** a cloak over a dress swings on its own chains through the
+7. **More expressions.** Visemes beyond VRM's five vowels, a wink and a smirk as custom expressions.
+8. **Colliders that allow for what's worn:** a cloak over a dress swings on its own chains through the
    dress's, and hair passes into a thick cloak.
-8. **More to change:** a grip for a hand that holds something (the sword, microphone, racket and bag sit in an
+9. **More to change:** a grip for a hand that holds something (the sword, microphone, racket and bag sit in an
    open hand, and the guitar's neck floats where a hand would hold it); a held piece for the other hand (each is
    fitted for one); skin texture layers (scars, tattoos) painted as the makeup is; patterns and
    pictures on clothing; more face sliders.
-9. **Generate avatar, tried on real models.** Check how well a few connections (with and without sight)
+10. **Generate avatar, tried on real models.** Check how well a few connections (with and without sight)
    follow the menu, and tune the instructions or the menu's wording from what they get wrong.
-10. **Anime style.** A head for each body built for it, eye pictures, a hair set, flat shading with an
+11. **Anime style.** A head for each body built for it, eye pictures, a hair set, flat shading with an
     outline (MToon, VRM only). The body below the neck and all clothing are shared.
 
 ## Known rough edges

@@ -505,8 +505,8 @@
                 "cups": {
                   "gore": 0.008,
                   "apex": 0.075,
-                  "strapOut": 0.0,
-                  "rise": 1.0,
+                  "strapOut": 0,
+                  "rise": 1,
                   "wing": 0.04,
                   "back": 0.025
                 }
@@ -1296,7 +1296,7 @@
               {
                 "hem": {
                   "at": "hips",
-                  "by": 0.0
+                  "by": 0
                 }
               }
             ]
@@ -2697,6 +2697,123 @@
       }
     }
   },
+  "kinds": [
+    {
+      "name": "top",
+      "label": "Top",
+      "says": "A fitted top: tank tops, crop tops, camis, tube tops, T-shirts and more, with choices of sleeves, neckline, length and split.",
+      "presets": [
+        "tank_top",
+        "crop_top",
+        "cami",
+        "tube_top",
+        "fitted_tee",
+        "vneck_tee",
+        "long_sleeve_top",
+        "square_neck_top",
+        "off_shoulder_top"
+      ]
+    },
+    {
+      "name": "loose_tshirt",
+      "label": "Loose T-shirt",
+      "says": "A loose T-shirt with natural folds, worn as it was made.",
+      "presets": ["tshirt"]
+    },
+    {
+      "name": "dress",
+      "label": "Dress",
+      "says": "Dresses from mini to maxi, with choices of sleeves, neckline, length, skirt cut and split.",
+      "presets": [
+        "minidress",
+        "slip_dress",
+        "tshirt_dress",
+        "sundress",
+        "maxi_dress",
+        "long_sleeve_dress",
+        "pleated_midi_dress",
+        "strapless_dress",
+        "off_shoulder_dress"
+      ]
+    },
+    {
+      "name": "leggings",
+      "label": "Leggings",
+      "says": "Close-fitting leggings and shorts: high-waisted, seamless, capri, bike shorts, booty shorts and dolphin shorts, with choices of rise, length and split.",
+      "presets": [
+        "leggings",
+        "high_leggings",
+        "seamless_leggings",
+        "capri_leggings",
+        "bike_shorts",
+        "booty_shorts",
+        "dolphin_shorts"
+      ]
+    },
+    {
+      "name": "pants",
+      "label": "Pants",
+      "says": "Jeans, leather pants and denim shorts.",
+      "presets": ["skinny_jeans", "leather_pants", "denim_shorts"]
+    },
+    {
+      "name": "skirt",
+      "label": "Skirt",
+      "says": "Skirts from micro to maxi: straight, A-line or pleated, with choices of rise, length and split.",
+      "presets": [
+        "miniskirt",
+        "micro_skirt",
+        "pleated_miniskirt",
+        "pencil_skirt",
+        "aline_skirt",
+        "pleated_midi_skirt",
+        "maxi_skirt"
+      ]
+    },
+    {
+      "name": "joggers",
+      "label": "Joggers",
+      "says": "Loose joggers with natural folds, worn as they were made.",
+      "presets": ["joggers"]
+    },
+    {
+      "name": "bra",
+      "label": "Bra",
+      "says": "Bras from plunge to sports, with choices of cups, band, straps and edges.",
+      "presets": [
+        "bra",
+        "balconette_bra",
+        "demi_bra",
+        "full_cup_bra",
+        "triangle_bra",
+        "bralette",
+        "bandeau",
+        "strapless_bra",
+        "sports_bra",
+        "longline_bra"
+      ]
+    },
+    {
+      "name": "panties",
+      "label": "Panties",
+      "says": "Panties from a G-string to boxer briefs, with choices of cut, rise, waistband, sides and edges.",
+      "presets": [
+        "panties",
+        "bikini_panties",
+        "lace_panties",
+        "thong",
+        "high_cut_panties",
+        "briefs",
+        "boyshorts",
+        "boxer_briefs",
+        "string_bikini",
+        "g_string",
+        "tanga",
+        "brazilian",
+        "hipster"
+      ]
+    }
+  ],
   "presets": [
     {
       "name": "bra",
