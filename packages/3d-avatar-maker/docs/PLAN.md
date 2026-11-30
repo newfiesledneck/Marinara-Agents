@@ -1759,11 +1759,22 @@ fly and button didn't look good on jeans and leather pants.
 - The test checks every rise and length has its pieces and metal, leggings have none, the metal is drawn, saved,
   and hidden under a tee.
 
+## Built: leg shapes for pants (0.1.58)
+
+The user asked for the leg shapes next, the first part of pants with a cut of their own.
+
+- **Five bases** (the pants family's `bases`, `make_realistic.py` `leg_shaped`): skinny (as before), straight,
+  bootcut, flared and wide, each built from the skin-tight pants by pushing each leg out round its middle to a
+  round tube of the base's radii at the ankle, the knee and the thigh, easing in under the crotch and kept off the
+  middle. Each has its own fits and style pictures; the old single pants file is gone from the kit.
+- **A Leg shape choice** for every pair of pants, leggings too, and four new presets: straight-leg, bootcut and
+  wide-leg jeans under Pants, flared leggings under Leggings. Thumbnails drawn again.
+- The test checks each shape is cut from its own base and is the shape it says at the knee and over the hem.
+
 ## Next, in order
 
-1. **A cut of their own for pants** (jeans, leather pants, trousers): leg shapes (skinny, straight, bootcut, wide)
-   built in Blender, trousers with slant pockets and a hook, a choice of metal colour, and the denim miniskirt with
-   the same pieces.
+1. **More of a cut of their own for pants:** trousers with slant pockets and a hook, a choice of metal colour, and
+   the denim miniskirt with the jeans' pieces.
 2. **A top knotted under the bust.**
 3. **Fit the accessories to this body:** the Accessories pack's jewellery, glasses, hats, horns, tails, wings and
    things to hold (`assets/models/packs`), then race presets with them (pointed ears are already a slider).

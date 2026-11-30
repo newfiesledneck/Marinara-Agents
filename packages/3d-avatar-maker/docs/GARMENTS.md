@@ -10,13 +10,17 @@ reuses what is already here. Read it before adding or changing a garment. `AGENT
   ankles; tops with a high round neck, sleeves to the wrists and a hem just under the hips. A family names its
   **edges** (pants: `top`, `leg`; tops: `neck`, `arm`, `hem`), and each edge is a line on the body where the
   garment can be cut.
-- **Options:** the choices a family offers, each with a few **values**. Pants have rise, waistband shape, length, style and a split;
+- **Options:** the choices a family offers, each with a few **values**. Pants have rise, waistband shape, length, leg shape, style and a split;
   tops have edges, sleeves, neckline and length; skirts have waist, length, cut and style; dresses have edges,
   sleeves, neckline, length and cut.
   A value sets an edge's line, how an edge is finished, which style picture is used, or which base it's cut from.
 - **Bases:** a family whose options change its shape, not only where it's cut, is built once for each shape. A
   skirt's cut (straight, A-line, pleated) is one: each is its own base, `realistic-cloth-skirt-<base>`, and every
-  length and waist is cut from it.
+  length and waist is cut from it. Pants' leg shape is another: skinny, straight, bootcut, flared and wide, each
+  `realistic-cloth-pants-<base>`, built as skin-tight pants and then each leg pushed out under the crotch to a round
+  tube at least the base's radii at the ankle, the knee and the thigh (`make_realistic.py` `leg_shaped`: the
+  spec's `bases`, metres), easing in over the top 10 cm of the legs and kept 4 mm off the middle, where the legs
+  meet. Every fit is made from each.
 - **Preset:** a named item in the Clothes list: a family, values for its options, and a default fabric and
   colour. Leggings, dolphin shorts, bike shorts, skinny jeans and leather pants are all presets of pants. After
   picking a preset, any option can still be changed. Old item names stay as presets, so saved avatars open as

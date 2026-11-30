@@ -15,7 +15,7 @@
         },
         "id": "3d-avatar-maker",
         "name": "3D Avatar Maker",
-        "version": "0.1.57",
+        "version": "0.1.58",
         "description": "Build a realistic 3D avatar for a character or persona on its own Home tab: start from a ready-made face, shape the body and face, pick skin, eyes, hair and clothes, then save it as a VRM or GLB file and import it under the 3D Avatars agent. No other software is needed. Alpha: the avatar blinks, talks, shows feelings and swings its hair; more is coming. Install it, then open Home → 3D Avatar Maker.",
         "engine": {
           "min": "2.4.6",
@@ -83,12 +83,36 @@
               "kit/avatar/realistic-cloth-joggers.pack.png",
               "kit/avatar/realistic-cloth-panties-plain-detail.webp",
               "kit/avatar/realistic-cloth-panties.pack.png",
-              "kit/avatar/realistic-cloth-pants-denim-high-detail.webp",
-              "kit/avatar/realistic-cloth-pants-denim-low-detail.webp",
-              "kit/avatar/realistic-cloth-pants-denim-regular-detail.webp",
-              "kit/avatar/realistic-cloth-pants-plain-detail.webp",
-              "kit/avatar/realistic-cloth-pants-seamless-detail.webp",
-              "kit/avatar/realistic-cloth-pants.pack.png",
+              "kit/avatar/realistic-cloth-pants-bootcut-denim-high-detail.webp",
+              "kit/avatar/realistic-cloth-pants-bootcut-denim-low-detail.webp",
+              "kit/avatar/realistic-cloth-pants-bootcut-denim-regular-detail.webp",
+              "kit/avatar/realistic-cloth-pants-bootcut-plain-detail.webp",
+              "kit/avatar/realistic-cloth-pants-bootcut-seamless-detail.webp",
+              "kit/avatar/realistic-cloth-pants-bootcut.pack.png",
+              "kit/avatar/realistic-cloth-pants-flare-denim-high-detail.webp",
+              "kit/avatar/realistic-cloth-pants-flare-denim-low-detail.webp",
+              "kit/avatar/realistic-cloth-pants-flare-denim-regular-detail.webp",
+              "kit/avatar/realistic-cloth-pants-flare-plain-detail.webp",
+              "kit/avatar/realistic-cloth-pants-flare-seamless-detail.webp",
+              "kit/avatar/realistic-cloth-pants-flare.pack.png",
+              "kit/avatar/realistic-cloth-pants-skinny-denim-high-detail.webp",
+              "kit/avatar/realistic-cloth-pants-skinny-denim-low-detail.webp",
+              "kit/avatar/realistic-cloth-pants-skinny-denim-regular-detail.webp",
+              "kit/avatar/realistic-cloth-pants-skinny-plain-detail.webp",
+              "kit/avatar/realistic-cloth-pants-skinny-seamless-detail.webp",
+              "kit/avatar/realistic-cloth-pants-skinny.pack.png",
+              "kit/avatar/realistic-cloth-pants-straight-denim-high-detail.webp",
+              "kit/avatar/realistic-cloth-pants-straight-denim-low-detail.webp",
+              "kit/avatar/realistic-cloth-pants-straight-denim-regular-detail.webp",
+              "kit/avatar/realistic-cloth-pants-straight-plain-detail.webp",
+              "kit/avatar/realistic-cloth-pants-straight-seamless-detail.webp",
+              "kit/avatar/realistic-cloth-pants-straight.pack.png",
+              "kit/avatar/realistic-cloth-pants-wide-denim-high-detail.webp",
+              "kit/avatar/realistic-cloth-pants-wide-denim-low-detail.webp",
+              "kit/avatar/realistic-cloth-pants-wide-denim-regular-detail.webp",
+              "kit/avatar/realistic-cloth-pants-wide-plain-detail.webp",
+              "kit/avatar/realistic-cloth-pants-wide-seamless-detail.webp",
+              "kit/avatar/realistic-cloth-pants-wide.pack.png",
               "kit/avatar/realistic-cloth-skirt-aline-jeans-high-detail.webp",
               "kit/avatar/realistic-cloth-skirt-aline-jeans-low-detail.webp",
               "kit/avatar/realistic-cloth-skirt-aline-jeans-mid-detail.webp",
@@ -235,8 +259,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "2c63d549bf3c820e0938ee2692fd5d7c3c41092fd8b5d2d011eaeeae4e3450ec",
-            "bytes": 1514820
+            "sha256": "6fb0a9a18fd568a2b45a034b096da0af79703402db5c4693281c030a02231a50",
+            "bytes": 1516534
           },
           {
             "path": "3d-avatar-maker-icon.webp",
@@ -454,34 +478,154 @@
             "bytes": 89161
           },
           {
-            "path": "kit/avatar/realistic-cloth-pants-denim-high-detail.webp",
+            "path": "kit/avatar/realistic-cloth-pants-bootcut-denim-high-detail.webp",
+            "sha256": "714e6cc10b050d2d71c42b853818a91f18466ae665cc9a3f96a3b5a6b596e920",
+            "bytes": 114066
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-pants-bootcut-denim-low-detail.webp",
+            "sha256": "de9ac0c02b9b92975c868e9ee759eb6b5cdf512102bf771191d61c681b50d090",
+            "bytes": 114294
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-pants-bootcut-denim-regular-detail.webp",
+            "sha256": "9c12302a106b44fb827d8682c4d372a748a34d5dd5db045694829184f0b94a97",
+            "bytes": 114048
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-pants-bootcut-plain-detail.webp",
+            "sha256": "aea37f90a588123f06d0eb93d7ab96b0249a1579fe96499b9699eef01d1420c6",
+            "bytes": 70164
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-pants-bootcut-seamless-detail.webp",
+            "sha256": "30c85e513ba9e0853b4f24151f7cdc19c0b6001b0a822312169e6db641506ed9",
+            "bytes": 85812
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-pants-bootcut.pack.png",
+            "sha256": "9728ab7f550b9a1a966af3b160bc1fc11df6ac68cf1591c14b8fc51ebd07e692",
+            "bytes": 256763
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-pants-flare-denim-high-detail.webp",
+            "sha256": "d231c942a26560d7009afaa45d0e01a727d55beda5cadbb82baab2d2a3d94770",
+            "bytes": 87238
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-pants-flare-denim-low-detail.webp",
+            "sha256": "b466d47c6d89961aa30a047eb87c537703a32d81739caacbcbd17fa9130a9163",
+            "bytes": 88896
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-pants-flare-denim-regular-detail.webp",
+            "sha256": "c54ff3d187d6ea4f97f24f73e2a045e20eb99e2579d463c6539dd692e5eae5d2",
+            "bytes": 87218
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-pants-flare-plain-detail.webp",
+            "sha256": "5b0f2576a3deff95a7cc5a395b7435e14371e9719edefbbc4bd108d9a185bb41",
+            "bytes": 53412
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-pants-flare-seamless-detail.webp",
+            "sha256": "7b3d4d4cf40aabb20e2f9ce8850d7d0b73ee33abf9cdab6d3c6ddc26967f7577",
+            "bytes": 60506
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-pants-flare.pack.png",
+            "sha256": "b0b3a14a2236068c29c7e7a0cccce8d3130eddb279284c6686e9a20fc1a942a9",
+            "bytes": 255824
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-pants-skinny-denim-high-detail.webp",
             "sha256": "1b81c1f6b1743afaf3f7f801952eb5f96edeb49f289454ae09272c28faa2b515",
             "bytes": 131656
           },
           {
-            "path": "kit/avatar/realistic-cloth-pants-denim-low-detail.webp",
+            "path": "kit/avatar/realistic-cloth-pants-skinny-denim-low-detail.webp",
             "sha256": "a068b34e74325d123ba6a60c1e893c484297974639737a6e3f007fafc6076f53",
             "bytes": 131382
           },
           {
-            "path": "kit/avatar/realistic-cloth-pants-denim-regular-detail.webp",
+            "path": "kit/avatar/realistic-cloth-pants-skinny-denim-regular-detail.webp",
             "sha256": "ae95faf510e24fc8dc2af844e445b6be644d35661cacf4020e23915eedb36bf9",
             "bytes": 131788
           },
           {
-            "path": "kit/avatar/realistic-cloth-pants-plain-detail.webp",
+            "path": "kit/avatar/realistic-cloth-pants-skinny-plain-detail.webp",
             "sha256": "65a8234317ff30da45ef15e1a0e30c8528bbce472654d79acfe34ad96c11b856",
             "bytes": 80226
           },
           {
-            "path": "kit/avatar/realistic-cloth-pants-seamless-detail.webp",
+            "path": "kit/avatar/realistic-cloth-pants-skinny-seamless-detail.webp",
             "sha256": "8668557b09c3a2c0d67564120a2fbd15dd7c9ed8aa8b504ebc9192c314634d9e",
             "bytes": 96992
           },
           {
-            "path": "kit/avatar/realistic-cloth-pants.pack.png",
+            "path": "kit/avatar/realistic-cloth-pants-skinny.pack.png",
             "sha256": "65ca194a9b1a94d9c7452a004ce6c65f5b55a001946d7a35f66fc4b354584416",
             "bytes": 241238
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-pants-straight-denim-high-detail.webp",
+            "sha256": "e6a0bf8bac51def6c4d598c2e576bdcd0623bf0a41c4c40ce427202096ee8b3f",
+            "bytes": 121626
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-pants-straight-denim-low-detail.webp",
+            "sha256": "0e0de5c93d91d5b7d2d67198466570978f74a1e8b47b6d4da74d0176c71092c5",
+            "bytes": 121720
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-pants-straight-denim-regular-detail.webp",
+            "sha256": "af765aa257803444bea04b1fbfcd4791ef21e54efd3efa6e78bad09f08d2ac92",
+            "bytes": 121522
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-pants-straight-plain-detail.webp",
+            "sha256": "926bbf74be9c2e2379512a1a65deb4c3a7f169be3fd01ff82e7d9327494da9d8",
+            "bytes": 74856
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-pants-straight-seamless-detail.webp",
+            "sha256": "7881bc205e184cdb6818f1829e10c7e41298a362baa4f4b628d69df246ac6b7b",
+            "bytes": 95442
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-pants-straight.pack.png",
+            "sha256": "737c9f993eeac3e6f6d153233db4fc1f042eb0c9b2bb28ddf42a22711e7c201e",
+            "bytes": 257884
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-pants-wide-denim-high-detail.webp",
+            "sha256": "3af8a06bcaa65f79b42b16c03aa16c7ff2a5caa82653f821e9231e30423040d4",
+            "bytes": 89934
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-pants-wide-denim-low-detail.webp",
+            "sha256": "bc8d24a050129cff9b41f8439a9f6b89b95e19ec72e3d01898a524b82bdf5607",
+            "bytes": 89646
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-pants-wide-denim-regular-detail.webp",
+            "sha256": "616350da2bd7566e20d501e6666db642ee580e72a7e0de64fedd64cb65e94394",
+            "bytes": 89974
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-pants-wide-plain-detail.webp",
+            "sha256": "5eb2afcfc0e18cb441c65f508a3b1427b33c264724fc7a92683fa1e160687bd2",
+            "bytes": 53972
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-pants-wide-seamless-detail.webp",
+            "sha256": "be78d55772414dc9192b2aca0366956aac016cf37b05ad0b3d9a8405f0997feb",
+            "bytes": 75858
+          },
+          {
+            "path": "kit/avatar/realistic-cloth-pants-wide.pack.png",
+            "sha256": "15674b59f58587b2a771881138f9ce026ccb56b49bb5889e944c537f9616b918",
+            "bytes": 265295
           },
           {
             "path": "kit/avatar/realistic-cloth-skirt-aline-jeans-high-detail.webp",
@@ -1135,8 +1279,8 @@
           },
           {
             "path": "kit/avatar/realistic-thumbs-clothes.webp",
-            "sha256": "c6652e0b9de6d58f26d56af2a779adfc3adc7d9ba18d79b11fef6ff4c7a26c5c",
-            "bytes": 164172
+            "sha256": "6e9da903fd31d4dea87d98a6242563ead017fd971f2df13aadcdf359d0853ab8",
+            "bytes": 173022
           },
           {
             "path": "kit/avatar/realistic-thumbs-fabrics.webp",
@@ -1167,9 +1311,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/3d-avatar-maker.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/3d-avatar-maker-0.1.57.zip",
-        "sha256": "055457358c3d2f87c5e3c5f4d3583441dfad90a011782efb752a1644f15a932d",
-        "bytes": 34616943
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/3d-avatar-maker-0.1.58.zip",
+        "sha256": "7626753a8d8b6835cdcdf519b06ba1b75e66ee43c3ef539d9ff030e8029ff1b6",
+        "bytes": 37484679
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/3d-avatar-maker/README.md"
     },

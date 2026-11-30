@@ -31,6 +31,7 @@ groomed by hand; https://withinamnesia.itch.io/vitruvian-project-cc0): `VITRUVIA
     blender --background --factory-startup --disable-autoexec --python make_realistic.py [-- body textures hair brows paints beards clothes fabrics]
 """
 
+import copy
 import json
 import math
 import os
@@ -1641,6 +1642,49 @@ def pants(F, P):
     return np.minimum(_height(F, built["top"]) - z, z - _height(F, built["leg"]))
 
 
+# A leg shape (the pants family's `bases`, the spec's): under the crotch each leg's cloth is pushed out round the
+# leg's middle (F.thigh) to a round tube at least the base's radius: `hem` at the ankle, `knee` at the knee and
+# `thigh` LEG_THIGH under the crotch (the knee's if not given), straight between; easing in from LEG_EASE[0] under
+# the crotch to all of it at LEG_EASE[1], and kept LEG_APART either side of the middle, where the legs meet.
+LEG_THIGH = 0.06
+LEG_EASE = (0.02, 0.1)
+LEG_APART = 0.004
+LEG_EVEN = 4  # centimetres either side each height's leg middle is evened out over, as many times (leg_shaped)
+
+
+def leg_shaped(cloth, F, shaped):
+    """Pants (`cloth`, as made, skin-tight) with their legs in a base's shape (`shaped`: the spec's, its radii in
+    metres; none for skin-tight): a copy, its triangles and seams as they were."""
+    out = copy.copy(cloth)
+    out.points = cloth.points.copy()
+    if not shaped.get("knee"):
+        return out
+    P = out.points
+    z = P[:, 2]
+    side = np.where(P[:, 0] < 0, -1.0, 1.0)
+    # (Each leg's middle evened out up its length: measured from the skin a centimetre at a time, it wobbled, and a
+    # round tube about it rippled in rings.)
+    heights = F.leg_heights[:-1]
+    middles = [F.leg_x[:-1].copy(), F.leg_y[:-1].copy()]
+    for values in middles:
+        for _ in range(LEG_EVEN):
+            padded = np.pad(values, LEG_EVEN, mode="edge")
+            values[:] = np.convolve(padded, np.ones(2 * LEG_EVEN + 1) / (2 * LEG_EVEN + 1), mode="valid")
+    cx = np.interp(z, heights, middles[0]) * side
+    cy = np.interp(z, heights, middles[1])
+    dx, dy = P[:, 0] - cx, P[:, 1] - cy
+    d = np.maximum(np.hypot(dx, dy), 1e-6)
+    heights = [F.ankle, F.knee, F.crotch - LEG_THIGH]
+    target = np.interp(z, heights, [shaped["hem"], shaped["knee"], shaped.get("thigh", shaped["knee"])])
+    weight = 1 - smoothstep(F.crotch - LEG_EASE[1], F.crotch - LEG_EASE[0], z)
+    reach = d + weight * np.maximum(0.0, target - d)
+    P[:, 0] = cx + dx / d * reach
+    P[:, 1] = cy + dy / d * reach
+    legs = z < F.crotch
+    P[legs, 0] = side[legs] * np.maximum(np.abs(P[legs, 0]), LEG_APART)
+    return out
+
+
 ARM_GAP = 0.012  # metres out past the trunk's side at a height where the arm begins (a sleeve's cloth from the body's)
 SEAMS_MEET = 0.02  # metres each seam of a top runs on past the armhole's, so they cross (_seams)
 ARM_NEAR = 0.15  # metres from the arm's line within which cloth is the arm's (_on_arm)
@@ -2374,6 +2418,12 @@ def make_clothes(C, joints, tails):
                 cloth = tailor.hem(cloth, trim)
         # (Its seams cut through it as clean lines, where its pieces are sewn: the fabric is laid out piece by piece.)
         cloth = tailor.seamed(cloth, _seams(F, **seams))
+        # (Pants: one for each of the family's leg shapes, its `bases`, each its legs pushed out to that shape.)
+        bases = SPEC["families"].get(name, {}).get("bases")
+        if bases and name == "pants":
+            for base, shaped in bases.items():
+                write_garment(f"{name}-{base}", name, leg_shaped(cloth, F, shaped), layer, trim, keep=garment.get("keep", 0.4))
+            continue
         # (Its full detail kept where it's cut into narrow parts, a bra's straps: thinned, they fell apart in pieces.)
         write_garment(name, name, cloth, layer, trim, keep=garment.get("keep", 0.4))
     # The character's own shirt and pants (CC0, by Hope, made on this shape): made lighter for the browser, and
