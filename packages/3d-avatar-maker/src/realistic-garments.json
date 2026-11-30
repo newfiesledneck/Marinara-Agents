@@ -160,6 +160,34 @@
       "from": ["ambientCG", "Fabric087"]
     },
     {
+      "name": "suiting",
+      "label": "Wool suiting, herringbone",
+      "thickness": 0.0009,
+      "tile": 0.273,
+      "shine": false,
+      "sheer": 0,
+      "from": ["Poly Haven", "poly_wool_herringbone"]
+    },
+    {
+      "name": "suiting_fine",
+      "label": "Fine suiting",
+      "thickness": 0.0006,
+      "tile": 0.266,
+      "shine": false,
+      "sheer": 0,
+      "from": ["Poly Haven", "terlenka"]
+    },
+    {
+      "name": "twill",
+      "label": "Cotton twill",
+      "thickness": 0.0008,
+      "tile": 0.27,
+      "shine": false,
+      "sheer": 0,
+      "from": ["Poly Haven", "denim_fabric_05"],
+      "contrast": 0.45
+    },
+    {
       "name": "leather_smooth",
       "label": "Smooth leather",
       "thickness": 0.0011,
@@ -1458,6 +1486,33 @@
               }
             ]
           ]
+        },
+        "knot": {
+          "label": "Knot",
+          "says": "Its hem tied in a knot at the middle in front, drawn up to it, the knot's two ends hanging under it.",
+          "onlyWith": {
+            "length": ["underbust", "midriff", "waist"]
+          },
+          "values": [
+            [
+              "none",
+              "None",
+              {
+                "knot": false
+              }
+            ],
+            [
+              "front",
+              "Knotted in front",
+              {
+                "knot": true,
+                "hem": {
+                  "dip": -0.04,
+                  "dipWide": 0.07
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -2298,6 +2353,64 @@
             ]
           ]
         },
+        "metal": {
+          "label": "Metal",
+          "says": "The colour of its metal: the button, rivets and zip pull.",
+          "onlyWith": {
+            "style": ["jeans"]
+          },
+          "values": [
+            [
+              "brass",
+              "Brass and copper",
+              {
+                "metal": "brass"
+              }
+            ],
+            [
+              "silver",
+              "Silver",
+              {
+                "metal": "silver"
+              }
+            ],
+            [
+              "gold",
+              "Gold",
+              {
+                "metal": "gold"
+              }
+            ],
+            [
+              "antique",
+              "Antique brass",
+              {
+                "metal": "antique"
+              }
+            ],
+            [
+              "copper",
+              "Copper",
+              {
+                "metal": "copper"
+              }
+            ],
+            [
+              "gunmetal",
+              "Gunmetal",
+              {
+                "metal": "gunmetal"
+              }
+            ],
+            [
+              "black",
+              "Black",
+              {
+                "metal": "black"
+              }
+            ]
+          ]
+        },
         "split": {
           "label": "Split",
           "says": "A split up from the hem: none, a slit (a narrow cut, its edges nearly meeting) or a rounded arch, as dolphin shorts have.",
@@ -2694,6 +2807,29 @@
             ]
           ]
         },
+        "crease": {
+          "label": "Crease",
+          "says": "A crease pressed down the middle of each leg: in front from under the waistband, behind from under the seat, as tailored trousers have.",
+          "onlyWith": {
+            "style": ["plain", "jeans", "trousers", "cargo"]
+          },
+          "values": [
+            [
+              "none",
+              "None",
+              {
+                "crease": false
+              }
+            ],
+            [
+              "pressed",
+              "Pressed",
+              {
+                "crease": true
+              }
+            ]
+          ]
+        },
         "style": {
           "label": "Style",
           "says": "How it's made: panels with a sewn-on waistband, seamless knit, jeans (scoop pockets with rivets, a fly, a button, patch pockets behind, belt loops, topstitching), sporty with a gathered waist and binding at the legs, trousers (slant pockets, welt pockets behind, a flat button) or cargo (bellows pockets with flaps on the thighs, flapped pockets behind).",
@@ -2830,6 +2966,64 @@
             ]
           ]
         },
+        "metal": {
+          "label": "Metal",
+          "says": "The colour of its metal: the button, rivets, zip pull and snaps. A trousers' flat button is horn and stays as it is.",
+          "onlyWith": {
+            "style": ["jeans", "trousers", "cargo"]
+          },
+          "values": [
+            [
+              "brass",
+              "Brass and copper",
+              {
+                "metal": "brass"
+              }
+            ],
+            [
+              "silver",
+              "Silver",
+              {
+                "metal": "silver"
+              }
+            ],
+            [
+              "gold",
+              "Gold",
+              {
+                "metal": "gold"
+              }
+            ],
+            [
+              "antique",
+              "Antique brass",
+              {
+                "metal": "antique"
+              }
+            ],
+            [
+              "copper",
+              "Copper",
+              {
+                "metal": "copper"
+              }
+            ],
+            [
+              "gunmetal",
+              "Gunmetal",
+              {
+                "metal": "gunmetal"
+              }
+            ],
+            [
+              "black",
+              "Black",
+              {
+                "metal": "black"
+              }
+            ]
+          ]
+        },
         "split": {
           "label": "Split",
           "says": "A split up from the hem: none, a slit (a narrow cut, its edges nearly meeting) or a rounded arch, as dolphin shorts have.",
@@ -2945,10 +3139,11 @@
     {
       "name": "top",
       "label": "Top",
-      "says": "A fitted top: tank tops, crop tops, camis, tube tops, T-shirts and more, with choices of sleeves, neckline, length and split.",
+      "says": "A fitted top: tank tops, crop tops, camis, tube tops, T-shirts, a knotted top and more, with choices of sleeves, neckline, length and split.",
       "presets": [
         "tank_top",
         "crop_top",
+        "knotted_top",
         "cami",
         "tube_top",
         "fitted_tee",
@@ -3417,6 +3612,21 @@
       "says": "A fitted sleeveless crop top ending under the bust."
     },
     {
+      "name": "knotted_top",
+      "label": "Knotted top",
+      "family": "top",
+      "options": {
+        "style": "jersey",
+        "sleeves": "short",
+        "neck": "v",
+        "length": "midriff",
+        "knot": "front"
+      },
+      "fabric": "jersey",
+      "colour": "#f2ede4",
+      "says": "A cropped T-shirt with its hem tied in a knot in front, under the bust."
+    },
+    {
       "name": "cami",
       "label": "Cami",
       "family": "top",
@@ -3857,9 +4067,10 @@
         "rise": "high",
         "length": "full",
         "legs": "straight",
-        "style": "trousers"
+        "style": "trousers",
+        "crease": "pressed"
       },
-      "fabric": "scuba",
+      "fabric": "suiting_fine",
       "colour": "#2c2e35",
       "says": "High-waisted tailored trousers with straight legs, slant pockets, welt pockets behind and a flat button."
     },
@@ -3871,7 +4082,8 @@
         "rise": "high",
         "length": "full",
         "legs": "wide",
-        "style": "trousers"
+        "style": "trousers",
+        "crease": "pressed"
       },
       "fabric": "check",
       "colour": "#7b6a55",
@@ -3887,7 +4099,7 @@
         "legs": "straight",
         "style": "cargo"
       },
-      "fabric": "denim_twill",
+      "fabric": "twill",
       "colour": "#55573a",
       "says": "Cargo pants: bellows pockets with flaps on the thighs, flapped back pockets, slant pockets in front."
     },
@@ -3901,7 +4113,7 @@
         "legs": "wide",
         "style": "cargo"
       },
-      "fabric": "denim_twill",
+      "fabric": "twill",
       "colour": "#a08c63",
       "says": "Knee-length cargo shorts with bellows pockets on the thighs."
     },

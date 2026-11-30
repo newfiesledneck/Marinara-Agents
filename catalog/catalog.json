@@ -64,7 +64,7 @@
         },
         "id": "3d-avatar-maker",
         "name": "3D Avatar Maker",
-        "version": "0.1.75",
+        "version": "0.1.76",
         "description": "Build a realistic 3D avatar for a character or persona on its own Home tab: start from a ready-made face, shape the body and face, pick skin, eyes, hair and clothes, then save it as a VRM or GLB file and import it under the 3D Avatars agent. No other software is needed. Alpha: the avatar blinks, talks, shows feelings and swings its hair; more is coming. Install it, then open Home → 3D Avatar Maker.",
         "engine": {
           "min": "2.4.6",
@@ -205,8 +205,11 @@
               "kit/avatar/realistic-fabric-sport.webp",
               "kit/avatar/realistic-fabric-stretch_knit.webp",
               "kit/avatar/realistic-fabric-stretch.webp",
+              "kit/avatar/realistic-fabric-suiting_fine.webp",
+              "kit/avatar/realistic-fabric-suiting.webp",
               "kit/avatar/realistic-fabric-sweater.webp",
               "kit/avatar/realistic-fabric-tulle.webp",
+              "kit/avatar/realistic-fabric-twill.webp",
               "kit/avatar/realistic-fabric-wool_loop.webp",
               "kit/avatar/realistic-hair-afro-scalp.webp",
               "kit/avatar/realistic-hair-afro.pack.png",
@@ -313,8 +316,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "7fba9c7ca6b3cb2213828159a796ba53ce266e7f087c19decc43f56f58c4bac0",
-            "bytes": 1568481
+            "sha256": "e2b31c065454460609d1360eb75e1f8a7d2c539e593de406ba9207e263f22029",
+            "bytes": 1577250
           },
           {
             "path": "3d-avatar-maker-icon.webp",
@@ -897,6 +900,16 @@
             "bytes": 101096
           },
           {
+            "path": "kit/avatar/realistic-fabric-suiting_fine.webp",
+            "sha256": "0ea97a90a53a0e5cba6a03235345e0cf68997a9b3070c4b88b5c1d0987c05a51",
+            "bytes": 166682
+          },
+          {
+            "path": "kit/avatar/realistic-fabric-suiting.webp",
+            "sha256": "f166edda5576ea6f3039e9ee91471d8bab338b15b88e9aa65e1f9a43affc84cb",
+            "bytes": 240940
+          },
+          {
             "path": "kit/avatar/realistic-fabric-sweater.webp",
             "sha256": "52623fa2eeca0a88840f55f010641d74e07028cef3b328edb617fa69304dd0ec",
             "bytes": 239188
@@ -905,6 +918,11 @@
             "path": "kit/avatar/realistic-fabric-tulle.webp",
             "sha256": "b1e6be4b41d1be483d228fa5f7fc7d9cc925f5d1761d5168cdcc0ff64bc7f636",
             "bytes": 60818
+          },
+          {
+            "path": "kit/avatar/realistic-fabric-twill.webp",
+            "sha256": "db6fe3a22d7acba3e7e6312c442415a58ff80c0ac0f61e62c8a2e8d747e0b329",
+            "bytes": 169056
           },
           {
             "path": "kit/avatar/realistic-fabric-wool_loop.webp",
@@ -1343,13 +1361,13 @@
           },
           {
             "path": "kit/avatar/realistic-thumbs-clothes.webp",
-            "sha256": "67186afd69b7a38eef44648b194e21fc0d581f12b0d544ce8dbf9fa602da55ed",
-            "bytes": 185234
+            "sha256": "85cf3c233601b53ad4fd7bbd8c91a72f981a2668de6210851e72830fb3f63d21",
+            "bytes": 188682
           },
           {
             "path": "kit/avatar/realistic-thumbs-fabrics.webp",
-            "sha256": "615c7759f6d4a378717f8febb99a8519bda2781467d1ac66a38375be184f15df",
-            "bytes": 167962
+            "sha256": "1581911c940d44d9d6245faca9df53fa43ef916ce96df70d0dc66b66a5cfa63e",
+            "bytes": 194762
           },
           {
             "path": "kit/avatar/realistic-thumbs-hair.webp",
@@ -1390,9 +1408,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/3d-avatar-maker.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/3d-avatar-maker-0.1.75.zip",
-        "sha256": "86bbf60ec98d864feaffa6ea9758752bc46f4a925f7e270e498bb0243ffe5ee5",
-        "bytes": 38666798
+        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/3d-avatar-maker-0.1.76.zip",
+        "sha256": "195a3715893b7969c4ef3b0f614b92fff2fdf1b7431749e6d8c160b66490550f",
+        "bytes": 39283660
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/3d-avatar-maker/README.md"
     },

@@ -67,7 +67,8 @@ the colour turned to its weave's grey (and, for the cut-out ones, how solid it i
 
 - [Poly Haven](https://polyhaven.com) (CC0: "Our assets are all licensed as CC0"): `jersey` cotton_jersey,
   `stretch` bi_stretch, `satin` crepe_satin, `denim` denim_fabric_03, `leather` leather_white, `fleece`
-  jogging_melange, `scuba` scuba_suede, `georgette` crepe_georgette.
+  jogging_melange, `scuba` scuba_suede, `georgette` crepe_georgette, `suiting` poly_wool_herringbone,
+  `suiting_fine` terlenka, `twill` denim_fabric_05 (its weave's light and dark toned down).
 - [ambientCG](https://ambientcg.com) (CC0 1.0): `denim_raw` Fabric069, `denim_twill` Fabric077, `sport` Fabric070,
   `chunky_knit` Fabric068, `wool_loop` Fabric085, `check` Fabric087, `leather_smooth` Leather026,
   `leather_pebbled` Leather031.

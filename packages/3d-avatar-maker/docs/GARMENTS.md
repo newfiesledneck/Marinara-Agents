@@ -64,6 +64,8 @@ reuses what is already here. Read it before adding or changing a garment. `AGENT
   them from the sources in `from` (`[source, its own name]`: Poly Haven, ambientCG, 3dtextures.me, TextureCan,
   cgbookcase, all CC0), finding each map by its file name; `"normal": "directx"` turns a DirectX normal map's
   green over. Check which a new source uses: correlating the map's green with its height or opacity says.
+  `contrast` keeps that share of the weave's own light and dark (1 unless it says): the cotton twill is Poly Haven's
+  dark denim weave at 0.45, so its white and indigo yarns read as one colour, as a chino's do.
 
 ## One spec file
 
@@ -122,9 +124,15 @@ apply to the whole garment:
 
 - `finish`: `{ "top": "band", "leg": "hem" }`, the finish for each edge;
 - `picture`: the style picture's name, which may name another option, as in `"jeans-{rise}"`;
-- `base`: which of the family's `bases` it's cut from (the family's own `base` unless a value says).
+- `base`: which of the family's `bases` it's cut from (the family's own `base` unless a value says);
+- `pieces`: what's sewn on (below, "What pants have sewn on");
+- `crease`: `true` for a pressed crease down the legs (pants);
+- `metal`: the colour of the garment's metal (`realistic-metal.js` `METAL_FINISHES`);
+- `knot`: `true` for a top's hem tied in a knot in front.
 
-Patches are merged in the options' order, so a later option can override an earlier one.
+Patches are merged in the options' order, so a later option can override an earlier one. An option with `onlyWith`
+(`{ "style": ["jeans", "cargo"] }`) is shown only when those options have one of those values; with any other, the
+panel hides it and the garment is cut with its first value, whatever the look says.
 
 ### Presets
 
@@ -170,13 +178,23 @@ runs, and two that end at one line leave the panels joined there, which the layo
 - **Length:** under the bust, above the navel, to the waist, to the hips, over the hips. The hem can go no
   lower than the hips: below them the cloth wraps under the crotch.
 - **Edges:** knit bands, ribbed bands, a binding in the trim colour, or cut clean and bonded.
+- **Knot** (with the lengths to the waist and shorter): the hem tied in a knot at the middle in front. The hem rises
+  4 cm to it there (`dip` -0.04 over `dipWide` 0.07: a waistband's dip turned upwards), and the knot is set on the
+  hem's edge at the middle (`realistic-cut.js` `placeKnot`: an `anchor` "knot", as the metal is placed). It's
+  modelled (`realistic-metal.js` `knotOf`): a lump 4 cm across twisted in folds, its two ends hanging 6 cm under it,
+  one mesh in the cloth's fabric and colour (`cloth-<garment>-knot`), weighted as its point of the hem. Round it
+  the cloth is gathered: seven folds fanning out from it, longest straight up, drawn in the detail picture from
+  each point's place from the knot (`gather`; `realistic-finish.js` `gathered`). What's worn over the top hides it
+  as it hides the metal, and it isn't one of the shapes a garment over it keeps clear of: its ends hang over a
+  waistband.
 
 The neckline's depths are measured from the ridge of the shoulders, which at its inner end lies some 9 cm behind
 the front of the body. So in front a depth is far from the drop under the neck: the foot of the neck is at 0.134,
 a crew 0.16, a scoop 0.19, a V 0.23 and a deep V 0.28. Behind, the cloth's own top edge is at 0.033.
 
 The tank top and the crop top are presets of it now (their old item names), and so are the cami, the tube top,
-the fitted and V-neck T-shirts, the long-sleeved top, the square-neck top and the off-shoulder top.
+the fitted and V-neck T-shirts, the long-sleeved top, the square-neck top, the off-shoulder top and the knotted
+top (a cropped V-neck T-shirt knotted in front).
 
 ## Skirts
 
@@ -428,7 +446,9 @@ topstitching and the back yoke (`make_realistic.py` `_jeans(built=True)`, its yo
 - **Metal** (`realistic-metal.js`): a modelled button on the band at the middle in front, a rivet at each end of
   each front pocket's opening and a zip's pull under the band beside the fly, each set on its point of the cloth
   (`anchor`), weighted as that point, as one mesh (`cloth-<garment>-metal`, no outline in a toon look). It's hidden
-  where a garment over it covers its point, as the cloth under it is, and a saved file keeps its shine.
+  where a garment over it covers its point, as the cloth under it is, and a saved file keeps its shine. Its colour
+  is the Metal option's (`metal`, jeans, trousers and cargo pants and jeans skirts): brass and copper as made,
+  silver, gold, antique brass, copper, gunmetal or black. A trousers' flat button is horn in each.
 - Pieces may overlap (a flap over its pocket): each triangle has a bit for each piece it's in (`member`).
 - The new points carry `raise`, `lip`, `puff` and `anchor` (button, rivet, zip, snap or flat button); their edges are numbered after the variant's own
   (`PIECE_EDGES`), and `variant.finishes` lists every edge's finish in that order.
@@ -438,6 +458,12 @@ topstitching and the back yoke (`make_realistic.py` `_jeans(built=True)`, its yo
 - **Pockets** (an option shown only with the styles it changes, its `onlyWith`): front and back, front only, back
   only, or none. Its values change the style's `pieces` (`variantOf` merges them), and a style left with none has
   nothing sewn on.
+- **A pressed crease** (the Crease option, pants in the panelled, jeans, trousers and cargo styles): down the
+  middle of each leg, in front from 11 cm over the crotch's landmark (fading in over 5 cm) to the hem, behind from
+  6 cm under it. Each point carries how far round its leg it is from the line straight in front of and behind the
+  leg's middle (the legs' table), and how much of each crease there is there (`crease`; `creasesOf`); the picture
+  draws a sharp fold 1.3 mm high on the line. It falls away over 7 mm either side and is shaded beside it
+  (`creased`). The tailored and plaid trousers are pressed.
 - **Ragged hems** (a look's realWear `bottom.ragged`): the legs' or a skirt's hem cut 3 mm up and down from its
   line in uneven waves (`realistic-cut.js` `RAGGED`, `raggedWave`), finished `frayed`: loose pale threads 2 to 7 mm
   long hanging from it, gaps between them (`realistic-finish.js`). Its band is the cloth's own colour, not darker.

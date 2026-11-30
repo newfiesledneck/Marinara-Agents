@@ -2154,7 +2154,10 @@ def write_fabrics():
         grey = read(found["colour"])[:, :, :3] @ np.array([0.299, 0.587, 0.114])
         # (Its light and dark measured where it is cloth, not where it's cut away.)
         cloth = grey[solid > 0.5] if (solid > 0.5).any() else grey.ravel()
-        grey = np.clip(FABRIC_LIGHT + (grey - cloth.mean()) / max(cloth.std(), 1e-6) * 0.08 * FABRIC_DEPTH, 0, 1)
+        # (A fabric's `contrast` keeps less of its weave's light and dark: a cotton twill from a denim's weave, its
+        # white and indigo yarns one colour.)
+        depth = FABRIC_DEPTH * fabric.get("contrast", 1)
+        grey = np.clip(FABRIC_LIGHT + (grey - cloth.mean()) / max(cloth.std(), 1e-6) * 0.08 * depth, 0, 1)
         normal = read(found["normal"])[:, :, :3]
         if fabric.get("normal") == "directx":
             normal[:, :, 1] = 1 - normal[:, :, 1]

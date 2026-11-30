@@ -2029,31 +2029,57 @@ The user asked to refit the rest of the items left.
 - Rough edges: the sword's crossguard sits a little low under the fist; gloves show a few points of skin at the
   knuckles with the hand closed; the tails' fur dips a few millimetres into the top of the buttocks.
 
+## Built: a knotted top, a pressed crease, metal colours and suiting (0.1.76)
+
+The user asked for more options on what's there next, the fabrics' downloads with their OK.
+
+- **A knot** (tops to the waist and shorter, the Knot choice): the hem drawn up 4 cm to the middle in front (the
+  level edge's `dip`, made negative), a knot set on the hem's edge there (`realistic-cut.js` `placeKnot`, an
+  `anchor` as the metal's) and modelled in the cloth's fabric (`realistic-metal.js` `knotOf`: a twisted lump and two
+  ends hanging 6 cm), and seven gathers fanning out from it in the detail picture (`gather`,
+  `realistic-finish.js` `gathered`). A knotted top preset (a cropped V-neck T-shirt). The knot isn't kept clear of
+  by what's worn over the top: as one, a waistband under its ends was pushed out in notches.
+- **A pressed crease** (pants but the seamless and sporty styles): each point's distance round its leg from the
+  lines straight in front of and behind its middle (`creasesOf`), drawn as a sharp fold in the detail picture
+  (`creased`). The tailored and plaid trousers are pressed.
+- **Metal colours** (jeans, trousers, cargo, jeans skirts): `METAL_FINISHES`, seven of them; the trousers' flat
+  button stays horn.
+- **Fabrics:** `suiting` (Poly Haven poly_wool_herringbone), `suiting_fine` (terlenka) and `twill` (denim_fabric_05
+  at `contrast` 0.45: no CC0 cotton twill was found on Poly Haven, ambientCG, TextureCan or 3dtextures.me, and a
+  denim is a cotton twill whose yarns are two colours). The tailored trousers are in the fine suiting, the cargo
+  pants and shorts in the twill.
+- **Fixed: spikes over the band of slant-pocketed pants** (cargo, trousers; worn alone too). A slant pocket's
+  opening ends under the front belt loop, and the seams closed up join the loop's edges to the opening and to the
+  band's top, so the three were one open edge with a facing point in it, and since 0.1.67 such an edge is the
+  pocket's and none of it an opening. The band's top was then no edge, the skin under it was hidden right up to it,
+  and through the gap between band and skin the cloth behind showed as dark spikes. Now only the pocket's points are
+  left out of such an edge, and each other stretch of it is judged an edge on its own (`realistic-clothes.js`
+  `garmentKit`). Found and fixed by a helper agent; only those two presets of 46 changed.
+- An option hidden by its `onlyWith` is cut with its first value, so a look that chose it for another style (a
+  crease on leggings) doesn't keep it.
+- The option sweeps in the regression test leave the crease, metal and knot out (each is checked on its own): they
+  move no edge, and with them the pants' sweep would have been fourteen times as long.
+
 ## Next, in order
 
-1. **Accessories and race presets** (the user's order): then more options on what's there, then new items.
-2. **More for pants:** a choice of metal colour, a pressed crease down trousers' legs, a suiting and a twill fabric
-   (downloads, with the user's OK).
-2. **A top knotted under the bust.**
-3. **Fit the accessories to this body:** the Accessories pack's jewellery, glasses, hats, horns, tails, wings and
-   things to hold (`assets/models/packs`), then race presets with them (pointed ears are already a slider).
-4. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and
+1. **New items** (the user's order: after more options): shoes and socks, outerwear (hoodies, jackets,
+   cardigans), one-pieces (swimsuits, bodysuits, rompers, overalls).
+2. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and
    the hair swinging.
-5. **Smaller saved files.** three's exporter writes each face key for every vertex of the body; sparse
+3. **Smaller saved files.** three's exporter writes each face key for every vertex of the body; sparse
    accessors (only the vertices a key moves) would take a few megabytes off each file. A VRM thumbnail
    picture in the meta.
-6. **Faces on what's worn.** Hair, hats, masks and other clothes don't follow the face's keys yet (a face
-   mask doesn't open with the mouth); the maker could carry them from the skin as it does the sliders.
-7. **More expressions.** Visemes beyond VRM's five vowels, a wink and a smirk as custom expressions.
-8. **Colliders that allow for what's worn:** a cloak over a dress swings on its own chains through the
+4. **Faces on what's worn.** Hair, hats and clothes don't follow the face's keys yet (the pack's face masks and
+   lip and nose piercings do); the maker could carry them from the skin as it does the sliders.
+5. **More expressions.** Visemes beyond VRM's five vowels, a wink and a smirk as custom expressions.
+6. **Colliders that allow for what's worn:** a cloak over a dress swings on its own chains through the
    dress's, and hair passes into a thick cloak.
-9. **More to change:** a grip for a hand that holds something (the sword, microphone, racket and bag sit in an
-   open hand, and the guitar's neck floats where a hand would hold it); a held piece for the other hand (each is
-   fitted for one); skin texture layers (scars, tattoos) painted as the makeup is; patterns and
+7. **More to change:** the guitar's neck held (it floats where a hand would hold it); a held piece for the
+   other hand (each is fitted for one); skin texture layers (scars, tattoos) painted as the makeup is; patterns and
    pictures on clothing; more face sliders.
-10. **Generate avatar, tried on real models.** Check how well a few connections (with and without sight)
+8. **Generate avatar, tried on real models.** Check how well a few connections (with and without sight)
    follow the menu, and tune the instructions or the menu's wording from what they get wrong.
-11. **Anime style.** A head for each body built for it, eye pictures, a hair set, flat shading with an
+9. **Anime style.** A head for each body built for it, eye pictures, a hair set, flat shading with an
     outline (MToon, VRM only). The body below the neck and all clothing are shared.
 
 ## Known rough edges
