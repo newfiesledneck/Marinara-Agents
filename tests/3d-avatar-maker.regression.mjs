@@ -2146,6 +2146,57 @@ for (const figure of Object.values(made)) figure.dispose();
         "dolphin shorts: split up the outside of each leg",
       );
 
+      // Jeans (the jeans style's `pieces`, realistic-cut.js sewOn): at every rise and length, each front pocket's
+      // opening stands off its facing, the back pockets, the fly and the belt loops are sewn on over the cloth, and
+      // the metal has its places: a button on the band at the middle in front, two rivets on each front pocket, the
+      // zip's pull. Leggings have none of it.
+      for (const rise of ["high", "regular", "low"])
+        for (const length of ["full", "shorts"]) {
+          const named = `jeans (${rise}, ${length})`;
+          const cut = cutMeshes(parts, variantOf("pants", { style: "jeans", rise, length }), marks);
+          const count = (name, keep) =>
+            cut.reduce((sum, { geometry }) => sum + geometry.attributes[name].array.filter(keep).length, 0);
+          assert.ok(count("raise", (value) => value > 0) > 300, `${named}: pockets, a fly and loops sewn on`);
+          assert.ok(count("lip", (value) => value > 0.5) > 40, `${named}: the front pockets' openings stand off`);
+          const metal = [1, 2, 3].map((kind) => count("anchor", (value) => value === kind));
+          assert.deepEqual(metal, [1, 4, 1], `${named}: a button, four rivets and a zip`);
+          const button = cut.find(({ geometry }) => geometry.attributes.anchor.array.includes(1));
+          assert.equal(button.part, "trim", `${named}: the button is on the band`);
+        }
+      const leggings = cutMeshes(parts, variantOf("pants", { style: "plain" }), marks);
+      assert.ok(
+        leggings.every(({ geometry }) => !geometry.attributes.raise),
+        "leggings: nothing sewn on",
+      );
+      {
+        const metalOf = (figure) => figure.meshes.find((mesh) => mesh.name === "cloth-skinny_jeans-metal");
+        const jeans = await createAvatar(
+          startOf("female", { realWear: { bottom: { item: "skinny_jeans" } } }),
+          "Test",
+          "auto",
+        );
+        const drawn = metalOf(jeans);
+        assert.ok(drawn?.geometry.index.count > 0, "jeans worn: their metal is drawn");
+        const { json } = readGlb((await exportGlb(unpainted(jeans), { look: {} })).bytes);
+        assert.ok(
+          json.materials.some(
+            (material) => /metal/u.test(material.name ?? "") && material.pbrMetallicRoughness?.metallicFactor > 0,
+          ),
+          "jeans saved: their metal is in the file, shiny",
+        );
+        const covered = await createAvatar(
+          startOf("female", { realWear: { bottom: { item: "skinny_jeans" }, top: { item: "fitted_tee" } } }),
+          "Test",
+          "auto",
+        );
+        assert.ok(
+          metalOf(covered).geometry.index.count < drawn.geometry.index.count,
+          "jeans under a tee: the metal under it isn't drawn",
+        );
+        jeans.dispose();
+        covered.dispose();
+      }
+
       // Every cut of the tops family: each choice of edges, sleeves, neckline and length gives cloth and a trim, its
       // hem at its length. Straps leave the arms bare; a longer sleeve reaches further down the arm; a deeper
       // neckline starts lower in front; strapless leaves nothing over its line.

@@ -1782,15 +1782,17 @@ def _seams(F, back=False, front=False, shoulders=False, inner_legs=False, sides=
     return out
 
 
-def _jeans(F, top_at, band_width, behind, infront, middle_seams=False):
+def _jeans(F, top_at, band_width, behind, infront, middle_seams=False, built=False):
     """What's sewn on a jeans garment below its waistband (detail.py recipes): a back yoke and patch pockets, front
     scoop pockets, a fly, belt loops, copper rivets and a button. `top_at(x, back)` is the waistband's top at `x`
     across, in front or behind; the band is `band_width` deep. With `middle_seams` the garment has seams of its own
-    down the middle (pants), else the middle in front under the fly is drawn (a skirt)."""
+    down the middle (pants), else the middle in front under the fly is drawn (a skirt). With `built`, the yoke only:
+    the maker builds the rest on (realistic-cut.js sewOn)."""
     z = lambda P: P[..., 2]
     band = lambda x, back: top_at(x, back) - band_width
-    yoke_at = band(0.0, True) - 0.025
-    yoke = lambda P: z(P) - (yoke_at - 0.035 * np.clip(1 - np.abs(P[..., 0]) / 0.17, 0, 1))
+    # (Built jeans' yoke a little shallower, its dip at the middle too: their pockets start under it, BACK_UNDER.)
+    yoke_at = band(0.0, True) - (0.022 if built else 0.025)
+    yoke = lambda P: z(P) - (yoke_at - (0.028 if built else 0.035) * np.clip(1 - np.abs(P[..., 0]) / 0.17, 0, 1))
     pb = band(0.08, True)
     pocket = [(0.035, pb - 0.06), (0.125, pb - 0.06), (0.125, pb - 0.165), (0.08, pb - 0.185), (0.035, pb - 0.165)]
     fb = band(0.1, False)
@@ -1802,8 +1804,11 @@ def _jeans(F, top_at, band_width, behind, infront, middle_seams=False):
         [(cx - 0.005, top_at(cx, back)), (cx + 0.005, top_at(cx, back)), (cx + 0.005, top_at(cx, back) - band_width - 0.007),
          (cx - 0.005, top_at(cx, back) - band_width - 0.007)],
         behind if back else infront, closed=True, mirror=True)
+    yoke_line = ("line", dict(shape=lambda P: np.where(behind(P), yoke(P), 1.0), rows=(0.003, 0.009)))
+    if built:
+        return [yoke_line]
     out = [
-        ("line", dict(shape=lambda P: np.where(behind(P), yoke(P), 1.0), rows=(0.003, 0.009))),
+        yoke_line,
         ("patch", dict(shape=detail.polyline(pocket, behind, closed=True), rows=(0.002, 0.008))),
         ("line", dict(shape=detail.polyline(scoop, infront), rows=(0.003, 0.009))),
         ("line", dict(shape=detail.polyline(fly, infront, mirror=False), width=0, rows=(0.0, 0.006))),
@@ -1859,8 +1864,10 @@ def _details(F):
     for rise, _label, patch in pants["options"]["rise"]["values"]:
         edge = _edge_with(pants["edges"]["top"], patch.get("top", {}))
         top_at = lambda x, back, edge=edge: float(_level(F, edge, np.array([x, 0.5 if back else -0.5, _height(F, edge)])))
-        out[f"pants-jeans-{rise}"] = [seams, ("stitch", dict(line="seam", at=(0.003, 0.0095), where=lambda P: z(P) < F.navel)),
-                                      *_jeans(F, top_at, band_width, behind, infront, middle_seams=True)]
+        # (Pants' jeans style is built with its pockets, fly, loops and metal (realistic-cut.js sewOn): its picture
+        # is its seams, their topstitching and the back yoke.)
+        out[f"pants-denim-{rise}"] = [seams, ("stitch", dict(line="seam", at=(0.003, 0.0095), where=lambda P: z(P) < F.navel)),
+                                      *_jeans(F, top_at, band_width, behind, infront, middle_seams=True, built=True)]
     # Skirts (the spec's family): seamed at the sides and down the middle behind; jeans ones topstitched, with what
     # _jeans sews on (the middle in front under the fly drawn), placed for each waist.
     out["skirt-plain"] = [seams]

@@ -1,5 +1,10 @@
 # 3D Avatar Maker release notes
 
+## 0.1.57 — 2026-11-29
+
+- Jeans, leather pants and denim shorts have real pockets: the front pockets are cut open with the pocket showing inside, and the back pockets, the fly and the belt loops are sewn on, all topstitched, at every rise and length.
+- A modelled button, copper rivets and a zip pull, which stay hidden under a top worn over them.
+
 ## 0.1.56 — 2026-11-29
 
 - The Outfit tab lists kinds of garment instead of every ready-made one: Top, Loose T-shirt and Dress; Leggings, Pants, Skirt and Joggers; Bra; Panties. Picking one shows its ready-made styles as pictures above its choices, so Leggings is listed once and high-waisted, capri, bike shorts and the rest are its styles.

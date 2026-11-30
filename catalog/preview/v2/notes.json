@@ -4,6 +4,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.57",
+          "date": "2026-11-29",
+          "notes": "- Jeans, leather pants and denim shorts have real pockets: the front pockets are cut open with the pocket showing inside, and the back pockets, the fly and the belt loops are sewn on, all topstitched, at every rise and length.\n- A modelled button, copper rivets and a zip pull, which stay hidden under a top worn over them.",
+          "highlight": false
+        },
+        {
           "version": "0.1.56",
           "date": "2026-11-29",
           "notes": "- The Outfit tab lists kinds of garment instead of every ready-made one: Top, Loose T-shirt and Dress; Leggings, Pants, Skirt and Joggers; Bra; Panties. Picking one shows its ready-made styles as pictures above its choices, so Leggings is listed once and high-waisted, capri, bike shorts and the rest are its styles.\n- Saved avatars open as they were, each garment under its kind.",
@@ -115,12 +121,6 @@
           "version": "0.1.38",
           "date": "2026-11-28",
           "notes": "- The maker has one body now: the Realistic one. The MakeHuman Male and Female bodies are retired, with their hair, skins, races, clothes and outfits.\n- The Start tab has the ten ready-made faces and one **New avatar** button.\n- A look saved for the Male or Female body opens on the Realistic body as a male or female build, keeping its height, hair colour, eyes, colours, makeup and stubble.\n- The two wardrobe packs are no longer listed, as their pieces fit only the retired bodies. The accessories in them (jewellery, glasses, hats, horns, tails and more) are to be fitted to the Realistic body.\n- Saving a VRM no longer moves the buttocks' bones in the preview, so a second save of the same avatar gives the same file.\n- The package is about 60 MB smaller (31 MB, from 92 MB).",
-          "highlight": false
-        },
-        {
-          "version": "0.1.37",
-          "date": "2026-11-28",
-          "notes": "- Ten ready-made Realistic faces on the Start tab, six women and four men, each with a face shape of its own. They set the face, skin, eyes, brows, hair and a little makeup, and everything can be changed afterwards.\n- The Realistic skin has its own colour: a **Natural colour** slider (rosy cheeks, nose, ears and lips, on by default) and a **Freckles** slider. Both are part of the skin's picture, so a saved avatar looks the same. The skin also has a soft shine.\n- The Realistic hair no longer holds the body's shape as it moves. In the preview it lies over a shoulder or arm that's under it and falls back into its style when that moves away. A saved file still rests draped as the body stands.",
           "highlight": false
         }
       ]

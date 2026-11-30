@@ -134,6 +134,35 @@ export const FINISHES = {
     stitch(o, d, a, w - 0.004);
     return o;
   },
+  // A jeans pocket's opening (realistic-cut.js sewOn): turned under, topstitched in two rows.
+  pocket_edge(d, a, w) {
+    const o = made();
+    fold(o, d, w, 0.0004);
+    stitch(o, d, a, 0.003);
+    stitch(o, d, a, w - 0.0015);
+    return o;
+  },
+  // A patch pocket sewn on: its edges turned under, topstitched in two rows.
+  patch_pocket(d, a, w) {
+    const o = made();
+    fold(o, d, w, 0.0003);
+    stitch(o, d, a, 0.002);
+    stitch(o, d, a, w - 0.0015);
+    return o;
+  },
+  // A fly over the zip: topstitched once along its curve and its side.
+  fly(d, a, w) {
+    const o = made();
+    fold(o, d, w, 0.0003);
+    stitch(o, d, a, w - 0.0015);
+    return o;
+  },
+  // A belt loop, folded: a stitch down each side.
+  belt_loop(d, a, w) {
+    const o = made();
+    stitch(o, d, a, w - 0.0012);
+    return o;
+  },
   // An elastic casing, gathered in fine ripples, stitched along its lower edge.
   casing(d, a, w) {
     const o = made();
