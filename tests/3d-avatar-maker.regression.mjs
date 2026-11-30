@@ -2195,6 +2195,27 @@ for (const figure of Object.values(made)) figure.dispose();
         assert.ok(widths.flare.hem > widths.flare.knee + 0.03, `flared legs flare from the knee (${shown})`);
         assert.ok(widths.wide.knee > widths.skinny.knee + 0.03, `wide legs are loose at the knee (${shown})`);
       }
+      // Trousers: slant pockets open, welts behind, a flat button and a zip, no rivets. Cargo pants: bellows pockets
+      // filled out on the thighs, flaps over them and over the back pockets, each with a snap; a button and a zip.
+      for (const [style, legs, length] of [
+        ["trousers", "straight", "full"],
+        ["cargo", "straight", "full"],
+        ["cargo", "wide", "knee"],
+      ]) {
+        const named = `${style} (${legs}, ${length})`;
+        const cut = cutMeshes(await pantsOf(legs), variantOf("pants", { style, legs, length }), marks);
+        const count = (name, keep) =>
+          cut.reduce((sum, { geometry }) => sum + (geometry.attributes[name]?.array.filter(keep).length ?? 0), 0);
+        assert.ok(count("lip", (value) => value > 0.5) > 40, `${named}: the front pockets' openings stand off`);
+        const metal = [1, 2, 3, 4, 5].map((kind) => count("anchor", (value) => value === kind));
+        if (style === "trousers") {
+          assert.deepEqual(metal, [0, 0, 1, 0, 1], `${named}: a flat button and a zip, no rivets`);
+          assert.ok(count("raise", (value) => value > 0) > 100, `${named}: welts, a fly and loops sewn on`);
+        } else {
+          assert.deepEqual(metal, [1, 0, 1, 4, 0], `${named}: a button, a zip and a snap on each flap`);
+          assert.ok(count("puff", (value) => value > 0.008) > 100, `${named}: the cargo pockets are filled out`);
+        }
+      }
       const leggings = cutMeshes(parts, variantOf("pants", { style: "plain" }), marks);
       assert.ok(
         leggings.every(({ geometry }) => !geometry.attributes.raise),

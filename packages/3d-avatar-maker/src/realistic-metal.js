@@ -30,11 +30,27 @@ const RIVET = [
   [0.0019, 0.0016],
   [0, 0.0017],
 ];
+// A snap on a flap, and a trousers' flat button (horn), its rim a little proud of its middle.
+const SNAP = [
+  [0.0048, 0],
+  [0.0058, 0.0007],
+  [0.0052, 0.0018],
+  [0.0028, 0.0025],
+  [0, 0.0026],
+];
+const FLAT = [
+  [0.0065, 0],
+  [0.0075, 0.0008],
+  [0.0068, 0.0015],
+  [0.005, 0.0012],
+  [0, 0.001],
+];
+const PROFILES = { button: BUTTON, rivet: RIVET, snap: SNAP, flat: FLAT };
 const SEGMENTS = 20; // round each
 // A zip's slider (across, up, out), and its pull hanging under it.
 const SLIDER = [0.006, 0.009, 0.0026];
 const PULL = [0.0045, 0.014, 0.0011];
-const COLOURS = { button: 0xa8874f, rivet: 0xb5703c, zip: 0x9c9a92 };
+const COLOURS = { button: 0xa8874f, rivet: 0xb5703c, zip: 0x9c9a92, snap: 0x8d8b86, flat: 0x2b2420 };
 const LIFT = 0.0002; // metres out from the cloth each sits
 
 /** A piece of `kind`'s shape, in its own axes: x across, y up, z out of the cloth. */
@@ -46,7 +62,7 @@ function shapeOf(kind) {
   }
   // (A lathe turns round y: its profile's height laid along z.)
   const turned = new LatheGeometry(
-    (kind === "button" ? BUTTON : RIVET).map(([r, h]) => new Vector2(r, h)),
+    PROFILES[kind].map(([r, h]) => new Vector2(r, h)),
     SEGMENTS,
   );
   return [turned.applyMatrix4(new Matrix4().makeRotationX(Math.PI / 2))];

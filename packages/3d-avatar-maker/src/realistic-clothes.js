@@ -258,11 +258,13 @@ function garmentKit(body, family, variant) {
       // lies over, how far a pocket's edge stands off its facing, and the metal's places: [point, kind].)
       const raise = new Float32Array(count);
       const lip = new Float32Array(count);
+      const puff = new Float32Array(count); // (and how far a cargo pocket is filled out there, metres)
       const anchors = [];
       for (const mesh of meshes) {
         const { attributes } = mesh.geometry;
         if (attributes.raise) raise.set(attributes.raise.array, mesh.start);
         if (attributes.lip) lip.set(attributes.lip.array, mesh.start);
+        if (attributes.puff) puff.set(attributes.puff.array, mesh.start);
         attributes.anchor?.array.forEach((kind, p) => kind > 0 && anchors.push([mesh.start + p, kind]));
       }
       // (And each point's move for each of its fits, a family's that has them: make_realistic.py tight_moves and
@@ -543,6 +545,7 @@ function garmentKit(body, family, variant) {
         blouse,
         raise,
         lip,
+        puff,
         anchors,
         rims: Int32Array.from(rims),
       };
@@ -998,7 +1001,7 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
       Math.min(THICK_MOST, garment.fabric[7] * garment.thickness * (1 + (layers - 1) * garment.hemThickness));
     for (let p = 0; p < kit.count; p++) {
       const q = kit.same[p];
-      const lift = (kit.raise[q] > 0 ? layerOf(kit.raise[q]) + RAISE_OVER : 0) + kit.lip[q] * POCKET_LIP;
+      const lift = (kit.raise[q] > 0 ? layerOf(kit.raise[q]) + RAISE_OVER : 0) + kit.lip[q] * POCKET_LIP + kit.puff[q];
       if (!lift) continue;
       const n = Math.hypot(kit.normal[q * 3], kit.normal[q * 3 + 1], kit.normal[q * 3 + 2]) || 1;
       for (let c = 0; c < 3; c++) position[p * 3 + c] += (kit.normal[q * 3 + c] / n) * lift;

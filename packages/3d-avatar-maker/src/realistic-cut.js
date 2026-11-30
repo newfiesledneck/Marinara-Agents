@@ -700,28 +700,31 @@ function smoothCuts(soup, trim, region = null) {
   }
 }
 
-// What a jeans garment has sewn on (a family style's `pieces`, docs/GARMENTS.md "What jeans have sewn on"): built
-// from its own cloth as it's cut, so they follow every rise, waistband, length and fit. Each is placed by how far
-// under the waistband's lower edge a point is (`d`, along the cloth), how far across from the middle, and how far in
-// front of the side seam (the `side` field). In Blender's axes, metres.
+// What jeans, trousers and cargo pants have sewn on (a family style's `pieces`, docs/GARMENTS.md "What pants have
+// sewn on"): built from their own cloth as they're cut, so they follow every rise, waistband, length, leg shape and
+// fit. Each is placed by how far under the waistband's lower edge a point is (`d`, along the cloth), how far across
+// from the middle, how far in front of the side seam (the `side` field), or where round the leg it is. In Blender's
+// axes, metres.
 //
-// Front pockets: a scoop from the band POCKET_IN across from the middle, curving down and out as a quarter ellipse
-// to POCKET_IN + POCKET_OUT across POCKET_DOWN under the band, past the side seam, which it meets first. The cloth
-// inside it is the pocket's facing, cut free of the front along the curve and lying FACE_IN under it, with a strip
-// UNDERLAP wide running on under the front, so nothing shows through the opening. The front's edge along the curve
-// is finished (pocket_edge) and stands off a little (`lip`; how far, realistic-clothes.js POCKET_LIP), easing off
-// over LIP_EASE. The opening's ends, END_EASE long, are tacked shut.
-const POCKET_IN = 0.095;
-const POCKET_OUT = 0.085;
-const POCKET_DOWN = 0.075;
+// Front pockets (`pockets`: "scoop", or true, or "slant"): an opening from the band `in` across from the middle,
+// down and out to `in` + `out` across `down` under the band, past the side seam, which it meets first: a scoop as a
+// quarter ellipse, jeans', a slant straight, trousers'. The cloth inside it is the pocket's facing, cut free of the
+// front along the opening and lying FACE_IN under it, with a strip UNDERLAP wide running on under the front, so
+// nothing shows through. The front's edge along it is finished (pocket_edge) and stands off a little (`lip`; how
+// far, realistic-clothes.js POCKET_LIP), easing off over LIP_EASE. The opening's ends, END_EASE long, are tacked shut.
+const POCKET_CUTS = {
+  scoop: { in: 0.095, out: 0.085, down: 0.075, round: true },
+  slant: { in: 0.11, out: 0.07, down: 0.15, round: false },
+};
 const UNDERLAP = 0.014;
 const FACE_IN = 0.0008;
 const LIP_EASE = 0.025;
 const END_EASE = 0.012;
 // Back patch pockets: a pentagon each side behind, [across from the middle, down from its top], going round
-// clockwise seen from behind, BACK_DEEP to its point; on the buttocks, its top BACK_UNDER under the band's lower
-// edge behind and no higher than BACK_TOP over the hips' landmark, its point no lower than BACK_FOOT over the crotch's
-// (shorter, as low-rise jeans' are, where the band is low).
+// clockwise seen from behind, BACK_DEEP to its point; its top BACK_UNDER under the band's lower edge behind at every
+// rise, so it sits as far from the waistline on high-, mid- and low-rise pants alike; shorter only where its point
+// would reach past BACK_FOOT under the crotch's landmark, into the fold under the buttocks (BACK_TOP over the hips'
+// landmark where no band is found).
 const BACK_POCKET = [
   [0.035, 0],
   [0.125, 0],
@@ -729,10 +732,26 @@ const BACK_POCKET = [
   [0.08, 0.125],
   [0.035, 0.105],
 ];
+// (A welt pocket, trousers': a welt across the opening's foot, WELT [across, down] from the pocket's top. A flapped
+// one, cargo pants': a patch pocket with a flap over its top, BACK_FLAP, fastened with a snap at SNAP_AT on it.)
+const WELT = [
+  [0.035, 0.012],
+  [0.125, 0.012],
+  [0.125, 0.032],
+  [0.035, 0.032],
+];
+const BACK_FLAP = [
+  [0.03, -0.006],
+  [0.13, -0.006],
+  [0.13, 0.04],
+  [0.08, 0.05],
+  [0.03, 0.04],
+];
+const SNAP_AT = [0.08, 0.04];
 const BACK_DEEP = 0.125;
 const BACK_UNDER = 0.047;
 const BACK_TOP = 0.085;
-const BACK_FOOT = 0.015;
+const BACK_FOOT = 0.025;
 // The fly: over the zip on the left front, FLY_WIDE across from the middle, FLY_DOWN under the band at the middle,
 // its J's straight side FLY_STRAIGHT of that long; shorter where the crotch is nearer the band (FLY_CLEAR over it).
 const FLY_WIDE = 0.036;
@@ -748,6 +767,17 @@ const LOOPS = [
   [0.115, false],
   [-0.115, false],
 ];
+// Cargo pockets (`cargo`): a bellows pocket on the outside of each thigh, CARGO_HALF either side of the leg's outside
+// round it, from CARGO_UNDER under the crotch down CARGO_DEEP; filled out to CARGO_PUFF at its middle (`puff`, easing
+// in over CARGO_EASE from its edges), a flap over its top (CARGO_FLAP deep, a little wider) fastened with a snap
+// CARGO_SNAP under the pocket's top.
+const CARGO_HALF = 0.08;
+const CARGO_UNDER = 0.03;
+const CARGO_DEEP = 0.2;
+const CARGO_PUFF = 0.01;
+const CARGO_EASE = 0.035;
+const CARGO_FLAP = 0.058;
+const CARGO_SNAP = 0.046;
 // What's sewn on is copied RAISE_GAP out from the cloth (so the two aren't one, realistic-clothes.js WELD); worn, it's
 // lifted onto the cloth's outside (`raise`: how many layers of cloth are under it there).
 const RAISE_GAP = 0.0007;
@@ -757,9 +787,12 @@ export const PIECE_EDGES = [
   ["backPocket", "patch_pocket"],
   ["fly", "fly"],
   ["loop", "belt_loop"],
+  ["welt", "welt"],
+  ["cargo", "cargo_pocket"],
+  ["flap", "pocket_flap"],
 ];
-/** The metal pieces (realistic-clothes.js), by their number in a point's `anchor` (1 the first). */
-export const METAL = ["button", "rivet", "zip"];
+/** The metal and buttons (realistic-metal.js), by their number in a point's `anchor` (1 the first). */
+export const METAL = ["button", "rivet", "zip", "snap", "flat"];
 
 /** How far in front of the side seam a point is (Blender's axes), for fieldOf to measure along the cloth. */
 const sideKind = (marks) => ({ inside: (x, y, z) => interp(marks.middle, "y", z) - y, along: () => 0 });
@@ -769,12 +802,14 @@ const sideKind = (marks) => ({ inside: (x, y, z) => interp(marks.middle, "y", z)
  * band `band` wide): `pocket`, how far outside the scoop (negative inside it, where the facing is: in front of the
  * side seam, under the band, out past the curve), and `underlap`, the same UNDERLAP further out.
  */
-function scoopKinds(marks, top, band) {
+function scoopKinds(marks, top, band, cut) {
+  const shape = POCKET_CUTS[cut === true ? "scoop" : cut];
   const parts = (x, y, z) => {
     const d = top.inside(x, y, z) - band;
-    const down = Math.min(Math.max(d, 0), POCKET_DOWN) / POCKET_DOWN;
-    const across = POCKET_IN + POCKET_OUT * (1 - Math.sqrt(Math.max(0, 1 - down * down)));
-    return [across - Math.abs(x) + Math.max(0, d - POCKET_DOWN), d, y - interp(marks.middle, "y", z)];
+    const down = Math.min(Math.max(d, 0), shape.down) / shape.down;
+    const out = shape.round ? 1 - Math.sqrt(Math.max(0, 1 - down * down)) : down;
+    const across = shape.in + shape.out * out;
+    return [across - Math.abs(x) + Math.max(0, d - shape.down), d, y - interp(marks.middle, "y", z)];
   };
   return {
     pocket: { inside: (x, y, z) => Math.max(...parts(x, y, z).map((v, i) => (i === 1 ? -v : v))), along: () => 0 },
@@ -827,17 +862,57 @@ function piecesOf(soup, variant, marks, band) {
   const flyDown = Number.isFinite(foot[0])
     ? Math.max(0.05, Math.min(FLY_DOWN, foot[0] - crotch - FLY_CLEAR))
     : FLY_DOWN;
-  const backTop = Math.min(Number.isFinite(foot[1]) ? foot[1] - BACK_UNDER : Infinity, hips + BACK_TOP);
-  const backDeep = Math.max(0.05, Math.min(BACK_DEEP, backTop - crotch - BACK_FOOT)) / BACK_DEEP;
+  const backTop = Number.isFinite(foot[1]) ? foot[1] - BACK_UNDER : hips + BACK_TOP;
+  const backDeep = Math.max(0.05, Math.min(BACK_DEEP, backTop - crotch + BACK_FOOT)) / BACK_DEEP;
   const list = [];
-  if (pieces.backPockets)
-    for (const sign of [1, -1])
+  // (A back pocket's shape, [across, down from its top] scaled by `deep` down, as a field.)
+  const backField = (polygon, sign, deep) => (x, y, z) =>
+    behind(y, z) ? polygonField(polygon, sign * x, (backTop - z) / deep) * deep : -1;
+  const back = pieces.backPockets === true ? "patch" : pieces.backPockets;
+  if (back)
+    for (const sign of [1, -1]) {
+      const around = (x, y, z) => Math.atan2(backTop - z - 0.06 * backDeep, sign * x - 0.08) * 0.08;
+      if (back === "welt") list.push({ edge: "welt", field: backField(WELT, sign, 1), along: (x) => sign * x });
+      else list.push({ edge: "backPocket", field: backField(BACK_POCKET, sign, backDeep), along: around });
+      if (back === "flap")
+        list.push({
+          edge: "flap",
+          over: 1,
+          field: backField(BACK_FLAP, sign, 1),
+          along: around,
+          snap: (x, y, z) => (sign * x - SNAP_AT[0]) ** 2 + (backTop - z - SNAP_AT[1]) ** 2,
+        });
+    }
+  if (pieces.cargo) {
+    // (Round each leg from its outside: as EDGES.leg measures a split.)
+    const legs = smoothLegs(marks);
+    const top = crotch - CARGO_UNDER;
+    const round = (sign, x, y, z) => {
+      if (Math.sign(x) !== sign) return null;
+      const [cx, cy] = [Math.abs(x) - interp(legs, "x", z), y - interp(legs, "y", z)];
+      return Math.atan2(cy, cx) * Math.hypot(cx, cy);
+    };
+    const pocket = (sign) => (x, y, z) => {
+      const s = round(sign, x, y, z);
+      return s === null ? -1 : Math.min(CARGO_HALF - Math.abs(s), top - z, z - (top - CARGO_DEEP));
+    };
+    for (const sign of [1, -1]) {
+      const inside = pocket(sign);
+      const puff = (x, y, z) => CARGO_PUFF * eased(Math.max(0, inside(x, y, z)) / CARGO_EASE);
+      list.push({ edge: "cargo", field: inside, along: (x, y, z) => (round(sign, x, y, z) ?? 0) + z, puff });
       list.push({
-        edge: "backPocket",
-        field: (x, y, z) =>
-          behind(y, z) ? polygonField(BACK_POCKET, sign * x, (backTop - z) / backDeep) * backDeep : -1,
-        along: (x, y, z) => Math.atan2(backTop - z - 0.06 * backDeep, sign * x - 0.08) * 0.08,
+        edge: "flap",
+        over: 1,
+        field: (x, y, z) => {
+          const s = round(sign, x, y, z);
+          return s === null ? -1 : Math.min(CARGO_HALF + 0.006 - Math.abs(s), top + 0.006 - z, z - (top - CARGO_FLAP));
+        },
+        along: (x, y, z) => (round(sign, x, y, z) ?? 0) + z,
+        puff,
+        snap: (x, y, z) => (round(sign, x, y, z) ?? 1) ** 2 + (top - CARGO_SNAP - z) ** 2,
       });
+    }
+  }
   if (pieces.fly)
     list.push({
       edge: "fly",
@@ -857,7 +932,7 @@ function piecesOf(soup, variant, marks, band) {
         field: (x, y, z, d) => (behind(y, z) === back ? Math.min(LOOP_HALF - Math.abs(x - across), -d) : -1),
         along: (x, y, z, d) => d,
       });
-  const out = { pocket: soup.fields.pocket, facing: soup.fields.underlap, list, pieces: [] };
+  const out = { pocket: soup.fields.pocket, facing: soup.fields.underlap, list, pieces: [], backTop };
   for (let v = 0; v < soup.count; v++) {
     const [x, y, z] = [position[v * 3], -position[v * 3 + 2], position[v * 3 + 1]];
     const d = top[v] - band;
@@ -870,8 +945,8 @@ const eased = (x) => smoothstep(0, 1, x);
 
 /**
  * A garment's sewn-on pieces begun (cutMeshes, before its trim is found): the soup split along each one's outline.
- * Gives each triangle's region (0 the garment, 1 a pocket's facing, 2 the front over its underlap, 3 and on each
- * copied piece, piecesOf's list) and the pieces' places.
+ * Gives each triangle's region (0 the garment, 1 a pocket's facing, 2 the front over its underlap), which copied
+ * pieces it's in (`member`: a bit for each of piecesOf's list; a flap's and its pocket's both), and the places.
  */
 function outlinePieces(soup, variant, marks, band) {
   let places = piecesOf(soup, variant, marks, band);
@@ -890,17 +965,15 @@ function outlinePieces(soup, variant, marks, band) {
   const triangles = soup.tris.length / 3;
   const mean = (value, t) => (value(soup.tris[t * 3]) + value(soup.tris[t * 3 + 1]) + value(soup.tris[t * 3 + 2])) / 3;
   const region = new Int32Array(triangles);
+  const member = new Int32Array(triangles);
   for (let t = 0; t < triangles; t++) {
     if (variant.pieces.pockets && mean((v) => places.pocket[v], t) < 0) region[t] = 1;
     else if (variant.pieces.pockets && mean((v) => places.facing[v], t) < 0) region[t] = 2;
-    else
-      for (let k = 0; k < places.list.length; k++)
-        if (mean((v) => places.pieces[v][k][0], t) > 0) {
-          region[t] = 3 + k;
-          break;
-        }
+    for (let k = 0; k < places.list.length; k++) if (mean((v) => places.pieces[v][k][0], t) > 0) member[t] |= 1 << k;
   }
-  return { region, places };
+  // (Its part for smoothCuts: a line between two parts is a cut, evened out along itself.)
+  const parts = Int32Array.from(region, (value, t) => value * (1 << 24) + member[t]);
+  return { region, member, parts, places };
 }
 
 /**
@@ -909,19 +982,23 @@ function outlinePieces(soup, variant, marks, band) {
  * each lifted, and the metal's places. Adds the `raise`, `lip` and `anchor` attributes; gives how many triangles
  * it added, all cloth, at the end of the soup's.
  */
-function sewOn(soup, variant, marks, band, { region, places }, trim, widths) {
+function sewOn(soup, variant, marks, band, { region, member, places }, trim, widths) {
   const position = soup.attributes.position.list;
   const normal = soup.attributes.normal.list;
   const top = soup.fields.in_top;
   const side = soup.fields.side;
   const edgeCount = widths.length;
   const numbers = Object.fromEntries(PIECE_EDGES.map(([name], i) => [name, edgeCount + i]));
-  for (const name of ["raise", "lip", "anchor"])
+  for (const name of ["raise", "lip", "anchor", "puff"])
     soup.attributes[name] = { size: 1, list: new Array(soup.count).fill(0), Type: Float32Array, normalized: false };
   const hem = soup.attributes.hem.list;
   const raise = soup.attributes.raise.list;
   const lip = soup.attributes.lip.list;
   const anchor = soup.attributes.anchor.list;
+  const puff = soup.attributes.puff.list;
+  const place = (kind, v) => {
+    if (v >= 0) anchor[v] = METAL.indexOf(kind) + 1;
+  };
   const ends = (v) => eased(Math.min(top[v] - band, side[v]) / END_EASE);
   const moveOut = (v, by) => {
     const n = Math.hypot(normal[v * 3], normal[v * 3 + 1], normal[v * 3 + 2]) || 1;
@@ -981,29 +1058,37 @@ function sewOn(soup, variant, marks, band, { region, places }, trim, widths) {
         [hem[v * 3], hem[v * 3 + 1], hem[v * 3 + 2]] = [c, top[v] - band + Math.abs(position[v * 3]), numbers.pocket];
     }
   }
-  // The patch pockets, the fly and the belt loops: copies of the cloth under them, lifted off it, each point with
-  // its piece's hem and over as many layers of cloth as are under it there (a loop, the band's).
+  // The patch, welt and cargo pockets, their flaps, the fly and the belt loops: copies of the cloth under them,
+  // lifted off it, each point with its piece's hem, over as many layers of cloth as are under it there (a loop, the
+  // band's; a flap, its pocket's one more) and filled out as far as its piece's `puff`; a flap's snap on it.
   const bandLayers = GARMENTS.finishes[variant.finish.top].layers;
+  const blender = (v) => [position[v * 3], -position[v * 3 + 2], position[v * 3 + 1]];
   places.list.forEach((piece, k) => {
     const copies = new Map();
     for (let t = 0; t < triangles; t++) {
-      if (region[t] !== 3 + k) continue;
+      if (!(member[t] & (1 << k))) continue;
       for (let i = 0; i < 3; i++) {
         const v = soup.tris[t * 3 + i];
         if (!copies.has(v)) {
           const at = copy(v);
           const e = hem[v * 3 + 2];
-          raise[at] = piece.loop
-            ? bandLayers
-            : e < edgeCount && hem[v * 3] < widths[e]
-              ? GARMENTS.finishes[variant.finishes[e]].layers
-              : 1;
+          const under = e < edgeCount && hem[v * 3] < widths[e] ? GARMENTS.finishes[variant.finishes[e]].layers : 1;
+          raise[at] = piece.loop ? bandLayers : under + (piece.over ?? 0);
+          if (piece.puff) puff[at] = piece.puff(...blender(v));
           [hem[at * 3], hem[at * 3 + 1], hem[at * 3 + 2]] = [...places.pieces[v][k], numbers[piece.edge]];
-          moveOut(at, RAISE_GAP);
+          moveOut(at, RAISE_GAP * (1 + (piece.over ?? 0)));
           copies.set(v, at);
         }
         added.push(copies.get(v));
       }
+    }
+    if (piece.snap && copies.size) {
+      let [best, least] = [-1, Infinity];
+      for (const [v, at] of copies) {
+        const score = piece.snap(...blender(v));
+        if (score < least) [best, least] = [at, score];
+      }
+      place("snap", best);
     }
   });
   // The metal, each on a point of the garment as cut (not a facing or a piece): the button on the band at the
@@ -1019,13 +1104,10 @@ function sewOn(soup, variant, marks, band, { region, places }, trim, widths) {
       if (kept[v] && inFront(v) && keep(v) && score(v) < least) [best, least] = [v, score(v)];
     return best;
   };
-  const place = (kind, v) => {
-    if (v >= 0) anchor[v] = METAL.indexOf(kind) + 1;
-  };
   const d = (v) => top[v] - band;
   if (variant.pieces.button)
     place(
-      "button",
+      variant.pieces.button === "flat" ? "flat" : "button",
       nearest(
         () => true,
         (v) => at(v)[0] ** 2 + (d(v) + band / 2) ** 2,
@@ -1138,7 +1220,7 @@ export function cutMeshes(meshes, variant, marks) {
   });
   if (pieces) {
     soup.fields.side = Array.from(fieldOf(sideKind(marks), position, normal).field);
-    const scoop = scoopKinds(marks, kinds[top][1], widths[top]);
+    const scoop = scoopKinds(marks, kinds[top][1], widths[top], variant.pieces.pockets || "scoop");
     soup.fields.pocket = Array.from(fieldOf(scoop.pocket, position, normal).field);
     soup.fields.underlap = Array.from(fieldOf(scoop.underlap, position, normal).field);
   }
@@ -1164,7 +1246,7 @@ export function cutMeshes(meshes, variant, marks) {
       return (a + b + c) / 3 < widths[e];
     }),
   );
-  smoothCuts(soup, trim, outlined?.region);
+  smoothCuts(soup, trim, outlined?.parts);
   // Each point's nearest edge: its field, along it, which edge.
   const hem = [];
   for (let v = 0; v < soup.count; v++) {

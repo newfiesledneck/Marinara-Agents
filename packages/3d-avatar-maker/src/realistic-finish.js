@@ -163,6 +163,29 @@ export const FINISHES = {
     stitch(o, d, a, w - 0.0012);
     return o;
   },
+  // A trousers' back pocket's welt: a narrow strip, its seams sunk either side.
+  welt(d, a, w) {
+    const o = made();
+    fold(o, d, w, 0.0003);
+    seam(o, d, 0.0008);
+    return o;
+  },
+  // A cargo pocket, bellows sides folded in: two rows of topstitching round it.
+  cargo_pocket(d, a, w) {
+    const o = made();
+    fold(o, d, w, 0.0004);
+    stitch(o, d, a, 0.002);
+    stitch(o, d, a, w - 0.0015);
+    return o;
+  },
+  // A pocket's flap: turned under, topstitched in two rows.
+  pocket_flap(d, a, w) {
+    const o = made();
+    fold(o, d, w, 0.0004);
+    stitch(o, d, a, 0.002);
+    stitch(o, d, a, w - 0.0015);
+    return o;
+  },
   // An elastic casing, gathered in fine ripples, stitched along its lower edge.
   casing(d, a, w) {
     const o = made();

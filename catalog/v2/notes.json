@@ -26,6 +26,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.59",
+          "date": "2026-11-29",
+          "notes": "- Trousers: slant front pockets, welt pockets behind and a flat button. Tailored and plaid trousers are ready-made.\n- Cargo pants and cargo shorts: bulky bellows pockets on the thighs with snapped flaps, and flapped back pockets.\n- Pants is now Jeans in the Outfit tab, with Trousers and Cargo pants beside it.\n- Back pockets sit the same distance under the waistband at every rise, so high-waisted pants no longer have them far down.",
+          "highlight": false
+        },
+        {
           "version": "0.1.58",
           "date": "2026-11-29",
           "notes": "- Pants and leggings have a Leg shape: skinny, straight, bootcut, flared or wide.\n- New ready-made pants: straight-leg, bootcut and wide-leg jeans, and flared leggings.",
@@ -137,12 +143,6 @@
           "version": "0.1.40",
           "date": "2026-11-28",
           "notes": "- A **Look** tab: toon shading for the skin, hair, eyes and clothes, each turned on by itself. A part keeps its realistic material until you turn its Look on.\n- Each part has a shade colour, a softer or harder edge between light and shade, a rim of light along its edges, and an outline (not on the eyes) in millimetres.\n- Presets set every part at once: Realistic, Soft toon, Outlined and Cel shaded.\n- The Look is saved in a VRM, so every VRM app shows it, the 3D Avatars agent too, as the maker shows it. A GLB is saved without it, and the Look tab and **Save as GLB** say so.\n- A garment with its Look on is drawn in one colour, without its seams and stitching.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.39",
-          "date": "2026-11-28",
-          "notes": "- A new layout. The tabs run across the top: Presets, Face, Hair, Body, Outfit, Generate and Save. Each tab lists its categories on the left, the avatar is in the middle, and the chosen category's controls are on the right.\n- Ready-made faces, hairstyles, beards, brows, makeup, eyes, garments and fabrics are picked from pictures.\n- Every slider has a box beside it with its value, which you can also type. **Reset these** puts a group of sliders back to the body's own shape.\n- On a phone, the avatar stays at the top and the choices scroll under it.\n- The maker takes its colours from your Engine theme, custom themes included, so it matches the rest of the app.",
           "highlight": false
         }
       ]

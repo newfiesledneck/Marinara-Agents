@@ -363,14 +363,26 @@ normals turned away from the body: a skirt's rings face in, and let out along th
 Skin-tight draws in only cloth standing more than 2.5 mm further off the skin than its gap, so a dress's skirt stays
 out over its bodice where it's sewn on.
 
-## What jeans have sewn on
+## What pants have sewn on
 
-Pants in the jeans style (the style's `pieces` in the spec; the skinny jeans, leather pants and denim shorts) have
-their pockets, fly, belt loops and metal built on as they're cut (`realistic-cut.js` `sewOn`), not painted, so they
-follow every rise, waistband shape, length and fit. Their style picture, `denim-{rise}`, has only the seams, their
+Pants in the jeans, trousers and cargo styles (each style's `pieces` in the spec) have their pockets, fly, belt
+loops and metal built on as they're cut (`realistic-cut.js` `sewOn`), not painted, so they follow every rise,
+waistband shape, length, leg shape and fit.
+
+- **Jeans:** scoop pockets in front, patch pockets behind, rivets, a metal button.
+- **Trousers:** slant pockets in front (a straight opening from the band 11 cm out from the middle down to the side
+  seam), welt pockets behind (a welt 2 cm tall across each opening's foot, its seams sunk either side), a flat
+  button, no rivets; their picture is the plain seams (`plain`), their waistband `skirt_band`, their hem
+  `blind_hem`.
+- **Cargo:** slant pockets in front, patch pockets behind with a pointed flap and a snap, and a bellows pocket on
+  the outside of each thigh, 16 cm round the leg and 20 cm deep from 3 cm under the crotch, filled out 1 cm at its
+  middle (`puff`, easing in over 3.5 cm from its edges), with a flap over its top and a snap. A flap lies over its
+  pocket, one layer more and as filled out (`over`). The jeans' topstitched picture and finishes.
+
+What the jeans have: Their style picture, `denim-{rise}`, has only the seams, their
 topstitching and the back yoke (`make_realistic.py` `_jeans(built=True)`, its yoke a little shallower).
 
-- **Front pockets:** a scoop from the band's lower edge 9.5 cm out from the middle, curving down and out as a quarter
+- **Front pockets:** (a slant's is straight) a scoop from the band's lower edge 9.5 cm out from the middle, curving down and out as a quarter
   ellipse to the side seam about 7.5 cm under the band (`scoopKinds`: two fields measured along the cloth). The cloth
   inside it is the pocket's facing, cut free of the front along the curve and lying 0.8 mm under it, with a strip
   1.4 cm wide running on under the front so nothing shows through. The front's edge along the curve is finished
@@ -378,15 +390,17 @@ topstitching and the back yoke (`make_realistic.py` `_jeans(built=True)`, its yo
   opening's ends are tacked shut over 1.2 cm.
 - **Back pockets, the fly and belt loops:** copies of the cloth under them, lifted onto its outside when worn over
   as many layers as are under them (`raise`), each with its own edge (`patch_pocket`, `fly`, `belt_loop`). The back
-  pockets are pentagons on the buttocks, their top 4.7 cm under the band behind and no higher than 8.5 cm over the
-  hips' landmark, 12.5 cm deep, shorter where the band is low. The fly is a J 3.6 cm wide on the left front, 13 cm
-  long, shorter where the crotch is near the band. Five loops: at the middle behind, either side behind, either
+  pockets are pentagons, their top 4.7 cm under the band's lower edge behind at every rise, so they sit as far
+  from the waistline on high-, mid- and low-rise pants alike, 12.5 cm deep, shorter only where their point would
+  reach more than 2.5 cm under the crotch's landmark, into the fold under the buttocks. The fly is a J 3.6 cm
+  wide on the left front, 13 cm long, shorter where the crotch is near the band. Five loops: at the middle behind, either side behind, either
   side in front. A loop's top is sewn to the band's top edge.
 - **Metal** (`realistic-metal.js`): a modelled button on the band at the middle in front, a rivet at each end of
   each front pocket's opening and a zip's pull under the band beside the fly, each set on its point of the cloth
   (`anchor`), weighted as that point, as one mesh (`cloth-<garment>-metal`, no outline in a toon look). It's hidden
   where a garment over it covers its point, as the cloth under it is, and a saved file keeps its shine.
-- The new points carry `raise`, `lip` and `anchor`; their edges are numbered after the variant's own
+- Pieces may overlap (a flap over its pocket): each triangle has a bit for each piece it's in (`member`).
+- The new points carry `raise`, `lip`, `puff` and `anchor` (button, rivet, zip, snap or flat button); their edges are numbered after the variant's own
   (`PIECE_EDGES`), and `variant.finishes` lists every edge's finish in that order.
 
 ## Garments that aren't families yet

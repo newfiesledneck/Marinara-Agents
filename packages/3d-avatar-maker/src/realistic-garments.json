@@ -367,6 +367,24 @@
       "layers": 2,
       "width": 0.003,
       "says": "A belt loop, folded and topstitched down each side."
+    },
+    "welt": {
+      "hugs": false,
+      "layers": 2,
+      "width": 0.006,
+      "says": "A welt across a pocket's opening, its seams sunk either side."
+    },
+    "cargo_pocket": {
+      "hugs": false,
+      "layers": 2,
+      "width": 0.01,
+      "says": "A bellows cargo pocket sewn on, topstitched in two rows round it."
+    },
+    "pocket_flap": {
+      "hugs": false,
+      "layers": 2,
+      "width": 0.008,
+      "says": "A pocket's flap, turned under and topstitched in two rows."
     }
   },
   "slots": [
@@ -2624,7 +2642,7 @@
         },
         "style": {
           "label": "Style",
-          "says": "How it's made: panels with a sewn-on waistband, seamless knit, jeans (fly, button, pockets, topstitching), or sporty with a gathered waist and binding at the legs.",
+          "says": "How it's made: panels with a sewn-on waistband, seamless knit, jeans (scoop pockets with rivets, a fly, a button, patch pockets behind, belt loops, topstitching), sporty with a gathered waist and binding at the legs, trousers (slant pockets, welt pockets behind, a flat button) or cargo (bellows pockets with flaps on the thighs, flapped pockets behind).",
           "values": [
             [
               "plain",
@@ -2658,11 +2676,11 @@
                 },
                 "picture": "denim-{rise}",
                 "pieces": {
-                  "pockets": true,
-                  "backPockets": true,
+                  "pockets": "scoop",
+                  "backPockets": "patch",
                   "fly": true,
                   "loops": true,
-                  "button": true,
+                  "button": "button",
                   "rivets": true,
                   "zip": true
                 }
@@ -2677,6 +2695,45 @@
                   "leg": "binding"
                 },
                 "picture": "plain"
+              }
+            ],
+            [
+              "trousers",
+              "Trousers",
+              {
+                "finish": {
+                  "top": "skirt_band",
+                  "leg": "blind_hem"
+                },
+                "picture": "plain",
+                "pieces": {
+                  "pockets": "slant",
+                  "backPockets": "welt",
+                  "fly": true,
+                  "loops": true,
+                  "button": "flat",
+                  "zip": true
+                }
+              }
+            ],
+            [
+              "cargo",
+              "Cargo",
+              {
+                "finish": {
+                  "top": "jeans_band",
+                  "leg": "jeans_hem"
+                },
+                "picture": "denim-{rise}",
+                "pieces": {
+                  "pockets": "slant",
+                  "backPockets": "flap",
+                  "cargo": true,
+                  "fly": true,
+                  "loops": true,
+                  "button": "button",
+                  "zip": true
+                }
               }
             ]
           ]
@@ -2847,10 +2904,22 @@
       ]
     },
     {
-      "name": "pants",
-      "label": "Pants",
+      "name": "jeans",
+      "label": "Jeans",
       "says": "Jeans and leather pants, skinny, straight, bootcut or wide, and denim shorts.",
       "presets": ["skinny_jeans", "leather_pants", "denim_shorts", "straight_jeans", "bootcut_jeans", "wide_leg_jeans"]
+    },
+    {
+      "name": "trousers",
+      "label": "Trousers",
+      "says": "Tailored trousers: slant pockets, welt pockets behind, a flat button, any leg shape.",
+      "presets": ["tailored_trousers", "plaid_trousers"]
+    },
+    {
+      "name": "cargo",
+      "label": "Cargo pants",
+      "says": "Cargo pants and shorts: bellows pockets with flaps on the thighs.",
+      "presets": ["cargo_pants", "cargo_shorts"]
     },
     {
       "name": "skirt",
@@ -3687,6 +3756,62 @@
       "fabric": "denim",
       "colour": "#5a78a3",
       "says": "Short denim shorts made like jeans."
+    },
+    {
+      "name": "tailored_trousers",
+      "label": "Tailored trousers",
+      "family": "pants",
+      "options": {
+        "rise": "high",
+        "length": "full",
+        "legs": "straight",
+        "style": "trousers"
+      },
+      "fabric": "scuba",
+      "colour": "#2c2e35",
+      "says": "High-waisted tailored trousers with straight legs, slant pockets, welt pockets behind and a flat button."
+    },
+    {
+      "name": "plaid_trousers",
+      "label": "Plaid trousers",
+      "family": "pants",
+      "options": {
+        "rise": "high",
+        "length": "full",
+        "legs": "wide",
+        "style": "trousers"
+      },
+      "fabric": "check",
+      "colour": "#7b6a55",
+      "says": "High-waisted wide-leg trousers in a check."
+    },
+    {
+      "name": "cargo_pants",
+      "label": "Cargo pants",
+      "family": "pants",
+      "options": {
+        "rise": "regular",
+        "length": "full",
+        "legs": "straight",
+        "style": "cargo"
+      },
+      "fabric": "denim_twill",
+      "colour": "#55573a",
+      "says": "Cargo pants: bellows pockets with flaps on the thighs, flapped back pockets, slant pockets in front."
+    },
+    {
+      "name": "cargo_shorts",
+      "label": "Cargo shorts",
+      "family": "pants",
+      "options": {
+        "rise": "regular",
+        "length": "knee",
+        "legs": "wide",
+        "style": "cargo"
+      },
+      "fabric": "denim_twill",
+      "colour": "#a08c63",
+      "says": "Knee-length cargo shorts with bellows pockets on the thighs."
     },
     {
       "name": "miniskirt",
