@@ -2362,6 +2362,9 @@ for (const figure of Object.values(made)) figure.dispose();
           Math.abs(middleOf({ spot: "knee_left", up: 0.03 }) - middleOf("knee_left") - 0.03) < 0.006,
           "a tear moved up 3 cm is 3 cm higher",
         );
+        // (Saved, a torn garment's look is baked into a picture where there's a browser to draw it; here, without one,
+        // it's saved as the others are.)
+        assert.ok((await exportGlb(unpainted(ripped), { look: {} })).bytes.length > 0, "torn jeans save");
         whole.dispose();
         ripped.dispose();
       }

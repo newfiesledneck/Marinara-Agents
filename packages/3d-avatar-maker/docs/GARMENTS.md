@@ -454,8 +454,15 @@ topstitching and the back yoke (`make_realistic.py` `_jeans(built=True)`, its yo
 - **Frayed drawing** (`realistic-clothes.js` `withDetail` `frayed`): a pixel of the picture clearer than half isn't
   drawn, one between that and 0.9 is a loose thread, pale as denim's weft. It's read from the picture itself
   (`textureLod`), not its smaller copies, which from a little way off blended a worn patch's threads, gaps and
-  faded cloth into one in-between clearness, all of it drawn as thread. A saved file has no holes: the tears and
-  threads are shading only there, the skin under them hidden.
+  faded cloth into one in-between clearness, all of it drawn as thread.
+- **Saved** (`exporter.js` `frayedPicture`): a frayed garment's look is baked into one picture on its second
+  texture coordinates, 1024 pixels across (its fabric, its colours, its stitching's shade and thread, its loose
+  threads pale, its holes clear; its cloth and trim into the one picture), and its material uses it with glTF's
+  alpha mask, so a .glb and a .vrm show its tears and frayed hems. A VRM with the toon look gets it white but for
+  the threads, as its one colour tints it, on its first texture coordinates (made the picture's layout, its weave
+  left off): MToon reads its colour picture by those only, and read by the fabric's repeating ones, the picture's
+  holes fell all over the legs. About a megabyte a frayed garment. Checked by saving a .glb, a .vrm and a toon .vrm
+  on the motions page (`save=1`, `save=vrm`) and opening each on the check page.
 
 ## Garments that aren't families yet
 

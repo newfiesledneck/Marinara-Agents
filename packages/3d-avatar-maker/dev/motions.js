@@ -24,7 +24,7 @@ import {
   WebGLRenderer,
 } from "three";
 import { createAvatar } from "../src/avatar.js";
-import { exportGlb } from "../src/exporter.js";
+import { exportGlb, exportVrm } from "../src/exporter.js";
 import { animateFace, FACE_MODES, setFace } from "../src/face.js";
 import { relaxedPose } from "../src/figure.js";
 import { setKitBase, texturesReady } from "../src/kitfiles.js";
@@ -208,10 +208,12 @@ async function main() {
   said.textContent = `Kept ${name} in dev/out/.`;
   document.body.append(sheet);
   window.sheetFigure = figure; // (to look into from the console)
-  // (`save=1`: the figure as last drawn saved as the maker saves it, beside the sheet, for the check page.)
+  // (`save=1`: the figure as last drawn saved as the maker saves it, beside the sheet, for the check page; `save=vrm`
+  // as a VRM.)
   if (asked.get("save")) {
-    const { bytes } = await exportGlb(figure, { look });
-    await fetch(`/dev/out/${name.replace(/\.png$/u, ".glb")}`, { method: "POST", body: bytes });
+    const vrm = asked.get("save") === "vrm";
+    const { bytes } = vrm ? await exportVrm(figure, { look }) : await exportGlb(figure, { look });
+    await fetch(`/dev/out/${name.replace(/\.png$/u, vrm ? ".vrm" : ".glb")}`, { method: "POST", body: bytes });
   }
   window.sheetDone = name;
 }

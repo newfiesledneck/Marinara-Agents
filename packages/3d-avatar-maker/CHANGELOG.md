@@ -1,5 +1,9 @@
 # 3D Avatar Maker release notes
 
+## 0.1.65 — 2026-11-29
+
+- Saved avatars keep tears, worn patches and ragged hems, with the skin showing through, in both .glb and .vrm files. Each distressed garment adds about a megabyte to the file.
+
 ## 0.1.64 — 2026-11-29
 
 - Each tear has its own settings: threads across, open, or worn thin and barely see-through; its width and length; and sliders to move it up, down and across within its place.
