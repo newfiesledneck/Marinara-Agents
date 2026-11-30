@@ -169,11 +169,12 @@ function pixelsOf(image, size) {
 /**
  * A frayed garment's look as one picture on its second texture coordinates (`geometry`: its points' colours and
  * both sets of coordinates; `material`: the maker's, its `userData.frayed`), or null where there's nothing to draw
- * with (no browser, no pictures yet). `plain`: white but for its loose threads, for a part drawn in one colour (a
- * VRM's toon look), which its colour tints. `shared`: the pictures made so far, by detail picture: a garment's
+ * with (no browser, no pictures yet). `plain`: a part drawn in one colour (a VRM's toon look), that colour (a linear
+ * Color): the picture's the colour all over but for its loose threads, pale, and the material white, so nothing
+ * tints them. `shared`: the pictures made so far, by detail picture: a garment's
  * cloth and its trim lie on the one layout, and are drawn into one picture.
  */
-export function frayedPicture(geometry, material, plain = false, shared = new Map()) {
+export function frayedPicture(geometry, material, plain = null, shared = new Map()) {
   const how = material.userData.frayed;
   const { uv, uv1, color } = geometry.attributes;
   const fabric = material.map?.image;
@@ -183,7 +184,7 @@ export function frayedPicture(geometry, material, plain = false, shared = new Ma
   if (!detailPixels || !fabricPixels || !uv || !uv1) return null;
   const repeat = material.map.repeat;
   const thread = how.thread === null ? null : new Color().setHex(how.thread, SRGBColorSpace);
-  const key = `${how.detail.uuid}${plain ? ":plain" : ""}`;
+  const key = `${how.detail.uuid}${plain ? `:${plain.getHexString()}` : ""}`;
   if (!shared.has(key)) {
     const canvas = document.createElement("canvas");
     canvas.width = FRAYED_SIZE;
@@ -230,7 +231,9 @@ export function frayedPicture(geometry, material, plain = false, shared = new Ma
         const [shade, , onThread, clear] = [0, 1, 2, 3].map((k) => detailPixels[d + k] / 255);
         const out = [0, 1, 2].map((k) => {
           const own = colours ? wa * colours[a * 3 + k] + wb * colours[b * 3 + k] + wc * colours[c * 3 + k] : 1;
-          let value = plain ? 1 : srgbToLinear(fabricPixels[f + k] / 255) * own * (1 - FRAYED_SHADE * (1 - shade));
+          let value = plain
+            ? [plain.r, plain.g, plain.b][k]
+            : srgbToLinear(fabricPixels[f + k] / 255) * own * (1 - FRAYED_SHADE * (1 - shade));
           // (Its stitching: gold thread on denim, else the cloth a little darker.)
           const threadValue = thread ? [thread.r, thread.g, thread.b][k] : value * how.threadOwn;
           if (!plain) value += (threadValue - value) * onThread;
@@ -532,7 +535,7 @@ async function exportFile(figure, { look = {}, name = "", maxTextureSize = 2048 
         const converted = standardMaterial(material, `${mesh.name || "part"}-${at}-${i}`);
         // (A frayed garment: its look baked into one picture, its holes cut out where it's clear: frayedPicture.)
         const frayed = material.userData.frayed
-          ? frayedPicture(mesh.geometry, material, vrm && Boolean(looked), frayedPictures)
+          ? frayedPicture(mesh.geometry, material, vrm && looked ? looked.colour : null, frayedPictures)
           : null;
         if (frayed) {
           converted.map = frayed;
@@ -551,14 +554,29 @@ async function exportFile(figure, { look = {}, name = "", maxTextureSize = 2048 
             slim.geometry.setAttribute("uv", slim.geometry.getAttribute("uv1").clone());
             converted.normalMap = null;
           }
-          converted.color.copy(looked.colour);
+          // (A frayed one's colour is in its picture, its loose threads pale: white, so nothing tints them.)
+          if (frayed) converted.color.setRGB(1, 1, 1);
+          else converted.color.copy(looked.colour);
           converted.vertexColors = false;
           converted.aoMap = null;
           // (Nor for how rough it is: a toon part has no shine to give.)
           converted.roughnessMap = null;
           converted.metalnessMap = null;
           converted.metalness = 0;
-          toons.set(converted.name, looked.values);
+          // (Its shade is the shade colour times its picture: with its colour in its picture, the shade colour as a
+          // share of that colour, else it's that colour twice over, too dark.)
+          const own = [looked.colour.r, looked.colour.g, looked.colour.b];
+          toons.set(
+            converted.name,
+            frayed
+              ? {
+                  ...looked.values,
+                  shadeColorFactor: looked.values.shadeColorFactor.map((value, k) =>
+                    own[k] > 1e-4 ? Math.round(Math.min(1, value / own[k]) * 1e5) / 1e5 : value,
+                  ),
+                }
+              : looked.values,
+          );
         }
         if (converted.map) {
           const clear = converted.transparent || converted.alphaTest > 0;
