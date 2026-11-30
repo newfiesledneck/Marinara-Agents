@@ -118,6 +118,12 @@ export function checkLook(raw) {
         worn[slot].splitWidth = Math.round(Math.min(1, entry.splitWidth) * 100) / 100;
       // (And how it fits, one of REALISTIC_FITS: a family's that has fits.)
       if (REALISTIC_FITS.some(([fit]) => fit === entry.fit)) worn[slot].fit = entry.fit;
+      // (And a top tucked into what's worn below it: realistic-clothes.js wornOf.)
+      if (slot === "top" && entry.tucked === true) worn[slot].tucked = true;
+      // (And how much the edges of what's worn under it show through it: realistic-finish.js lines. As made unless said.)
+      if (Number.isFinite(entry.underShows))
+        worn[slot].underShows =
+          Math.round(Math.max(UNDER_SHOWS[0], Math.min(UNDER_SHOWS[1], entry.underShows)) * 100) / 100;
       if (REALISTIC_BLENDS.some(([blend]) => blend === entry.blend)) worn[slot].blend = entry.blend;
       // (Each edge's band its own colour: only the edges its family has.)
       if (isRecord(entry.trims)) {
@@ -981,6 +987,8 @@ export const REALISTIC_FABRICS = GARMENTS.fabrics.map((fabric) => [
 export const CLOTH_THICKNESS = [0.5, 4];
 /** How much narrower or wider a cut garment's hems and bands can be made than its finishes are (a look's realWear `hemWidth`; 1 as made). */
 export const HEM_WIDTH = [0.4, 2];
+/** How much the edges of what's worn under a garment show through it (a look's realWear `underShows`; 1 as made, 0 none). */
+export const UNDER_SHOWS = [0, 2];
 /**
  * How a garment can fit, a family's that has fits (realistic-garments.json `fits`; make_realistic.py tight_moves,
  * settled_moves): [name, label, what it is]. Fitted is as the garment is made.

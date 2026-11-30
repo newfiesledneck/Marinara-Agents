@@ -1,5 +1,15 @@
 # 3D Avatar Maker release notes
 
+## 0.1.61 — 2026-11-29
+
+- Tops can be tucked in: cut along the waistband of the pants or skirt worn with them and worn under it. Untucked, a top lies over a skirt as it does over pants.
+- A top over a skirt no longer shows through it in patches: skirts and dresses were built facing inward.
+- Skin-tight and fitted clothes show the edges of what's under them: panty lines under leggings, a waistband under a fitted top, a bra under a tank top, softly. Each garment has a Show what's under it slider, from none to twice as strong.
+
+## 0.1.60 — 2026-11-29
+
+- Stitching along waistbands, hems, pocket openings, patch pockets, flaps and belt loops runs straight and even, parallel to its edge, instead of wavering.
+
 ## 0.1.59 — 2026-11-29
 
 - Trousers: slant front pockets, welt pockets behind and a flat button. Tailored and plaid trousers are ready-made.

@@ -2216,6 +2216,52 @@ for (const figure of Object.values(made)) figure.dispose();
           assert.ok(count("puff", (value) => value > 0.008) > 100, `${named}: the cargo pockets are filled out`);
         }
       }
+      // Skirts face out, away from the body, as every garment does (built facing in, what was worn over one wasn't
+      // kept outside it). A top tucked in is cut along the waistband of what's worn below, under its top, and worn
+      // under it; untucked, it's worn over it, a skirt too.
+      {
+        const skirtMeshes = (await load("realistic-cloth-skirt-aline.pack.png")).meshes.map(geometryOf);
+        let [out, inward] = [0, 0];
+        for (const geometry of skirtMeshes) {
+          const [p, n] = [geometry.attributes.position.array, geometry.attributes.normal.array];
+          for (let v = 0; v < p.length / 3; v++)
+            if (p[v * 3] * n[v * 3] + p[v * 3 + 2] * n[v * 3 + 2] > 0) out++;
+            else inward++;
+        }
+        assert.ok(out > inward * 20, `a skirt faces out (${out} points out, ${inward} in)`);
+        const { wornOf } = await import("../packages/3d-avatar-maker/src/realistic-clothes.js");
+        const slotsOf = (look) => wornOf(checkLook(look)).map(({ slot }) => slot);
+        const tee = { item: "fitted_tee" };
+        for (const bottom of ["skinny_jeans", "miniskirt"]) {
+          const worn = (tucked) => checkLook({ realWear: { top: { ...tee, tucked }, bottom: { item: bottom } } });
+          assert.deepEqual(slotsOf(worn(false)), ["bottom", "top"], `a tee untucked: worn over the ${bottom}`);
+          assert.deepEqual(slotsOf(worn(true)), ["top", "bottom"], `a tee tucked in: worn under the ${bottom}`);
+          const [top, under] = wornOf(worn(true));
+          assert.ok(top.tucked, `a tee tucked into the ${bottom}`);
+          const waistband = under.variant.edges.top;
+          assert.equal(top.variant.edges.hem.at, waistband.at, `a tucked tee's hem follows the ${bottom}'s waistband`);
+          assert.ok(
+            Math.abs(heightOf(marks, top.variant.edges.hem) - (heightOf(marks, waistband) - 0.015)) < 1e-9,
+            `a tucked tee is cut 1.5 cm under the ${bottom}'s waistband`,
+          );
+          assert.notEqual(top.variant.key, wornOf(worn(false))[1].variant.key, "tucked and untucked are cut apart");
+        }
+        assert.equal(
+          wornOf(checkLook({ realWear: { top: { ...tee, tucked: true } } }))[0].tucked,
+          false,
+          "a tee tucked into nothing hangs as it is",
+        );
+        // (Show what's under it: as made unless a look says, kept within its ends.)
+        assert.equal(wornOf(checkLook({ realWear: { bottom: { item: "leggings" } } }))[0].underShows, 1);
+        const hidden = checkLook({ realWear: { bottom: { item: "leggings", underShows: 0 } } });
+        assert.equal(hidden.realWear.bottom.underShows, 0, "a look keeps what's under a garment not showing");
+        assert.equal(wornOf(hidden)[0].underShows, 0, "what's under leggings set not to show doesn't");
+        assert.equal(
+          checkLook({ realWear: { bottom: { item: "leggings", underShows: 5 } } }).realWear.bottom.underShows,
+          2,
+          "how much shows is kept within its ends",
+        );
+      }
       const leggings = cutMeshes(parts, variantOf("pants", { style: "plain" }), marks);
       assert.ok(
         leggings.every(({ geometry }) => !geometry.attributes.raise),

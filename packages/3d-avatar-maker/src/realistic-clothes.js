@@ -37,7 +37,11 @@ import { CLOTH_JOINT } from "./springs.js";
 const clothFile = (name) => `realistic-cloth-${name}.pack.png`;
 /** Metres each layer lies off the skin (looks.js REALISTIC_CLOTHES' layer; make_realistic.py LAYER_CLEAR). */
 export const LAYER_CLEAR = [0.0016, 0.0034, 0.006];
-const OVER_CLOTH = 0.0022; // metres a garment is kept off one worn under it
+const OVER_CLOTH = 0.0022; // metres a garment is kept off one worn under it…
+const OVER_SNUG = 0.0035; // …a skin-tight or fitted one a little more, standing out over it so its shape shows (FIT_EVEN)
+// Metres from a garment worn under another within which it pushes that one out: a skirt's rings bridge the hollow of
+// the back a few centimetres out, and a top worn over it, out of reach, was left inside it there.
+const UNDER_REACH = 0.04;
 // Metres cloth may lie under skin it hides (which isn't drawn): the garments are fitted over the skin smoothed for
 // cloth (make_realistic.py), and a nipple stands some 2.5 mm out of that.
 const SINK = 0.002;
@@ -103,8 +107,18 @@ const RAISE_OVER = 0.0002;
 const POCKET_LIP = 0.0018;
 const METAL_SHINE = 0.55;
 const METAL_ROUGH = 0.38;
+// Metres thick a garment's cloth may be for what's worn under it to show through it whole (realistic-finish.js lines).
+const LINE_CLOTH = 0.0007;
+const UNDER_SLOT = { bra: 0.5 }; // how strongly what's in a place shows through, as made
 const ROLLED_LAYERS = 1.5; // layers a finish has from which its edge is a fold, drawn round, not cut flat // metres thick a garment's cloth and hems are at most, however thick it's made
-const PUSH_EVEN = 6; // times a garment's push out over what's under it is evened over the cloth round it (evenPush)
+const PUSH_EVEN = 6; // times a garment's push out over what's under it is evened over the cloth round it (evenPush)…
+// …or as its fit has it, over the garments under it: a skin-tight or fitted garment only a little, so what's under it
+// shows through it (a pair of panties' elastic under leggings, a waistband under a fitted top); a relaxed one as
+// PUSH_EVEN; a baggy one more, draping over it.
+const FIT_EVEN = { tight: 1, fitted: 2, relaxed: PUSH_EVEN, baggy: 10 };
+// Metres a garment's gripping bands (a finish that `hugs`: an elastic, a waistband, a casing) stand out in what's worn
+// over it, as an elastic's edge shows through leggings as a line and a waistband through a fitted top.
+const GRIP_SHOWS = 0.0015;
 
 // Metres of cloth in a unit of a garment's texture coordinates (tailor.py UV_METRES): the kit keeps them between 0
 // and 1, so a garment's pieces are laid out in units this big.
@@ -150,6 +164,12 @@ export function wornOf(look) {
       hemThickness: entry.hemThickness ?? 1,
       // (And how it fits: skin-tight, fitted (as made), relaxed or baggy, a family's that has fits.)
       fit: family.fits ? (entry.fit ?? "fitted") : "fitted",
+      // (And whether it's tucked in, a top: below; and whether the edges of what's worn under it show through it.)
+      tucked: Boolean(entry.tucked),
+      // (How much: a look's `underShows`, looks.js UNDER_SHOWS; 1 as made, 0 none.)
+      underShows: entry.underShows ?? 1,
+      hemWidth: entry.hemWidth ?? 1,
+      splitWidth: entry.splitWidth ?? 0,
       colour,
       colour2: entry.blend === "gradient" && Number.isInteger(entry.colour2) ? entry.colour2 : null,
       trims: Object.fromEntries(
@@ -162,7 +182,25 @@ export function wornOf(look) {
     });
   }
   // (Within a layer a top goes over what's worn below: a tank top over leggings, a T-shirt over joggers.)
-  return out.sort((a, b) => a.layer - b.layer || WORN_ORDER.indexOf(a.slot) - WORN_ORDER.indexOf(b.slot));
+  out.sort((a, b) => a.layer - b.layer || WORN_ORDER.indexOf(a.slot) - WORN_ORDER.indexOf(b.slot));
+  // (A top and what's worn below it: tucked in, the top is cut along that one's waistband and worn under it, the
+  // band covering its cut; else it's worn over it, a skirt too.)
+  const top = out.find((worn) => worn.slot === "top");
+  const bottom = out.find((worn) => worn.slot === "bottom");
+  if (top && !bottom) top.tucked = false;
+  if (top && bottom) {
+    const waistband = bottom.variant?.edges.top;
+    top.tucked = top.tucked && waistband?.type === "level" && top.variant?.edges.hem?.type === "level";
+    if (top.tucked)
+      top.variant = variantOf(top.family, top.options, {
+        hemWidth: top.hemWidth,
+        splitWidth: top.splitWidth,
+        tuck: waistband,
+      });
+    out.splice(out.indexOf(top), 1);
+    out.splice(out.indexOf(bottom) + (top.tucked ? 0 : 1), 0, top);
+  }
+  return out;
 }
 const WORN_ORDER = ["bra", "panties", "bottom", "top"];
 
@@ -567,16 +605,44 @@ export async function garmentsOf(body, look) {
       return null;
     });
     if (!kit) continue;
-    // (Its detail picture: its family's style picture, or its own; a cut garment's with its edges' finishes drawn on.)
+    // (Its detail picture: its family's style picture, or its own; a cut garment's with its edges' finishes drawn on,
+    // and a snug one's with the gripping edges of what's worn under it showing through: realistic-finish.js.)
+    const snug = worn.variant && worn.underShows > 0 && !worn.hangs && ["tight", "fitted"].includes(worn.fit);
+    // (Each as it's fitted: a top is made hanging off the front of the body, and fitted skin-tight it lies on it.)
+    const fitted = (garment, own) => {
+      const moves = own.fits[garment.fit];
+      if (!moves) return own.meshes;
+      return own.meshes.map(({ geometry, start }) => {
+        const position = geometry.attributes.position.array.map((value, i) => value + moves[start * 3 + i]);
+        return {
+          geometry: { attributes: { ...geometry.attributes, position: { array: position } }, index: geometry.index },
+        };
+      });
+    };
+    const under = snug
+      ? out
+          .filter((each) => each.variant && !each.tucked)
+          .map((each) => ({
+            meshes: fitted(each, each.kit),
+            finishes: each.variant.finishes,
+            key: `${each.variant.key}:${each.fit}`,
+            slot: each.slot,
+          }))
+      : [];
+    // (How strongly: as much as the garment's Show what's under it says, a bra's half as much as made (UNDER_SLOT:
+    // a bra's cups, band and straps are many lines), and thicker cloth less: LINE_CLOTH thick or thinner, all of it.)
+    const strength = Math.round(Math.min(1, LINE_CLOTH / worn.fabric[7]) * worn.underShows * 100) / 100;
+    for (const each of under) each.strength = Math.round(strength * (UNDER_SLOT[each.slot] ?? 1) * 100) / 100;
     const detail = kit.meshes.some(({ geometry }) => geometry.attributes.uv1)
       ? await finishedPicture(
-          worn.variant?.key ?? worn.family,
+          `${worn.variant?.key ?? worn.family}${under.map((each) => `|under:${each.key}`).join("")}${under.length ? `|${under.map((each) => each.strength).join(",")}|${worn.fit}` : ""}`,
           worn.variant
             ? `realistic-cloth-${worn.variant.file}-${worn.variant.picture}-detail`
             : `realistic-cloth-${worn.family}-detail`,
-          worn.variant ? kit.meshes : [],
+          worn.variant ? (under.length ? fitted(worn, kit) : kit.meshes) : [],
           worn.variant ? worn.variant.finishes : [],
           worn.variant?.hemWidth ?? 1,
+          under,
         )
       : null;
     out.push({ ...worn, kit, detail });
@@ -987,13 +1053,17 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
       evenPush(kit, before, position);
     }
     if (skinCloudNow) keepClear(position, skinCloudNow, LAYER_CLEAR[garment.layer], CLEAR_REACH);
-    // (Pushed out over what's under it, the push evened over the cloth round it, as cloth drapes over a band, and
-    // then out once more where that left a point under: pushed point by point, a hem over a waistband zigzagged.)
+    // (Pushed out over what's under it, the push evened over the cloth round it, as cloth drapes over a band, by as
+    // much as its fit lets it (FIT_EVEN; a hanging garment drapes, as a relaxed one), and then out once more where
+    // that left a point under: pushed point by point, a hem over a waistband zigzagged.)
     if (under.length) {
       const before = position.slice();
-      for (const cloud of under) keepClear(position, cloud, OVER_CLOTH, CLEAR_REACH);
-      evenPush(kit, before, position);
-      for (const cloud of under) keepClear(position, cloud, OVER_CLOTH, CLEAR_REACH);
+      // (Not if what's under it is set not to show through it: then it drapes over it as a relaxed one does.)
+      const snug = garment.underShows > 0 && !garment.hangs && FIT_EVEN[garment.fit] < PUSH_EVEN;
+      const over = snug ? OVER_SNUG : OVER_CLOTH;
+      for (const cloud of under) keepClear(position, cloud, over, UNDER_REACH);
+      evenPush(kit, before, position, snug ? FIT_EVEN[garment.fit] : Math.max(PUSH_EVEN, FIT_EVEN[garment.fit] ?? 0));
+      for (const cloud of under) keepClear(position, cloud, over, UNDER_REACH);
     }
     // (What's sewn on lifted onto the cloth's outside, over as many layers as are under it, and a pocket's edge off
     // its facing: realistic-cut.js sewOn.)
@@ -1027,9 +1097,19 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
     }
     // (Its metal, set on the cloth as worn: kept clear of by what's worn over it, as the cloth is.)
     const metal = kit.anchors.length ? metalOf(kit.anchors, position, kit.normal) : null;
+    // (What's worn over it is kept off its outside, and off its gripping bands a little more: GRIP_SHOWS.)
+    const gripped = position.slice();
+    for (let p = 0; p < kit.count; p++) {
+      // (The band itself: a hug eases off over HUG_EASE past it, and a line shows only where the band is.)
+      const grip = kit.hug[kit.same[p]] ** 8 * GRIP_SHOWS;
+      if (!grip) continue;
+      const q = kit.same[p];
+      const n = Math.hypot(kit.normal[q * 3], kit.normal[q * 3 + 1], kit.normal[q * 3 + 2]) || 1;
+      for (let c = 0; c < 3; c++) gripped[p * 3 + c] += (kit.normal[q * 3 + c] / n) * grip;
+    }
     const cloud = skinCloud(
       [
-        { position, normal: kit.normal, keep: () => true },
+        { position: gripped, normal: kit.normal, keep: () => true },
         ...(metal
           ? [
               {
@@ -1353,12 +1433,12 @@ function rimmed(geometry, kit, m, inside) {
 
 /**
  * How far each point of a garment (`kit`) was pushed, from `before` to `position`, evened out with the cloth round
- * it PUSH_EVEN times, in place: a push at one point is shared out over its neighbours, so cloth over a band rises
- * to it and falls from it smoothly.
+ * it `passes` times (PUSH_EVEN), in place: a push at one point is shared out over its neighbours, so cloth over a
+ * band rises to it and falls from it smoothly.
  */
-function evenPush(kit, before, position) {
+function evenPush(kit, before, position, passes = PUSH_EVEN) {
   let push = Float32Array.from(position, (value, i) => value - before[i]);
-  for (let pass = 0; pass < PUSH_EVEN; pass++) {
+  for (let pass = 0; pass < passes; pass++) {
     const next = push.slice();
     for (let p = 0; p < kit.count; p++) {
       const around = kit.near[p];

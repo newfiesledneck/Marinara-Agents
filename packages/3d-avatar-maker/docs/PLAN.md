@@ -1786,6 +1786,33 @@ The user asked for trousers with slant pockets next, and cargo pants with bulkie
 - No new fabric: the trousers are in the smooth scuba and the check, the cargo pants in the bold-twill denim. A
   wool suiting and a cotton twill would suit them better, but would be new downloads.
 
+## Built: straighter stitching (0.1.60)
+
+The user asked for the stitching to look straighter, not jagged or crooked. A finish's rows of stitches were drawn
+where a distance from the edge, known at each triangle's corners and blended across it, reached the row's: on
+triangles a centimetre or so wide the rows bent at every side. Each pixel is now measured from the edge's own line
+in the garment as cut (`realistic-finish.js` `edgeLines`, `nearestOf`), and its dashes from how far along that line
+it is, so the rows run parallel to their edge: waistbands, hems, pocket openings, patch pockets, flaps, fly and
+loops. The stitching baked into the style pictures (seams, the fly's J, a yoke) is as it was.
+
+## Built: tucked in, skirts facing out, shapes under snug clothes (0.1.61)
+
+The user asked to fix a tee's hem showing in blotches over a skirt, for a snug garment worn over another to bump
+out over it (panty lines under leggings, a waistband under a fitted top), and for a Tucked in choice for tops cut
+where they meet the waistline.
+
+- **Skirts face out** (`tailor.py` `ring_skirt` wound the other way; skirts and dresses built again): their
+  normals faced in, so their thickness lay inside them and a top worn over one wasn't kept outside it.
+- **Tucked in** for tops (`wornOf`, `variantOf` `tuck`): cut 1.5 cm under the waistband of what's worn below and
+  worn under it; untucked, a top is now worn over a skirt too, not under it.
+- **Over what's under:** pushed out within 4 cm of it, a snug garment 3.5 mm over it and evened less, and gripping
+  bands standing 1.5 mm proud under it (docs/GARMENTS.md "Worn over and under").
+- **Lines of what's under:** the user couldn't see the panty lines the shape alone made, so a snug garment has the
+  gripping edges of what's under it drawn into its picture as ridges (`realistic-finish.js` `gripLines`), with a
+  Show what's under it slider on each garment (none to twice as made); a bra's lines, which the user found strong,
+  at half as made.
+- The test checks a skirt faces out, and a tee tucked into jeans and a skirt and untucked over them.
+
 ## Next, in order
 
 1. **More for pants:** a choice of metal colour, a pressed crease down trousers' legs, a suiting and a twill fabric

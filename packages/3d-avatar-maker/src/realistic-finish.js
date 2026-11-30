@@ -228,6 +228,111 @@ export const FINISHES = {
 for (const name of Object.keys(GARMENTS.finishes))
   if (!FINISHES[name]) throw new Error(`realistic-finish: the spec names a finish "${name}" that isn't drawn here`);
 
+// Where each edge runs: the sides of the cut garment's triangles both of whose ends are on it (their hem within
+// ON_EDGE of it), in cells EDGE_CELL wide. A finish is drawn by each pixel's distance from that line in the garment
+// as cut, and how far along it the nearest point is: measured from the triangles' corners and blended across each
+// triangle, a row of stitches a few millimetres in from the edge bent at every triangle's side (a centimetre or so
+// apart) and ran crooked.
+const ON_EDGE = 0.0006;
+const EDGE_CELL = 0.025;
+const EDGE_PAST = 0.008; // metres past a finish's width its pixels are drawn (its seam's groove)
+
+/** Each edge's line: a Map of `edge|cell` to its segments there, [ax, ay, az, bx, by, bz, along at a, along at b]. */
+function edgeLines(meshes) {
+  const cells = new Map();
+  for (const { geometry } of meshes) {
+    const position = geometry.attributes.position?.array;
+    const hem = geometry.attributes.hem?.array;
+    if (!position || !hem) continue;
+    const index = geometry.index.array;
+    for (let t = 0; t < index.length; t += 3)
+      for (let k = 0; k < 3; k++) {
+        const [a, b] = [index[t + k], index[t + ((k + 1) % 3)]];
+        if (hem[a * 3] > ON_EDGE || hem[b * 3] > ON_EDGE || hem[a * 3 + 2] !== hem[b * 3 + 2]) continue;
+        const segment = [
+          ...position.slice(a * 3, a * 3 + 3),
+          ...position.slice(b * 3, b * 3 + 3),
+          hem[a * 3 + 1],
+          hem[b * 3 + 1],
+        ];
+        const key = `${hem[a * 3 + 2]}|${[0, 1, 2].map((c) => Math.floor((segment[c] + segment[c + 3]) / 2 / EDGE_CELL)).join(",")}`;
+        if (!cells.has(key)) cells.set(key, []);
+        cells.get(key).push(segment);
+      }
+  }
+  return cells;
+}
+
+/** The segments of `edge`'s line that may be within `reach` of a triangle (its corners `corners`, [x, y, z] each). */
+function segmentsNear(lines, edge, corners, reach) {
+  const low = [0, 1, 2].map((c) => Math.floor((Math.min(...corners.map((p) => p[c])) - reach) / EDGE_CELL) - 1);
+  const high = [0, 1, 2].map((c) => Math.floor((Math.max(...corners.map((p) => p[c])) + reach) / EDGE_CELL) + 1);
+  const out = [];
+  for (let x = low[0]; x <= high[0]; x++)
+    for (let y = low[1]; y <= high[1]; y++)
+      for (let z = low[2]; z <= high[2]; z++) out.push(...(lines.get(`${edge}|${x},${y},${z}`) ?? []));
+  return out;
+}
+
+/** The nearest point of `segments` to (x, y, z): [distance, along, its x, y, z], or null for none. */
+function nearestOf(segments, x, y, z) {
+  let best = null;
+  for (const [ax, ay, az, bx, by, bz, from, to] of segments) {
+    const [ux, uy, uz] = [bx - ax, by - ay, bz - az];
+    const t = Math.min(
+      1,
+      Math.max(0, ((x - ax) * ux + (y - ay) * uy + (z - az) * uz) / (ux * ux + uy * uy + uz * uz || 1)),
+    );
+    const d = Math.hypot(x - ax - ux * t, y - ay - uy * t, z - az - uz * t);
+    if (!best || d < best[0]) best = [d, from + (to - from) * t, ax + ux * t, ay + uy * t, az + uz * t];
+  }
+  return best;
+}
+
+// What shows through a snug garment of the gripping edges of one worn under it (a pair of panties' elastic under
+// leggings, a waistband under a fitted top): a ridge LINE_HEIGHT high along each, LINE_WIDE either side, with a
+// little shadow beside it; drawn where the garment lies within LINE_REACH of the edge (the two are made a few
+// millimetres apart). Drawn in the picture: the garment's points lie a centimetre and more apart, and a ridge as
+// narrow as an elastic's, pushed out point by point, came out a broad swell no one could see.
+const LINE_HEIGHT = 0.0009;
+const LINE_WIDE = 0.0035;
+const LINE_SHADE = 0.14;
+const LINE_REACH = 0.025;
+const LINE_DEEP = 0.02; // metres under the garment an edge may be and still show through it, out from its surface
+
+/**
+ * The gripping edges of the garments worn under one (`under`: [{ meshes, finishes }], each as finishedPicture
+ * takes): the sides of their triangles both of whose ends are on an edge whose finish `hugs`, in cells EDGE_CELL
+ * wide under the key `u`.
+ */
+function gripLines(under) {
+  const cells = new Map();
+  for (const { meshes, finishes, strength = 1 } of under)
+    for (const { geometry } of meshes) {
+      const position = geometry.attributes.position?.array;
+      const hem = geometry.attributes.hem?.array;
+      if (!position || !hem) continue;
+      const index = geometry.index.array;
+      for (let t = 0; t < index.length; t += 3)
+        for (let k = 0; k < 3; k++) {
+          const [a, b] = [index[t + k], index[t + ((k + 1) % 3)]];
+          if (hem[a * 3] > ON_EDGE || hem[b * 3] > ON_EDGE || hem[a * 3 + 2] !== hem[b * 3 + 2]) continue;
+          if (!GARMENTS.finishes[finishes[hem[a * 3 + 2]]]?.hugs) continue;
+          // (Its garment's strength where `along` is: nearestOf gives it for the nearest.)
+          const segment = [
+            ...position.slice(a * 3, a * 3 + 3),
+            ...position.slice(b * 3, b * 3 + 3),
+            strength,
+            strength,
+          ];
+          const key = `u|${[0, 1, 2].map((c) => Math.floor((segment[c] + segment[c + 3]) / 2 / EDGE_CELL)).join(",")}`;
+          if (!cells.has(key)) cells.set(key, []);
+          cells.get(key).push(segment);
+        }
+    }
+  return cells;
+}
+
 const pictures = new Map(); // a variant's key → its detail picture (a CanvasTexture), the last few kept
 const KEPT = 8;
 
@@ -237,9 +342,9 @@ const KEPT = 8;
  * edge's finish, by the edges' numbers there; `hemWidth`, how much wider than the finish says), kept by `key`.
  * The style picture alone where there's no browser to draw in.
  */
-export function finishedPicture(key, name, meshes, finishes = [], hemWidth = 1) {
+export function finishedPicture(key, name, meshes, finishes = [], hemWidth = 1, under = []) {
   if (!pictures.has(key)) {
-    pictures.set(key, drawn(key, name, meshes, finishes, hemWidth));
+    pictures.set(key, drawn(key, name, meshes, finishes, hemWidth, under));
     // (The oldest let go; a figure still showing it has it drawn again from its canvas.)
     if (pictures.size > KEPT) {
       const [oldest, old] = pictures.entries().next().value;
@@ -250,7 +355,7 @@ export function finishedPicture(key, name, meshes, finishes = [], hemWidth = 1) 
   return pictures.get(key);
 }
 
-async function drawn(key, name, meshes, finishes, hemWidth) {
+async function drawn(key, name, meshes, finishes, hemWidth, under) {
   const bitmap = typeof document === "undefined" ? null : await bitmapOf(name).catch(() => null);
   if (!bitmap) return texture(name, null, true);
   const canvas = document.createElement("canvas");
@@ -261,9 +366,11 @@ async function drawn(key, name, meshes, finishes, hemWidth) {
   const image = context.getImageData(0, 0, PICTURE, PICTURE);
   const px = image.data;
   const widths = finishes.map((finish) => GARMENTS.finishes[finish].width * hemWidth);
+  const lines = edgeLines(meshes);
   for (const { geometry } of meshes) {
     const uv = geometry.attributes.uv1?.array;
     const hem = geometry.attributes.hem?.array;
+    const position = geometry.attributes.position?.array;
     if (!uv || !hem) continue;
     const index = geometry.index.array;
     for (let t = 0; t < index.length; t += 3) {
@@ -273,6 +380,9 @@ async function drawn(key, name, meshes, finishes, hemWidth) {
       // (Only triangles near an edge: the finish and the seam under its band, a little past its width.)
       if (Math.min(hem[a * 3], hem[b * 3], hem[c * 3]) > w + 0.006) continue;
       const draw = FINISHES[finishes[edge]];
+      // (Its corners where the garment is cut, and the edge's line near it: each pixel's distance from that.)
+      const corners = position ? [a, b, c].map((v) => [0, 1, 2].map((k) => position[v * 3 + k])) : null;
+      const near = corners ? segmentsNear(lines, edge, corners, w + EDGE_PAST) : [];
       const [ax, ay, bx, by, cx, cy] = [a, a, b, b, c, c].map((v, i) => uv[v * 2 + (i % 2)] * PICTURE);
       const [x0, x1] = [Math.floor(Math.min(ax, bx, cx)) - 1, Math.ceil(Math.max(ax, bx, cx)) + 1];
       const [y0, y1] = [Math.floor(Math.min(ay, by, cy)) - 1, Math.ceil(Math.max(ay, by, cy)) + 1];
@@ -287,8 +397,14 @@ async function drawn(key, name, meshes, finishes, hemWidth) {
           const wc = ((bx - ax) * qy - qx * (by - ay)) / den;
           const wa = 1 - wb - wc;
           if (wa < -slack || wb < -slack || wc < -slack) continue;
-          const d = wa * hem[a * 3] + wb * hem[b * 3] + wc * hem[c * 3];
-          const along = wa * hem[a * 3 + 1] + wb * hem[b * 3 + 1] + wc * hem[c * 3 + 1];
+          let d = wa * hem[a * 3] + wb * hem[b * 3] + wc * hem[c * 3];
+          let along = wa * hem[a * 3 + 1] + wb * hem[b * 3 + 1] + wc * hem[c * 3 + 1];
+          // (Measured from the edge's line where it's near: a point of the same edge across a gap, the other leg or
+          // the other pocket, is further than the blend says, and isn't taken.)
+          const exact = near.length
+            ? nearestOf(near, ...[0, 1, 2].map((k) => wa * corners[0][k] + wb * corners[1][k] + wc * corners[2][k]))
+            : null;
+          if (exact && exact[0] < d + 0.01) [d, along] = exact;
           const o = draw(d, along, w);
           const at = (y * PICTURE + x) * 4;
           px[at] = Math.max(0, Math.min(255, px[at] * (1 - Math.min(1, o.k))));
@@ -298,6 +414,56 @@ async function drawn(key, name, meshes, finishes, hemWidth) {
         }
     }
   }
+  // (And the gripping edges of what's worn under it, showing through: gripLines.)
+  const grips = under.length ? gripLines(under) : null;
+
+  if (grips?.size)
+    for (const { geometry } of meshes) {
+      const uv = geometry.attributes.uv1?.array;
+      const position = geometry.attributes.position?.array;
+      if (!uv || !position) continue;
+      const index = geometry.index.array;
+      for (let t = 0; t < index.length; t += 3) {
+        const [a, b, c] = [index[t], index[t + 1], index[t + 2]];
+        const corners = [a, b, c].map((v) => [0, 1, 2].map((k) => position[v * 3 + k]));
+        const near = segmentsNear(grips, "u", corners, LINE_REACH);
+        const normals = [a, b, c].map((v) => [0, 1, 2].map((k) => geometry.attributes.normal.array[v * 3 + k]));
+        if (!near.length) continue;
+        const [ax, ay, bx, by, cx, cy] = [a, a, b, b, c, c].map((v, i) => uv[v * 2 + (i % 2)] * PICTURE);
+        const [x0, x1] = [Math.floor(Math.min(ax, bx, cx)) - 1, Math.ceil(Math.max(ax, bx, cx)) + 1];
+        const [y0, y1] = [Math.floor(Math.min(ay, by, cy)) - 1, Math.ceil(Math.max(ay, by, cy)) + 1];
+        const den = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+        if (Math.abs(den) < 1e-9) continue;
+        const slack = 1.5 / Math.max(Math.hypot(bx - ax, by - ay), Math.hypot(cx - ax, cy - ay), 1e-6);
+        for (let y = Math.max(0, y0); y <= Math.min(PICTURE - 1, y1); y++)
+          for (let x = Math.max(0, x0); x <= Math.min(PICTURE - 1, x1); x++) {
+            const [qx, qy] = [x + 0.5 - ax, y + 0.5 - ay];
+            const wb = (qx * (cy - ay) - (cx - ax) * qy) / den;
+            const wc = ((bx - ax) * qy - qx * (by - ay)) / den;
+            const wa = 1 - wb - wc;
+            if (wa < -slack || wb < -slack || wc < -slack) continue;
+            const at3 = [0, 1, 2].map((k) => wa * corners[0][k] + wb * corners[1][k] + wc * corners[2][k]);
+            const nearest = nearestOf(near, ...at3);
+            if (!nearest || nearest[0] > LINE_REACH) continue;
+            // (Its distance from the edge along the cloth, how far under the cloth the edge is taken out: measured
+            // straight, that gap, changing from one of the cloth's facets to the next, drew the line in a zigzag.)
+            const normal = [0, 1, 2].map((k) => wa * normals[0][k] + wb * normals[1][k] + wc * normals[2][k]);
+            const length = Math.hypot(...normal) || 1;
+            const to = [0, 1, 2].map((k) => nearest[2 + k] - at3[k]);
+            const deep = to.reduce((sum, value, k) => sum + (value * normal[k]) / length, 0);
+            if (Math.abs(deep) > LINE_DEEP) continue;
+            const across = Math.hypot(...to.map((value, k) => value - (deep * normal[k]) / length));
+            const ridge = gauss(across, LINE_WIDE);
+            const strength = nearest[1];
+            const at = (y * PICTURE + x) * 4;
+            px[at] = Math.max(0, px[at] * (1 - strength * LINE_SHADE * gauss(across - LINE_WIDE * 1.6, LINE_WIDE)));
+            px[at + 1] = Math.max(
+              0,
+              Math.min(255, px[at + 1] + ((strength * LINE_HEIGHT * ridge) / (2 * DEPTH)) * 255),
+            );
+          }
+      }
+    }
   context.putImageData(image, 0, 0);
   const picture = new CanvasTexture(canvas);
   picture.flipY = false; // (glTF texture coordinates, as the kit's pictures)
