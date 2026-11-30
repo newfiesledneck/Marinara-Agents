@@ -26,6 +26,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.62",
+          "date": "2026-11-29",
+          "notes": "- Denim skirts have real pockets, a fly, belt loops, rivets, a button and a zip, like the jeans, on every cut, waist and length.",
+          "highlight": false
+        },
+        {
           "version": "0.1.61",
           "date": "2026-11-29",
           "notes": "- Tops can be tucked in: cut along the waistband of the pants or skirt worn with them and worn under it. Untucked, a top lies over a skirt as it does over pants.\n- A top over a skirt no longer shows through it in patches: skirts and dresses were built facing inward.\n- Skin-tight and fitted clothes show the edges of what's under them: panty lines under leggings, a waistband under a fitted top, a bra under a tank top, softly. Each garment has a Show what's under it slider, from none to twice as strong.",
@@ -137,12 +143,6 @@
           "version": "0.1.43",
           "date": "2026-11-29",
           "notes": "- Dresses are one garment with choices: the tops' necklines and sleeves, the skirts' lengths and cuts, and how the edges are finished.\n- New dresses: a slip dress, a T-shirt dress, a sundress, a maxi dress, a long-sleeved dress, a pleated midi dress, a strapless dress and an off-shoulder dress. The minidress keeps its name, so saved looks open as they were.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.42",
-          "date": "2026-11-29",
-          "notes": "- Skirts are one garment with choices, as the pants and tops are: waist (high, mid, low), length (micro to maxi), cut (straight, A-line, pleated) and style (tailored, jeans, elastic waist).\n- New skirts: a micro skirt, a pleated miniskirt, a pencil skirt, an A-line skirt, a pleated midi skirt and a maxi skirt. The miniskirt keeps its name, so saved looks open as they were.\n- In the preview, a skirt stays outside the legs and hands as the avatar walks, sits or dances, where a knee used to come through it.\n- Saving an avatar no longer waits ten seconds on a fabric picture that failed to load.",
           "highlight": false
         }
       ]

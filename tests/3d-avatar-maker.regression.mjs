@@ -2470,6 +2470,24 @@ for (const figure of Object.values(made)) figure.dispose();
           1,
           "splits: a look's split width is kept within 0 to 1",
         );
+        // (A jeans skirt has the jeans' pieces: pockets, a fly, loops, a button, four rivets and a zip.)
+        for (const cut of ["straight", "aline", "pleated"]) {
+          const jeansSkirt = skirtOf({ style: "jeans", cut }).cut;
+          const count = (name, keep) =>
+            jeansSkirt.reduce(
+              (sum, { geometry }) => sum + (geometry.attributes[name]?.array.filter(keep).length ?? 0),
+              0,
+            );
+          assert.ok(
+            count("raise", (value) => value > 0) > 300,
+            `a ${cut} jeans skirt: pockets, a fly and loops sewn on`,
+          );
+          assert.deepEqual(
+            [1, 2, 3].map((kind) => count("anchor", (value) => value === kind)),
+            [1, 4, 1],
+            `a ${cut} jeans skirt: a button, four rivets and a zip`,
+          );
+        }
         const migrated = checkLook({ realWear: { bottom: { item: "dolphin_shorts", options: { sides: "split" } } } });
         assert.equal(migrated.realWear.bottom.options.split, "arch", "splits: pants' old split sides open as an arch");
       }

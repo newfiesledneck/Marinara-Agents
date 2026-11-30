@@ -2228,7 +2228,16 @@
                   "top": "jeans_band",
                   "hem": "jeans_hem"
                 },
-                "picture": "jeans-{rise}"
+                "picture": "denim-{rise}",
+                "pieces": {
+                  "pockets": "scoop",
+                  "backPockets": "patch",
+                  "fly": true,
+                  "loops": true,
+                  "button": "button",
+                  "rivets": true,
+                  "zip": true
+                }
               }
             ],
             [

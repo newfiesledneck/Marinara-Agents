@@ -395,7 +395,7 @@ out over its bodice where it's sewn on.
 
 ## What pants have sewn on
 
-Pants in the jeans, trousers and cargo styles (each style's `pieces` in the spec) have their pockets, fly, belt
+Pants in the jeans, trousers and cargo styles, and skirts in the jeans style (each style's `pieces` in the spec), have their pockets, fly, belt
 loops and metal built on as they're cut (`realistic-cut.js` `sewOn`), not painted, so they follow every rise,
 waistband shape, length, leg shape and fit.
 
