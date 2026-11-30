@@ -7,7 +7,6 @@
 // alone is used.
 import { CanvasTexture, NoColorSpace } from "three";
 import { bitmapOf, texture } from "./kitfiles.js";
-import { TEAR_SPOTS } from "./realistic-cut.js";
 import GARMENTS from "./realistic-garments.json" with { type: "json" };
 
 const DEPTH = 0.0015; // metres of height either way of the picture's green (detail.py DEPTH)
@@ -358,20 +357,36 @@ function gripLines(under) {
 const TEAR_RAGGED = 0.22;
 const TEAR_ROWS = 0.0028;
 const TEAR_FRINGE = 0.25;
+const WORN_GAPS = 0.2; // of a worn-thin tear between its threads, gaps the skin shows through…
+const WORN_THREAD = 0.18; // …its threads that pale (a made()'s `a`: realistic-clothes.js draws 1 - this alpha paler)…
+const WORN_FADED = 0.05; // …and the cloth between them faded this much
 
-/** What a tear (`spot`, TEAR_SPOTS' third; `number`, its number) does at `round`, `up` from its middle: made()'s. */
-function torn(spot, number, round, up) {
+/**
+ * What a tear (`tear`, a variant's: its reach `half` and its `kind`; `number`, its number) does at `round`, `up` from
+ * its middle: made()'s. Threads across, a hole with weft threads across it; open, a hole; worn thin, weft threads
+ * with small gaps between them where the skin shows, paler round it.
+ */
+function torn(tear, number, round, up) {
   const o = made();
-  const [wide, high] = spot.half;
+  const [wide, high] = tear.half;
   const ragged =
     TEAR_RAGGED *
     (0.5 * Math.sin(round * 420 + number) +
       0.3 * Math.sin(round * 910 + up * 300 + 2 * number) +
       0.2 * Math.sin(up * 700 + round * 150));
   const r = Math.hypot(round / wide, up / high) + ragged;
-  if (r < 1) {
+  if (r < 1 && tear.kind === "worn") {
+    // (Worn thin: its weft threads all there, gaps of a millimetre or so between some of them.)
     const row = Math.floor(up / TEAR_ROWS);
-    const onRow = Math.abs(up / TEAR_ROWS - row - 0.5) < 0.17 && hash(row * 7.1 + number) > 0.25;
+    const onRow = Math.abs(up / TEAR_ROWS - row - 0.5) < 0.22;
+    const gap = !onRow && hash(row * 5.3 + Math.floor(round / 0.0012) * 1.7 + number) < WORN_GAPS;
+    // (Its threads pale, the cloth between them faded, and a few gaps.)
+    o.a = onRow ? WORN_THREAD : gap ? 1 : WORN_FADED;
+    o.h += onRow ? 0.0002 : 0;
+  } else if (r < 1) {
+    const row = Math.floor(up / TEAR_ROWS);
+    const onRow =
+      tear.kind !== "open" && Math.abs(up / TEAR_ROWS - row - 0.5) < 0.17 && hash(row * 7.1 + number) > 0.25;
     o.a = onRow ? FRAY : 1;
     if (onRow) o.h += 0.0002;
   } else if (r < 1 + TEAR_FRINGE) {
@@ -391,9 +406,9 @@ const KEPT = 8;
  * edge's finish, by the edges' numbers there; `hemWidth`, how much wider than the finish says), kept by `key`.
  * The style picture alone where there's no browser to draw in.
  */
-export function finishedPicture(key, name, meshes, finishes = [], hemWidth = 1, under = []) {
+export function finishedPicture(key, name, meshes, finishes = [], hemWidth = 1, under = [], tears = []) {
   if (!pictures.has(key)) {
-    pictures.set(key, drawn(key, name, meshes, finishes, hemWidth, under));
+    pictures.set(key, drawn(key, name, meshes, finishes, hemWidth, under, tears));
     // (The oldest let go; a figure still showing it has it drawn again from its canvas.)
     if (pictures.size > KEPT) {
       const [oldest, old] = pictures.entries().next().value;
@@ -404,7 +419,7 @@ export function finishedPicture(key, name, meshes, finishes = [], hemWidth = 1, 
   return pictures.get(key);
 }
 
-async function drawn(key, name, meshes, finishes, hemWidth, under) {
+async function drawn(key, name, meshes, finishes, hemWidth, under, tears) {
   const bitmap = typeof document === "undefined" ? null : await bitmapOf(name).catch(() => null);
   if (!bitmap) return texture(name, null, true);
   const canvas = document.createElement("canvas");
@@ -473,7 +488,8 @@ async function drawn(key, name, meshes, finishes, hemWidth, under) {
       const [a, b, c] = [index[t], index[t + 1], index[t + 2]];
       const number = tear[a * 3 + 2];
       if (!number || tear[b * 3 + 2] !== number || tear[c * 3 + 2] !== number) continue;
-      const spot = TEAR_SPOTS[number - 1][2];
+      const tearHere = tears[number - 1];
+      if (!tearHere) continue;
       const [ax, ay, bx, by, cx, cy] = [a, a, b, b, c, c].map((v, i) => uv[v * 2 + (i % 2)] * PICTURE);
       const [x0, x1] = [Math.floor(Math.min(ax, bx, cx)) - 1, Math.ceil(Math.max(ax, bx, cx)) + 1];
       const [y0, y1] = [Math.floor(Math.min(ay, by, cy)) - 1, Math.ceil(Math.max(ay, by, cy)) + 1];
@@ -488,7 +504,7 @@ async function drawn(key, name, meshes, finishes, hemWidth, under) {
           const wa = 1 - wb - wc;
           if (wa < -slack || wb < -slack || wc < -slack) continue;
           const [round, up] = [0, 1].map((k) => wa * tear[a * 3 + k] + wb * tear[b * 3 + k] + wc * tear[c * 3 + k]);
-          const o = torn(spot, number, round, up);
+          const o = torn(tearHere, number, round, up);
           const at = (y * PICTURE + x) * 4;
           px[at + 1] = Math.max(0, Math.min(255, px[at + 1] + (o.h / (2 * DEPTH)) * 255));
           px[at + 3] = Math.min(px[at + 3], Math.round((1 - o.a) * 255));

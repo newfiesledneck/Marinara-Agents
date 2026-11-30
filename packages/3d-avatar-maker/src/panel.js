@@ -46,7 +46,7 @@ import {
   TINT,
 } from "./looks.js";
 import { PHYSICS_AMOUNT, PHYSICS_PARTS, physicsOf } from "./physics.js";
-import { TEAR_SPOTS } from "./realistic-cut.js";
+import { TEAR_KINDS, TEAR_SHIFT, TEAR_SIZE, TEAR_SPOTS, tearOf } from "./realistic-cut.js";
 import { lookIsOn } from "./look.js";
 import { thumbStyle } from "./thumbs.js";
 import { hexNumber, hexText } from "./util.js";
@@ -739,22 +739,76 @@ export function createPanel(actions) {
               ? group(
                   `${label}: tears`,
                   "Distressed tears at the places picked: holes with pale threads across them and frayed edges, the skin, or what's worn under, showing through.",
-                  ...TEAR_SPOTS.map(([spot, name]) =>
-                    h(
-                      "label",
-                      { class: "check" },
-                      h("input", {
-                        type: "checkbox",
-                        checked: (worn.tears ?? []).includes(spot),
-                        onchange: (event) => {
-                          const tears = (worn.tears ?? []).filter((each) => each !== spot);
-                          if (event.target.checked) tears.push(spot);
-                          put({ ...worn, tears: tears.length ? tears : undefined });
-                        },
-                      }),
-                      ` ${name}`,
-                    ),
-                  ),
+                  ...TEAR_SPOTS.flatMap(([spot, name, where]) => {
+                    // (This place's tear, if it's torn there: its kind, size and where in its place.)
+                    const tears = (worn.tears ?? []).map(tearOf).filter(Boolean);
+                    const tear = tears.find((each) => each.spot === spot);
+                    const others = (worn.tears ?? []).filter((each) => tearOf(each)?.spot !== spot);
+                    const set = (changes, redraw = true) =>
+                      put({ ...worn, tears: [...others, { ...tear, ...changes }] }, redraw);
+                    const shiftSlider = (field, title, ends) =>
+                      slider({
+                        name: `${name}: ${title.toLowerCase()}`,
+                        says: `Where in its place the tear is, in millimetres, ${Math.round(TEAR_SHIFT * 1000)} either way at most.`,
+                        ends,
+                        least: -TEAR_SHIFT,
+                        most: TEAR_SHIFT,
+                        step: 0.001,
+                        at: tear[field],
+                        toBox: (value) => Math.round(value * 1000),
+                        fromBox: (typed) => typed / 1000,
+                        onInput: (value) => set({ [field]: value }, false),
+                        onReset: () => set({ [field]: 0 }),
+                      });
+                    const sizeSlider = (field, title, ends) =>
+                      slider({
+                        name: `${name}: ${title.toLowerCase()}`,
+                        says: "100 is as made for this place.",
+                        ends,
+                        least: TEAR_SIZE[0],
+                        most: TEAR_SIZE[1],
+                        at: tear[field],
+                        onInput: (value) => set({ [field]: Math.round(value * 100) / 100 }, false),
+                        onReset: () => set({ [field]: 1 }),
+                      });
+                    return [
+                      h(
+                        "label",
+                        { class: "check" },
+                        h("input", {
+                          type: "checkbox",
+                          checked: Boolean(tear),
+                          onchange: (event) => {
+                            const kept = event.target.checked ? [...others, spot] : others;
+                            put({ ...worn, tears: kept.length ? kept : undefined });
+                          },
+                        }),
+                        ` ${name}`,
+                      ),
+                      ...(tear
+                        ? [
+                            row(
+                              `${name}: kind`,
+                              select(
+                                TEAR_KINDS.map(([value, text]) => [value, text]),
+                                tear.kind,
+                                (value) => set({ kind: value }),
+                                `${name}: kind`,
+                              ),
+                              TEAR_KINDS.map(([, text, says]) => `${text}: ${says}`).join(" "),
+                            ),
+                            sizeSlider("wide", "Width", ["Narrower", "Wider"]),
+                            sizeSlider("high", "Length", ["Shorter", "Longer"]),
+                            shiftSlider("up", "Up or down", ["Down", "Up"]),
+                            shiftSlider(
+                              "across",
+                              "Across",
+                              where.leg === "side" ? ["Forward", "Back"] : ["Inward", "Outward"],
+                            ),
+                          ]
+                        : []),
+                    ];
+                  }),
                 )
               : null,
             // (How much the edges of what's worn under it show through it, a snug cut garment: realistic-finish.js.)

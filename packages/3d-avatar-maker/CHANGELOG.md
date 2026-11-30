@@ -1,5 +1,9 @@
 # 3D Avatar Maker release notes
 
+## 0.1.64 — 2026-11-29
+
+- Each tear has its own settings: threads across, open, or worn thin and barely see-through; its width and length; and sliders to move it up, down and across within its place.
+
 ## 0.1.63 — 2026-11-29
 
 - Pockets: jeans, trousers, cargo pants and denim skirts can have front and back pockets, front only, back only, or none.

@@ -2297,9 +2297,10 @@ for (const figure of Object.values(made)) figure.dispose();
         assert.ok(cutMeshes(parts, ragged, marks).length === 2, "ragged jeans cut into cloth and trim");
         const tears = ["knee_left", "buttock_right"];
         const torn = jeansOf({}, { tears: [...tears, "nowhere"] });
-        const { TEAR_SPOTS } = await import("../packages/3d-avatar-maker/src/realistic-cut.js");
+        // (Numbered in the order the garment has them, 1 the first.)
+        const order = variantOf("pants", { style: "jeans" }, { tears }).tears.map(({ spot }) => spot);
         for (const name of tears) {
-          const number = TEAR_SPOTS.findIndex(([spot]) => spot === name) + 1;
+          const number = order.indexOf(name) + 1;
           assert.ok(count(torn, "tear", (value, i) => i % 3 === 2 && value === number) > 10, `jeans torn at ${name}`);
         }
         assert.equal(
@@ -2330,6 +2331,37 @@ for (const figure of Object.values(made)) figure.dispose();
         });
         assert.deepEqual(kept.realWear.bottom.tears, ["knee_left"], "a look keeps only the tears there are");
         assert.equal(kept.realWear.bottom.ragged, true, "a look keeps ragged hems");
+        // (Each tear's kind, size and place within its spot: kept within their ends, the rest as made; a changed one
+        // cut apart from one as made, moved where it says.)
+        const sized = checkLook({
+          realWear: {
+            bottom: {
+              item: "skinny_jeans",
+              tears: [{ spot: "knee_left", kind: "worn", wide: 9, up: 0.01, across: -1 }, "thigh_front_right"],
+            },
+          },
+        }).realWear.bottom.tears;
+        assert.deepEqual(
+          sized,
+          [{ spot: "knee_left", kind: "worn", wide: 2, up: 0.01, across: -0.04 }, "thigh_front_right"],
+          "a look keeps each tear's changes, within their ends",
+        );
+        const knee = (tear) => variantOf("pants", { style: "jeans" }, { tears: [tear] });
+        assert.notEqual(knee("knee_left").key, knee({ spot: "knee_left", up: 0.02 }).key, "a moved tear is cut apart");
+        const middleOf = (tear) => {
+          const cut = cutMeshes(parts, knee(tear), marks);
+          const heights = cut.flatMap(({ geometry }) => {
+            const [p, t] = [geometry.attributes.position.array, geometry.attributes.tear.array];
+            return Array.from({ length: p.length / 3 }, (_, v) => v)
+              .filter((v) => t[v * 3 + 2] && Math.abs(t[v * 3 + 1]) < 0.004)
+              .map((v) => p[v * 3 + 1]);
+          });
+          return heights.reduce((sum, z) => sum + z, 0) / heights.length;
+        };
+        assert.ok(
+          Math.abs(middleOf({ spot: "knee_left", up: 0.03 }) - middleOf("knee_left") - 0.03) < 0.006,
+          "a tear moved up 3 cm is 3 cm higher",
+        );
         whole.dispose();
         ripped.dispose();
       }

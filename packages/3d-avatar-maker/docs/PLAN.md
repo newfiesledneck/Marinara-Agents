@@ -1831,6 +1831,13 @@ through) and for a choice of front pockets, back pockets or both.
   own: holes with pale threads across them and a frayed fringe, the skin and what's worn under showing through.
 - Saved files keep the tears as shading only (docs/GARMENTS.md "Pockets, ragged hems and tears").
 
+## Built: tears of every kind and size, moved where wanted (0.1.64)
+
+The user asked for options on each tear: its length and width, whether it's open, has threads through it or is
+just worn thin, barely see-through, and moving it up, down and across within its place. Each picked tear has a
+kind, a width, a length and two sliders to move it (`realistic-cut.js` `tearOf`, `TEAR_KINDS`, `TEAR_SIZE`,
+`TEAR_SHIFT`); a look keeps a tear as made by its place's name alone, as before.
+
 ## Next, in order
 
 1. **More for pants:** a choice of metal colour, a pressed crease down trousers' legs, a suiting and a twill fabric

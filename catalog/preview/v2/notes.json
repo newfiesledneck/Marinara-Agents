@@ -4,6 +4,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.64",
+          "date": "2026-11-29",
+          "notes": "- Each tear has its own settings: threads across, open, or worn thin and barely see-through; its width and length; and sliders to move it up, down and across within its place.",
+          "highlight": false
+        },
+        {
           "version": "0.1.63",
           "date": "2026-11-29",
           "notes": "- Pockets: jeans, trousers, cargo pants and denim skirts can have front and back pockets, front only, back only, or none.\n- Ragged hems: the bottoms of pants legs and skirts can be cut raw and frayed, with loose threads hanging.\n- Tears: pants can be torn at the knees, the front, sides and backs of the thighs and under the back pockets, each picked on its own, with threads across the holes and the skin showing through. A saved avatar file shows them as shading only.",
@@ -115,12 +121,6 @@
           "version": "0.1.45",
           "date": "2026-11-29",
           "notes": "- Panties under shorts no longer show through them, on fuller buttocks or as the avatar moves.\n- The seam down the back of shorts and pants no longer opens a gap at the buttocks' crease.\n- Shorts, pants and leggings stay outside the legs in the preview as the avatar walks, sits and crouches, as skirts already did.\n- A saved avatar is lighter: underwear covered by another garment isn't saved where it can't be seen.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.44",
-          "date": "2026-11-29",
-          "notes": "- Eye tilt now tilts the eyes: each eye's opening turns about its middle. Inner eye corners moves the corners by the tear ducts. Both used to move only the skin over the eyes.\n- New sliders: Nose width (along the sides of the nose), Beside the nose and Mouth height (the teeth and tongue move with it). The old nose width is Nose base width.\n- 19 sliders now go both ways, such as narrower lids, a thinner neck, narrower shoulders and a flatter belly.\n- Each slider has its own reset button, and each section has a Reset this section button. Slider ends say Min instead of As built.\n- The painted underwear's section is called Censor.\n- Micro-length pants are level all the way round.",
           "highlight": false
         }
       ]

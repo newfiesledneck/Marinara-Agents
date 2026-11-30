@@ -97,6 +97,37 @@ export const TEAR_SPOTS = [
   ],
 ];
 const TEAR_AROUND = 2.5; // times a tear's reach either way its points carry where they are on it (`tear`)
+/** A tear's kinds: [kind, label, what it is] (realistic-finish.js draws them). */
+export const TEAR_KINDS = [
+  ["threads", "Threads across", "A hole with pale threads running across it, some broken, and a frayed edge."],
+  ["open", "Open", "A hole open right through, its edge frayed."],
+  ["worn", "Worn thin", "Worn through to its pale threads, the skin barely showing between them."],
+];
+/** How much narrower or wider, and shorter or longer, a tear can be than its place's own (a tear's `wide`, `high`). */
+export const TEAR_SIZE = [0.5, 2];
+/** Metres a tear can be moved either way within its place, up and down (`up`) and across (`across`). */
+export const TEAR_SHIFT = 0.04;
+// (Which way `across` moves a tear: out from the legs' middle in front, behind and over a buttock, back at a side.)
+const TEAR_ACROSS = { front: 1, back: -1, side: 1 };
+
+/**
+ * A look's tear (a TEAR_SPOTS name, or { spot, kind, wide, high, up, across }) as all of them, kept within their
+ * ends: { spot, kind (TEAR_KINDS'), wide and high (TEAR_SIZE), up and across (TEAR_SHIFT) }, or null for no place.
+ */
+export function tearOf(entry) {
+  const given = typeof entry === "string" ? { spot: entry } : entry && typeof entry === "object" ? entry : null;
+  if (!given || !TEAR_SPOTS.some(([spot]) => spot === given.spot)) return null;
+  const within = (value, [least, most], usual) =>
+    Number.isFinite(value) ? Math.round(Math.max(least, Math.min(most, value)) * 1000) / 1000 : usual;
+  return {
+    spot: given.spot,
+    kind: TEAR_KINDS.some(([kind]) => kind === given.kind) ? given.kind : TEAR_KINDS[0][0],
+    wide: within(given.wide, TEAR_SIZE, 1),
+    high: within(given.high, TEAR_SIZE, 1),
+    up: within(given.up, [-TEAR_SHIFT, TEAR_SHIFT], 0),
+    across: within(given.across, [-TEAR_SHIFT, TEAR_SHIFT], 0),
+  };
+}
 const TUCK_UNDER = 0.015; // metres under the top of the waistband a tucked-in top is cut (variantOf `tuck`)
 const SLIT_WIDE = 0.007; // metres either side of a slit's line at its foot: a narrow V, the two edges nearly meeting
 
@@ -540,11 +571,19 @@ export function variantOf(
       edge.ragged = RAGGED;
       finish = { ...finish, [name]: "frayed" };
     }
-  // (Tears, a look's: pants' only, where TEAR_SPOTS has them, in its order.)
+  // (Tears, a look's: pants' only, where TEAR_SPOTS has them, in its order, each with its place's `where` and its
+  // reach as made wider and longer: tearOf.)
+  const asked = tears.map(tearOf).filter(Boolean);
   const torn = Object.values(edges).some((edge) => edge.type === "leg")
-    ? TEAR_SPOTS.map(([name]) => name).filter((name) => tears.includes(name))
+    ? TEAR_SPOTS.flatMap(([name, , where]) => {
+        const tear = asked.find(({ spot }) => spot === name);
+        return tear ? [{ ...tear, where, half: [where.half[0] * tear.wide, where.half[1] * tear.high] }] : [];
+      })
     : [];
-  const distressKey = `${ragged && hems.length ? ",ragged" : ""}${torn.length ? `,tears=${torn.join("+")}` : ""}`;
+  const tearKey = torn.map(
+    ({ spot, kind, wide, high, up, across }) => `${spot}:${kind}:${wide}:${high}:${up}:${across}`,
+  );
+  const distressKey = `${ragged && hems.length ? ",ragged" : ""}${torn.length ? `,tears=${tearKey.join("+")}` : ""}`;
   // (Its hems and bands as wide as their finishes say, times `hemWidth`, a look's: looks.js HEM_WIDTH.)
   const splitKey = `${splitWidth > 0 ? `,splitWidth=${splitWidth}` : ""}${tuckKey}${distressKey}`;
   // (Its finishes in the order of the edges' numbers in a point's hem: its edges', then what's sewn on's, sewOn.)
@@ -1205,18 +1244,20 @@ function sewOn(soup, variant, marks, band, { region, member, places }, trim, wid
 }
 
 /**
- * Where each point of `soup` is on the tears (`tears`, TEAR_SPOTS' names) near it, as a soup attribute: [round, up,
- * which] (metres from the tear's middle round the leg or across, and up; its number in TEAR_SPOTS, 1 the first), or
- * [0, 0, 0] for a point further than TEAR_AROUND times its reach from all of them.
+ * Where each point of `soup` is on the tears (`tears`, a variant's) near it, as a soup attribute: [round, up, which]
+ * (metres from the tear's middle round the leg or across, and up; its number in `tears`, 1 the first), or [0, 0, 0]
+ * for a point further than TEAR_AROUND times its reach from all of them.
  */
 function tearsOf(soup, tears, marks) {
   const position = soup.attributes.position.list;
   const legs = smoothLegs(marks);
-  const spots = tears.map((name) => {
-    const at = TEAR_SPOTS.findIndex(([spot]) => spot === name);
-    const where = TEAR_SPOTS[at][2];
-    return { ...where, number: at + 1, z: marks.heights[where.at[0]] + where.at[1] };
-  });
+  const spots = tears.map(({ where, half, up, across }, at) => ({
+    ...where,
+    half,
+    shift: across,
+    number: at + 1,
+    z: marks.heights[where.at[0]] + where.at[1] + up,
+  }));
   const list = new Array(soup.count * 3).fill(0);
   for (let v = 0; v < soup.count; v++) {
     const [x, y, z] = [position[v * 3], -position[v * 3 + 2], position[v * 3 + 1]];
@@ -1226,13 +1267,13 @@ function tearsOf(soup, tears, marks) {
       let round;
       if (spot.buttock) {
         if (y < interp(marks.middle, "y", z)) continue;
-        round = Math.abs(x) - spot.across;
+        round = Math.abs(x) - spot.across - spot.shift;
       } else {
         const [dx, dy] = [Math.abs(x) - interp(legs, "x", z), y - interp(legs, "y", z)];
         const middle = { side: 0, front: -Math.PI / 2, back: Math.PI / 2 }[spot.leg];
         let angle = Math.atan2(dy, dx) - middle;
         angle = Math.atan2(Math.sin(angle), Math.cos(angle));
-        round = angle * Math.hypot(dx, dy);
+        round = angle * Math.hypot(dx, dy) - TEAR_ACROSS[spot.leg] * spot.shift;
       }
       const up = z - spot.z;
       if (Math.abs(round) > spot.half[0] * TEAR_AROUND || Math.abs(up) > spot.half[1] * TEAR_AROUND) continue;
