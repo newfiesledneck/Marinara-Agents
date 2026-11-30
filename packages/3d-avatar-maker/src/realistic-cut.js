@@ -62,6 +62,41 @@ const CLEFT_TO = 0.06;
 // A split's arch: SPLIT_WIDE round the leg either side of its top, unless the edge says; its foot rounded off
 // into the hem (SPLIT_FOOT: the larger, the rounder and the more of the arch's height is left at its foot).
 const SPLIT_WIDE = 0.07;
+// A ragged hem (a look's `ragged`): its line RAGGED up and down from where it runs, in waves along it (raggedWave),
+// finished frayed (realistic-finish.js).
+const RAGGED = 0.003;
+/** How far a ragged hem runs off its line at `s` metres along it, -1 to 1: waves of a few lengths, uneven. */
+const raggedWave = (s) =>
+  0.5 * Math.sin((s / 0.019) * 2 * Math.PI) +
+  0.3 * Math.sin((s / 0.031) * 2 * Math.PI + 1.7) +
+  0.2 * Math.sin((s / 0.013) * 2 * Math.PI + 0.4);
+/**
+ * Where a pair of pants can be torn (a look's `tears`), each [name, label, where]: round a leg (`leg`: its outside, its
+ * front or its back; `side`, +1 the left), its middle at `at` (the landmarks' heights, from the crotch or the knee),
+ * or over a buttock (`buttock`, its middle `across` out from the middle behind, low on it, under a back pocket); `half`, how far either side round
+ * and up the tear reaches, metres (realistic-finish.js draws it).
+ */
+export const TEAR_SPOTS = [
+  ["knee_left", "Left knee", { leg: "front", side: 1, at: ["knee", 0.01], half: [0.045, 0.022] }],
+  ["knee_right", "Right knee", { leg: "front", side: -1, at: ["knee", 0.01], half: [0.045, 0.022] }],
+  ["thigh_front_left", "Left thigh, front", { leg: "front", side: 1, at: ["crotch", -0.11], half: [0.04, 0.018] }],
+  ["thigh_front_right", "Right thigh, front", { leg: "front", side: -1, at: ["crotch", -0.11], half: [0.04, 0.018] }],
+  ["thigh_side_left", "Left thigh, side", { leg: "side", side: 1, at: ["crotch", -0.07], half: [0.035, 0.02] }],
+  ["thigh_side_right", "Right thigh, side", { leg: "side", side: -1, at: ["crotch", -0.07], half: [0.035, 0.02] }],
+  ["thigh_back_left", "Left thigh, back", { leg: "back", side: 1, at: ["crotch", -0.13], half: [0.04, 0.016] }],
+  ["thigh_back_right", "Right thigh, back", { leg: "back", side: -1, at: ["crotch", -0.13], half: [0.04, 0.016] }],
+  [
+    "buttock_left",
+    "Over the left buttock",
+    { buttock: true, side: 1, across: 0.075, at: ["crotch", -0.005], half: [0.035, 0.014] },
+  ],
+  [
+    "buttock_right",
+    "Over the right buttock",
+    { buttock: true, side: -1, across: 0.075, at: ["crotch", -0.005], half: [0.035, 0.014] },
+  ],
+];
+const TEAR_AROUND = 2.5; // times a tear's reach either way its points carry where they are on it (`tear`)
 const TUCK_UNDER = 0.015; // metres under the top of the waistband a tucked-in top is cut (variantOf `tuck`)
 const SLIT_WIDE = 0.007; // metres either side of a slit's line at its foot: a narrow V, the two edges nearly meeting
 
@@ -232,11 +267,13 @@ export const EDGES = {
     const centre = { sides: Math.PI / 2, front: 0, back: Math.PI }[edge.splitAt ?? "sides"];
     return {
       inside: (x, y, z) => {
-        if (!split) return sign * (height + shape(x, y, z) - z);
         const dy = y - interp(marks.middle, "y", z);
         const round = Math.hypot(x, dy);
+        // (A ragged hem runs up and down round the body.)
+        const ragged = edge.ragged ? edge.ragged * raggedWave(Math.atan2(x, -dy) * round) : 0;
+        if (!split) return sign * (height + shape(x, y, z) + ragged - z);
         const from = Math.abs(Math.abs(Math.atan2(x, -dy)) - centre) * round;
-        return sign * (height + shape(x, y, z) + split(from, round) - z);
+        return sign * (height + shape(x, y, z) + split(from, round) + ragged - z);
       },
       along: (x, y, z) => {
         const dy = y - interp(marks.middle, "y", z);
@@ -279,7 +316,9 @@ export const EDGES = {
           back * behind * (1 - Math.exp(-(Math.abs(x) + cleft) / BACK_SPREAD));
         const round = Math.hypot(Math.abs(x) - legX(z), y - legY(z));
         const split = splitLeg ? splitLeg(Math.abs(angleOf(x, y, z) - legCentre) * round, round) : 0;
-        const legs = z - (height + rise + split);
+        // (A ragged hem runs up and down round the leg.)
+        const ragged = edge.ragged ? edge.ragged * raggedWave(angleOf(x, y, z) * round) : 0;
+        const legs = z - (height + rise + split + ragged);
         if (!cutHigh) return legs;
         // (A cut that rises up the leg (cheeky): by the middle behind, no lower than the top of the gap between the
         // thighs, and a gusset strip under the crotch. Left as it rose, the cloth lining that gap hung below the hem
@@ -453,7 +492,11 @@ export const EDGES = {
  * option it names filled in), file (the built base it's cut from: the family's, or `<family>-<base>` for a family
  * with `bases`, whose cut chooses one) }, or null for a family with no edges (one garment, as built).
  */
-export function variantOf(familyName, options = {}, { hemWidth = 1, splitWidth = 0, tuck = null } = {}) {
+export function variantOf(
+  familyName,
+  options = {},
+  { hemWidth = 1, splitWidth = 0, tuck = null, ragged = false, tears = [] } = {},
+) {
   const family = GARMENTS.families[familyName];
   if (!family?.edges) return null;
   const edges = Object.fromEntries(Object.entries(family.edges).map(([name, edge]) => [name, { ...edge }]));
@@ -467,7 +510,8 @@ export function variantOf(familyName, options = {}, { hemWidth = 1, splitWidth =
       if (key === "finish") finish = { ...finish, ...part };
       else if (key === "picture") picture = part;
       else if (key === "base") base = part;
-      else if (key === "pieces") pieces = part;
+      // (A style's pieces, then the Pockets choice's changes to them.)
+      else if (key === "pieces") pieces = { ...pieces, ...part };
       else edges[key] = edgeWith(edges[key], part);
     }
   }
@@ -485,8 +529,24 @@ export function variantOf(familyName, options = {}, { hemWidth = 1, splitWidth =
   if (tuck && edges.hem?.type === "level")
     edges.hem = { ...tuck, label: edges.hem.label, keep: "above", by: (tuck.by ?? 0) - TUCK_UNDER, splitShape: "none" };
   const tuckKey = tuck ? `,tuck=${JSON.stringify(edges.hem)}` : "";
+  // (Nothing sewn on, all of a style's pieces left off, or a style with none the Pockets choice changed: none.)
+  if (pieces && !Object.values(pieces).some(Boolean)) pieces = null;
+  // (Ragged hems, a look's: the legs' or a skirt's hem cut RAGGED up and down, finished frayed.)
+  const hems = Object.entries(edges).filter(
+    ([, edge]) => edge.type === "leg" || (edge.type === "level" && edge.keep === "above"),
+  );
+  if (ragged)
+    for (const [name, edge] of hems) {
+      edge.ragged = RAGGED;
+      finish = { ...finish, [name]: "frayed" };
+    }
+  // (Tears, a look's: pants' only, where TEAR_SPOTS has them, in its order.)
+  const torn = Object.values(edges).some((edge) => edge.type === "leg")
+    ? TEAR_SPOTS.map(([name]) => name).filter((name) => tears.includes(name))
+    : [];
+  const distressKey = `${ragged && hems.length ? ",ragged" : ""}${torn.length ? `,tears=${torn.join("+")}` : ""}`;
   // (Its hems and bands as wide as their finishes say, times `hemWidth`, a look's: looks.js HEM_WIDTH.)
-  const splitKey = `${splitWidth > 0 ? `,splitWidth=${splitWidth}` : ""}${tuckKey}`;
+  const splitKey = `${splitWidth > 0 ? `,splitWidth=${splitWidth}` : ""}${tuckKey}${distressKey}`;
   // (Its finishes in the order of the edges' numbers in a point's hem: its edges', then what's sewn on's, sewOn.)
   const finishes = [
     ...Object.keys(edges).map((edge) => finish[edge]),
@@ -500,6 +560,7 @@ export function variantOf(familyName, options = {}, { hemWidth = 1, splitWidth =
     finish,
     finishes,
     pieces,
+    tears: torn,
     picture: filled,
     hemWidth,
   };
@@ -1143,6 +1204,45 @@ function sewOn(soup, variant, marks, band, { region, member, places }, trim, wid
   return added.length / 3;
 }
 
+/**
+ * Where each point of `soup` is on the tears (`tears`, TEAR_SPOTS' names) near it, as a soup attribute: [round, up,
+ * which] (metres from the tear's middle round the leg or across, and up; its number in TEAR_SPOTS, 1 the first), or
+ * [0, 0, 0] for a point further than TEAR_AROUND times its reach from all of them.
+ */
+function tearsOf(soup, tears, marks) {
+  const position = soup.attributes.position.list;
+  const legs = smoothLegs(marks);
+  const spots = tears.map((name) => {
+    const at = TEAR_SPOTS.findIndex(([spot]) => spot === name);
+    const where = TEAR_SPOTS[at][2];
+    return { ...where, number: at + 1, z: marks.heights[where.at[0]] + where.at[1] };
+  });
+  const list = new Array(soup.count * 3).fill(0);
+  for (let v = 0; v < soup.count; v++) {
+    const [x, y, z] = [position[v * 3], -position[v * 3 + 2], position[v * 3 + 1]];
+    if (Math.sign(x) === 0) continue;
+    for (const spot of spots) {
+      if (Math.sign(x) !== spot.side) continue;
+      let round;
+      if (spot.buttock) {
+        if (y < interp(marks.middle, "y", z)) continue;
+        round = Math.abs(x) - spot.across;
+      } else {
+        const [dx, dy] = [Math.abs(x) - interp(legs, "x", z), y - interp(legs, "y", z)];
+        const middle = { side: 0, front: -Math.PI / 2, back: Math.PI / 2 }[spot.leg];
+        let angle = Math.atan2(dy, dx) - middle;
+        angle = Math.atan2(Math.sin(angle), Math.cos(angle));
+        round = angle * Math.hypot(dx, dy);
+      }
+      const up = z - spot.z;
+      if (Math.abs(round) > spot.half[0] * TEAR_AROUND || Math.abs(up) > spot.half[1] * TEAR_AROUND) continue;
+      list.splice(v * 3, 3, round, up, spot.number);
+      break;
+    }
+  }
+  return { size: 3, list, Type: Float32Array, normalized: false };
+}
+
 /** A soup's triangles where `keep` (one a triangle) holds, as an indexed BufferGeometry of only the points they use. */
 function geometryFrom(soup, keep) {
   const remap = new Int32Array(soup.count).fill(-1);
@@ -1273,6 +1373,7 @@ export function cutMeshes(meshes, variant, marks) {
   }
   soup.attributes.span = { size: 1, list: span, Type: Float32Array, normalized: false };
   if (pieces) trim.push(...new Array(sewOn(soup, variant, marks, widths[top], outlined, trim, widths)).fill(false));
+  if (variant.tears?.length) soup.attributes.tear = tearsOf(soup, variant.tears, marks);
   const out = [];
   const cloth = geometryFrom(
     soup,

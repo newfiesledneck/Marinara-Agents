@@ -18,6 +18,7 @@
 //     physics: { part: { on, amount } },  what moves on springs (physics.js)
 //     preset }                         the name of the preset it began from
 import { checkPhysics } from "./physics.js";
+import { TEAR_SPOTS } from "./realistic-cut.js";
 import GARMENTS from "./realistic-garments.json" with { type: "json" };
 import REACH from "./realistic-reach.json" with { type: "json" };
 
@@ -120,6 +121,12 @@ export function checkLook(raw) {
       if (REALISTIC_FITS.some(([fit]) => fit === entry.fit)) worn[slot].fit = entry.fit;
       // (And a top tucked into what's worn below it: realistic-clothes.js wornOf.)
       if (slot === "top" && entry.tucked === true) worn[slot].tucked = true;
+      // (And whether its hems are ragged, and where it's torn: what's worn below, realistic-cut.js variantOf.)
+      if (slot === "bottom" && entry.ragged === true) worn[slot].ragged = true;
+      if (slot === "bottom" && Array.isArray(entry.tears)) {
+        const tears = TEAR_SPOTS.map(([name]) => name).filter((name) => entry.tears.includes(name));
+        if (tears.length) worn[slot].tears = tears;
+      }
       // (And how much the edges of what's worn under it show through it: realistic-finish.js lines. As made unless said.)
       if (Number.isFinite(entry.underShows))
         worn[slot].underShows =

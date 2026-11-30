@@ -7,12 +7,21 @@
 // alone is used.
 import { CanvasTexture, NoColorSpace } from "three";
 import { bitmapOf, texture } from "./kitfiles.js";
+import { TEAR_SPOTS } from "./realistic-cut.js";
 import GARMENTS from "./realistic-garments.json" with { type: "json" };
 
 const DEPTH = 0.0015; // metres of height either way of the picture's green (detail.py DEPTH)
 const PICTURE = 2048; // pixels across a detail picture (make_realistic.py DETAIL_SIZE)
 
 const gauss = (x, width) => Math.exp(-((x / width) ** 2));
+/** A number from 0 to 1 that looks random, the same for the same `n`. */
+const hash = (n) => {
+  const s = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
+  return s - Math.floor(s);
+};
+// Frayed cloth: what of it is a loose pale thread, its picture's alpha FRAY (realistic-clothes.js withDetail draws a
+// pixel between CUT and solid as a pale thread, and one under CUT not at all).
+const FRAY = 0.25; // (a made()'s `a`: the picture's alpha 1 - FRAY)
 /** 1 on a stitch, 0 between: dashes `length` long with `gap` between (detail.py `_dashes`). */
 function dashes(along, length = 0.0035, gap = 0.0013) {
   const t = ((along % (length + gap)) + length + gap) % (length + gap);
@@ -132,6 +141,16 @@ export const FINISHES = {
     const o = made();
     fold(o, d, w, 0.0005);
     stitch(o, d, a, w - 0.004);
+    return o;
+  },
+  // A raw edge, ragged and frayed (a look's ragged hems, realistic-cut.js RAGGED): loose pale threads hanging from it,
+  // each 1.5 mm across and 2 to 7 mm long, gaps between them, and a faint fold where the threads begin.
+  frayed(d, a) {
+    const o = made();
+    const strand = Math.floor(a / 0.0015);
+    const fringe = 0.002 + 0.005 * hash(strand);
+    if (d < fringe) o.a = a / 0.0015 - strand < 0.45 + 0.2 * hash(strand + 0.5) ? FRAY : 1;
+    o.h -= 0.0002 * gauss(d - fringe, 0.002);
     return o;
   },
   // A jeans pocket's opening (realistic-cut.js sewOn): turned under, topstitched in two rows.
@@ -333,6 +352,36 @@ function gripLines(under) {
   return cells;
 }
 
+// A tear (a look's tears, realistic-cut.js TEAR_SPOTS): a hole as far as its reach either way, its edge ragged by
+// up to TEAR_RAGGED of it, pale weft threads across it every TEAR_ROWS metres (some broken), and a fringe of loose
+// threads TEAR_FRINGE of its reach round it.
+const TEAR_RAGGED = 0.22;
+const TEAR_ROWS = 0.0028;
+const TEAR_FRINGE = 0.25;
+
+/** What a tear (`spot`, TEAR_SPOTS' third; `number`, its number) does at `round`, `up` from its middle: made()'s. */
+function torn(spot, number, round, up) {
+  const o = made();
+  const [wide, high] = spot.half;
+  const ragged =
+    TEAR_RAGGED *
+    (0.5 * Math.sin(round * 420 + number) +
+      0.3 * Math.sin(round * 910 + up * 300 + 2 * number) +
+      0.2 * Math.sin(up * 700 + round * 150));
+  const r = Math.hypot(round / wide, up / high) + ragged;
+  if (r < 1) {
+    const row = Math.floor(up / TEAR_ROWS);
+    const onRow = Math.abs(up / TEAR_ROWS - row - 0.5) < 0.17 && hash(row * 7.1 + number) > 0.25;
+    o.a = onRow ? FRAY : 1;
+    if (onRow) o.h += 0.0002;
+  } else if (r < 1 + TEAR_FRINGE) {
+    const strand = Math.floor(round / 0.0013);
+    if (hash(strand * 3.3 + number) > 0.45 && r - 1 < TEAR_FRINGE * hash(strand + 0.7)) o.a = FRAY;
+    o.h -= 0.0003 * gauss(r - 1, 0.1);
+  }
+  return o;
+}
+
 const pictures = new Map(); // a variant's key → its detail picture (a CanvasTexture), the last few kept
 const KEPT = 8;
 
@@ -410,6 +459,38 @@ async function drawn(key, name, meshes, finishes, hemWidth, under) {
           px[at] = Math.max(0, Math.min(255, px[at] * (1 - Math.min(1, o.k))));
           px[at + 1] = Math.max(0, Math.min(255, px[at + 1] + (o.h / (2 * DEPTH)) * 255));
           px[at + 2] = Math.max(px[at + 2], Math.min(255, o.t * 255));
+          px[at + 3] = Math.min(px[at + 3], Math.round((1 - o.a) * 255));
+        }
+    }
+  }
+  // (And its tears, where its points say they are on one: realistic-cut.js tearsOf.)
+  for (const { geometry } of meshes) {
+    const uv = geometry.attributes.uv1?.array;
+    const tear = geometry.attributes.tear?.array;
+    if (!uv || !tear) continue;
+    const index = geometry.index.array;
+    for (let t = 0; t < index.length; t += 3) {
+      const [a, b, c] = [index[t], index[t + 1], index[t + 2]];
+      const number = tear[a * 3 + 2];
+      if (!number || tear[b * 3 + 2] !== number || tear[c * 3 + 2] !== number) continue;
+      const spot = TEAR_SPOTS[number - 1][2];
+      const [ax, ay, bx, by, cx, cy] = [a, a, b, b, c, c].map((v, i) => uv[v * 2 + (i % 2)] * PICTURE);
+      const [x0, x1] = [Math.floor(Math.min(ax, bx, cx)) - 1, Math.ceil(Math.max(ax, bx, cx)) + 1];
+      const [y0, y1] = [Math.floor(Math.min(ay, by, cy)) - 1, Math.ceil(Math.max(ay, by, cy)) + 1];
+      const den = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+      if (Math.abs(den) < 1e-9) continue;
+      const slack = 1.5 / Math.max(Math.hypot(bx - ax, by - ay), Math.hypot(cx - ax, cy - ay), 1e-6);
+      for (let y = Math.max(0, y0); y <= Math.min(PICTURE - 1, y1); y++)
+        for (let x = Math.max(0, x0); x <= Math.min(PICTURE - 1, x1); x++) {
+          const [qx, qy] = [x + 0.5 - ax, y + 0.5 - ay];
+          const wb = (qx * (cy - ay) - (cx - ax) * qy) / den;
+          const wc = ((bx - ax) * qy - qx * (by - ay)) / den;
+          const wa = 1 - wb - wc;
+          if (wa < -slack || wb < -slack || wc < -slack) continue;
+          const [round, up] = [0, 1].map((k) => wa * tear[a * 3 + k] + wb * tear[b * 3 + k] + wc * tear[c * 3 + k]);
+          const o = torn(spot, number, round, up);
+          const at = (y * PICTURE + x) * 4;
+          px[at + 1] = Math.max(0, Math.min(255, px[at + 1] + (o.h / (2 * DEPTH)) * 255));
           px[at + 3] = Math.min(px[at + 3], Math.round((1 - o.a) * 255));
         }
     }

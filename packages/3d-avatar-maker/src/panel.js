@@ -46,6 +46,7 @@ import {
   TINT,
 } from "./looks.js";
 import { PHYSICS_AMOUNT, PHYSICS_PARTS, physicsOf } from "./physics.js";
+import { TEAR_SPOTS } from "./realistic-cut.js";
 import { lookIsOn } from "./look.js";
 import { thumbStyle } from "./thumbs.js";
 import { hexNumber, hexText } from "./util.js";
@@ -581,18 +582,22 @@ export function createPanel(actions) {
                 )
               : null,
             // (Its family's choices, each a list: realistic-garments.json, docs/GARMENTS.md.)
-            ...optionsOf(preset.family).map(([option, { label: name, says, values }]) =>
-              row(
-                name,
-                select(
-                  values.map(([value, text]) => [value, text]),
-                  chosen[option],
-                  (value) => put({ ...worn, options: { ...worn.options, [option]: value } }),
-                  `${label}: ${name}`,
+            ...optionsOf(preset.family)
+              .filter(([, { onlyWith }]) =>
+                Object.entries(onlyWith ?? {}).every(([other, list]) => list.includes(chosen[other])),
+              )
+              .map(([option, { label: name, says, values }]) =>
+                row(
+                  name,
+                  select(
+                    values.map(([value, text]) => [value, text]),
+                    chosen[option],
+                    (value) => put({ ...worn, options: { ...worn.options, [option]: value } }),
+                    `${label}: ${name}`,
+                  ),
+                  says,
                 ),
-                says,
               ),
-            ),
             // (How wide a split is at its foot, when it has one: realistic-cut.js splitOf `splitWidth`.)
             chosen.split && chosen.split !== "none"
               ? slider({
@@ -715,6 +720,41 @@ export function createPanel(actions) {
                     onchange: (event) => put({ ...worn, tucked: event.target.checked || undefined }),
                   }),
                   " Tucked in: cut along the waistband of the pants or skirt worn with it and worn under it (with nothing worn below, it hangs as it is)",
+                )
+              : null,
+            // (Distressed, what's worn below: ragged hems, and tears at the places picked. realistic-cut.js.)
+            slot === "bottom" && family?.edges
+              ? h(
+                  "label",
+                  { class: "check" },
+                  h("input", {
+                    type: "checkbox",
+                    checked: Boolean(worn.ragged),
+                    onchange: (event) => put({ ...worn, ragged: event.target.checked || undefined }),
+                  }),
+                  " Ragged hems: the legs' or the skirt's hem cut raw and uneven, frayed, loose threads hanging",
+                )
+              : null,
+            slot === "bottom" && Object.values(family?.edges ?? {}).some((edge) => edge.type === "leg")
+              ? group(
+                  `${label}: tears`,
+                  "Distressed tears at the places picked: holes with pale threads across them and frayed edges, the skin, or what's worn under, showing through.",
+                  ...TEAR_SPOTS.map(([spot, name]) =>
+                    h(
+                      "label",
+                      { class: "check" },
+                      h("input", {
+                        type: "checkbox",
+                        checked: (worn.tears ?? []).includes(spot),
+                        onchange: (event) => {
+                          const tears = (worn.tears ?? []).filter((each) => each !== spot);
+                          if (event.target.checked) tears.push(spot);
+                          put({ ...worn, tears: tears.length ? tears : undefined });
+                        },
+                      }),
+                      ` ${name}`,
+                    ),
+                  ),
                 )
               : null,
             // (How much the edges of what's worn under it show through it, a snug cut garment: realistic-finish.js.)

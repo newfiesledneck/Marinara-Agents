@@ -2058,7 +2058,7 @@ for (const figure of Object.values(made)) figure.dispose();
       // (Every value of each option but the edges' style, then each style once; the splits are checked on their own,
       // below, as each of them over every other choice made the cuts too many.)
       const combinations = (family) => {
-        const { style, split, splitAt, splitHeight, legs, ...shaping } = family;
+        const { style, split, splitAt, splitHeight, legs, pockets, ...shaping } = family;
         const all = Object.entries(shaping).reduce(
           (list, [option, { values }]) =>
             list.flatMap((chosen) => values.map(([value]) => ({ ...chosen, [option]: value }))),
@@ -2261,6 +2261,77 @@ for (const figure of Object.values(made)) figure.dispose();
           2,
           "how much shows is kept within its ends",
         );
+      }
+      // The Pockets choice: front only leaves the back pockets off, back only the front ones, none both; leggings
+      // have none to leave off. Ragged hems are cut uneven and frayed; tears are marked where they are on the cloth,
+      // and the skin under one stays drawn.
+      {
+        const count = (cut, name, keep) =>
+          cut.reduce((sum, { geometry }) => sum + (geometry.attributes[name]?.array.filter(keep).length ?? 0), 0);
+        const jeansOf = (options, extra) =>
+          cutMeshes(parts, variantOf("pants", { style: "jeans", ...options }, extra), marks);
+        const edgesOf = (cut) =>
+          new Set(
+            cut.flatMap(({ geometry }) => Array.from(geometry.attributes.hem.array.filter((_, i) => i % 3 === 2))),
+          );
+        const [pocketEdge, backEdge] = ["pocket_edge", "patch_pocket"].map((name) =>
+          variantOf("pants", { style: "jeans" }).finishes.indexOf(name),
+        );
+        const front = edgesOf(jeansOf({ pockets: "front" }));
+        assert.ok(front.has(pocketEdge) && !front.has(backEdge), "jeans, front pockets only: no back pockets");
+        const back = edgesOf(jeansOf({ pockets: "back" }));
+        assert.ok(!back.has(pocketEdge) && back.has(backEdge), "jeans, back pockets only: no front pockets");
+        assert.equal(
+          count(jeansOf({ pockets: "none" }), "lip", (value) => value > 0.5),
+          0,
+          "jeans, no pockets: no openings",
+        );
+        assert.equal(
+          variantOf("pants", { style: "plain", pockets: "front" }).pieces,
+          null,
+          "leggings: no pockets to leave off",
+        );
+        const ragged = variantOf("pants", { style: "jeans" }, { ragged: true });
+        assert.equal(ragged.finish.leg, "frayed", "ragged hems are frayed");
+        assert.notEqual(ragged.key, variantOf("pants", { style: "jeans" }).key, "ragged hems are cut apart");
+        assert.ok(cutMeshes(parts, ragged, marks).length === 2, "ragged jeans cut into cloth and trim");
+        const tears = ["knee_left", "buttock_right"];
+        const torn = jeansOf({}, { tears: [...tears, "nowhere"] });
+        const { TEAR_SPOTS } = await import("../packages/3d-avatar-maker/src/realistic-cut.js");
+        for (const name of tears) {
+          const number = TEAR_SPOTS.findIndex(([spot]) => spot === name) + 1;
+          assert.ok(count(torn, "tear", (value, i) => i % 3 === 2 && value === number) > 10, `jeans torn at ${name}`);
+        }
+        assert.equal(
+          variantOf("skirt", { style: "jeans" }, { tears }).tears.length,
+          0,
+          "a skirt isn't torn at the legs",
+        );
+        const skinOf = (figure) =>
+          figure.meshes
+            .filter((mesh) => mesh.name.startsWith("skin_"))
+            .reduce((sum, mesh) => sum + mesh.geometry.index.count / 3, 0);
+        const whole = await createAvatar(
+          startOf("female", { realWear: { bottom: { item: "skinny_jeans" } } }),
+          "Test",
+          "auto",
+        );
+        const ripped = await createAvatar(
+          startOf("female", { realWear: { bottom: { item: "skinny_jeans", tears, ragged: true } } }),
+          "Test",
+          "auto",
+        );
+        assert.ok(
+          skinOf(ripped) > skinOf(whole) + 20,
+          `the skin under tears is drawn (${skinOf(whole)}, ${skinOf(ripped)})`,
+        );
+        const kept = checkLook({
+          realWear: { bottom: { item: "skinny_jeans", tears: ["knee_left", "elbow"], ragged: true } },
+        });
+        assert.deepEqual(kept.realWear.bottom.tears, ["knee_left"], "a look keeps only the tears there are");
+        assert.equal(kept.realWear.bottom.ragged, true, "a look keeps ragged hems");
+        whole.dispose();
+        ripped.dispose();
       }
       const leggings = cutMeshes(parts, variantOf("pants", { style: "plain" }), marks);
       assert.ok(
