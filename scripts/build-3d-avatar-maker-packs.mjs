@@ -35,10 +35,10 @@ const FFMPEG = process.env.FFMPEG || "ffmpeg";
 
 const ID = "3d-avatar-maker-wardrobe-accessories";
 // The pack's version: +0.0.01 for every committed rebuild, with a CHANGELOG.md entry, as the maker's.
-const VERSION = "0.3.00";
+const VERSION = "0.3.01";
 const NAME = "Accessories";
 // The first maker that reads this pack's format (src/packs.js format 2).
-const MAKER_VERSION = "0.1.71";
+const MAKER_VERSION = "0.1.72";
 // The maker's own Capability API, Engine provenance and range: a pack is only of use beside it.
 const ENGINE_MIN = "2.4.6";
 const MAX_ENGINE_EXCLUSIVE = "4.0.0";
@@ -174,7 +174,7 @@ const name = `3D Avatar Maker: ${NAME}`;
 const count = Object.keys(pieces).length;
 const description = withPackageActivationGuidance(
   ID,
-  `${count} accessories for 3D Avatar Maker's Outfit tab, fitted to its body: glasses, masks, earrings, circlets, antlers and horns, from the MakeHuman community and free to share, some with credit to their makers (CC BY; a saved avatar carries the credits). Needs 3D Avatar Maker ${MAKER_VERSION} or later.`,
+  `${count} accessories for 3D Avatar Maker's Outfit tab, fitted to its body: hats, hoods and helmets, glasses, masks, earrings, circlets, antlers and horns, from the MakeHuman community and free to share, some with credit to their makers (CC BY; a saved avatar carries the credits). Needs 3D Avatar Maker ${MAKER_VERSION} or later.`,
 );
 const agentDefinition = {
   id: ID,

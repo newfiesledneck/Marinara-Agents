@@ -46,6 +46,11 @@ class Head:
         self.top = own[:, 2].max()
         self.crown = np.array([0.0, self.centre[1] + 0.045, self.top - 0.012])
         self.scalp = scalp
+        # (The ears: the skin near the head's height that stands out further than the scalp does at its widest.
+        # Their front, back and top.)
+        used = shape[np.unique(np.array([i for face in faces for i in face]))]
+        ears = used[(np.abs(used[:, 0]) > np.abs(own[:, 0]).max()) & (np.abs(used[:, 2] - self.centre[2]) < 0.1)]
+        self.ear = (ears[:, 1].min(), ears[:, 1].max(), ears[:, 2].max()) if len(ears) else (0.0, 0.0, -1.0)
 
     def patch(self, name, marks):
         """A patch of skin hair may grow on, by `name`: `marks` says for every vertex how much it is of it, 0…1.
@@ -75,10 +80,25 @@ class Head:
         self.patches[name] = (marks, corners, np.linalg.norm(np.cross(b - a, c - a), axis=1) / 2)
 
     def clear_of_face(self, point):
-        """`point` moved aside, to the side it is on, if it lies in front of the face under the brows."""
+        """`point` moved aside, to the side it is on, if it lies in front of the face under the brows; or None
+        where it lies nearer the brows than the face's side: a strand that comes down that far over the face is
+        cut there (moved aside, a strand hanging over the forehead would cross it as a band at the brows)."""
         if point[2] > self.brows or point[1] > self.centre[1] - 0.075 or abs(point[0]) > FACE_HALF:
             return point
+        if self.brows - point[2] < FACE_HALF - abs(point[0]):
+            return None
         return np.array([FACE_HALF if point[0] >= 0 else -FACE_HALF, point[1], point[2]])
+
+    def reach(self, way):
+        """How far the skin is from the middle of the skull the `way` (a unit vector) out: None if it is not met."""
+        location, _normal, _index, distance = self.tree.ray_cast(Vector(self.centre), Vector(way))
+        return None if location is None else distance
+
+    def under_ear(self, point):
+        """Whether `point` lies beside an ear and no higher than its top: hair drawn back over the head goes
+        over the ears, not under them."""
+        front, back, top = self.ear
+        return abs(point[0]) > 0.04 and front - 0.015 < point[1] < back + 0.01 and point[2] < top + 0.008
 
     def roots(self, count, seed, keep=None, edge=(0.3, 0.1), on="scalp"):
         """`count` roots on a patch (`on`, the scalp unless said): (points, normals). A root is kept where its
@@ -203,13 +223,38 @@ def grow(head, roots, normals, recipe, seed, raw=RAW):
     """A strand for each root: (count, RAW, 3). `recipe`: `length` (metres, or a function of a root and the
     head), `comb`, `lift` (how much a strand stands off the head as it leaves, 0 flat to 1 straight out),
     `fall` (metres of its length over which it turns to hang; a big number never hangs), `layers` (metres:
-    strands are kept this much further off the skin, each its own share, which gives the hair its body)."""
+    strands are kept this much further off the skin, each its own share, which gives the hair its body), `hug`
+    (0…1: how much the way it is combed is laid along the scalp where it would lead out from it, and a strand
+    that has risen past its layer drawn back down to it, as combed hair lies, until it hangs)."""
     rng = np.random.default_rng(seed)
     length = recipe["length"]
     comb = recipe.get("comb", comb_down())
     lift, fall, layers = recipe.get("lift", 0.2), recipe.get("fall", 0.05), recipe.get("layers", 0.004)
     stray = recipe.get("stray", 0.12)
-    over_face = recipe.get("over_face", False)  # (a fringe is cut above the brows; anything else is kept off the face)
+    over_face = recipe.get("over_face", False)  # (a beard grows on the face; hair is kept off it, or cut at the brows)
+    # (Hair coming down towards the brows in front of the face is turned aside before it gets there, the more the
+    # nearer, as hair parts over the forehead: `aside`, how much; `aside_to`, to the character's left (1) or right
+    # (-1) whichever side it is on, as a fringe swept to one side goes, else to the side it is on.)
+    aside_by = 0.0 if over_face else recipe.get("aside", 1.0)
+    aside_to = recipe.get("aside_to")
+    hug = recipe.get("hug", 0.0)
+
+    def combed(point, clear):
+        way = comb(point, head)
+        if not hug:
+            return way
+        location, normal, _index, _distance = head.tree.find_nearest(Vector(point))
+        if location is None:
+            return way
+        normal = np.array(normal)
+        over = float((point - np.array(location)) @ normal)
+        if over > 0.03:
+            return way
+        out = float(way @ normal)
+        if out > 0:
+            way = way - hug * out * normal
+        return way - normal * hug * float(np.clip((over - clear) / 0.008, 0, 1))
+
     out = np.zeros((len(roots), raw, 3))
     for i, (root, normal) in enumerate(zip(roots, normals)):
         whole = (length(root, head) if callable(length) else length) * rng.uniform(0.88, 1.0)
@@ -217,12 +262,17 @@ def grow(head, roots, normals, recipe, seed, raw=RAW):
         clear = 0.0012 + rng.uniform(0, layers)
         bend = unit(rng.normal(size=3)) * stray
         point = root.copy()
-        heading = unit(normal * lift + comb(root, head) * (1 - lift) + bend * 0.5)
+        heading = unit(normal * lift + combed(root, clear) * (1 - lift) + bend * 0.5)
         out[i, 0] = point
         along = 0.0
         for k in range(1, raw):
             hang = 1 - math.exp(-along / fall)
-            wish = unit(comb(point, head) * (1 - hang) + DOWN * hang + bend * (1 - hang))
+            wish = combed(point, clear) * (1 - hang) + DOWN * hang + bend * (1 - hang)
+            if aside_by and point[1] < head.centre[1] - 0.06 and abs(point[0]) < FACE_HALF + 0.01:
+                near = float(np.clip(1 - (point[2] - head.brows) / 0.045, 0, 1))
+                to = aside_to or (1.0 if point[0] >= 0 else -1.0)
+                wish = wish + np.array([to, 0.0, 0.0]) * aside_by * 1.6 * near * near
+            wish = unit(wish)
             heading = unit(heading * 0.55 + wish * 0.45)
             reach = min(1.0, k / 3)  # (the first steps rise from the scalp to the strand's own layer)
             ahead, skin = head.off(point + heading * step, clear * reach)
@@ -237,6 +287,9 @@ def grow(head, roots, normals, recipe, seed, raw=RAW):
                     ahead, _ = head.off(point + gone / far * step, clear * reach)
             if not over_face:
                 aside = head.clear_of_face(ahead)
+                if aside is None:
+                    out[i, k:] = point  # (cut at the brows: the rest of it is gone)
+                    break
                 if aside is not ahead:
                     ahead, _ = head.off(aside, clear * reach)
             point = ahead
@@ -286,11 +339,16 @@ def styled(head, strands, recipe, seed):
     if recipe.get("frizz"):
         strands = strands + grown * rng.normal(0, recipe["frizz"], size=strands.shape)
     # (Whatever that put under the skin is brought back out.)
+    # (And kept off the face as grow keeps it: aside, or cut at the brows.)
     for strand in strands:
         for k in range(1, raw):
             strand[k], _ = head.off(strand[k], 0.001)
             if not recipe.get("over_face", False):
-                strand[k] = head.clear_of_face(strand[k])
+                aside = head.clear_of_face(strand[k])
+                if aside is None:
+                    strand[k:] = strand[k - 1]
+                    break
+                strand[k] = aside
     return strands
 
 
@@ -303,6 +361,10 @@ def gathered(head, roots, tie, seed, lift=0.004):
     out = np.zeros((len(roots), RAW, 3))
     centre = head.centre
     end = unit(tie - centre)
+    tie_far = float(np.linalg.norm(tie - centre))
+    # (How far the tie stands off the skin under it: the hair rises off the head to it only near its end.)
+    under_tie = head.reach(end)
+    rise = 0.0 if under_tie is None else tie_far - under_tie
     for i, root in enumerate(roots):
         start = unit(root - centre)
         # (Led over the head, not the short way round it: from a temple to the nape the short way is across the
@@ -311,8 +373,18 @@ def gathered(head, roots, tie, seed, lift=0.004):
         clear = 0.0012 + rng.uniform(0, lift)
         for k, u in enumerate(np.linspace(0, 1, RAW)):
             way = unit((1 - u) ** 2 * start + 2 * u * (1 - u) * over + u * u * end)
-            far = (1 - u**1.5) * np.linalg.norm(root - centre) + u**1.5 * np.linalg.norm(tie - centre)
-            point = centre + way * far
+            far = (1 - u**1.5) * np.linalg.norm(root - centre) + u**1.5 * tie_far
+            # (Pulled tight: it lies on the skin all the way, where the skin under it dips as well as where it
+            # rises (behind the ear, into the nape), and leaves it for the tie only at the end.)
+            for _ in range(16):
+                skin = head.reach(way)
+                if skin is not None and 0 < k < RAW - 1:
+                    far = skin + clear + (rise - clear) * u**4
+                point = centre + way * far
+                # (Over the ear, not under it: a way that passes beside one is raised till it clears it.)
+                if not (0 < k < RAW - 1) or not head.under_ear(point):
+                    break
+                way = unit(way + np.array([0.0, 0.0, 0.04]))
             if 0 < k < RAW - 1:
                 point, _ = head.off(point, clear)
             out[i, k] = point

@@ -15,7 +15,7 @@
         },
         "id": "3d-avatar-maker",
         "name": "3D Avatar Maker",
-        "version": "0.1.71",
+        "version": "0.1.72",
         "description": "Build a realistic 3D avatar for a character or persona on its own Home tab: start from a ready-made face, shape the body and face, pick skin, eyes, hair and clothes, then save it as a VRM or GLB file and import it under the 3D Avatars agent. No other software is needed. Alpha: the avatar blinks, talks, shows feelings and swings its hair; more is coming. Install it, then open Home → 3D Avatar Maker.",
         "engine": {
           "min": "2.4.6",
@@ -264,8 +264,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "f79d9a7e066598cdddc1bd03ef4a37df2a42445bcff957f416f49024e94df4dd",
-            "bytes": 1557526
+            "sha256": "61316b9afa4ed7ab2d0f7e0a165379ba8a9c282cb0e41297b6c7bbaed94f040c",
+            "bytes": 1561280
           },
           {
             "path": "3d-avatar-maker-icon.webp",
@@ -869,48 +869,48 @@
           },
           {
             "path": "kit/avatar/realistic-hair-afro.pack.png",
-            "sha256": "d8d41e973aea1fbc35b0e368dfeba7ee5b0d537c2d9477c8250fa6b3525dcaee",
-            "bytes": 940196
+            "sha256": "42047b7187260cbda6abf2c52d93ce6b980a148f71d3282efc327aee639754b1",
+            "bytes": 965595
           },
           {
             "path": "kit/avatar/realistic-hair-back-scalp.webp",
-            "sha256": "676d039e4ca45dc4514c0a461a3eb32113a50565e98903c1d22fb9ea2a2a7f78",
-            "bytes": 2098
+            "sha256": "fae8871f1c1fc9d34c51dc17b851d2ae8a6b7e32c3110e3146958e90d8f759a6",
+            "bytes": 3078
           },
           {
             "path": "kit/avatar/realistic-hair-back.pack.png",
-            "sha256": "1d82877ad8b09c70e0751e9721d0e4d6d0c5c4b1bf9611d01e334406e398ce8c",
-            "bytes": 524726
+            "sha256": "81bc402fbfce78af02fad125346904948a8ed7d099e6fb2b4999aa5dc4d2948e",
+            "bytes": 548898
           },
           {
             "path": "kit/avatar/realistic-hair-bob-scalp.webp",
-            "sha256": "32963a2e76b119e90cc6e7b634c33b4a5267eddfa12f023824d0b595dd4a184f",
-            "bytes": 1794
+            "sha256": "6a8694278685953bd572835b3b46835e38b9daa2ec3e27511363eb0a7c115a42",
+            "bytes": 2704
           },
           {
             "path": "kit/avatar/realistic-hair-bob.pack.png",
-            "sha256": "b5f7855674d0b4583db1d46a1997b703f1417dcfb3cf95fdf1b07225bc783b51",
-            "bytes": 586955
+            "sha256": "927cd4ac0803a80c64d72c16935ba1d35763130c50df424e92fc8e3282eb8657",
+            "bytes": 622719
           },
           {
             "path": "kit/avatar/realistic-hair-braid-scalp.webp",
-            "sha256": "f188cbba09f89c844738aa9a69d7faae8f8c7226c3b780668633f57e691b2ff9",
-            "bytes": 2982
+            "sha256": "01f44c4368628a0ab9d5d4978ed089c7675ffc5539481d441f2fbd2dc1b97f72",
+            "bytes": 4162
           },
           {
             "path": "kit/avatar/realistic-hair-braid.pack.png",
-            "sha256": "5590fc594b9b1338c72c553f0b6b528ef24b156da30ac04e7e0f65ec35f393bf",
-            "bytes": 949245
+            "sha256": "59c04857244d486492f97832d03f2bd5cf7b793dfa7217264dac2b24b7818b15",
+            "bytes": 1107934
           },
           {
             "path": "kit/avatar/realistic-hair-bun-scalp.webp",
-            "sha256": "f188cbba09f89c844738aa9a69d7faae8f8c7226c3b780668633f57e691b2ff9",
-            "bytes": 2982
+            "sha256": "01f44c4368628a0ab9d5d4978ed089c7675ffc5539481d441f2fbd2dc1b97f72",
+            "bytes": 4162
           },
           {
             "path": "kit/avatar/realistic-hair-bun.pack.png",
-            "sha256": "1629de3027f85766646e4a99225b0fd8a6ecb35d2c8e897578532672662bcc6c",
-            "bytes": 637561
+            "sha256": "970c54f50c3c8782c6b85d0a959322e0a03a1a31c87be2e7a1a1a7d58d0074b3",
+            "bytes": 676460
           },
           {
             "path": "kit/avatar/realistic-hair-buzz-scalp.webp",
@@ -919,8 +919,8 @@
           },
           {
             "path": "kit/avatar/realistic-hair-buzz.pack.png",
-            "sha256": "5eae90df316734e2bca14d1d3e0eaea38c789d77cb079a33024ebf755e8881c2",
-            "bytes": 253495
+            "sha256": "d531910860be363779d74c6658502a1c4d9382d81476ee59207130683cbb7dba",
+            "bytes": 253534
           },
           {
             "path": "kit/avatar/realistic-hair-crop-scalp.webp",
@@ -929,38 +929,38 @@
           },
           {
             "path": "kit/avatar/realistic-hair-crop.pack.png",
-            "sha256": "e5ae3a77ec1eef9b01bf0f87c233e36457c5bed78bcee0323e75b6b0fc284f26",
-            "bytes": 370902
+            "sha256": "671ab31d5c6c4672374a1f695c1d7466051706ae473c9a4aebe1c36e676994f3",
+            "bytes": 390701
           },
           {
             "path": "kit/avatar/realistic-hair-curly-scalp.webp",
-            "sha256": "3df243817a310200a00751d14b6bfb227b1497c6dcff1749f9e929b5b7b779b0",
-            "bytes": 2982
+            "sha256": "ec1a6456c98bd67e917778ced9391c1f2c1113302ae5dc16c11a44e058568cf9",
+            "bytes": 2940
           },
           {
             "path": "kit/avatar/realistic-hair-curly.pack.png",
-            "sha256": "8db639f3459218e26d45fd5ff76d4d2e714db2b65d7774c30a42ac492d4d092b",
-            "bytes": 991674
+            "sha256": "17abcfa65f95bc85bd0c1748f1f0efba9cf5cb80ff43c70c784baa64b3a20226",
+            "bytes": 1173799
           },
           {
             "path": "kit/avatar/realistic-hair-eve-scalp.webp",
-            "sha256": "3c39b815ce9f141475bd65399bed65de0da015b6a96ab41f5350570a104ce90f",
-            "bytes": 2232
+            "sha256": "b3da176b1709a3bd2652f8ff66952bad12c9d7db0c293937917636bf50fe9397",
+            "bytes": 3000
           },
           {
             "path": "kit/avatar/realistic-hair-eve.pack.png",
-            "sha256": "660fee6d9623c30f1fa6bdfe9d04e362654a08bc70e43d632a9fbeedee8e2890",
-            "bytes": 562734
+            "sha256": "7cba9f105d7717041da975ecdbd4cdd5de4f6498f68c93c903cf0228f0ae4e23",
+            "bytes": 584229
           },
           {
             "path": "kit/avatar/realistic-hair-fringe-scalp.webp",
-            "sha256": "31bd5e0178f06959f6337b370d0c050d369eaf66af505f55146ebfbdb8e3ad06",
-            "bytes": 3088
+            "sha256": "09d3786d72813dd9e75b5bb0fa54d28fb5a2c1ca2b1ff78cede990882f3bd195",
+            "bytes": 4032
           },
           {
             "path": "kit/avatar/realistic-hair-fringe.pack.png",
-            "sha256": "3e1513da90351533b3e9dda9ea1c42ad42da3c649114450f8f542efb7a64e248",
-            "bytes": 634581
+            "sha256": "7c5698f3b04824efedc486b611b7efe9993794b9da406ffc232dd2bc93dab736",
+            "bytes": 742929
           },
           {
             "path": "kit/avatar/realistic-hair-lob-scalp.webp",
@@ -969,18 +969,18 @@
           },
           {
             "path": "kit/avatar/realistic-hair-lob.pack.png",
-            "sha256": "8118cd27388cad96a99adaeeac40217416e7d71c00c9e19276f74cf083b8b12e",
-            "bytes": 540115
+            "sha256": "7b5956d96b0c0a18f587767d299fa4317a6021b3417afb9925ec676921db221a",
+            "bytes": 594574
           },
           {
             "path": "kit/avatar/realistic-hair-low_ponytail-scalp.webp",
-            "sha256": "f188cbba09f89c844738aa9a69d7faae8f8c7226c3b780668633f57e691b2ff9",
-            "bytes": 2982
+            "sha256": "01f44c4368628a0ab9d5d4978ed089c7675ffc5539481d441f2fbd2dc1b97f72",
+            "bytes": 4162
           },
           {
             "path": "kit/avatar/realistic-hair-low_ponytail.pack.png",
-            "sha256": "980f582db98c24b371f8a13aab9e4d493d78e7af1d35ed1e602029ff4478154f",
-            "bytes": 618685
+            "sha256": "c71b8ac75f1b817d7392ffc00ba127d921e18635afe8607c8bff1c20f05ac4d4",
+            "bytes": 685841
           },
           {
             "path": "kit/avatar/realistic-hair-mohawk-scalp.webp",
@@ -989,58 +989,58 @@
           },
           {
             "path": "kit/avatar/realistic-hair-mohawk.pack.png",
-            "sha256": "42e504fe3f9ca2e3ed9c72a32c23b981e0411c0711c6ff23de6662c4722b2e07",
-            "bytes": 517089
+            "sha256": "7814bda8ea5002c83a20306ca90f8aa7a3ee28d97d6782a6017acc9a4087c65e",
+            "bytes": 540590
           },
           {
             "path": "kit/avatar/realistic-hair-pixie-scalp.webp",
-            "sha256": "b80aef4ee966d37d8f622d893dc1af831db0b77e791eeabeeef55e5950574ff4",
-            "bytes": 3108
+            "sha256": "c0f5d70590500318eba79d87cddd25782c3fb13f22787692564e7dd80d5593c9",
+            "bytes": 4226
           },
           {
             "path": "kit/avatar/realistic-hair-pixie.pack.png",
-            "sha256": "95f6341285df319559c443ed508a92fa8414c8b83dc9adaeb2736b9064d0c478",
-            "bytes": 469066
+            "sha256": "9a83df2c97920648fa241b8bd6ad2f321ee62e85294171678f1bda91d5d0f7dc",
+            "bytes": 562231
           },
           {
             "path": "kit/avatar/realistic-hair-ponytail-scalp.webp",
-            "sha256": "f188cbba09f89c844738aa9a69d7faae8f8c7226c3b780668633f57e691b2ff9",
-            "bytes": 2982
+            "sha256": "01f44c4368628a0ab9d5d4978ed089c7675ffc5539481d441f2fbd2dc1b97f72",
+            "bytes": 4162
           },
           {
             "path": "kit/avatar/realistic-hair-ponytail.pack.png",
-            "sha256": "16d294d1329ddf3d3eef53e7b27d342594fb9114453e192f2c38e0f3e5ceb79a",
-            "bytes": 634111
+            "sha256": "b79941432a9252e0395af9cf12636ab98375badd0d25b8e118afaac2e532b42c",
+            "bytes": 704849
           },
           {
             "path": "kit/avatar/realistic-hair-side_part-scalp.webp",
-            "sha256": "d0e6764fadf826fd84421d69c1d0a5d4d08e46d9ac56d764983214199063d84e",
-            "bytes": 4210
+            "sha256": "1ee787bd491399ec887827e8ba177603b72e448d0896e5d85eb93881478900c6",
+            "bytes": 4316
           },
           {
             "path": "kit/avatar/realistic-hair-side_part.pack.png",
-            "sha256": "097f241f6819065af892d012300a76d14c7925a38b517ecd3f7ad68dae4fbd4d",
-            "bytes": 455068
+            "sha256": "86a0bed78799a1a570ab771afb190ff15a98be19299ff1f993287c832995b8b2",
+            "bytes": 515959
           },
           {
             "path": "kit/avatar/realistic-hair-slicked-scalp.webp",
-            "sha256": "e1915b1790898118a5d67630e24f00044ebc026f043c44312b48fefeb2838586",
-            "bytes": 2522
+            "sha256": "02abbb55a02352d20959c032023d71fa34f17f0d34ad7386d3a7358cb24bac45",
+            "bytes": 3916
           },
           {
             "path": "kit/avatar/realistic-hair-slicked.pack.png",
-            "sha256": "c80d7bd879a7ff359ba6bde061174b81770468b60d9713ef0c9b26d88d34c83b",
-            "bytes": 534136
+            "sha256": "018fbde888e4b6e7ad98af1858993c0d004ff25da73d3bd6eb28c7ba70b3d9bf",
+            "bytes": 567475
           },
           {
             "path": "kit/avatar/realistic-hair-twin_tails-scalp.webp",
-            "sha256": "f188cbba09f89c844738aa9a69d7faae8f8c7226c3b780668633f57e691b2ff9",
-            "bytes": 2982
+            "sha256": "01f44c4368628a0ab9d5d4978ed089c7675ffc5539481d441f2fbd2dc1b97f72",
+            "bytes": 4162
           },
           {
             "path": "kit/avatar/realistic-hair-twin_tails.pack.png",
-            "sha256": "1da7ec0f53d0f5ada4d5b491f50e47c2e84df4a86f4848d5e15e2882b87332d6",
-            "bytes": 707848
+            "sha256": "673485df85b3bd538aae9ced15d64539f3416e5ef982adbf4d003f4f2c64e4e7",
+            "bytes": 755001
           },
           {
             "path": "kit/avatar/realistic-hair-undercut-scalp.webp",
@@ -1049,8 +1049,8 @@
           },
           {
             "path": "kit/avatar/realistic-hair-undercut.pack.png",
-            "sha256": "a7a5f16a0ed2da89b6df570b1ec20f46ea04363db6d363dce02de94c5dd998ae",
-            "bytes": 521179
+            "sha256": "9496d181a39bfb6666cd8e28bd32d9637c0c006e90d0cf41abb5b21bd6dac9e7",
+            "bytes": 557012
           },
           {
             "path": "kit/avatar/realistic-hair-wavy-scalp.webp",
@@ -1059,8 +1059,8 @@
           },
           {
             "path": "kit/avatar/realistic-hair-wavy.pack.png",
-            "sha256": "6be8d3a7894fa0b3c4cead17b58bbaa0d993b2148541ba4ff1047bc607f899d4",
-            "bytes": 830493
+            "sha256": "488094baf39546f824fb1f2b8355c61dbaa2c182186d717ce73805ad77bf1576",
+            "bytes": 859522
           },
           {
             "path": "kit/avatar/realistic-mouth.webp",
@@ -1341,9 +1341,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/3d-avatar-maker.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/3d-avatar-maker-0.1.71.zip",
-        "sha256": "7aea2e31e59be0c3d5382f1759ba7db40a961a0ec83af5b4aa69a58268bc16b2",
-        "bytes": 37513770
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/3d-avatar-maker-0.1.72.zip",
+        "sha256": "8ff1c51af326656665d1ff9b97b656a84380464dd35a79634f9df9375276f65d",
+        "bytes": 38659597
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/3d-avatar-maker/README.md"
     },
@@ -1360,8 +1360,8 @@
         },
         "id": "3d-avatar-maker-wardrobe-accessories",
         "name": "3D Avatar Maker: Accessories",
-        "version": "0.3.00",
-        "description": "27 accessories for 3D Avatar Maker's Outfit tab, fitted to its body: glasses, masks, earrings, circlets, antlers and horns, from the MakeHuman community and free to share, some with credit to their makers (CC BY; a saved avatar carries the credits). Needs 3D Avatar Maker 0.1.71 or later. Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Outfit.",
+        "version": "0.3.01",
+        "description": "49 accessories for 3D Avatar Maker's Outfit tab, fitted to its body: hats, hoods and helmets, glasses, masks, earrings, circlets, antlers and horns, from the MakeHuman community and free to share, some with credit to their makers (CC BY; a saved avatar carries the credits). Needs 3D Avatar Maker 0.1.72 or later. Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Outfit.",
         "engine": {
           "min": "2.4.6",
           "maxExclusive": "4.0.0"
@@ -1376,6 +1376,7 @@
           "assets": {
             "paths": [
               "avatar-pack.json",
+              "realistic/head.pack.png",
               "realistic/face.pack.png",
               "realistic/mouth.pack.png",
               "realistic/ears.pack.png",
@@ -1387,13 +1388,18 @@
         "files": [
           {
             "path": "agents.json",
-            "sha256": "7c402b3b60f4663351a6bf9ae2e4203d3bf12d94320e2c707ad1c32a431c0af9",
-            "bytes": 863
+            "sha256": "6ad23392d1918e1f3d0470c6c0f5a51103ec9d7005cfac083d90addd00a2e845",
+            "bytes": 888
           },
           {
             "path": "avatar-pack.json",
-            "sha256": "03c806ff40e494bcd9c3d142dbd802bb7864a1fd0e193485644ddf6784073147",
-            "bytes": 10902
+            "sha256": "307119db86cf84f96fe5de378f88b072a0cb55432499208cfd2c3cc589c66dbb",
+            "bytes": 20054
+          },
+          {
+            "path": "realistic/head.pack.png",
+            "sha256": "ea8533276bfc81c0b249c6bc2f52d48f05c41895d07cd9afb217d1ef57da5588",
+            "bytes": 3206946
           },
           {
             "path": "realistic/face.pack.png",
@@ -1427,9 +1433,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/3d-avatar-maker-wardrobe-accessories.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/3d-avatar-maker-wardrobe-accessories-0.3.00.zip",
-        "sha256": "6abcdebc44c9fd15ecfd59c2292779985800c3c6907bc526eb95994739b5b816",
-        "bytes": 1534632
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/3d-avatar-maker-wardrobe-accessories-0.3.01.zip",
+        "sha256": "1fcf6eb61821a779bb5cfffa9436b8e0dceef4db3e8d84a0686537cbf7367250",
+        "bytes": 4751098
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/3d-avatar-maker-wardrobe-accessories/README.md"
     },

@@ -3772,6 +3772,41 @@ for (const figure of Object.values(made)) figure.dispose();
         "realistic: a saved VRM carries their credits and asks for them",
       );
       for (const made of [figure, wide]) made.dispose();
+      // A hat keeps its own size and the hair goes under it: every point of the hair lies inside the hat's inside
+      // wherever the hat is, and the hair still falls below it.
+      const { pressHair } = await import("../packages/3d-avatar-maker/src/realistic-accessories.js");
+      const hatted = real({ realHair: "eve", realAccessories: { head: "elvs_slouchy_beanie1" } });
+      const under = bare(await createAvatar(hatted, "Test", "auto"));
+      assert.equal(under.ceilings.length, 1, "realistic: a hat's inside is mapped");
+      const hair = mesh(under, "hair").geometry.attributes.position.array;
+      const { strandOrder } = await import("../packages/3d-avatar-maker/src/drape.js");
+      const again = hair.slice();
+      pressHair(again, strandOrder(mesh(under, "hair").geometry), under.ceilings);
+      const moved = again.reduce((most, value, i) => Math.max(most, Math.abs(value - hair[i])), 0);
+      assert.ok(
+        moved < 0.001,
+        `realistic: the hair lies under the hat (pressing again moves it ${(moved * 1000).toFixed(2)} mm)`,
+      );
+      const bare_ = bare(await createAvatar(real({ realHair: "eve" }), "Test", "auto"));
+      const lowest = (of) => new Box3().setFromObject(mesh(of, "hair")).min.y;
+      assert.ok(Math.abs(lowest(under) - lowest(bare_)) < 0.03, "realistic: and still falls as long below it");
+      const hat = new Box3().setFromObject(mesh(under, "acc-elvs_slouchy_beanie1")).getSize(new Vector3());
+      const own = new Box3()
+        .setFromObject(
+          mesh(
+            bare(
+              await createAvatar(
+                real({ realHair: "none", realAccessories: { head: "elvs_slouchy_beanie1" } }),
+                "Test",
+                "auto",
+              ),
+            ),
+            "acc-elvs_slouchy_beanie1",
+          ),
+        )
+        .getSize(new Vector3());
+      assert.ok(hat.distanceTo(own) < 1e-4, "realistic: the hat is the same size over hair as on a bare head");
+      for (const made of [under, bare_]) made.dispose();
     }
     assert.deepEqual(lookInGlb(saved.bytes).look, look, "and its look");
     const loader = new GLTFLoader();

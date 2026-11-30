@@ -4,6 +4,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.72",
+          "date": "2026-11-30",
+          "notes": "- Hairstyles look more natural. The pixie and side part have fine, swept fringes with no band across the forehead. The undercut lies back close to the head, and the mohawk is a crest along the middle. Curly, straight and wavy hair have fuller hairlines with no stray strands. Ponytails, the braid, the bun and twin tails lie flat over the ears, with clean sideburns. Every strand narrows to a point at its root.\n- Hats: with 3D Avatar Maker: Accessories 0.3.01, the Outfit tab has 22 hats, hoods and helmets. Each keeps its own size. The hair moves to fit under it, pressed close to the head, and falls from under the brim.\n- Hoods, the veil and other close-fitting accessories that reach the neck and shoulders move with them as the head turns.",
+          "highlight": false
+        },
+        {
           "version": "0.1.71",
           "date": "2026-11-30",
           "notes": "- Accessories: with 3D Avatar Maker: Accessories 0.3.00 installed, the Outfit tab has pages for glasses and goggles, face masks, earrings and headsets, circlets and face jewellery, and antlers and animal horns. Each piece is fitted to this body and follows the head as the sliders change it. Earrings move with the ears, glasses stay on the nose, antlers grow with the head's size, and face masks move with the mouth.\n- A hood or helmet that covers the hair, such as the gas mask, leaves the hair out under it.\n- A saved avatar wearing a CC BY accessory carries its maker's credit, and its VRM asks whoever uses it to give that credit.",
@@ -116,17 +122,17 @@
           "date": "2026-11-29",
           "notes": "- Bras are one garment with choices: cups (plunge, balconette, demi, full cup, triangle, bandeau, sports), band (regular or longline), straps (regular, thin, wide, racerback or none) and edges (elastic, lace trim, bonded, binding).\n- Ten ready-made bras, including a balconette, a bralette, a bandeau, a strapless bra, a sports bra and a longline bra. The plunge bra keeps its name.",
           "highlight": false
-        },
-        {
-          "version": "0.1.52",
-          "date": "2026-11-29",
-          "notes": "- Panties and short shorts span the crotch from thigh to thigh, with no flap of cloth hanging between the thighs behind.\n- Relaxed and baggy fits hang and fold where they can instead of standing an even distance off the body, and a pair of shorts' legs no longer pass through each other between the thighs.",
-          "highlight": false
         }
       ]
     },
     "3d-avatar-maker-wardrobe-accessories": {
       "versions": [
+        {
+          "version": "0.3.01",
+          "date": "2026-11-30",
+          "notes": "- 22 hats, hoods and helmets fitted to 3D Avatar Maker's Realistic body: a cloche, two monk's hoods, a pith helmet, a feather headdress, a veil, a maid's headband, a flat cap, two Christmas hats, a slouchy beanie, a top hat, a chef's hat, a fishing hat, a steel helmet, a knitted hat, a patrol cap, a sherpa hat, an aero cycling helmet, a swim cap, a sun visor and a riding helmet. Each keeps its own size, and the hair goes under it. Needs 3D Avatar Maker 0.1.72 or later.",
+          "highlight": false
+        },
         {
           "version": "0.3.00",
           "date": "2026-11-30",

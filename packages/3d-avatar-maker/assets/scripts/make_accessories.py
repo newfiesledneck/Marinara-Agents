@@ -60,25 +60,44 @@ PIECES = {
     "brow": ["elvs_m_facial_jewel_array1", "punkduck_brass_circlet_crown", "punkduck_head_mirror"],
     "horns": ["elvs_deer_antlers_1", "elvs_moose_antlers_1", "elvs_gazelle_horns_1", "elvs_gazelle_horns_2",
               "elvs_longhorn_steer_horns_1", "elvs_unicorn_horn_1"],
+    "head": ["aethelraed_unraed_cloche_hat", "donitz_monk_robe_hood", "donitz_monk_robe_hood_down", "drednicolson_pith_helmet",
+             "elvs_basic_brave_feathers1", "elvs_charity_veil1", "elvs_dirty_lil_maid_bonnet", "elvs_male_flat_cap1", "elvs_santa_hat",
+             "elvs_slouchy_beanie1", "elvs_tophat1", "elvs_unisex_chef_hat_1", "joepal_xmas_cap", "mindfront_fishing_hat_01",
+             "mindfront_helmet_kz45", "mindfront_knitted_hat_01", "mindfront_patrol_cap", "mindfront_sherpa_hat",
+             "punkduck_bicycle_helmet_time_trial_aero_helmet", "punkduck_swim_cap", "punkduck_sun_visor_sports_visor",
+             "punkduck_riding_helmet"],
 }
+# The hats: fitted to the bald head as they sit on a real one, with room under them over the scalp for hair pressed
+# flat (HAT_OVER_HAIR: the maker keeps hair 4 mm off the skin), never made larger for hair than that. The hard ones are
+# rigid (HARD_HATS); the rest are soft and hug the skull.
+HARD_HATS = {"drednicolson_pith_helmet", "elvs_tophat1", "elvs_unisex_chef_hat_1", "mindfront_helmet_kz45",
+             "punkduck_bicycle_helmet_time_trial_aero_helmet", "punkduck_riding_helmet", "punkduck_sun_visor_sports_visor"}
+HAT_CLEAR = 0.002  # how far a hat keeps off the skin where no hair grows (the forehead, a chin strap), unless CLEAR says
+HAT_OVER_HAIR = 0.005  # how far a hat keeps off the scalp (scalp_of), for the hair pressed under it
+HAT_DROP = 0.03  # how far a hat fitted high may come down to sit on the skull (hat_settle)
+HAT_LIFT = 0.015  # how far a rigid hat in the skull may go up out of it
 KIND = {"elvs_covid_mask": "hug", "joepal_medical_mouth_protection": "hug", "gredal_gas_mask": "hug"}
-CLEAR = {"elvs_covid_mask": 0.002, "joepal_medical_mouth_protection": 0.0015, "gredal_gas_mask": 0.0025}  # metres off the skin
+KIND.update({hat: "hug" for hat in PIECES["head"] if hat not in HARD_HATS})
+CLEAR = {"elvs_covid_mask": 0.002, "joepal_medical_mouth_protection": 0.0015, "gredal_gas_mask": 0.0025,  # metres off the skin
+         "punkduck_swim_cap": 0.0015, "donitz_monk_robe_hood": 0.003, "donitz_monk_robe_hood_down": 0.003, "elvs_charity_veil1": 0.003}
 # Rigid pieces that rest on the skin, kept this far off it where the fit leaves them nearer (glasses' temples over the
 # ears, a band round the head): only those points are moved, the move spread smoothly along the piece. Not the ear
 # pieces (their posts go through the lobes), the face piercings (through the skin), or horns (rooted in the skull).
-RELIEVE = {"face": 0.0008, "brow": 0.001, "punkduck_wireless_headset": 0.003}
+RELIEVE = {"face": 0.0008, "brow": 0.001, "punkduck_wireless_headset": 0.003, "head": 0.0015}
 NOT_RELIEVED = {"elvs_m_facial_jewel_array1"}
 THIN = {"elvs_m_facial_jewel_array1": 4000}  # triangles at most, for the heavy ones
 EAR_OUT = 0.005  # how far out of the head's own curve an ear stands, at least
 GROUP_GAP = 0.004
-WHOLE = {"punkduck_wireless_headset", "punkduck_head_mirror"}  # moved as one part however many pieces they're in
+WHOLE = {"punkduck_wireless_headset", "punkduck_head_mirror"} | HARD_HATS  # moved as one part however many pieces they're in
 SMALL = 0.05
 HEM = {"gredal_gas_mask": 0.012}  # hoods whose edge is drawn in to this far off the skin, at most (draw_hem)
 THROUGH = 0.006
+SETTLED = 0.005  # the share of a hard hat's points over the eyes that may touch the skin when it's settled
 HORN_SINK = 0.002  # how deep a horn's base goes into the skin at least
 STUD_UNDER = 0.3  # the most of an earring under the skin (its post through the lobe), as a share of its points  # how deep under a hugging piece the skin is looked for  # a part smaller than this each way keeps the head's own scale  # pieces of a mesh this near each other move as one part
 WRAPS = 0.1  # a part wider than this goes round the head: its root is the slot's own point (ROOT_OF), not its nearest skin
-ROOT_OF = {"face": "nasion", "mouth": "midface", "ears": "crown", "brow": "forehead"}  # (a horn's is always its nearest skin)
+ROOT_OF = {"face": "nasion", "mouth": "midface", "ears": "crown", "brow": "forehead", "head": "crown"}  # (a horn's: its nearest skin)
+ROOT_AT = {"punkduck_sun_visor_sports_visor": "forehead"}  # a piece's own, where its slot's isn't right
 
 
 # ── The two heads ───────────────────────────────────────────────────────────────────────────────────────
@@ -373,6 +392,7 @@ def similarity(a, b, w, scale=None, within=None):
 
 
 def keep_clear(points, neighbours, new, clear, passes=12, triangles=None):
+    room = clear if callable(clear) else (lambda _p: clear)
     """Points pushed out to `clear` off the new skin wherever nearer or under it, the push spread over their
     neighbours so the surface stays smooth, and pushed again until none is nearer. With `triangles` (the piece's), its
     faces too: wherever the skin comes through one between its points (a coarse mask over the nose), the face is
@@ -390,8 +410,9 @@ def keep_clear(points, neighbours, new, clear, passes=12, triangles=None):
             hit, normal, d = new.nearest(p)
             away = p - hit
             under = away @ normal < 0
-            if under or d < clear:
-                push[i] = normal * (clear + d) if under else away / max(d, 1e-9) * (clear - d)
+            want = room(hit)
+            if under or d < want:
+                push[i] = normal * (want + d) if under else away / max(d, 1e-9) * (want - d)
         through = 0
         if skin is not None:
             tree = BVHTree.FromPolygons([Vector(p) for p in points], [tuple(int(i) for i in t) for t in triangles])
@@ -410,7 +431,8 @@ def keep_clear(points, neighbours, new, clear, passes=12, triangles=None):
                 share = np.linalg.lstsq(np.vstack([corners.T, np.ones(3)]), np.append(np.array(hit), 1.0), rcond=None)[0]
                 share = np.clip(share, 0, 1)
                 share /= max(share.sum(), 1e-9)
-                rise = np.minimum((depth + clear) * share / max(share @ share, 1e-9), 3 * (depth + clear))
+                want = depth + room(at)
+                rise = np.minimum(want * share / max(share @ share, 1e-9), 3 * want)
                 for i, amount in zip(triangles[face], rise):
                     if amount > np.linalg.norm(push[i]):
                         push[i] = normal * amount
@@ -461,6 +483,47 @@ def draw_hem(points, mesh, neighbours, new, reach):
     return points + pull, drawn
 
 
+def skull_middle(L):
+    """The middle of the head inside the skull: between the bridge of the nose and the back of the skull, over the eyes."""
+    return np.array([0.0, (L["nasion"][1] + L["back"][1]) / 2, (L["eye_l"][2] + L["eye_r"][2]) / 2 + 0.02])
+
+
+def scalp_of(L):
+    """Whether a point of skin is where hair grows: over the hairline at the front, over the temples at the sides, and
+    behind the ears down to the nape."""
+    eye_z = (L["eye_l"][2] + L["eye_r"][2]) / 2
+    ear_y = (L["ear_front_l"][1] + L["ear_front_r"][1]) / 2
+    return lambda p: p[2] > eye_z + 0.05 or (p[2] > eye_z + 0.015 and abs(p[0]) > 0.055) or (p[1] > ear_y and p[2] > L["nape"][2] - 0.01)
+
+
+def hat_clear(L, bare):
+    """How far a hat keeps off the skin at a point of it: HAT_OVER_HAIR over the scalp, `bare` elsewhere."""
+    scalp = scalp_of(L)
+    return lambda p: HAT_OVER_HAIR if scalp(p) else bare
+
+
+def hat_settle(points, new, L, lift=True):
+    """A hat set down on the head as it would sit, moved straight up or down. One the pack fitted high (over the old
+    body's hair) comes down till it rests on the skull (and the hair under it, hat_clear): more than SETTLED of its
+    points over the eyes nearer than that. A rigid one in the skull (more than SETTLED of them under the skin) goes up
+    till it's out, by HAT_LIFT at most (`lift`). Returns the points and how far up (less than 0: down)."""
+    way = np.array([0.0, 0.0, 1.0])
+    over = points[points[:, 2] > L["eye_l"][2]]
+    over = over[:: max(1, len(over) // 1500)]
+    clear = hat_clear(L, 0.001)
+    room = np.array([clear(new.nearest(p)[0]) for p in over])
+    touching = lambda at: (new.off(over + way * at) < room).mean() > SETTLED
+    inside = lambda at: (new.off(over + way * at) < 0).mean() > SETTLED
+    moved = 0.0
+    if inside(0.0):
+        while lift and moved < HAT_LIFT and inside(moved):
+            moved += 0.0005
+    else:
+        while moved > -HAT_DROP and not touching(moved - 0.0005):
+            moved -= 0.0005
+    return points + way * moved, moved
+
+
 def triangles_of(mesh):
     """A mesh's faces as triangles (fans), as point numbers."""
     return np.array([(poly.vertices[0], poly.vertices[k], poly.vertices[k + 1]) for poly in mesh.polygons for k in range(1, len(poly.vertices) - 1)])
@@ -505,9 +568,14 @@ def fit(piece_id, slot, T, old, new, La, Lb, rig):
         if piece_id in HEM:
             moved, drawn = draw_hem(moved, mesh, neighbours, new, HEM[piece_id])
             notes.append(f"{drawn} points of its hem drawn in to {HEM[piece_id] * 1000:.0f} mm off the skin")
-        moved, through = keep_clear(moved, neighbours, new, CLEAR[piece_id], passes=20, triangles=triangles_of(mesh))
+        clear = CLEAR.get(piece_id, HAT_CLEAR)
+        if slot == "head":
+            clear = hat_clear(Lb, clear)
+            moved, lifted = hat_settle(moved, new, Lb, lift=False)
+            notes.append(f"set {'up' if lifted >= 0 else 'down'} {abs(lifted) * 1000:.1f} mm to sit on the skull")
+        moved, through = keep_clear(moved, neighbours, new, clear, passes=20, triangles=triangles_of(mesh))
         notes.append(f"{through} points of skin through it")
-        roots.append(Lb[ROOT_OF[slot] if slot != "face" else "midface"])
+        roots.append(Lb[ROOT_AT.get(piece_id, ROOT_OF[slot] if slot != "face" else "midface")])
     else:
         moved = points.copy()
         near_old = np.abs(old.off(points))
@@ -522,7 +590,7 @@ def fit(piece_id, slot, T, old, new, La, Lb, rig):
             moved[ids] = move(points[ids])
             span = np.ptp(moved[ids][:, 0])
             nearest = min((new.nearest(q) for q in moved[ids][:: max(1, len(ids) // 400)]), key=lambda h: h[2])
-            roots.append(Lb[ROOT_OF[slot]] if span > WRAPS and slot != "horns" else nearest[0])
+            roots.append(Lb[ROOT_AT.get(piece_id, ROOT_OF[slot])] if span > WRAPS and slot != "horns" else nearest[0])
             off = new.off(moved[ids])
             if slot == "horns" and off.min() > -HORN_SINK:
                 # (A horn's base sunk HORN_SINK into the skin, so no gap shows round it.)
@@ -536,12 +604,16 @@ def fit(piece_id, slot, T, old, new, La, Lb, rig):
                 moved[ids] += nearest[1] * out
                 notes.append(f"drawn out {out * 1000:.2f} mm")
             notes.append(f"{scale:.3f}")
+            if slot == "head":
+                moved[ids], lifted = hat_settle(moved[ids], new, Lb)
+                notes.append(f"set {'up' if lifted >= 0 else 'down'} {abs(lifted) * 1000:.1f} mm to sit on the skull")
         relieve = RELIEVE.get(piece_id, RELIEVE.get(slot)) if piece_id not in NOT_RELIEVED else None
         if relieve:
             rigid = moved
-            moved, _through = keep_clear(moved, neighbours, new, relieve)
+            moved, _through = keep_clear(moved, neighbours, new, hat_clear(Lb, relieve) if slot == "head" else relieve)
             bent = np.linalg.norm(moved - rigid, axis=1)
-            notes.append(f"kept {relieve * 1000:.1f} mm off the skin: {(bent > 1e-5).sum()} points moved, at most {bent.max() * 1000:.1f} mm")
+            notes.append(f"kept {relieve * 1000:.1f} mm off the skin{' (5 over the scalp)' if slot == 'head' else ''}: "
+                         f"{(bent > 1e-5).sum()} points moved, at most {bent.max() * 1000:.1f} mm")
     mesh.vertices.foreach_set("co", moved.astype(np.float32).ravel())
     mesh.update()
     triangles = sum(len(poly.vertices) - 2 for poly in mesh.polygons)

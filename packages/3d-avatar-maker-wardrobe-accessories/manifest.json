@@ -10,8 +10,8 @@
   },
   "id": "3d-avatar-maker-wardrobe-accessories",
   "name": "3D Avatar Maker: Accessories",
-  "version": "0.3.00",
-  "description": "27 accessories for 3D Avatar Maker's Outfit tab, fitted to its body: glasses, masks, earrings, circlets, antlers and horns, from the MakeHuman community and free to share, some with credit to their makers (CC BY; a saved avatar carries the credits). Needs 3D Avatar Maker 0.1.71 or later. Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Outfit.",
+  "version": "0.3.01",
+  "description": "49 accessories for 3D Avatar Maker's Outfit tab, fitted to its body: hats, hoods and helmets, glasses, masks, earrings, circlets, antlers and horns, from the MakeHuman community and free to share, some with credit to their makers (CC BY; a saved avatar carries the credits). Needs 3D Avatar Maker 0.1.72 or later. Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Outfit.",
   "engine": {
     "min": "2.4.6",
     "maxExclusive": "4.0.0"
@@ -26,6 +26,7 @@
     "assets": {
       "paths": [
         "avatar-pack.json",
+        "realistic/head.pack.png",
         "realistic/face.pack.png",
         "realistic/mouth.pack.png",
         "realistic/ears.pack.png",
@@ -37,13 +38,18 @@
   "files": [
     {
       "path": "agents.json",
-      "sha256": "7c402b3b60f4663351a6bf9ae2e4203d3bf12d94320e2c707ad1c32a431c0af9",
-      "bytes": 863
+      "sha256": "6ad23392d1918e1f3d0470c6c0f5a51103ec9d7005cfac083d90addd00a2e845",
+      "bytes": 888
     },
     {
       "path": "avatar-pack.json",
-      "sha256": "03c806ff40e494bcd9c3d142dbd802bb7864a1fd0e193485644ddf6784073147",
-      "bytes": 10902
+      "sha256": "307119db86cf84f96fe5de378f88b072a0cb55432499208cfd2c3cc589c66dbb",
+      "bytes": 20054
+    },
+    {
+      "path": "realistic/head.pack.png",
+      "sha256": "ea8533276bfc81c0b249c6bc2f52d48f05c41895d07cd9afb217d1ef57da5588",
+      "bytes": 3206946
     },
     {
       "path": "realistic/face.pack.png",

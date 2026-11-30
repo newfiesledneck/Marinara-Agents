@@ -1340,6 +1340,11 @@ export const PIECE_ID = /^[a-z0-9_]{1,80}$/u;
  * piece names its slot; the Outfit tab lists them by it.
  */
 export const ACCESSORY_SLOTS = [
+  [
+    "head",
+    "Hats, hoods and helmets",
+    "A hat, cap, hood or helmet. The hair goes under it, pressed close to the head, and falls from under its brim.",
+  ],
   ["face", "Glasses and goggles", "Glasses, sunglasses, goggles and a gas mask, over the eyes."],
   ["mouth", "Face masks", "A mask over the mouth and nose."],
   ["ears", "Earrings and headsets", "Earrings, ear piercings and a headset."],

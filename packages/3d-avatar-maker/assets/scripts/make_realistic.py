@@ -328,11 +328,13 @@ HIPS_WIDE = 0.28
 # Hair: the style's name in the file, how many of Blender's copies each strand gets, every how-manyth strand
 # is kept, and the ribbons' width (metres). Each comes to about 4,500 ribbons.
 # (Combover_zoro_d and SceneHair_1_O4saken are left out until their authors' terms are checked.)
+# The last: how far in from its hairline its scalp is painted (scalp_paint): these lie on the head from close to it,
+# and painted only a centimetre in, the skin between their strands shows along it as a comb's teeth.
 HAIR = {
-    "bob": ("Bob", 20, 1, 0.0026),
-    "slicked": ("SlickedBack", 4, 1, 0.0026),
-    "back": ("Back1", 4, 1, 0.0026),
-    "eve": ("Eve", 4, 1, 0.0026),
+    "bob": ("Bob", 20, 1, 0.0026, 0.004),
+    "slicked": ("SlickedBack", 4, 1, 0.0026, 0.003),
+    "back": ("Back1", 4, 1, 0.0026, 0.003),
+    "eve": ("Eve", 4, 1, 0.0026, 0.004),
 }
 # Hair grown here (groom.py): a style's name, and a recipe that gives its strands in groups, each
 # (strands, the ribbons' width, points a ribbon, whether they are rooted on the scalp). Made by ThatOneCan.
@@ -376,6 +378,7 @@ def _gathered(ties, then, strands=3600, width=0.0026, seed=1):
             groups += then(head, place, at, seed + 10 * at)
         return groups
 
+    build.inset = 0.002  # (pulled back from the hairline: its scalp is painted nearly to it)
     return build
 
 
@@ -388,22 +391,106 @@ def _tail(length, radius, heading=(0.0, 0.7, 0.25), fall=0.07, count=1700, width
     def then(head, tie, at, seed):
         way = np.array(heading) * np.array([1.0 if tie[0] >= 0 else -1.0, 1.0, 1.0])
         line = groom.middle_line(head, tie, way, length, fall, radius * 0.8)
-        return [(groom.tail(head, line, count, radius, seed, **more), width, points, False)]
+        return [(groom.tail(head, line, count, radius, seed, **more), width, points, False, {"axis": line})]
 
     return then
+
+
+def _jitter(p):
+    """A number 0…1 that changes from one root to the next but is always the same for a root: to roughen the
+    edge between two groups of a style, or vary their lengths."""
+    return math.sin(p[0] * 911.0 + p[1] * 577.0 + p[2] * 313.0) * 0.5 + 0.5
+
+
+def _wound(strands):
+    """A bun's strands as a group: its ribbons facing out from its middle."""
+    return (strands, 0.003, 12, False, {"axis": strands.reshape(-1, 3).mean(axis=0)[None]})
 
 
 def _long_with_fringe(head):
     """Long straight hair, parted in the middle, and a fringe cut above the brows: the front of the scalp between
     the temples, combed forward."""
-    is_fringe = lambda p: (groom.fringe(0.042)(p, head) > 0.35) & (abs(p[0]) < 0.058)
-    long = {"length": 0.5, "comb": groom.comb_part(0.0, 0.45, 0.55), "lift": 0.14, "fall": 0.04, "layers": 0.01, "locks": (520, 0.35), "frizz": 0.0004,
+    is_fringe = lambda p: (groom.fringe(0.06)(p, head) > 0.3 + 0.2 * _jitter(p)) & (abs(p[0]) < 0.058)
+    long = {"length": 0.5, "comb": groom.comb_part(0.0, 0.45, 0.55), "lift": 0.14, "fall": 0.04, "layers": 0.01, "hug": 0.8, "locks": (520, 0.35), "frizz": 0.0004,
             "region": lambda points: ~np.array([is_fringe(p) for p in points])}
-    # (As long as reaches the brows: down from the root, and forward to the hairline from a root behind it.)
-    front = {"length": lambda p, head: 0.012 + 1.15 * max(0.0, p[2] - head.brows) + 0.8 * max(0.0, p[1] - (head.centre[1] - 0.085)),
-             "comb": groom.comb_forward(1.4), "lift": 0.3, "fall": 0.02, "layers": 0.004,
-             "locks": (90, 0.3), "frizz": 0.0003, "stray": 0.05, "over_face": True, "region": lambda points: np.array([is_fringe(p) for p in points])}
-    return _plain(long, strands=4300, points=12, seed=1)(head) + _plain(front, strands=900, points=7, seed=2, raw=12)(head)
+    # (As long as reaches the brows: down from the root, and forward to the hairline from a root behind it; a
+    # little shorter here and there, by its root's place, so the cut edge is soft. Fine strands, laid on the
+    # forehead, coming to points.)
+    def length(p, head):
+        soft = 0.9 + 0.1 * _jitter(p)
+        return soft * (0.012 + 1.15 * max(0.0, p[2] - head.brows) + 0.8 * max(0.0, p[1] - (head.centre[1] - 0.085)))
+
+    front = {"length": length, "comb": groom.comb_forward(1.4), "lift": 0.25, "fall": 0.02, "layers": 0.005, "hug": 0.5,
+             "locks": (170, 0.45), "frizz": 0.0003, "stray": 0.05, "over_face": True, "region": lambda points: np.array([is_fringe(p) for p in points])}
+    fringe = [(*group, {"taper_from": 0.45}) for group in _plain(front, strands=1600, width=0.0019, points=7, seed=2, raw=12)(head)]
+    return _plain(long, strands=4300, points=12, seed=1)(head) + fringe
+
+
+_long_with_fringe.inset = 0.004  # (at the temples, beside the fringe, the hair lies back from close to its hairline)
+
+
+def _parted(x, back, drop):
+    """Parted `x` metres from the middle (groom.comb_part), and at the front hairline combed back from the face as
+    well as aside, so the hair there lies back over the scalp and only falls once it is past the temples."""
+    return groom.comb_mix(groom.comb_part(x, back, drop), groom.comb_part(x, 1.3, 0.12), groom.fringe(0.06))
+
+
+def _swept_fringe(head, keep, to, strands=1400, reach=1.0, seed=2):
+    """A fringe swept to one side (`to`: 1 the character's left, -1 its right) from the roots `keep(p)` says: fine
+    strands combed forward and across the forehead and laid on it, each as long as takes it most of the way to the
+    brows, more or less by its root's place, so its ends are layered and come to points (and any that would reach
+    the brows are cut there)."""
+    edge = head.centre[1] - 0.085  # (about where the front hairline is)
+
+    def length(p, head):
+        layered = 0.72 + 0.28 * _jitter(p)
+        return reach * layered * (0.03 + 1.25 * max(0.0, p[2] - head.brows) + 0.9 * max(0.0, p[1] - edge))
+
+    # (Forward and across, then back round the temple once it is past the brow's middle, as it lies on the head.)
+    comb = lambda p, head: groom.unit(np.array([to, -0.75 + 3.0 * max(0.0, p[0] * to - 0.035), -0.55]))
+    recipe = {"length": length, "comb": comb, "lift": 0.22, "fall": 0.06, "layers": 0.004,
+              "hug": 0.85, "aside_to": to, "locks": (160, 0.3), "frizz": 0.0003, "stray": 0.08, "still": 0.015,
+              "region": lambda points: np.array([keep(p) for p in points])}
+    return [(*group, {"taper_from": 0.35}) for group in _plain(recipe, strands=strands, width=0.0017, points=8, seed=seed, raw=14)(head)]
+
+
+def _pixie(head):
+    """Short and layered, the top to the character's left, and a fringe swept that way over the forehead."""
+    is_front = lambda p: groom.fringe(0.05)(p, head) > 0.15 + 0.2 * _jitter(p * 1.7) and abs(p[0]) < 0.06
+    rest = {"length": _short_sides(0.075, 0.028, 0.0, 0.6),
+            "comb": groom.comb_mix(groom.comb_mix(groom.comb_down(), groom.comb_side(1.0, 0.2, 0.3), lambda p, head: _ease(0.2, 0.6, _up(p, head))),
+                                   groom.comb_side(1.0, -0.4, 0.45), groom.fringe(0.08)),
+            "lift": 0.2, "fall": 0.05, "layers": 0.006, "hug": 0.7, "locks": (420, 0.45), "frizz": 0.0005,
+            "region": lambda points: ~np.array([is_front(p) for p in points])}
+    return _plain(rest, strands=4600, points=7, raw=14)(head) + _swept_fringe(head, is_front, 1.0, strands=1500)
+
+
+def _side_part(head):
+    """Short, parted on the character's left: the small side combed aside and back, the big side's front swept
+    across the forehead as a fringe."""
+    part = 0.034
+    is_front = lambda p: groom.fringe(0.055)(p, head) > 0.1 + 0.2 * _jitter(p * 1.7) and -0.062 < p[0] < part - 0.004
+    rest = {"length": _short_sides(0.075, 0.02),
+            "comb": groom.comb_mix(groom.comb_mix(groom.comb_down(), groom.comb_part(part, 0.45, 0.2), lambda p, head: _ease(0.25, 0.6, _up(p, head))),
+                                   groom.comb_part(part, 0.75, 0.25), groom.fringe(0.07)),
+            "lift": 0.18, "fall": 0.05, "layers": 0.005, "hug": 0.7, "locks": (450, 0.4), "frizz": 0.0004,
+            "region": lambda points: ~np.array([is_front(p) for p in points])}
+    return _plain(rest, strands=4400, points=7, raw=14)(head) + _swept_fringe(head, is_front, -1.0, strands=1300, reach=0.95)
+
+
+def _crest(p, head):
+    """How a mohawk's crest stands: up at the front, leaning back more and more towards the nape."""
+    back = float(np.clip((p[1] - head.centre[1]) / 0.09, -0.3, 1.2))
+    return groom.unit(np.array([0.0, 0.08 + 0.4 * back, 1.0]))
+
+
+def _crest_length(p, head):
+    """How long a mohawk's hair is: only along the middle, longest on top towards the front, shorter and shorter
+    behind the crown and down to the nape."""
+    if abs(p[0]) >= 0.02:
+        return 0.005
+    behind = float(np.clip((p[1] - head.centre[1]) / 0.09, 0, 1))
+    return 0.005 + _ease(-0.6, -0.3, _up(p, head)) * (0.03 + 0.08 * _ease(-0.2, 0.8, _up(p, head))) * (1 - 0.55 * behind)
 
 
 GROOMED = {
@@ -411,33 +498,28 @@ GROOMED = {
                    strands=6500, width=0.0024, points=3, raw=6),
     "crop": _plain({"length": _short_sides(0.038, 0.012), "comb": groom.comb_mix(groom.comb_crown(), groom.comb_forward(0.3), groom.fringe(0.06)),
                     "lift": 0.4, "fall": 0.25, "layers": 0.004, "locks": (500, 0.45), "frizz": 0.0005, "stray": 0.25}, strands=6000, points=5, raw=10),
-    "pixie": _plain({"length": _short_sides(0.08, 0.03, 0.0, 0.6),
-                     "comb": groom.comb_mix(groom.comb_mix(groom.comb_down(), groom.comb_side(1.0, 0.15, 0.25), lambda p, head: _ease(0.2, 0.6, _up(p, head))),
-                                            groom.comb_side(1.0, -0.5, 0.45), groom.fringe(0.05)),
-                     "lift": 0.25, "fall": 0.045, "layers": 0.006, "locks": (420, 0.5), "frizz": 0.0006}, strands=5500, points=7, raw=14),
-    "side_part": _plain({"length": _short_sides(0.075, 0.02),
-                         "comb": groom.comb_mix(groom.comb_down(), groom.comb_part(0.034, 0.45, 0.2), lambda p, head: _ease(0.25, 0.6, _up(p, head))),
-                         "lift": 0.2, "fall": 0.05, "layers": 0.005, "locks": (450, 0.4), "frizz": 0.0004}, strands=5500, points=7, raw=14),
-    "undercut": _plain({"length": lambda p, head: 0.005 + 0.11 * _ease(0.5, 0.56, _up(p, head)),
-                        "comb": groom.comb_mix(groom.comb_crown(0.1), groom.comb_back(0.2), lambda p, head: _ease(0.44, 0.5, _up(p, head))),
-                        "lift": 0.2, "fall": 0.13, "layers": 0.008, "locks": (350, 0.45), "frizz": 0.0005, "stray": 0.06}, strands=6000, points=7, raw=14),
-    "mohawk": _plain({"length": lambda p, head: 0.005 + 0.11 * (abs(p[0]) < 0.02) * _ease(-0.6, -0.1, _up(p, head)),
-                      "comb": groom.comb_up(), "lift": 0.95, "fall": 9, "layers": 0.0, "locks": (260, 0.35), "frizz": 0.0008, "stray": 0.1},
+    "pixie": _pixie,
+    "side_part": _side_part,
+    "undercut": _plain({"length": lambda p, head: 0.005 + 0.09 * _ease(0.5, 0.56, _up(p, head)),
+                        "comb": groom.comb_mix(groom.comb_crown(0.1), groom.comb_back(0.3), lambda p, head: _ease(0.44, 0.5, _up(p, head))),
+                        "lift": 0.25, "fall": 0.08, "layers": 0.009, "hug": 0.85, "locks": (350, 0.45), "frizz": 0.0005, "stray": 0.06},
+                       strands=6000, points=7, raw=14),
+    "mohawk": _plain({"length": _crest_length, "comb": _crest, "lift": 0.5, "fall": 9, "layers": 0.0, "locks": (260, 0.35), "frizz": 0.0008, "stray": 0.1},
                      strands=7000, points=6, raw=10),
     "afro": _plain({"length": 0.085, "comb": groom.comb_up(), "lift": 0.9, "fall": 9, "layers": 0.0, "curl": (0.0055, 0.03),
                     "locks": (900, 0.35), "frizz": 0.0016, "stray": 0.35}, strands=4200, width=0.0032, points=16),
-    "curly": _plain({"length": 0.25, "comb": groom.comb_part(0.0, 0.2, 0.5), "lift": 0.3, "fall": 0.05, "layers": 0.014,
-                     "curl": (0.011, 0.062), "locks": (260, 0.75), "frizz": 0.0012}, strands=3800, width=0.003, points=20),
-    "lob": _plain({"length": 0.27, "comb": groom.comb_part(0.0, 0.45, 0.55), "lift": 0.14, "fall": 0.04, "layers": 0.009,
+    "curly": _plain({"length": 0.25, "comb": _parted(0.0, 0.3, 0.5), "lift": 0.2, "fall": 0.05, "layers": 0.01, "hug": 0.8,
+                     "curl": (0.0095, 0.06), "locks": (300, 0.7), "frizz": 0.001}, strands=4400, width=0.003, points=20),
+    "lob": _plain({"length": 0.27, "comb": _parted(0.0, 0.45, 0.55), "lift": 0.14, "fall": 0.04, "layers": 0.009, "hug": 0.8,
                    "locks": (520, 0.35), "frizz": 0.0004}, points=11),
     "fringe": _long_with_fringe,
-    "wavy": _plain({"length": 0.44, "comb": groom.comb_part(0.018, 0.45, 0.6), "lift": 0.18, "fall": 0.045, "layers": 0.013,
+    "wavy": _plain({"length": 0.44, "comb": _parted(0.018, 0.45, 0.6), "lift": 0.18, "fall": 0.045, "layers": 0.011, "hug": 0.8,
                     "wave": (0.011, 0.11), "locks": (300, 0.6), "frizz": 0.0008}, strands=4200, points=16),
     "ponytail": _gathered(_behind(0.105, 0.05), _tail(0.4, 0.024, wave=(0.006, 0.13))),
     "low_ponytail": _gathered(_behind(0.085, -0.065), _tail(0.42, 0.02, heading=(0.0, 0.5, -0.5), fall=0.04, wave=(0.004, 0.15))),
     "braid": _gathered(_behind(0.085, -0.065),
                        _tail(0.46, 0.015, heading=(0.0, 0.5, -0.5), fall=0.04, count=1300, width=0.0036, points=40, raw=48, braid=(0.011, 0.085))),
-    "bun": _gathered(_behind(0.1, 0.035), lambda head, tie, at, seed: [(groom.bun(head, tie, 1500, 0.038, seed), 0.003, 12, False)]),
+    "bun": _gathered(_behind(0.1, 0.035), lambda head, tie, at, seed: [_wound(groom.bun(head, tie, 1500, 0.038, seed))]),
     "twin_tails": _gathered(lambda head: [head.centre + np.array([side * 0.078, 0.035, 0.03]) for side in (1.0, -1.0)],
                             _tail(0.36, 0.018, heading=(0.55, 0.2, 0.15), fall=0.04, count=1000, wave=(0.005, 0.12))),
 }
@@ -520,6 +602,7 @@ LASH_LENGTH = {"upper": 1.25, "lower": 0.6}
 LASH_WIDTH = 0.00028
 LASH_POINTS = 6
 HAIR_POINTS = 11
+HAIR_ROOT = 0.005  # metres over which a grown hair's ribbon widens from a point at its root (ribbons)
 BROW_POINTS = 5
 BROW_WIDTH = 0.00017
 SCALP_SIZE = 512  # the scalp's picture for each style
@@ -1094,10 +1177,13 @@ def strands_of(haired, style, children, every):
     return [co[a : b + 1] for a, b in zip(starts, ends) if b - a >= 2][::every]
 
 
-def ribbons(strands, centre, points, width, seed=7, taper_from=0.7, least=0.003):
+def ribbons(strands, centre, points, width, seed=7, taper_from=0.7, least=0.003, root=None, axis=None):
     """Each strand as a flat ribbon lying along the head (its face turned away from `centre`): vertices,
     quads, and for each vertex (a shade of its strand's own, how far along the strand it is). A strand shorter than
-    `least` is left out."""
+    `least` is left out. `root` (metres): the ribbon widens from a point at its root over that much of it, so a
+    hairline is fine hairs coming out of the skin, not a row of flat ends. `axis` (points): hair that hangs
+    from a tie, or is wound into a bun, faces away from its own middle line (or point) instead: away from the
+    head's middle, a tail hanging under it would be turned edge on."""
     rng = np.random.default_rng(seed)
     verts, marks, faces = [], [], []
     for strand in strands:
@@ -1106,16 +1192,26 @@ def ribbons(strands, centre, points, width, seed=7, taper_from=0.7, least=0.003)
         if length[-1] < least:
             continue
         at = np.linspace(0, length[-1], points)
+        pointed = bool(root) and length[-1] > root * 3
+        if pointed:
+            at = np.concatenate([[0], np.linspace(min(root, length[-1] / (points - 1)), length[-1], points - 1)])
         line = np.stack([np.interp(at, length, strand[:, k]) for k in range(3)], axis=1)
         tangent = np.gradient(line, axis=0)
         tangent /= np.linalg.norm(tangent, axis=1, keepdims=True) + 1e-12
         out_from = line - centre
+        if axis is not None:
+            nearest = np.argmin(np.linalg.norm(line[:, None, :] - np.asarray(axis)[None, :, :], axis=2), axis=1)
+            own = line - np.asarray(axis)[nearest]
+            # (A strand at the middle of its tail has no way out of its own: it keeps the head's.)
+            out_from = np.where(np.linalg.norm(own, axis=1, keepdims=True) > 0.001, own, out_from)
         out_from /= np.linalg.norm(out_from, axis=1, keepdims=True) + 1e-12
         side = np.cross(tangent, out_from)
         norm = np.linalg.norm(side, axis=1, keepdims=True)
         side = np.where(norm > 1e-4, side / (norm + 1e-12), np.array([1.0, 0, 0]))
-        v = np.linspace(0, 1, points)
+        v = at / length[-1]
         taper = np.where(v < taper_from, 1.0, 1.0 - (v - taper_from) / (1 - taper_from) * 0.75)[:, None]
+        if pointed:
+            taper[0] = 0.25
         half = width * 0.5 * taper
         base = len(verts)
         shade = rng.uniform(0.04, 0.96)
@@ -3206,14 +3302,14 @@ def main():
 
     if wanted("hair"):
         head = place_map(C, 1001, SCALP_SIZE)
-        for name, (style, children, every, width) in HAIR.items():
-            if os.environ.get("HAIR_ONLY"):
-                continue  # (trying a grown style: the character's own are left as they are)
+        for name, (style, children, every, width, inset) in HAIR.items():
+            if os.environ.get("HAIR_ONLY") and name not in os.environ["HAIR_ONLY"].split(","):
+                continue  # (trying a style or a few: the others are left as they are)
             strands = strands_of(haired, style, children, every)
-            verts, marks, quads = ribbons(strands, head_centre, HAIR_POINTS, width)
+            verts, marks, quads = ribbons(strands, head_centre, HAIR_POINTS, width, root=HAIR_ROOT)
             hair = new_mesh(f"realistic-hair-{name}", verts, quads, uvs_per_vertex=marks, materials=[plain_material("hair", (0.13, 0.075, 0.04, 1.0), 0.42)])
             skin_to(hair, rig, "Head")
-            cover = scalp_paint(head, strands)
+            cover = scalp_paint(head, strands, inset)
             picture = np.ones((SCALP_SIZE, SCALP_SIZE, 4), dtype=np.float32)
             picture[:, :, 3] = cover
             save_picture(f"realistic-hair-{name}-scalp", picture, 80)
@@ -3228,8 +3324,11 @@ def main():
             if only and name not in only:
                 continue
             verts, marks, quads, rooted = [], [], [], []
-            for part, (strands, width, points, grows) in enumerate(recipe(groomer)):
-                more, their_marks, their_quads = ribbons(list(strands), head_centre, points, width, seed=31 + at * 7 + part, least=0.002)
+            for part, (strands, width, points, grows, *shaped) in enumerate(recipe(groomer)):
+                # (A group may say how its ribbons taper: `taper_from`, `root`. Hair rooted on the scalp comes out
+                # of it as a point, unless it says.)
+                shaped = {"root": HAIR_ROOT if grows else None, **(shaped[0] if shaped else {})}
+                more, their_marks, their_quads = ribbons(list(strands), head_centre, points, width, seed=31 + at * 7 + part, least=0.002, **shaped)
                 quads += [tuple(i + len(verts) for i in quad) for quad in their_quads]
                 marks += their_marks
                 verts += more
@@ -3237,10 +3336,11 @@ def main():
                     rooted += list(strands)
             hair = new_mesh(f"realistic-hair-{name}", verts, quads, uvs_per_vertex=marks, materials=[plain_material("hair", (0.13, 0.075, 0.04, 1.0), 0.42)])
             skin_to(hair, rig, "Head")
-            # (Hair cut short all over stands at its hairline: its scalp is painted nearly to it.)
+            # (Hair cut short all over stands at its hairline, and hair pulled back tight lies on it from its edge
+            # (a recipe's `inset`): their scalp is painted nearly to it.)
             lengths = np.array([np.linalg.norm(np.diff(strand, axis=0), axis=1).sum() for strand in rooted])
             short = float(np.quantile(lengths, 0.2)) < 0.03
-            cover = scalp_paint(head, rooted, 0.002 if short else None)
+            cover = scalp_paint(head, rooted, 0.002 if short else getattr(recipe, "inset", None))
             picture = np.ones((SCALP_SIZE, SCALP_SIZE, 4), dtype=np.float32)
             picture[:, :, 3] = cover
             save_picture(f"realistic-hair-{name}-scalp", picture, 80)

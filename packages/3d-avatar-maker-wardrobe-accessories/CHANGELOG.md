@@ -1,5 +1,9 @@
 # 3D Avatar Maker: Accessories release notes
 
+## 0.3.01 — 2026-11-30
+
+- 22 hats, hoods and helmets fitted to 3D Avatar Maker's Realistic body: a cloche, two monk's hoods, a pith helmet, a feather headdress, a veil, a maid's headband, a flat cap, two Christmas hats, a slouchy beanie, a top hat, a chef's hat, a fishing hat, a steel helmet, a knitted hat, a patrol cap, a sherpa hat, an aero cycling helmet, a swim cap, a sun visor and a riding helmet. Each keeps its own size, and the hair goes under it. Needs 3D Avatar Maker 0.1.72 or later.
+
 ## 0.3.00 — 2026-11-30
 
 - Fitted to 3D Avatar Maker's Realistic body, starting with the pieces worn on the head: 10 glasses and goggles (with a gas mask), 2 face masks, 6 earrings and a headset, a circlet, face piercings and a head mirror, and 6 antlers and horns. Each follows the head and its sliders, and the masks move with the mouth. They're in the Outfit tab. Needs 3D Avatar Maker 0.1.71 or later.

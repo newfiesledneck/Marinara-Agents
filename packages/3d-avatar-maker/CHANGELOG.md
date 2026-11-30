@@ -1,5 +1,11 @@
 # 3D Avatar Maker release notes
 
+## 0.1.72 — 2026-11-30
+
+- Hairstyles look more natural. The pixie and side part have fine, swept fringes with no band across the forehead. The undercut lies back close to the head, and the mohawk is a crest along the middle. Curly, straight and wavy hair have fuller hairlines with no stray strands. Ponytails, the braid, the bun and twin tails lie flat over the ears, with clean sideburns. Every strand narrows to a point at its root.
+- Hats: with 3D Avatar Maker: Accessories 0.3.01, the Outfit tab has 22 hats, hoods and helmets. Each keeps its own size. The hair moves to fit under it, pressed close to the head, and falls from under the brim.
+- Hoods, the veil and other close-fitting accessories that reach the neck and shoulders move with them as the head turns.
+
 ## 0.1.71 — 2026-11-30
 
 - Accessories: with 3D Avatar Maker: Accessories 0.3.00 installed, the Outfit tab has pages for glasses and goggles, face masks, earrings and headsets, circlets and face jewellery, and antlers and animal horns. Each piece is fitted to this body and follows the head as the sliders change it. Earrings move with the ears, glasses stay on the nose, antlers grow with the head's size, and face masks move with the mouth.
