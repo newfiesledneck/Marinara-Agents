@@ -57,7 +57,7 @@ const COVER_REACH = 0.02; // metres: a garment's point this near a point of the 
 const COVER_ACROSS = 0.009; // …if it lies over the skin, no further across it than this
 const TRIM_SHOWN = 0.004; // metres past a cut-out band (a lace trim) the skin under it stays drawn (coveredSkin)
 const FILL_AROUND = 0.75; // of a point of the skin's neighbours one garment must hide for it to hide that point too
-const COVER_NEAR = 0.012; // metres: a garment's cloth this near another's worn over it isn't drawn (hideUnder)
+const COVER_NEAR = 0.02; // metres: a garment's cloth this near another's worn over it isn't drawn (hideUnder): a belt loop or a band standing out between the outer one's points too
 const ENCLOSED = 600; // a patch of skin no bigger than this many points, one garment covering all round it, is covered too (coveredSkin)
 const LOOSE = 0.015; // a garment's points further than this off the skin hang: they share their weights with the cloth round them
 const SPREAD = 24; // how many times over
@@ -516,7 +516,10 @@ function garmentKit(body, family, variant) {
             }
           }
         // (A sewn-on piece's edges and a pocket's opening are edges however short: a belt loop is 2 cm round.)
-        if (round >= OPENING || loop.some((p) => raise[p] > 0 || lip[p] > 0.5)) for (const p of loop) inside[p] = 0;
+        // (Not a pocket's facing's, under the front: realistic-cut.js sewOn marks it, `raise` -1.)
+        const facing = loop.some((p) => raise[p] < 0);
+        if (!facing && (round >= OPENING || loop.some((p) => raise[p] > 0 || lip[p] > 0.5)))
+          for (const p of loop) inside[p] = 0;
       }
       for (let pass = 0; pass < 8; pass++)
         for (let p = 0; p < count; p++) {

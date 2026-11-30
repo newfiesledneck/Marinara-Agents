@@ -84,6 +84,13 @@ export function skinCloud(parts, thin = THIN) {
       count++;
     }
   if (!count) return null;
+  // (A cell past its points every way: a point just past its edge, a top's over the top of a skirt's waistband,
+  // still finds that edge, and is kept clear of it; outside the box it found nothing, and the band, standing out
+  // further, came through the top between that point and the next.)
+  for (let c = 0; c < 3; c++) {
+    low[c] -= CELL;
+    high[c] += CELL;
+  }
   const size = low.map((least, c) => Math.floor((high[c] - least) / CELL) + 1);
   const cellOf = (v) =>
     Math.floor((at[v * 3] - low[0]) / CELL) +

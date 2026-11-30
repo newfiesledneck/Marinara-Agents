@@ -1,5 +1,9 @@
 # 3D Avatar Maker release notes
 
+## 0.1.67 — 2026-11-29
+
+- A top worn over a skirt no longer shows the skirt's waistband and belt loop through it behind.
+
 ## 0.1.66 — 2026-11-29
 
 - In a VRM saved with a toon look, worn patches and frayed edges keep their pale threads.
