@@ -754,7 +754,9 @@ def ring_skirt(body, top, hem_at, clear, flare=0.0, around=120, step=0.012, ease
         for k in range(around):
             a, b = r * around + k, r * around + (k + 1) % around
             c, d = a + around, b + around
-            tris += [[a, b, d], [a, d, c]]
+            # (Wound so each faces out, away from the body: wound the other way, the skirts' normals faced in, and
+            # what's worn over a skirt wasn't kept outside it, nor its thickness laid on its outside.)
+            tris += [[a, d, b], [a, c, d]]
     cloth = Cloth(points, tris)
     cloth.ring = around
     return cloth

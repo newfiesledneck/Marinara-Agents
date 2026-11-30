@@ -8,6 +8,7 @@ import {
   CLOTH_COLOURS,
   CLOTH_THICKNESS,
   HEM_WIDTH,
+  UNDER_SHOWS,
   REALISTIC_FITS,
   EYE_COLOURS,
   EYE_PICTURES,
@@ -701,6 +702,32 @@ export function createPanel(actions) {
                   at: worn.hemWidth ?? 1,
                   onInput: (value) => put({ ...worn, hemWidth: Math.round(value * 100) / 100 }, false),
                   onReset: () => put({ ...worn, hemWidth: undefined }),
+                })
+              : null,
+            // (Tucked in, a top with a hem the maker cuts: realistic-clothes.js wornOf.)
+            slot === "top" && family?.edges?.hem?.type === "level"
+              ? h(
+                  "label",
+                  { class: "check" },
+                  h("input", {
+                    type: "checkbox",
+                    checked: Boolean(worn.tucked),
+                    onchange: (event) => put({ ...worn, tucked: event.target.checked || undefined }),
+                  }),
+                  " Tucked in: cut along the waistband of the pants or skirt worn with it and worn under it (with nothing worn below, it hangs as it is)",
+                )
+              : null,
+            // (How much the edges of what's worn under it show through it, a snug cut garment: realistic-finish.js.)
+            family?.edges && !family.hangs
+              ? slider({
+                  name: `${label}: show what's under it`,
+                  says: "When it's skin-tight or fitted, how strongly the edges of what's worn under it show through as lines: a pair of panties under leggings, a waistband under a fitted top, a bra under a tank top (a bra's at half). 100 is as made; at none it drapes over what's under it.",
+                  ends: ["None", "More"],
+                  least: UNDER_SHOWS[0],
+                  most: UNDER_SHOWS[1],
+                  at: worn.underShows ?? 1,
+                  onInput: (value) => put({ ...worn, underShows: Math.round(value * 100) / 100 }, false),
+                  onReset: () => put({ ...worn, underShows: undefined }),
                 })
               : null,
             // (How it fits, a family's that has fits: make_realistic.py tight_moves, settled_moves.)

@@ -317,6 +317,33 @@ Choices: **cups** (plunge, balconette, demi, full cup, triangle, bandeau, sports
 **straps** (regular, thin, wide, racerback, none) and **edges** (elastic, lace trim, bonded, binding). Ten presets;
 the plunge bra keeps its name.
 
+## Worn over and under
+
+- **Order:** garments are worn inner to outer by layer, then bra, panties, what's worn below, the top. A top and
+  what's worn below it follow Tucked in: untucked, the top is worn over it, a skirt too (which is on a layer further
+  out); tucked in, under it (`realistic-clothes.js` `wornOf`).
+- **Tucked in** (a look's realWear `top.tucked`, a top whose hem the maker cuts): the top's hem edge becomes the
+  waistband of what's worn below, 1.5 cm under its top (`realistic-cut.js` `variantOf` `tuck`, `TUCK_UNDER`), so
+  the band covers the cut and nothing goes on under it. With nothing worn below it hangs as it is.
+- **Over what's under:** a garment is pushed out to lie over each garment worn under it within 4 cm
+  (`UNDER_REACH`: a skirt's rings bridge the hollow of the back, and a top worn over it was left inside it there),
+  by 2.2 mm, or 3.5 mm for a skin-tight or fitted one (`OVER_SNUG`), the push evened over the cloth round it as
+  its fit has it (`FIT_EVEN`: once for skin-tight, twice for fitted, six times for relaxed and hanging, ten for
+  baggy). What's under gives its gripping bands (an elastic, a waistband, a casing) 1.5 mm more (`GRIP_SHOWS`).
+- **Lines of what's under:** a snug garment (skin-tight or fitted, not hanging) has the gripping edges of what's
+  worn under it drawn into its detail picture (`realistic-finish.js` `gripLines`): a ridge 0.9 mm high and 3.5 mm
+  either side along each edge, with a little shadow beside it, where the edge lies within 2 cm under its surface,
+  measured along the cloth on both garments as they're fitted. Thicker cloth than 0.7 mm shows less of it
+  (`LINE_CLOTH`). So a pair of panties shows under leggings, a waistband under a fitted top, a bra under a tank
+  top. Drawn, as the garment's points lie a centimetre and more apart and an elastic's narrow ridge built from them
+  came out a broad swell. A tucked-in top's hem shows nothing, and a bra's edges show half as strongly as made
+  (`UNDER_SLOT`: cups, band and straps are many lines). A garment's **Show what's under it** slider (a look's realWear
+  `underShows`, 0 to 2, `looks.js` `UNDER_SHOWS`; 1 as made) sets how strongly; at none there are no lines and it
+  drapes over what's under it as a relaxed one does.
+- Every garment faces out, away from the body. Skirts and dresses' skirts were built facing in (`tailor.py`
+  `ring_skirt`), so their thickness lay on their inside and what was worn over one wasn't kept outside it: a top
+  over a skirt came through it in patches.
+
 ## Thickness and hems
 
 Every garment has a thickness (`realistic-clothes.js` wear). Its cloth's inside lies where it's fitted, and its

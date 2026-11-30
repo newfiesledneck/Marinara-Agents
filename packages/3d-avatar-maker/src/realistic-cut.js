@@ -62,6 +62,7 @@ const CLEFT_TO = 0.06;
 // A split's arch: SPLIT_WIDE round the leg either side of its top, unless the edge says; its foot rounded off
 // into the hem (SPLIT_FOOT: the larger, the rounder and the more of the arch's height is left at its foot).
 const SPLIT_WIDE = 0.07;
+const TUCK_UNDER = 0.015; // metres under the top of the waistband a tucked-in top is cut (variantOf `tuck`)
 const SLIT_WIDE = 0.007; // metres either side of a slit's line at its foot: a narrow V, the two edges nearly meeting
 
 /**
@@ -452,7 +453,7 @@ export const EDGES = {
  * option it names filled in), file (the built base it's cut from: the family's, or `<family>-<base>` for a family
  * with `bases`, whose cut chooses one) }, or null for a family with no edges (one garment, as built).
  */
-export function variantOf(familyName, options = {}, { hemWidth = 1, splitWidth = 0 } = {}) {
+export function variantOf(familyName, options = {}, { hemWidth = 1, splitWidth = 0, tuck = null } = {}) {
   const family = GARMENTS.families[familyName];
   if (!family?.edges) return null;
   const edges = Object.fromEntries(Object.entries(family.edges).map(([name, edge]) => [name, { ...edge }]));
@@ -479,8 +480,13 @@ export function variantOf(familyName, options = {}, { hemWidth = 1, splitWidth =
   if (splitWidth > 0)
     for (const edge of Object.values(edges))
       if (edge.splitShape && edge.splitShape !== "none") edge.splitWidth = splitWidth;
+  // (Tucked in, a top: its hem cut along the waistband of what's worn below it, `tuck` (that edge's parameters),
+  // TUCK_UNDER under its top, where the band covers it, with no split: realistic-clothes.js wornOf.)
+  if (tuck && edges.hem?.type === "level")
+    edges.hem = { ...tuck, label: edges.hem.label, keep: "above", by: (tuck.by ?? 0) - TUCK_UNDER, splitShape: "none" };
+  const tuckKey = tuck ? `,tuck=${JSON.stringify(edges.hem)}` : "";
   // (Its hems and bands as wide as their finishes say, times `hemWidth`, a look's: looks.js HEM_WIDTH.)
-  const splitKey = splitWidth > 0 ? `,splitWidth=${splitWidth}` : "";
+  const splitKey = `${splitWidth > 0 ? `,splitWidth=${splitWidth}` : ""}${tuckKey}`;
   // (Its finishes in the order of the edges' numbers in a point's hem: its edges', then what's sewn on's, sewOn.)
   const finishes = [
     ...Object.keys(edges).map((edge) => finish[edge]),
