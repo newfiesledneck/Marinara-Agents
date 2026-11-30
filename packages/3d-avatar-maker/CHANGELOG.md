@@ -1,5 +1,9 @@
 # 3D Avatar Maker release notes
 
+## 0.1.70 — 2026-11-29
+
+- Tusks move with the lower lip as the mouth opens, talks, smiles or pouts, in the preview and in a saved VRM's expressions.
+
 ## 0.1.69 — 2026-11-29
 
 - Horns, tusks and a tail: four horn styles (nubs, swept back, ram's curl, tall) in any colour, small or large tusks, and a long tail with a spade at its tip in the skin's colour. They're on a new Body tab page, Horns, tusks and tail. Each follows the head and body sliders, and the horns and tusks grow with the head's size. Made in Blender by ThatOneCan, free to share (CC0).

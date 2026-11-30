@@ -4,6 +4,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.70",
+          "date": "2026-11-29",
+          "notes": "- Tusks move with the lower lip as the mouth opens, talks, smiles or pouts, in the preview and in a saved VRM's expressions.",
+          "highlight": false
+        },
+        {
           "version": "0.1.69",
           "date": "2026-11-29",
           "notes": "- Horns, tusks and a tail: four horn styles (nubs, swept back, ram's curl, tall) in any colour, small or large tusks, and a long tail with a spade at its tip in the skin's colour. They're on a new Body tab page, Horns, tusks and tail. Each follows the head and body sliders, and the horns and tusks grow with the head's size. Made in Blender by ThatOneCan, free to share (CC0).\n- The tail swings as the hips move and the legs push it aside, in the preview and in a saved VRM. It has its own Movement switch and amount.\n- Tieflings have ram's horns and a tail, and half-orcs small tusks.\n- The Race page and the horn and tusk choices have pictures.",
@@ -115,12 +121,6 @@
           "version": "0.1.51",
           "date": "2026-11-29",
           "notes": "- Edges and hems are clean: a garment's edges and the line where a band meets its cloth are smooth curves, not zigzags.\n- A Hem width slider under each cut garment makes its hems, bands and trims narrower or wider.\n- Lace on a string side stays whole: where a garment is string-thin its lace is drawn solid, easing into open lace, and narrow lace sides keep their lace without the scallops cutting through.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.50",
-          "date": "2026-11-29",
-          "notes": "- Panties cover the crotch again: a gusset strip runs under it from front to back, which 0.1.47 had cut away.\n- Booty shorts no longer hang a flap of cloth between the thighs behind.\n- Waistband shapes look as they say: Straight reads straight from the front, Curved dips to the middle, and High on the hips lifts the whole side of a pair of panties, keeping it as tall. Pants and skirts have the same Waistband shape choice as panties.\n- Dresses have a Fit too: skin-tight (close over the hips and thighs), fitted, relaxed and baggy, the bodice and skirt letting out together.",
           "highlight": false
         }
       ]

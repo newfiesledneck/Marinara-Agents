@@ -32,7 +32,7 @@ export function partsWorn(look) {
 
 /**
  * The parts `look` wears, made for this body: [{ kind, geometry, material, centreline (the tail's, as moved),
- * joints (the file's) }]. `skins`: the skin a part is carried by, as built and as shaped ({ head, torso }: each
+ * joints (the file's), roots (as built), side (which root each point goes with) }]. `skins`: the skin a part is carried by, as built and as shaped ({ head, torso }: each
  * { base, shaped }, positions). `grow`: how much larger the head is made (realistic.js addHeadSize: 1 its own),
  * which the horns and tusks grow by too, round their roots. `skin`: the skin's colour, which the tail is.
  */
@@ -50,6 +50,7 @@ export async function partsFor(look, skins, grow, skin) {
     const roots = mesh.roots ?? [];
     const rootMoves = roots.map((root) => moveAt(root, base, shaped));
     // (Each point goes with the root nearest it: a pair's two sides move apart as the head widens.)
+    const side = new Uint8Array(position.length / 3);
     for (let v = 0; v < position.length / 3; v++) {
       let near = 0;
       let nearest = Infinity;
@@ -59,6 +60,7 @@ export async function partsFor(look, skins, grow, skin) {
       });
       const root = roots[near];
       if (!root) continue;
+      side[v] = near;
       const scale = kind === "tail" ? 1 : grow;
       for (let c = 0; c < 3; c++)
         position[v * 3 + c] = root[c] + (position[v * 3 + c] - root[c]) * scale + rootMoves[near][c];
@@ -83,7 +85,7 @@ export async function partsFor(look, skins, grow, skin) {
       kind === "tail" && mesh.centreline
         ? mesh.centreline.map((point) => point.map((value, c) => value + (rootMoves[0]?.[c] ?? 0)))
         : null;
-    made.push({ piece, kind, geometry: own, material, centreline, joints: packed.joints });
+    made.push({ piece, kind, geometry: own, material, centreline, joints: packed.joints, roots, side });
   }
   return made;
 }

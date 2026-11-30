@@ -3658,6 +3658,14 @@ for (const figure of Object.values(made)) figure.dispose();
       const part = (of, name) => of.meshes.find((each) => each.name === name);
       for (const name of ["horns-ram", "tusks-small", "tail"])
         assert.ok(part(worn, name), `realistic: wears its ${name}`);
+      // (The tusks go down with the lower lip as the mouth opens, both alike.)
+      const tusks = part(worn, "tusks-small");
+      const open = tusks.geometry.morphAttributes.position[tusks.morphTargetDictionary.aa];
+      const drops = Array.from({ length: open.count }, (_, p) => open.getY(p));
+      assert.ok(
+        Math.max(...drops) < -0.002 && Math.max(...drops) - Math.min(...drops) < 1e-6,
+        `realistic: the tusks drop with the lower lip as the mouth opens (${(Math.min(...drops) * 1000).toFixed(1)} mm)`,
+      );
       const width = (of) => new Box3().setFromObject(part(of, "horns-ram")).getSize(new Vector3()).x;
       const grown = bare(await createAvatar({ ...horned, realShape: { gender: 1, head_size: 1 } }, "Test", "auto"));
       assert.ok(

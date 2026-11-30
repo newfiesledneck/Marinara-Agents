@@ -315,6 +315,41 @@ function addHeadSize(file, meshes) {
   file.keys?.push(HEAD_SIZE);
 }
 
+/**
+ * A pair of tusks' face moves (FACE_MOVES, as a mesh's morph attributes): each tusk moved whole as the lower lip
+ * beside its root is, so it rises from the lip as the mouth opens, smiles or pouts. The lip there is the skin
+ * nearest the root that the mouth's opening (`aa`) moves down by LIP_DROPS at least (not the upper lip, which
+ * meets it there), LIP_TIES points of it, shared as carry.js shares them. `side`: which root each point goes with.
+ */
+const LIP_DROPS = 0.002;
+const LIP_TIES = 4;
+function tuskMoves(head, roots, side) {
+  const open = wholeMove(head, "aa");
+  const lip = [];
+  for (let v = 0; v < open.length / 3; v++) if (open[v * 3 + 1] < -LIP_DROPS) lip.push(v);
+  if (!lip.length) return [];
+  const ties = roots.map((root) => {
+    const near = lip
+      .map((v) => [v, Math.hypot(...[0, 1, 2].map((c) => head.position[v * 3 + c] - root[c]))])
+      .sort((a, b) => a[1] - b[1])
+      .slice(0, LIP_TIES);
+    const total = near.reduce((sum, [, d]) => sum + 1 / (d + 1e-4), 0);
+    return near.map(([v, d]) => [v, 1 / (d + 1e-4) / total]);
+  });
+  return FACE_MOVES.flatMap((key) => {
+    if (!head.morphs[key]) return [];
+    const whole = wholeMove(head, key);
+    const at = ties.map((tie) =>
+      [0, 1, 2].map((c) => tie.reduce((sum, [v, share]) => sum + whole[v * 3 + c] * share, 0)),
+    );
+    const moves = new Float32Array(side.length * 3);
+    for (let p = 0; p < side.length; p++) moves.set(at[side[p]], p * 3);
+    const attribute = new BufferAttribute(moves, 3);
+    attribute.name = key;
+    return [attribute];
+  });
+}
+
 /** A mesh's key as a move for every one of its vertices (made once a key and kept). */
 function wholeMove(mesh, key) {
   mesh.whole ??= {};
@@ -1083,8 +1118,18 @@ export async function createRealistic(look = {}) {
     1 + HEAD_GROWS * (weights[HEAD_SIZE] ?? 0),
     skinColourOf(filled),
   );
-  for (const { piece, kind, geometry, material, centreline, joints } of parts) {
+  for (const { piece, kind, geometry, material, centreline, joints, roots, side } of parts) {
+    // (Tusks go with the lower lip as the mouth opens and moves: tuskMoves.)
+    const moves = kind === "tusks" ? tuskMoves(body.head, roots, side) : [];
+    if (moves.length) {
+      geometry.morphAttributes.position = moves;
+      geometry.morphTargetsRelative = true;
+    }
     const made = skinned(piece, geometry, material, joints, bones, root);
+    if (moves.length) {
+      made.morphTargetDictionary = Object.fromEntries(moves.map((move, i) => [move.name, i]));
+      made.morphTargetInfluences = moves.map(() => 0);
+    }
     if (kind === "tail") soft.wearTail(made, centreline);
     owned.push(() => {
       geometry.dispose();
