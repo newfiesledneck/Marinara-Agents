@@ -1,5 +1,11 @@
 # 3D Avatar Maker: Accessories release notes
 
+## 0.3.02 — 2026-11-30
+
+- Jewellery fitted to 3D Avatar Maker's Realistic body: 7 necklaces, chokers and collars (a stethoscope among them), 4 bracelets, 5 anklets, and 4 navel and belly pieces.
+- 16 new piercings made in Blender by ThatOneCan (CC0): ear studs, small ear hoops, helix rings and an industrial bar; an eyebrow bar and ring; a nostril stud and ring, a septum ring and a bridge bar; a labret stud, a lip ring, snake bites and a medusa stud; and a navel bar and ring. Lip and nose piercings move with the face.
+- Needs 3D Avatar Maker 0.1.73 or later.
+
 ## 0.3.01 — 2026-11-30
 
 - 22 hats, hoods and helmets fitted to 3D Avatar Maker's Realistic body: a cloche, two monk's hoods, a pith helmet, a feather headdress, a veil, a maid's headband, a flat cap, two Christmas hats, a slouchy beanie, a top hat, a chef's hat, a fishing hat, a steel helmet, a knitted hat, a patrol cap, a sherpa hat, an aero cycling helmet, a swim cap, a sun visor and a riding helmet. Each keeps its own size, and the hair goes under it. Needs 3D Avatar Maker 0.1.72 or later.

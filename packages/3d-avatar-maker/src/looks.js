@@ -1348,12 +1348,27 @@ export const ACCESSORY_SLOTS = [
   ["face", "Glasses and goggles", "Glasses, sunglasses, goggles and a gas mask, over the eyes."],
   ["mouth", "Face masks", "A mask over the mouth and nose."],
   ["ears", "Earrings and headsets", "Earrings, ear piercings and a headset."],
+  ["eyebrow", "Eyebrow piercings", "A bar or a ring through the outer end of an eyebrow."],
+  [
+    "nose",
+    "Nose piercings",
+    "A stud or ring in a nostril, a septum ring, or a bar across the bridge. It moves with the nose as the face does.",
+  ],
+  [
+    "lips",
+    "Lip piercings",
+    "A stud under the lip, a lip ring, snake bites or a stud above the lip. It moves with the lips as the mouth does.",
+  ],
   ["brow", "Circlets and face jewellery", "A circlet, face piercings or a head mirror."],
   [
     "horns",
     "Antlers and animal horns",
     "Antlers and horns from the packs, worn as well as or instead of the Race page's horns.",
   ],
+  ["neck", "Necklaces and chokers", "A necklace, a choker or a collar, lying on the neck and chest as they move."],
+  ["wrists", "Bracelets", "A bracelet or bangles on one wrist, turning with the forearm."],
+  ["ankles", "Anklets", "An anklet on the left ankle."],
+  ["belly", "Navel piercings and belly jewellery", "A navel bar or ring, or jewellery round the belly."],
 ];
 /**
  * Horns, tusks and a tail (realistic-parts.js; made in Blender by ThatOneCan, CC0): [value, label, what it is].
