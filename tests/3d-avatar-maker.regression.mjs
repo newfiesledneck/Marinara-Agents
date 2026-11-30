@@ -13,7 +13,24 @@ import { fileURLToPath } from "node:url";
 import { Box3, Color, Vector3 } from "three";
 
 const kitRoot = join(dirname(fileURLToPath(import.meta.url)), "../packages/3d-avatar-maker/kit");
+const packagesRoot = join(dirname(fileURLToPath(import.meta.url)), "../packages");
+// (The accessory pack, as the Engine would list and serve it installed: packs.js.)
+const PACK_ID = "3d-avatar-maker-wardrobe-accessories";
+const packManifest = async () => JSON.parse(await readFile(join(packagesRoot, PACK_ID, "manifest.json"), "utf8"));
 globalThis.fetch = async (url) => {
+  const path = String(url).split("?")[0];
+  if (path === "/api/capability-packages/installed")
+    return new Response(
+      JSON.stringify([{ id: PACK_ID, version: "test", status: "active", manifest: await packManifest() }]),
+    );
+  const asset = /^\/api\/capability-packages\/([a-z0-9-]+)\/assets\/(.+)$/u.exec(path);
+  if (asset) {
+    try {
+      return new Response(await readFile(join(packagesRoot, asset[1], asset[2])), { status: 200 });
+    } catch {
+      return new Response("missing", { status: 404 });
+    }
+  }
   const name = String(url).split("/kit/")[1]?.split("?")[0];
   try {
     return new Response(await readFile(join(kitRoot, name)), { status: 200 });
@@ -3658,6 +3675,14 @@ for (const figure of Object.values(made)) figure.dispose();
       const part = (of, name) => of.meshes.find((each) => each.name === name);
       for (const name of ["horns-ram", "tusks-small", "tail"])
         assert.ok(part(worn, name), `realistic: wears its ${name}`);
+      // (The tusks go down with the lower lip as the mouth opens, both alike.)
+      const tusks = part(worn, "tusks-small");
+      const open = tusks.geometry.morphAttributes.position[tusks.morphTargetDictionary.aa];
+      const drops = Array.from({ length: open.count }, (_, p) => open.getY(p));
+      assert.ok(
+        Math.max(...drops) < -0.002 && Math.max(...drops) - Math.min(...drops) < 1e-6,
+        `realistic: the tusks drop with the lower lip as the mouth opens (${(Math.min(...drops) * 1000).toFixed(1)} mm)`,
+      );
       const width = (of) => new Box3().setFromObject(part(of, "horns-ram")).getSize(new Vector3()).x;
       const grown = bare(await createAvatar({ ...horned, realShape: { gender: 1, head_size: 1 } }, "Test", "auto"));
       assert.ok(
@@ -3681,6 +3706,72 @@ for (const figure of Object.values(made)) figure.dispose();
         "with its Movement off, no chain",
       );
       for (const made of [worn, grown, still]) made.dispose();
+    }
+    // Accessories from a pack (packs.js, realistic-accessories.js): its index read as untrusted data, its pieces
+    // worn on the head as the sliders shape it, a hood leaving the hair out, a mask opening with the mouth, and a
+    // CC BY piece's credit in every saved file.
+    {
+      const { ACCESSORIES, accessoryCredits, loadPacks, readPack } =
+        await import("../packages/3d-avatar-maker/src/packs.js");
+      const installed = { id: PACK_ID, version: "test", status: "active", manifest: await packManifest() };
+      const index = JSON.parse(await readFile(join(packagesRoot, PACK_ID, "avatar-pack.json"), "utf8"));
+      const ids = Object.keys(index.pieces);
+      assert.equal(readPack(installed, index).length, ids.length, "realistic: every piece of the pack is read");
+      assert.equal(readPack(installed, { ...index, body: 1 }).length, 0, "and none of a pack for another body");
+      assert.equal(readPack({ ...installed, id: "someone-else" }, index).length, 0, "or another package's");
+      const one = (entry) =>
+        readPack(installed, { ...index, pieces: { [ids[0]]: { ...index.pieces[ids[0]], ...entry } } });
+      for (const [bad, why] of [
+        [{ licence: "CC-BY-4.0", credit: null }, "a CC BY piece without its credit"],
+        [{ slot: "wings" }, "a slot the maker hasn't"],
+        [{ bundle: "elsewhere/x.pack.png" }, "a bundle the pack doesn't declare"],
+        [{ hides: ["body"] }, "hiding what it can't"],
+      ])
+        assert.equal(one(bad).length, 0, `realistic: a piece with ${why} is left out`);
+      await loadPacks();
+      assert.equal(ACCESSORIES.size, ids.length, "realistic: the installed pack's pieces are offered");
+      assert.deepEqual(
+        checkLook({ realAccessories: { ears: "not_installed", wings: "bat_wings", face: "Bad Id" } }).realAccessories,
+        { ears: "not_installed" },
+        "realistic: a piece whose pack isn't installed is kept, in a slot there is",
+      );
+      const worn = real({
+        realHair: "eve",
+        realAccessories: { ears: "elvs_double_hoops", face: "gredal_gas_mask", mouth: "elvs_covid_mask" },
+      });
+      const figure = bare(await createAvatar(worn, "Test", "auto"));
+      for (const id of Object.values(worn.realAccessories))
+        assert.ok(mesh(figure, `acc-${id}`), `realistic: wears ${id}`);
+      assert.ok(!mesh(figure, "hair"), "realistic: no hair under the gas mask's hood");
+      const masked = mesh(figure, "acc-elvs_covid_mask");
+      const open = masked.geometry.morphAttributes.position[masked.morphTargetDictionary.aa];
+      assert.ok(
+        Array.from({ length: open.count }, (_, p) => open.getY(p)).some((y) => y < -0.002),
+        "realistic: a face mask opens with the mouth",
+      );
+      // (A pair of earrings moves apart as the ears do.)
+      const apart = (of) => {
+        const box = new Box3().setFromObject(mesh(of, "acc-elvs_double_hoops"));
+        return box.max.x - box.min.x;
+      };
+      const wide = bare(
+        await createAvatar({ ...worn, realShape: { gender: 1, head_width: 1, ears_out: 1 } }, "Test", "auto"),
+      );
+      assert.ok(apart(wide) > apart(figure) + 0.004, "realistic: earrings move apart as the head and ears widen");
+      const credits = accessoryCredits(worn);
+      assert.ok(
+        credits.length === 3 && credits.every((credit) => credit.includes("Realistic body")),
+        "three CC BY credits",
+      );
+      const { json } = readGlb(
+        (await exportVrm(figure, { look: worn, name: "Masks", terms: { author: "Tester" } })).bytes,
+      );
+      const meta = json.extensions.VRMC_vrm.meta;
+      assert.ok(
+        credits.every((credit) => meta.thirdPartyLicenses.includes(credit)) && meta.creditNotation === "required",
+        "realistic: a saved VRM carries their credits and asks for them",
+      );
+      for (const made of [figure, wide]) made.dispose();
     }
     assert.deepEqual(lookInGlb(saved.bytes).look, look, "and its look");
     const loader = new GLTFLoader();

@@ -10,8 +10,8 @@
   },
   "id": "3d-avatar-maker-wardrobe-accessories",
   "name": "3D Avatar Maker: Accessories",
-  "version": "0.2.04",
-  "description": "111 more accessories for 3D Avatar Maker's Clothes and Hair tabs, from the MakeHuman community and free to share with credit to their makers (CC BY; a saved avatar carries the credits). Needs 3D Avatar Maker 0.1.10 or later. Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Clothes.",
+  "version": "0.3.00",
+  "description": "27 accessories for 3D Avatar Maker's Outfit tab, fitted to its body: glasses, masks, earrings, circlets, antlers and horns, from the MakeHuman community and free to share, some with credit to their makers (CC BY; a saved avatar carries the credits). Needs 3D Avatar Maker 0.1.71 or later. Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Outfit.",
   "engine": {
     "min": "2.4.6",
     "maxExclusive": "4.0.0"
@@ -26,145 +26,49 @@
     "assets": {
       "paths": [
         "avatar-pack.json",
-        "hair/elvs_50s_updo.pack.png",
-        "hair/elvs_adrienne_hair.pack.png",
-        "hair/elvs_ashley_may_hair.pack.png",
-        "hair/elvs_braid_bun.pack.png",
-        "hair/elvs_daisy_hair.pack.png",
-        "hair/elvs_hazel_hair.pack.png",
-        "hair/elvs_island_princess_hair.pack.png",
-        "hair/elvs_katherine_hair.pack.png",
-        "hair/elvs_keylth_hair.pack.png",
-        "hair/elvs_lady_hippy_hair.pack.png",
-        "hair/elvs_maxwell_hair.pack.png",
-        "hair/elvs_short_daisy_hair.pack.png",
-        "hair/elvs_that_80s_babe_hair.pack.png",
-        "hair/elvs_wavy_bob.pack.png",
-        "wardrobe/accessories.pack.png",
-        "wardrobe/armour.pack.png",
-        "wardrobe/extras.pack.png",
-        "wardrobe/feet.pack.png",
-        "wardrobe/hands.pack.png",
-        "wardrobe/head.pack.png",
-        "wardrobe/objects.pack.png"
+        "realistic/face.pack.png",
+        "realistic/mouth.pack.png",
+        "realistic/ears.pack.png",
+        "realistic/brow.pack.png",
+        "realistic/horns.pack.png"
       ]
     }
   },
   "files": [
     {
       "path": "agents.json",
-      "sha256": "ca7706aa43c265abcf63abb6c21daf158de27c5f65a6834c9c9c0ed7f9cf1bda",
-      "bytes": 800
+      "sha256": "7c402b3b60f4663351a6bf9ae2e4203d3bf12d94320e2c707ad1c32a431c0af9",
+      "bytes": 863
     },
     {
       "path": "avatar-pack.json",
-      "sha256": "e9628593e1a7faf0f646170b043371c9291631abef46c88bff751beb49d4082b",
-      "bytes": 70940
+      "sha256": "03c806ff40e494bcd9c3d142dbd802bb7864a1fd0e193485644ddf6784073147",
+      "bytes": 10902
     },
     {
-      "path": "hair/elvs_50s_updo.pack.png",
-      "sha256": "aaf4ddc2dfa17d3256f432dd3fe5764ac781cd39fa73479c2323b0aacbb36f2e",
-      "bytes": 486776
+      "path": "realistic/face.pack.png",
+      "sha256": "ffc8847e30684cd4b0db5a4d0e77a3bfa9d200cf6d95504f417219c7db61d8ba",
+      "bytes": 455957
     },
     {
-      "path": "hair/elvs_adrienne_hair.pack.png",
-      "sha256": "3cb2a97213703b025406f57c561010358a579ce4a9ea3adddf7c4e0526970a64",
-      "bytes": 1208472
+      "path": "realistic/mouth.pack.png",
+      "sha256": "24af5a3e4ea1160cfa869ef9193d65fb8d99166b7c7950c9f804a39503063aae",
+      "bytes": 112776
     },
     {
-      "path": "hair/elvs_ashley_may_hair.pack.png",
-      "sha256": "a1bcebfdb39a74fd21526b94d1d69cf149e590ee562bcfe0c82cedb542bd7a93",
-      "bytes": 1108376
+      "path": "realistic/ears.pack.png",
+      "sha256": "ab46c50cfa08ccf0f1eb0f91f78e1a3f537e627efdd1c3ef09718577cd19a25f",
+      "bytes": 475246
     },
     {
-      "path": "hair/elvs_braid_bun.pack.png",
-      "sha256": "b2e658b652ec7de13803059494872e9e1ec843500fd115022006cedf058d5164",
-      "bytes": 1348843
+      "path": "realistic/brow.pack.png",
+      "sha256": "97e38dc1755a1be593227b33a5fe6bb5f89373bb692e684531f3b4d94708f325",
+      "bytes": 225984
     },
     {
-      "path": "hair/elvs_daisy_hair.pack.png",
-      "sha256": "ddd5c97ac2e91f01627b17c73d88ac0aae37e5a5f9c2270cdbfa74244895a8e8",
-      "bytes": 952883
-    },
-    {
-      "path": "hair/elvs_hazel_hair.pack.png",
-      "sha256": "db881f115ca7c05ca0027e1fc0865a222142e6eebdd2845ae6d0039d5c8b536d",
-      "bytes": 755331
-    },
-    {
-      "path": "hair/elvs_island_princess_hair.pack.png",
-      "sha256": "0e717027d942e82b35f417cd3818045104a5069d0a8f8ba01373dfeb8001c06a",
-      "bytes": 1053296
-    },
-    {
-      "path": "hair/elvs_katherine_hair.pack.png",
-      "sha256": "86b37067df9ee706070cd47606f4533bb9ab75d18484218a20f7de495775cbae",
-      "bytes": 627925
-    },
-    {
-      "path": "hair/elvs_keylth_hair.pack.png",
-      "sha256": "bba0c1821d73872db5d5b6406b262a21c0860f78f9158133fe9a07c48cbd4c9c",
-      "bytes": 1177262
-    },
-    {
-      "path": "hair/elvs_lady_hippy_hair.pack.png",
-      "sha256": "7249f14e61fec5f7b6dd0183a0d8659500f9c844c039404660a7a127e38ed78e",
-      "bytes": 900247
-    },
-    {
-      "path": "hair/elvs_maxwell_hair.pack.png",
-      "sha256": "e5a25a1abd47349168dc072a9f4c1d9e51eff65a39185a52f0ea6b65c35f3dd9",
-      "bytes": 246895
-    },
-    {
-      "path": "hair/elvs_short_daisy_hair.pack.png",
-      "sha256": "5cadde2b2852fe03141e7b38fd8647601af32cef756340c43867efa04a19db89",
-      "bytes": 632696
-    },
-    {
-      "path": "hair/elvs_that_80s_babe_hair.pack.png",
-      "sha256": "c51479c30219214ca6d46f7ff7cec764d45508b53a781311b25020683f06f510",
-      "bytes": 1696279
-    },
-    {
-      "path": "hair/elvs_wavy_bob.pack.png",
-      "sha256": "fc23f6377343bbf5013c0de740c37e42ef4d748c82a19727989e4417cf738b8b",
-      "bytes": 515089
-    },
-    {
-      "path": "wardrobe/accessories.pack.png",
-      "sha256": "551169105c19a4c5218f3942ad5dd9f7d9db0577b74555c1feb2ba7ebc3e1745",
-      "bytes": 17497599
-    },
-    {
-      "path": "wardrobe/armour.pack.png",
-      "sha256": "d66f5c037de002372b47ddd7b01e645c09e43ed99cba0a688e4436f5e2b44337",
-      "bytes": 1462632
-    },
-    {
-      "path": "wardrobe/extras.pack.png",
-      "sha256": "445a6a91b415181f2250a1e9118524abcc445c897d8c4e1e1a808e75be94d657",
-      "bytes": 1077891
-    },
-    {
-      "path": "wardrobe/feet.pack.png",
-      "sha256": "b6fb430afac2e30cb700922e6e5e878430ed1385c8eb53779a767f2b8d870f37",
-      "bytes": 1082814
-    },
-    {
-      "path": "wardrobe/hands.pack.png",
-      "sha256": "5805793b8a5b00ab282abdd7d2c05fd06baf03318d7b5f6c012c3b8246aa6bbf",
-      "bytes": 1507371
-    },
-    {
-      "path": "wardrobe/head.pack.png",
-      "sha256": "7eee7f12f6e6e9550883f77ec68fbdfc7cea97857b78b28b8c1e3eaeeb8c1b7a",
-      "bytes": 8562405
-    },
-    {
-      "path": "wardrobe/objects.pack.png",
-      "sha256": "122f8b190f64ea90adb734ce75db0aecd4b790f940f8f8444ec63e267c7c492f",
-      "bytes": 9761543
+      "path": "realistic/horns.pack.png",
+      "sha256": "28529448a519a6e1b7e0b2a245cef49ebed68bc041ca3bd40a1d119293dbff07",
+      "bytes": 249665
     }
   ],
   "permissions": [],

@@ -9,6 +9,8 @@
 //                                      under it, freckles and how much of a fantasy colour (colours.skin), 0 to 1
 //     realHair, hairTint,              a hair style (REALISTIC_HAIR) and its colour (0xRRGGBB)
 //     realBrows, realBeard,            a brow style (1 … REALISTIC_BROWS) and a beard (REALISTIC_BEARDS)
+//     realAccessories: { slot: id },   an accessory from an installed pack in each of ACCESSORY_SLOTS (packs.js); one
+//                                      whose pack isn't installed is kept, and not drawn, until it is
 //     realHorns, realTusks, realTail,  horns and tusks (REALISTIC_HORNS, REALISTIC_TUSKS: a style or "none") and
 //                                      a tail (true), with colours.horns (realistic-parts.js)
 //     eyePicture,                      an eye picture (EYE_PICTURES), or "tint": the grey iris in colours.eyes
@@ -84,6 +86,15 @@ export function checkLook(raw) {
   if (REALISTIC_TUSKS.some(([style]) => style === raw.realTusks) && raw.realTusks !== BARE)
     look.realTusks = raw.realTusks;
   if (raw.realTail === true) look.realTail = true;
+  // (Accessories from the packs, one a slot: kept by their id while their pack isn't installed.)
+  if (isRecord(raw.realAccessories)) {
+    const worn = Object.fromEntries(
+      ACCESSORY_SLOTS.map(([slot]) => [slot, raw.realAccessories[slot]]).filter(
+        ([, id]) => typeof id === "string" && PIECE_ID.test(id),
+      ),
+    );
+    if (Object.keys(worn).length) look.realAccessories = worn;
+  }
   if (raw.eyePicture === TINT || EYE_PICTURES.some(([picture]) => picture === raw.eyePicture))
     look.eyePicture = raw.eyePicture;
   if (typeof raw.toenails === "boolean") look.toenails = raw.toenails;
@@ -1320,6 +1331,23 @@ export const RACES = [
       horns: "ram",
       tail: true,
     },
+  ],
+];
+/** An accessory's id, as a pack names it (packs.js). */
+export const PIECE_ID = /^[a-z0-9_]{1,80}$/u;
+/**
+ * Where the accessories from the packs (packs.js) are worn, one in each: [slot, label, what goes there]. A pack's
+ * piece names its slot; the Outfit tab lists them by it.
+ */
+export const ACCESSORY_SLOTS = [
+  ["face", "Glasses and goggles", "Glasses, sunglasses, goggles and a gas mask, over the eyes."],
+  ["mouth", "Face masks", "A mask over the mouth and nose."],
+  ["ears", "Earrings and headsets", "Earrings, ear piercings and a headset."],
+  ["brow", "Circlets and face jewellery", "A circlet, face piercings or a head mirror."],
+  [
+    "horns",
+    "Antlers and animal horns",
+    "Antlers and horns from the packs, worn as well as or instead of the Race page's horns.",
   ],
 ];
 /**

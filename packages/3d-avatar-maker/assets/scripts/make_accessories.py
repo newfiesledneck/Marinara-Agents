@@ -1,0 +1,607 @@
+"""The accessories pack's head pieces, refitted from the retired MakeHuman female body to the Realistic body.
+
+Writes assets/models/accessories/realistic-acc-<id>.glb for each piece in PIECES: one mesh named <id>, bound whole to
+the Head joint of the Realistic rig (make_realistic.py make_rig), with its own picture, and glTF extras
+`{ id, slot, kind, roots }`: `kind` "rigid" (moved whole) or "hug" (bent to the face, kept CLEAR of it), and `roots`, a
+point on the skin for each of its rigid parts (or the face's middle, for a hug), in glTF's axes, for the maker to carry
+each part with the skin under it as the sliders change the head.
+
+The pieces are their authors' (avatar-pack.json: licence, author, credit), as the pack fitted them to the old body
+(assets/models/packs/3d-avatar-maker-wardrobe-accessories/outfit-<id>.glb, read as they are). The refit is
+ThatOneCan's, by the same method for every piece:
+
+- Landmarks measured the same way on both heads (old_landmarks, new_landmarks: the eyes, the mouth's corners and
+  middle, the nose's tip and bridge, the chin, the forehead, crown, back of the skull and nape, the temples, a ring
+  of points over the skull, and each ear's top, lobe, front, back and outermost point, the ear found as what stands
+  out of the side of the head).
+- A smooth warp of space between them (a thin-plate spline, TPS), then refined by points all over the old head
+  carried onto the new one's skin (warp).
+- Rigid pieces: each part (pieces of the mesh within GROUP_GAP of each other) moved whole by the rotation, uniform
+  scale and move that best matches where the warp puts it, weighted to its points near the skin (fit_rigid). Hugging
+  pieces: warped, then kept CLEAR off the skin (keep_clear).
+
+The old female body comes from git (`OLD_BODY`, else `git show` of OLD_COMMIT).
+
+    blender --background --factory-startup --disable-autoexec --python make_accessories.py [-- <id> ...]
+"""
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+import bpy
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import make_realistic as mr  # noqa: E402  (the Realistic body: its character, rig and files)
+
+PACKAGE = os.path.normpath(os.path.join(HERE, "..", ".."))
+SOURCES = os.path.join(PACKAGE, "assets", "models", "packs", "3d-avatar-maker-wardrobe-accessories")
+INDEX = os.path.join(PACKAGE, "..", "3d-avatar-maker-wardrobe-accessories", "avatar-pack.json")
+OUT = os.path.join(PACKAGE, "assets", "models", "accessories")
+OLD_COMMIT = "bfae62064"
+OLD_BODY = "packages/3d-avatar-maker/assets/models/avatar-female.glb"
+log = mr.log
+
+# The pieces refitted, by slot; and how each is moved (KIND: "hug" for those bent to the face, else rigid).
+PIECES = {
+    "face": ["spamrakuen_sagerfrogs_glasses_01", "spamrakuen_sagerfrogs_glasses_02", "spamrakuen_sagerfrogs_glasses_03",
+             "spamrakuen_sagerfrogs_glasses_04", "spamrakuen_tbm_glasses_frames_01", "toigo_round_glasses_leopard",
+             "elvs_covid_goggles1", "gredal_gas_mask", "punkduck_goggles", "punkduck_sport_sunglasses"],
+    "mouth": ["elvs_covid_mask", "joepal_medical_mouth_protection"],
+    "ears": ["elvs_double_hoops", "elvs_twisty_hoops1", "elvs_f_earring_array1_l", "punkduck_pearl_chain_earrings",
+             "punkduck_wireless_headset", "toigo_pearl_earrings"],
+    "brow": ["elvs_m_facial_jewel_array1", "punkduck_brass_circlet_crown", "punkduck_head_mirror"],
+    "horns": ["elvs_deer_antlers_1", "elvs_moose_antlers_1", "elvs_gazelle_horns_1", "elvs_gazelle_horns_2",
+              "elvs_longhorn_steer_horns_1", "elvs_unicorn_horn_1"],
+}
+KIND = {"elvs_covid_mask": "hug", "joepal_medical_mouth_protection": "hug", "gredal_gas_mask": "hug"}
+CLEAR = {"elvs_covid_mask": 0.002, "joepal_medical_mouth_protection": 0.0015, "gredal_gas_mask": 0.0025}  # metres off the skin
+# Rigid pieces that rest on the skin, kept this far off it where the fit leaves them nearer (glasses' temples over the
+# ears, a band round the head): only those points are moved, the move spread smoothly along the piece. Not the ear
+# pieces (their posts go through the lobes), the face piercings (through the skin), or horns (rooted in the skull).
+RELIEVE = {"face": 0.0008, "brow": 0.001, "punkduck_wireless_headset": 0.003}
+NOT_RELIEVED = {"elvs_m_facial_jewel_array1"}
+THIN = {"elvs_m_facial_jewel_array1": 4000}  # triangles at most, for the heavy ones
+EAR_OUT = 0.005  # how far out of the head's own curve an ear stands, at least
+GROUP_GAP = 0.004
+WHOLE = {"punkduck_wireless_headset", "punkduck_head_mirror"}  # moved as one part however many pieces they're in
+SMALL = 0.05
+HEM = {"gredal_gas_mask": 0.012}  # hoods whose edge is drawn in to this far off the skin, at most (draw_hem)
+THROUGH = 0.006
+HORN_SINK = 0.002  # how deep a horn's base goes into the skin at least
+STUD_UNDER = 0.3  # the most of an earring under the skin (its post through the lobe), as a share of its points  # how deep under a hugging piece the skin is looked for  # a part smaller than this each way keeps the head's own scale  # pieces of a mesh this near each other move as one part
+WRAPS = 0.1  # a part wider than this goes round the head: its root is the slot's own point (ROOT_OF), not its nearest skin
+ROOT_OF = {"face": "nasion", "mouth": "midface", "ears": "crown", "brow": "forehead"}  # (a horn's is always its nearest skin)
+
+
+# ── The two heads ───────────────────────────────────────────────────────────────────────────────────────
+
+
+def read_glb(path):
+    """A .glb's JSON and a reader of its accessors (as float arrays, rows of components)."""
+    with open(path, "rb") as f:
+        data = f.read()
+    length = int.from_bytes(data[12:16], "little")
+    doc = json.loads(data[20 : 20 + length])
+    binary = data[20 + length + 8 :]
+    types = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
+    sizes = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
+
+    def accessor(i):
+        a = doc["accessors"][i]
+        view = doc["bufferViews"][a["bufferView"]]
+        dtype = np.dtype(types[a["componentType"]])
+        size = sizes[a["type"]]
+        start = view.get("byteOffset", 0) + a.get("byteOffset", 0)
+        stride = view.get("byteStride", dtype.itemsize * size)
+        raw = np.frombuffer(binary, dtype=np.uint8, count=stride * (a["count"] - 1) + dtype.itemsize * size, offset=start)
+        rows = np.lib.stride_tricks.as_strided(raw, shape=(a["count"], dtype.itemsize * size), strides=(stride, 1))
+        return np.ascontiguousarray(rows).view(dtype).reshape(a["count"], size).astype(np.float64)
+
+    return doc, accessor
+
+
+def blender_axes(p):
+    """glTF's (x, up, forward) to Blender's (x, back, up), as the base shape's places are."""
+    return np.stack([p[:, 0], -p[:, 2], p[:, 1]], axis=1)
+
+
+class Head:
+    """A head's skin to measure: rays, nearest points, which side of it a point is; its eyes' middles and its lips."""
+
+    def __init__(self, points, triangles, eyes, lips):
+        self.points, self.triangles = points, np.asarray(triangles)
+        self.tree = BVHTree.FromPolygons([Vector(p) for p in points], [tuple(int(i) for i in t) for t in triangles])
+        self.eyes, self.lips = eyes, lips
+
+    def ray(self, origin, direction, far=3.0):
+        hit, _n, _i, _d = self.tree.ray_cast(Vector(origin), Vector(direction).normalized(), far)
+        return None if hit is None else np.array(hit)
+
+    def nearest(self, p):
+        hit, normal, _i, d = self.tree.find_nearest(Vector(p))
+        return np.array(hit), np.array(normal), d
+
+    def off(self, points):
+        """How far each point is off the skin: less than 0 under it."""
+        out = np.empty(len(points))
+        for i, p in enumerate(points):
+            hit, normal, d = self.nearest(p)
+            out[i] = d if (np.asarray(p) - hit) @ normal >= 0 else -d
+        return out
+
+
+def old_head():
+    """The retired female body's skin, eyes and lips, at rest (its base shape)."""
+    path = os.environ.get("OLD_BODY")
+    if not path:
+        path = os.path.join(tempfile.gettempdir(), "make_accessories-avatar-female.glb")
+        if not os.path.exists(path):
+            with open(path, "wb") as f:
+                f.write(subprocess.run(["git", "show", f"{OLD_COMMIT}:{OLD_BODY}"], cwd=PACKAGE, check=True, capture_output=True).stdout)
+    doc, accessor = read_glb(path)
+    mesh = next(m for m in doc["meshes"] if m["name"] == "avatar-female")
+    parts = {}
+    for primitive in mesh["primitives"]:
+        name = doc["materials"][primitive["material"]]["name"]
+        parts[name] = (blender_axes(accessor(primitive["attributes"]["POSITION"])), accessor(primitive["indices"]).astype(np.int64).reshape(-1, 3))
+    skin, triangles = parts["skin"]
+    white = parts["eye_white"][0]
+    eyes = {side: (lambda b: (b.min(axis=0) + b.max(axis=0)) / 2)(white[white[:, 0] * sign > 0]) for side, sign in (("l", 1), ("r", -1))}
+    return Head(skin, triangles, eyes, parts["lips"][0])
+
+
+def new_head(C, joints):
+    """The Realistic body's skin (base shape), eyes and lips."""
+    tris = []
+    for f, face in enumerate(C["faces"]):
+        if mr.SLOTS[C["slots"][f]] in ("UDIM.Skin", "charmorph_censor"):
+            tris += [(face[0], face[k], face[k + 1]) for k in range(1, len(face) - 1)]
+    return Head(C["shape"], np.array(tris), {side: np.array(joints[f"eye_{side}"]) for side in ("l", "r")}, C["shape"][C["lip"] > 0.5])
+
+
+def ears_of(head, sign, eye, mouth_z):
+    """One ear's landmarks: what stands out of the side of the head behind the eye, between the mouth and over the
+    eye. Rays from its side give the side of the head; the head's own curve there (a quadratic) is taken away, and
+    what stands over EAR_OUT out of it (the largest piece) is the ear. Its top, lobe, front, back and outermost point."""
+    ys = np.arange(eye[1] + 0.03, eye[1] + 0.2, 0.002)
+    zs = np.arange(mouth_z - 0.05, eye[2] + 0.07, 0.002)
+    side = np.full((len(zs), len(ys)), np.nan)
+    for a, z in enumerate(zs):
+        for b, y in enumerate(ys):
+            hit = head.ray((sign * 0.6, y, z), (-sign, 0, 0), 0.6)
+            if hit is not None and hit[0] * sign > 0.02:
+                side[a, b] = hit[0] * sign
+    # (The head's own curve: a quadratic in height and depth fitted to the side, leaving out, again and again,
+    # where it stands more than 2 mm off it.)
+    known = ~np.isnan(side) & (ys[None, :] < eye[1] + 0.16)
+    Y, Z = np.meshgrid(ys - ys.mean(), zs - zs.mean())
+    terms = np.stack([np.ones_like(Y), Y, Z, Y * Y, Y * Z, Z * Z], axis=-1)
+    use = known.copy()
+    for _ in range(8):
+        fitted, *_ = np.linalg.lstsq(terms[use], side[use], rcond=None)
+        rest = np.where(known, side - terms @ fitted, 0)
+        use = known & (np.abs(rest) < 0.002)
+    ear = known & (rest > EAR_OUT) & (ys[None, :] > eye[1] + 0.05) & (ys[None, :] < eye[1] + 0.15)
+    ear &= (zs[:, None] > mouth_z - 0.035) & (zs[:, None] < eye[2] + 0.045)
+    # (The largest piece of it.)
+    labels = np.zeros(ear.shape, dtype=int)
+    best, best_size, n = 0, 0, 0
+    for a, b in zip(*np.nonzero(ear)):
+        if labels[a, b]:
+            continue
+        n += 1
+        stack, size = [(a, b)], 0
+        labels[a, b] = n
+        while stack:
+            i, j = stack.pop()
+            size += 1
+            for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                p, q = i + di, j + dj
+                if 0 <= p < len(zs) and 0 <= q < len(ys) and ear[p, q] and not labels[p, q]:
+                    labels[p, q] = n
+                    stack.append((p, q))
+        if size > best_size:
+            best, best_size = n, size
+    cells = np.argwhere(labels == best)
+    point = lambda a, b: np.array([sign * side[a, b], ys[b], zs[a]])
+    top = cells[np.argmax(cells[:, 0])]
+    low = cells[np.argmin(cells[:, 0])]
+    front = cells[np.argmin(cells[:, 1])]
+    back = cells[np.argmax(cells[:, 1])]
+    outer = cells[np.argmax([side[a, b] for a, b in cells])]
+    return {"top": point(*top), "lobe": point(*low), "front": point(*front), "back": point(*back), "outer": point(*outer)}
+
+
+def landmarks(head):
+    """The landmarks, measured the same way on any head: {name: point}."""
+    L = {}
+    eye_l, eye_r = head.eyes["l"], head.eyes["r"]
+    eye = (eye_l + eye_r) / 2
+    L["eye_l"], L["eye_r"] = eye_l, eye_r
+    lips = head.lips
+    L["mouth_l"] = lips[np.argmax(lips[:, 0])]
+    L["mouth_r"] = lips[np.argmin(lips[:, 0])]
+    mouth_z = (L["mouth_l"][2] + L["mouth_r"][2]) / 2
+    front = lambda x, z: head.ray((x, -1.0, z), (0, 1, 0))
+    profile = lambda z0, z1: [p for p in (front(0.0, z) for z in np.linspace(z0, z1, 60)) if p is not None]
+    L["mouth"] = front(0.0, mouth_z)
+    between = profile(mouth_z + 0.01, eye[2])
+    L["nose_tip"] = min(between, key=lambda p: p[1])
+    bridge = profile(eye[2] - 0.005, eye[2] + 0.03)
+    L["nasion"] = max(bridge, key=lambda p: p[1])
+    L["midface"] = front(0.0, (L["nose_tip"][2] + mouth_z) / 2)
+    chin = profile(mouth_z - 0.075, mouth_z - 0.02)
+    L["chin"] = min(chin, key=lambda p: p[1])
+    tops = [head.ray((0.0, y, 3.0), (0, 0, -1)) for y in np.linspace(eye[1], eye[1] + 0.2, 60)]
+    L["crown"] = max((p for p in tops if p is not None), key=lambda p: p[2])
+    top_z = L["crown"][2]
+    L["forehead"] = front(0.0, eye[2] + 0.5 * (top_z - eye[2]))
+    L["back"] = head.ray((0.0, 1.0, eye[2] + 0.02), (0, -1, 0))
+    L["nape"] = head.ray((0.0, 1.0, mouth_z), (0, -1, 0))
+    for side, sign in (("l", 1), ("r", -1)):
+        L[f"brow_{side}"] = front(sign * 0.03, eye[2] + 0.25 * (top_z - eye[2]))
+        L[f"cheek_{side}"] = front(sign * 0.04, (eye[2] + mouth_z) / 2)
+        L[f"temple_{side}"] = head.ray((sign * 0.6, eye[1] + 0.035, eye[2] + 0.02), (-sign, 0, 0))
+        for name, p in ears_of(head, sign, eye, mouth_z).items():
+            L[f"ear_{name}_{side}"] = p
+    # (And a ring of points over the skull: from its middle, round and up.)
+    middle = np.array([0.0, (L["nasion"][1] + L["back"][1]) / 2, eye[2] + 0.02])
+    for up in (25, 50, 72):
+        for round_ in range(0, 360, 45):
+            u, r = np.radians(up), np.radians(round_)
+            d = np.array([np.sin(r) * np.cos(u), -np.cos(r) * np.cos(u), np.sin(u)])
+            hit = head.ray(middle, d, 0.4)
+            if hit is not None:
+                L[f"skull_{up}_{round_}"] = hit
+    return L
+
+
+# ── The warp ────────────────────────────────────────────────────────────────────────────────────────────
+
+
+class Warp:
+    """A thin-plate spline in 3D from points `a` to points `b` (its kernel |r|), smoothed by `smooth`."""
+
+    def __init__(self, a, b, smooth=0.0, weights=None):
+        a, b = np.asarray(a, float), np.asarray(b, float)
+        n = len(a)
+        K = np.linalg.norm(a[:, None] - a[None], axis=2)
+        K += np.diag(smooth / (np.ones(n) if weights is None else np.asarray(weights)))
+        P = np.hstack([np.ones((n, 1)), a])
+        A = np.zeros((n + 4, n + 4))
+        A[:n, :n], A[:n, n:], A[n:, :n] = K, P, P.T
+        rhs = np.zeros((n + 4, 3))
+        rhs[:n] = b
+        solved = np.linalg.solve(A, rhs)
+        self.a, self.w, self.affine = a, solved[:n], solved[n:]
+
+    def __call__(self, p):
+        p = np.atleast_2d(np.asarray(p, float))
+        out = np.hstack([np.ones((len(p), 1)), p]) @ self.affine
+        for start in range(0, len(p), 2000):
+            chunk = p[start : start + 2000]
+            out[start : start + 2000] += np.linalg.norm(chunk[:, None] - self.a[None], axis=2) @ self.w
+        return out
+
+
+def warp(old, new):
+    """The warp from the old head to the new: by the landmarks, then refined by points all over the old head's skin
+    carried by it onto the new one's skin (the nearest point there, if within 12 mm)."""
+    La, Lb = landmarks(old), landmarks(new)
+    names = sorted(set(La) & set(Lb))
+    a = np.array([La[n] for n in names])
+    b = np.array([Lb[n] for n in names])
+    first = Warp(a, b)
+    centre = (La["nasion"] + La["back"]) / 2
+    region = old.points[(np.linalg.norm(old.points - centre, axis=1) < 0.16) & (old.points[:, 2] > La["mouth"][2] - 0.12)]
+    rng = np.random.default_rng(3)
+    sample = region[rng.choice(len(region), min(900, len(region)), replace=False)]
+    carried = first(sample)
+    near = np.array([new.nearest(p)[0] for p in carried])
+    keep = np.linalg.norm(near - carried, axis=1) < 0.012
+    both_a = np.vstack([a, sample[keep]])
+    both_b = np.vstack([b, near[keep]])
+    weights = np.concatenate([np.full(len(a), 20.0), np.ones(int(keep.sum()))])
+    second = Warp(both_a, both_b, smooth=2e-4, weights=weights)
+    _move, second.scale = similarity(a, b, np.ones(len(a)))
+    miss = np.linalg.norm(second(a) - b, axis=1)
+    skin = np.abs(new.off(second(region[::7])))
+    log(f"the warp: {len(names)} landmarks and {int(keep.sum())} skin points; landmarks within {miss.max() * 1000:.1f} mm "
+        f"(mean {miss.mean() * 1000:.1f}); the old skin carried onto the new within {np.median(skin) * 1000:.1f} mm (median), "
+        f"{np.quantile(skin, 0.95) * 1000:.1f} mm (95%); the new head {second.scale:.3f} times the old")
+    for n in ("eye_l", "nasion", "nose_tip", "mouth_l", "chin", "crown", "back", "ear_top_l", "ear_lobe_l", "ear_front_l", "ear_outer_l", "temple_l"):
+        log(f"  {n:12s} old {np.round(La[n], 3)}  new {np.round(Lb[n], 3)}")
+    return second, La, Lb
+
+
+# ── Fitting a piece ─────────────────────────────────────────────────────────────────────────────────────
+
+
+def parts_of(points, edges):
+    """Which part each point is in: pieces of the mesh joined by edges, or within GROUP_GAP of each other."""
+    parent = np.arange(len(points))
+
+    def root(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    def join(i, j):
+        i, j = root(i), root(j)
+        if i != j:
+            parent[max(i, j)] = min(i, j)
+
+    for i, j in edges:
+        join(i, j)
+    tree = KDTree(len(points))
+    for i, p in enumerate(points):
+        tree.insert(p, i)
+    tree.balance()
+    for i, p in enumerate(points):
+        for _co, j, _d in tree.find_range(p, GROUP_GAP):
+            join(i, j)
+    roots = np.array([root(i) for i in range(len(points))])
+    return np.unique(roots, return_inverse=True)[1]
+
+
+def similarity(a, b, w, scale=None, within=None):
+    """The rotation, uniform scale and move taking points `a` nearest to `b`, weighted by `w` (Umeyama); its scale
+    `scale` if given, or kept `within` (least, most)."""
+    w = w / w.sum()
+    ma, mb = w @ a, w @ b
+    A, B = a - ma, b - mb
+    cov = (B * w[:, None]).T @ A
+    U, S, Vt = np.linalg.svd(cov)
+    d = np.sign(np.linalg.det(U @ Vt))
+    D = np.diag([1, 1, d])
+    R = U @ D @ Vt
+    s = (S * np.diag(D)).sum() / (w @ (A * A).sum(axis=1))
+    if scale is not None:
+        s = scale
+    elif within is not None:
+        s = float(np.clip(s, *within))
+    return lambda p: s * (p - ma) @ R.T + mb, s
+
+
+def keep_clear(points, neighbours, new, clear, passes=12, triangles=None):
+    """Points pushed out to `clear` off the new skin wherever nearer or under it, the push spread over their
+    neighbours so the surface stays smooth, and pushed again until none is nearer. With `triangles` (the piece's), its
+    faces too: wherever the skin comes through one between its points (a coarse mask over the nose), the face is
+    pushed out over it. Returns the points and how many points of skin come through."""
+    skin = None
+    if triangles is not None:
+        lo, hi = points.min(axis=0) - 0.01, points.max(axis=0) + 0.01
+        near = np.unique(new.triangles)
+        near = near[np.all((new.points[near] > lo) & (new.points[near] < hi), axis=1)]
+        skin = [(new.points[i], new.nearest(new.points[i])[1]) for i in near]
+    through = 0
+    for _ in range(passes):
+        push = np.zeros_like(points)
+        for i, p in enumerate(points):
+            hit, normal, d = new.nearest(p)
+            away = p - hit
+            under = away @ normal < 0
+            if under or d < clear:
+                push[i] = normal * (clear + d) if under else away / max(d, 1e-9) * (clear - d)
+        through = 0
+        if skin is not None:
+            tree = BVHTree.FromPolygons([Vector(p) for p in points], [tuple(int(i) for i in t) for t in triangles])
+            for at, normal in skin:
+                # (A ray from the skin inwards meeting the piece within THROUGH, inside the skin all the way: the piece
+                # is under the skin there. One leaving the skin first has gone through a thin part, an ear.)
+                hit, _n, face, depth = tree.ray_cast(Vector(at + normal * 1e-4), Vector(-normal), THROUGH)
+                if hit is None or new.tree.ray_cast(Vector(at - normal * 1e-4), Vector(-normal), depth)[0] is not None:
+                    continue
+                # (Nor where more of the piece covers it, outside: the inside of a gas mask's valve, under its hood.)
+                if tree.ray_cast(Vector(at + normal * 2e-4), Vector(normal), 0.05)[0] is not None:
+                    continue
+                through += 1
+                # (The face lifted there by the least move of its corners: each by its share of the point.)
+                corners = points[triangles[face]]
+                share = np.linalg.lstsq(np.vstack([corners.T, np.ones(3)]), np.append(np.array(hit), 1.0), rcond=None)[0]
+                share = np.clip(share, 0, 1)
+                share /= max(share.sum(), 1e-9)
+                rise = np.minimum((depth + clear) * share / max(share @ share, 1e-9), 3 * (depth + clear))
+                for i, amount in zip(triangles[face], rise):
+                    if amount > np.linalg.norm(push[i]):
+                        push[i] = normal * amount
+        if not push.any():
+            break
+        for _ in range(4):
+            spread = np.array([push[near].mean(axis=0) if near else push[i] for i, near in enumerate(neighbours)])
+            larger = np.linalg.norm(spread, axis=1) > np.linalg.norm(push, axis=1)
+            push[larger] = spread[larger]
+        points = points + push
+    return points, through
+
+
+def draw_hem(points, mesh, neighbours, new, reach):
+    """The edge of a hood (its points on one face only) drawn in to `reach` off the skin wherever further out, the
+    move spread over the points next to them: the gas mask's hem stood out round the neck in flaps, as the pack
+    fitted it. Returns the points and how many of the edge's were drawn in."""
+    count = {}
+    for poly in mesh.polygons:
+        for key in poly.edge_keys:
+            count[key] = count.get(key, 0) + 1
+    edge = sorted({i for key, n in count.items() if n == 1 for i in key})
+    # (Only the hood's own edge: the largest piece joined by edges, not the canister or the eyepieces.)
+    piece = np.zeros(len(points), dtype=int) - 1
+    for start in range(len(points)):
+        if piece[start] >= 0:
+            continue
+        piece[start] = start
+        stack = [start]
+        while stack:
+            i = stack.pop()
+            for j in neighbours[i]:
+                if piece[j] < 0:
+                    piece[j] = start
+                    stack.append(j)
+    hood = np.bincount(piece).argmax()
+    edge = [i for i in edge if piece[i] == hood]
+    pull = np.zeros_like(points)
+    for i in edge:
+        hit, _normal, d = new.nearest(points[i])
+        if d > reach:
+            pull[i] = (hit - points[i]) * (1 - reach / d)
+    drawn = int((np.linalg.norm(pull, axis=1) > 0).sum())
+    for _ in range(10):
+        spread = np.array([pull[near].mean(axis=0) * 0.85 if near else pull[i] for i, near in enumerate(neighbours)])
+        larger = np.linalg.norm(spread, axis=1) > np.linalg.norm(pull, axis=1)
+        pull[larger] = spread[larger]
+    return points + pull, drawn
+
+
+def triangles_of(mesh):
+    """A mesh's faces as triangles (fans), as point numbers."""
+    return np.array([(poly.vertices[0], poly.vertices[k], poly.vertices[k + 1]) for poly in mesh.polygons for k in range(1, len(poly.vertices) - 1)])
+
+
+def fit(piece_id, slot, T, old, new, La, Lb, rig):
+    """One piece: brought in, fitted, written as realistic-acc-<id>.glb. Returns a line for the log."""
+    path = os.path.join(SOURCES, f"outfit-{piece_id}.glb")
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=path)
+    brought = [ob for ob in bpy.data.objects if ob not in before]
+    meshes = {ob.name.split(".")[0]: ob for ob in brought if ob.type == "MESH"}
+    ob = meshes.get("female") or meshes["male"]
+    for other in brought:
+        if other is not ob:
+            bpy.data.objects.remove(other)
+    world = ob.matrix_world.copy()
+    ob.parent = None
+    if ob.data.shape_keys:
+        ob.shape_key_clear()
+    for modifier in list(ob.modifiers):
+        ob.modifiers.remove(modifier)
+    ob.vertex_groups.clear()
+    ob.data.transform(world)
+    ob.matrix_world.identity()
+    mesh = ob.data
+    points = np.empty(len(mesh.vertices) * 3)
+    mesh.vertices.foreach_get("co", points)
+    points = points.reshape(-1, 3)
+    edges = np.empty(len(mesh.edges) * 2, dtype=np.int64)
+    mesh.edges.foreach_get("vertices", edges)
+    edges = edges.reshape(-1, 2)
+    kind = KIND.get(piece_id, "rigid")
+    part = parts_of(points, edges) if piece_id not in WHOLE else np.zeros(len(points), dtype=int)
+    neighbours = [[] for _ in points]
+    for i, j in edges:
+        neighbours[i].append(j)
+        neighbours[j].append(i)
+    roots, notes = [], []
+    if kind == "hug":
+        moved = T(points)
+        if piece_id in HEM:
+            moved, drawn = draw_hem(moved, mesh, neighbours, new, HEM[piece_id])
+            notes.append(f"{drawn} points of its hem drawn in to {HEM[piece_id] * 1000:.0f} mm off the skin")
+        moved, through = keep_clear(moved, neighbours, new, CLEAR[piece_id], passes=20, triangles=triangles_of(mesh))
+        notes.append(f"{through} points of skin through it")
+        roots.append(Lb[ROOT_OF[slot] if slot != "face" else "midface"])
+    else:
+        moved = points.copy()
+        near_old = np.abs(old.off(points))
+        for p in range(part.max() + 1):
+            ids = np.flatnonzero(part == p)
+            weight = 0.15 + np.exp(-near_old[ids] / 0.02)
+            # (A small part, jewellery, keeps the head's own scale: the warp's scale over a few millimetres is
+            # the shapes of the two faces there, not the part's size. A larger one stays near it.)
+            small = np.ptp(points[ids], axis=0).max() < SMALL
+            move, scale = similarity(points[ids], T(points[ids]), weight, scale=T.scale if small else None,
+                                     within=(T.scale * 0.92, T.scale * 1.08))
+            moved[ids] = move(points[ids])
+            span = np.ptp(moved[ids][:, 0])
+            nearest = min((new.nearest(q) for q in moved[ids][:: max(1, len(ids) // 400)]), key=lambda h: h[2])
+            roots.append(Lb[ROOT_OF[slot]] if span > WRAPS and slot != "horns" else nearest[0])
+            off = new.off(moved[ids])
+            if slot == "horns" and off.min() > -HORN_SINK:
+                # (A horn's base sunk HORN_SINK into the skin, so no gap shows round it.)
+                moved[ids] -= nearest[1] * (off.min() + HORN_SINK)
+                notes.append(f"sunk {(off.min() + HORN_SINK) * 1000:.1f} mm")
+            elif slot == "ears" and (off < 0).mean() > STUD_UNDER:
+                # (An earring mostly under the skin: drawn out along the skin's normal till only its post is.)
+                out = 0.0
+                while (new.off(moved[ids] + nearest[1] * out) < 0).mean() > STUD_UNDER and out < 0.004:
+                    out += 0.00025
+                moved[ids] += nearest[1] * out
+                notes.append(f"drawn out {out * 1000:.2f} mm")
+            notes.append(f"{scale:.3f}")
+        relieve = RELIEVE.get(piece_id, RELIEVE.get(slot)) if piece_id not in NOT_RELIEVED else None
+        if relieve:
+            rigid = moved
+            moved, _through = keep_clear(moved, neighbours, new, relieve)
+            bent = np.linalg.norm(moved - rigid, axis=1)
+            notes.append(f"kept {relieve * 1000:.1f} mm off the skin: {(bent > 1e-5).sum()} points moved, at most {bent.max() * 1000:.1f} mm")
+    mesh.vertices.foreach_set("co", moved.astype(np.float32).ravel())
+    mesh.update()
+    triangles = sum(len(poly.vertices) - 2 for poly in mesh.polygons)
+    if piece_id in THIN and triangles > THIN[piece_id]:
+        modifier = ob.modifiers.new("thinner", "DECIMATE")
+        modifier.ratio = THIN[piece_id] / triangles
+        bpy.context.view_layer.objects.active = ob
+        bpy.ops.object.modifier_apply(modifier="thinner")
+        triangles = sum(len(poly.vertices) - 2 for poly in mesh.polygons)
+    final = np.empty(len(mesh.vertices) * 3)
+    mesh.vertices.foreach_get("co", final)
+    final = final.reshape(-1, 3)
+    off = new.off(final)
+    # The piece, named and bound as the maker's other parts are.
+    ob.name = mesh.name = piece_id
+    for material in mesh.materials:
+        if material:
+            material.name = f"{piece_id}-{material.name.split('-')[-1].split('.')[0]}"
+    extras = {"id": piece_id, "slot": slot, "kind": kind, "roots": [mr.to_gltf(r) for r in roots]}
+    for holder in (ob, mesh):
+        for key in list(holder.keys()):  # (the pack's own, brought in with it: outfit, body, layer…)
+            del holder[key]
+    for key, value in extras.items():
+        ob[key] = value
+        mesh[key] = value
+    mr.skin_to(ob, rig, "Head")
+    os.makedirs(OUT, exist_ok=True)
+    target = os.path.join(OUT, f"realistic-acc-{piece_id}.glb")
+    for other in bpy.data.objects:
+        other.select_set(other in (rig, ob))
+    bpy.ops.export_scene.gltf(
+        filepath=target, export_format="GLB", use_selection=True, export_yup=True, export_apply=False,
+        export_skins=True, export_animations=False, export_morph=False, export_materials="EXPORT",
+        export_image_format="AUTO", export_extras=True,
+    )
+    line = (f"{piece_id}: {kind}, {part.max() + 1} part(s){'; ' + ', '.join(notes) if notes else ''}; {triangles} triangles; "
+            f"{(off < -0.0005).sum()} points under the skin (deepest {-min(off.min(), 0) * 1000:.1f} mm), nearest "
+            f"{off[off >= -0.0005].min() * 1000 if (off >= -0.0005).any() else 0:.1f} mm off; {os.path.getsize(target) / 1e3:.0f} KB")
+    bpy.data.objects.remove(ob)
+    for block in (bpy.data.meshes, bpy.data.materials, bpy.data.images, bpy.data.armatures):
+        for item in list(block):
+            if item.users == 0:
+                block.remove(item)
+    return line
+
+
+def main():
+    only = set(sys.argv[sys.argv.index("--") + 1 :]) if "--" in sys.argv else set()
+    C = mr.read_character()
+    joints, tails, _eyes, _joints_of = mr.rig_joints(C)
+    new = new_head(C, joints)
+    old = old_head()
+    T, La, Lb = warp(old, new)
+    rig = mr.make_rig(joints, tails)
+    for slot, ids in PIECES.items():
+        for piece_id in ids:
+            if only and piece_id not in only:
+                continue
+            log("  " + fit(piece_id, slot, T, old, new, La, Lb, rig))
+
+
+if __name__ == "__main__":
+    main()

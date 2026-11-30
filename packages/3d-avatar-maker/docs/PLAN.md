@@ -1906,6 +1906,32 @@ The user asked for the accessories next, with race presets. The races come first
 - Rough edges: strand hair isn't parted round a horn (it passes through it where the two meet); the tusks are on
   the Head joint, so they don't follow the jaw as the mouth opens; a high waistband covers the tail's root.
 
+## Built: the accessories pack on this body, the head first (0.1.71)
+
+The user asked for the accessories next (tusks following the lower lip came first, in 0.1.70). The first slice is
+the head's 27 pieces that don't meet the hair: glasses and goggles, face masks, earrings and the headset, the
+circlet, face piercings and the head mirror, and the antlers and horns.
+
+- **Refitted in Blender** (`assets/scripts/make_accessories.py`, ThatOneCan, CC0): each piece as the pack fitted it
+  to the retired female body, moved onto this one by landmarks measured on both heads (eyes, nose, mouth, chin,
+  crown, nape, temples, a ring over the skull, each ear's top, lobe, front and back). A thin-plate spline between
+  them is refined by points all over the old head carried onto the new skin. Rigid pieces move each part whole by
+  the best rotation, uniform scale and move. Masks are warped, then kept a little clear of the skin.
+  `assets/models/accessories/realistic-acc-<id>.glb`, each with its `kind` ("rigid" or "hug") and `roots`.
+- **The pack** (`scripts/build-3d-avatar-maker-packs.mjs`, restored for this body): `realistic/<slot>.pack.png`
+  bundles with their pictures inside, `avatar-pack.json` format 2 (`body` "realistic-1") from
+  `assets/accessories.json` (each piece's label, author, licence, credit and `hides`). The old bodies' bundles are
+  gone. The pack is 0.3.00, 1.5 MB.
+- **The maker** (`packs.js`, `realistic-accessories.js`): the installed packs are found and their indexes read
+  as untrusted data. `realAccessories` holds one piece a slot (`ACCESSORY_SLOTS`), kept while its pack isn't
+  installed. A rigid piece goes with the skin under its roots (`byRoots`, shared with the race's horns) and grows
+  round them with the head's size. A hugging one is carried point by point and given the face's moves, so a mask
+  opens with the mouth. A piece that `hides` "hair" leaves the hair and its painted scalp out. The Outfit tab has a
+  page for each slot. CC BY credits go into the licence note, and a VRM's `creditNotation` is "required" with
+  one worn (`accessoryCredits`). The test page serves the repo's packs as installed ones.
+- Next in the refit: hats over strand hair, then jewellery on the neck, wrists and ankles, wings and the pack's
+  tails, held things with a grip.
+
 ## Next, in order
 
 1. **Accessories and race presets** (the user's order): then more options on what's there, then new items.

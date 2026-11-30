@@ -2951,26 +2951,10 @@ def make_parts(C, joints, tails):
     bpy.data.objects.remove(rig)
 
 
-def main():
-    C = read_character()
-    shape = C["shape"]
-    count = len(shape)
-    faces, slots = C["faces"], C["slots"]
-    centre_uv = np.add.reduceat(C["uv"], C["starts"]) / C["totals"][:, None]
-    C["tiles"] = 1001 + np.floor(centre_uv[:, 0]).astype(int) + 10 * np.floor(centre_uv[:, 1]).astype(int)
-    C["uv01"] = C["uv"] - np.floor(np.repeat(centre_uv, C["totals"], axis=0))
-    log(f"the character: {count} vertices, {len(faces)} faces")
-    for tile, part in SKIN_TILES.items():
-        ids = sorted({i for f, face in enumerate(faces) if C["tiles"][f] == tile for i in face})
-        log(f"  tile {tile} ({part}): heights {shape[ids, 2].min():.2f} to {shape[ids, 2].max():.2f}, across {np.abs(shape[ids, 0]).max():.2f}")
-
-    if wanted("textures"):
-        write_textures(C)
-    if not (wanted("body") or wanted("hair") or wanted("brows") or wanted("paints") or wanted("beards") or wanted("clothes") or wanted("fabrics") or wanted("parts")):
-        return
-
-    # The joints, and how each slider moves them.
+def rig_joints(C):
+    """The rig's joints and bone ends on the base shape: (joints, tails, each eye's points, the joints of any shape)."""
     J = Joints()
+    shape, faces, slots = C["shape"], C["faces"], C["slots"]
 
     def joints_of(s):
         out = {}
@@ -2996,6 +2980,29 @@ def main():
             tails[f"{finger}_03_{side}"] = J.tail(shape, f"{finger}_03_{side}")
     tails["Head"] = J.tail(shape, "head")
     tails["pelvis"] = joints["pelvis"] + np.array([0, 0, 0.08])
+    return joints, tails, eye_ids, joints_of
+
+
+def main():
+    C = read_character()
+    shape = C["shape"]
+    count = len(shape)
+    faces, slots = C["faces"], C["slots"]
+    centre_uv = np.add.reduceat(C["uv"], C["starts"]) / C["totals"][:, None]
+    C["tiles"] = 1001 + np.floor(centre_uv[:, 0]).astype(int) + 10 * np.floor(centre_uv[:, 1]).astype(int)
+    C["uv01"] = C["uv"] - np.floor(np.repeat(centre_uv, C["totals"], axis=0))
+    log(f"the character: {count} vertices, {len(faces)} faces")
+    for tile, part in SKIN_TILES.items():
+        ids = sorted({i for f, face in enumerate(faces) if C["tiles"][f] == tile for i in face})
+        log(f"  tile {tile} ({part}): heights {shape[ids, 2].min():.2f} to {shape[ids, 2].max():.2f}, across {np.abs(shape[ids, 0]).max():.2f}")
+
+    if wanted("textures"):
+        write_textures(C)
+    if not (wanted("body") or wanted("hair") or wanted("brows") or wanted("paints") or wanted("beards") or wanted("clothes") or wanted("fabrics") or wanted("parts")):
+        return
+
+    # The joints, and how each slider moves them.
+    joints, tails, eye_ids, joints_of = rig_joints(C)
     log("joints: " + ", ".join(f"{b} {joints[b][2]:.3f}" for b in ("pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head", "eye_l")))
     if wanted("clothes"):
         make_clothes(C, joints, tails)
@@ -3276,4 +3283,5 @@ def main():
             bpy.data.objects.remove(beard)
 
 
-main()
+if __name__ == "__main__":  # (make_accessories.py, beside it, borrows its parts)
+    main()

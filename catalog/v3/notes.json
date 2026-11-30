@@ -26,6 +26,18 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.71",
+          "date": "2026-11-30",
+          "notes": "- Accessories: with 3D Avatar Maker: Accessories 0.3.00 installed, the Outfit tab has pages for glasses and goggles, face masks, earrings and headsets, circlets and face jewellery, and antlers and animal horns. Each piece is fitted to this body and follows the head as the sliders change it. Earrings move with the ears, glasses stay on the nose, antlers grow with the head's size, and face masks move with the mouth.\n- A hood or helmet that covers the hair, such as the gas mask, leaves the hair out under it.\n- A saved avatar wearing a CC BY accessory carries its maker's credit, and its VRM asks whoever uses it to give that credit.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.70",
+          "date": "2026-11-29",
+          "notes": "- Tusks move with the lower lip as the mouth opens, talks, smiles or pouts, in the preview and in a saved VRM's expressions.",
+          "highlight": false
+        },
+        {
           "version": "0.1.69",
           "date": "2026-11-29",
           "notes": "- Horns, tusks and a tail: four horn styles (nubs, swept back, ram's curl, tall) in any colour, small or large tusks, and a long tail with a spade at its tip in the skin's colour. They're on a new Body tab page, Horns, tusks and tail. Each follows the head and body sliders, and the horns and tusks grow with the head's size. Made in Blender by ThatOneCan, free to share (CC0).\n- The tail swings as the hips move and the legs push it aside, in the preview and in a saved VRM. It has its own Movement switch and amount.\n- Tieflings have ram's horns and a tail, and half-orcs small tusks.\n- The Race page and the horn and tusk choices have pictures.",
@@ -132,23 +144,17 @@
           "date": "2026-11-29",
           "notes": "- Panties and short shorts span the crotch from thigh to thigh, with no flap of cloth hanging between the thighs behind.\n- Relaxed and baggy fits hang and fold where they can instead of standing an even distance off the body, and a pair of shorts' legs no longer pass through each other between the thighs.",
           "highlight": false
-        },
-        {
-          "version": "0.1.51",
-          "date": "2026-11-29",
-          "notes": "- Edges and hems are clean: a garment's edges and the line where a band meets its cloth are smooth curves, not zigzags.\n- A Hem width slider under each cut garment makes its hems, bands and trims narrower or wider.\n- Lace on a string side stays whole: where a garment is string-thin its lace is drawn solid, easing into open lace, and narrow lace sides keep their lace without the scallops cutting through.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.50",
-          "date": "2026-11-29",
-          "notes": "- Panties cover the crotch again: a gusset strip runs under it from front to back, which 0.1.47 had cut away.\n- Booty shorts no longer hang a flap of cloth between the thighs behind.\n- Waistband shapes look as they say: Straight reads straight from the front, Curved dips to the middle, and High on the hips lifts the whole side of a pair of panties, keeping it as tall. Pants and skirts have the same Waistband shape choice as panties.\n- Dresses have a Fit too: skin-tight (close over the hips and thighs), fitted, relaxed and baggy, the bodice and skirt letting out together.",
-          "highlight": false
         }
       ]
     },
     "3d-avatar-maker-wardrobe-accessories": {
       "versions": [
+        {
+          "version": "0.3.00",
+          "date": "2026-11-30",
+          "notes": "- Fitted to 3D Avatar Maker's Realistic body, starting with the pieces worn on the head: 10 glasses and goggles (with a gas mask), 2 face masks, 6 earrings and a headset, a circlet, face piercings and a head mirror, and 6 antlers and horns. Each follows the head and its sliders, and the masks move with the mouth. They're in the Outfit tab. Needs 3D Avatar Maker 0.1.71 or later.\n- The other pieces, fitted to the bodies the maker retired, are left out until they're fitted too.",
+          "highlight": true
+        },
         {
           "version": "0.2.04",
           "date": "2026-11-23",
