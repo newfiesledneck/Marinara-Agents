@@ -535,14 +535,25 @@ export function variantOf(
   let picture = family.picture;
   let base = family.base;
   let pieces = null;
-  for (const [option, { values }] of Object.entries(family.options ?? {})) {
-    const patch = (values.find(([value]) => value === options[option]) ?? values[0])[2];
+  let crease = false;
+  let metal = null;
+  let knot = false;
+  // (An option only for some values of others, `onlyWith`, is its first value with any other: the panel hides it.)
+  const chosen = (option) => options[option] ?? family.options[option].values[0][0];
+  for (const [option, { values, onlyWith }] of Object.entries(family.options ?? {})) {
+    const shown = Object.entries(onlyWith ?? {}).every(([other, list]) => list.includes(chosen(other)));
+    const patch = ((shown && values.find(([value]) => value === options[option])) || values[0])[2];
     for (const [key, part] of Object.entries(patch)) {
       if (key === "finish") finish = { ...finish, ...part };
       else if (key === "picture") picture = part;
       else if (key === "base") base = part;
       // (A style's pieces, then the Pockets choice's changes to them.)
       else if (key === "pieces") pieces = { ...pieces, ...part };
+      // (A pressed crease down the legs, creasesOf; the colour of its metal, realistic-metal.js METAL_FINISHES.)
+      else if (key === "crease") crease = part === true;
+      else if (key === "metal") metal = part;
+      // (A top's hem tied in a knot in front, placeKnot.)
+      else if (key === "knot") knot = part === true;
       else edges[key] = edgeWith(edges[key], part);
     }
   }
@@ -602,6 +613,9 @@ export function variantOf(
     tears: torn,
     picture: filled,
     hemWidth,
+    crease: crease && Object.values(edges).some((edge) => edge.type === "leg"),
+    metal,
+    knot: knot && edges.hem?.type === "level" && edges.hem.keep === "above",
   };
 }
 
@@ -898,7 +912,7 @@ export const PIECE_EDGES = [
   ["flap", "pocket_flap"],
 ];
 /** The metal and buttons (realistic-metal.js), by their number in a point's `anchor` (1 the first). */
-export const METAL = ["button", "rivet", "zip", "snap", "flat"];
+export const METAL = ["button", "rivet", "zip", "snap", "flat", "knot"];
 
 /** How far in front of the side seam a point is (Blender's axes), for fieldOf to measure along the cloth. */
 const sideKind = (marks) => ({ inside: (x, y, z) => interp(marks.middle, "y", z) - y, along: () => 0 });
@@ -1287,6 +1301,76 @@ function tearsOf(soup, tears, marks) {
   return { size: 3, list, Type: Float32Array, normalized: false };
 }
 
+/**
+ * A top's knot (a variant's `knot`), in place: its place on the hem (`anchor` "knot", realistic-metal.js knotOf
+ * models it), the point of the hem's edge nearest the middle in front.
+ */
+function placeKnot(soup, kinds, marks) {
+  const e = kinds.findIndex(([name]) => name === "hem");
+  if (e < 0) return;
+  const position = soup.attributes.position.list;
+  const hem = soup.attributes.hem.list;
+  const used = new Set(soup.tris);
+  let [best, least] = [-1, Infinity];
+  for (const v of used) {
+    const [x, y, z] = [position[v * 3], -position[v * 3 + 2], position[v * 3 + 1]];
+    if (hem[v * 3 + 2] !== e || hem[v * 3] > 0.002 || y > interp(marks.middle, "y", z)) continue;
+    if (Math.abs(x) < least) [best, least] = [v, Math.abs(x)];
+  }
+  if (best < 0) return;
+  soup.attributes.anchor ??= { size: 1, list: new Array(soup.count).fill(0), Type: Float32Array, normalized: false };
+  soup.attributes.anchor.list[best] = METAL.indexOf("knot") + 1;
+  // (And each point in front of the body's place from the knot, for the gathers drawn round it: [across, up, how
+  // much of them there is there], within GATHER_REACH; realistic-finish.js.)
+  const [kx, kz] = [position[best * 3], position[best * 3 + 1]];
+  const list = new Array(soup.count * 3).fill(0);
+  for (let v = 0; v < soup.count; v++) {
+    const [x, y, z] = [position[v * 3], -position[v * 3 + 2], position[v * 3 + 1]];
+    if (y > interp(marks.middle, "y", z)) continue;
+    const [across, up] = [x - kx, z - kz];
+    list.splice(v * 3, 3, across, up, 1 - smoothstep(GATHER_REACH * 0.6, GATHER_REACH, Math.hypot(across, up)));
+  }
+  soup.attributes.gather = { size: 3, list, Type: Float32Array, normalized: false };
+}
+const GATHER_REACH = 0.13; // metres round a top's knot its cloth is gathered towards it
+
+// A pressed crease (a variant's `crease`): down the middle of each leg in front, from CREASE_FRONT_TOP over the crotch
+// (fading in over CREASE_FADE) to the hem, and behind from CREASE_BACK_TOP under it. Each is a line straight in front
+// of or behind the leg's middle (the legs' table), CREASE_ROUND of the way round either side of it its reach.
+const CREASE_FRONT_TOP = 0.11;
+const CREASE_BACK_TOP = -0.06;
+const CREASE_FADE = 0.05;
+const CREASE_ROUND = 0.35; // of a quarter turn round the leg
+
+/**
+ * Where each point of `soup` is from the creases down its leg, as a soup attribute: [front, how much there is of it
+ * there, back, how much]: metres round the leg from the line straight in front of (behind) the leg's middle, and 0 to
+ * 1 (none away from it, at the top of a crease or between the legs). Drawn by realistic-finish.js.
+ */
+function creasesOf(soup, marks) {
+  const position = soup.attributes.position.list;
+  const legs = smoothLegs(marks);
+  const crotch = marks.heights.crotch;
+  const list = new Array(soup.count * 4).fill(0);
+  for (let v = 0; v < soup.count; v++) {
+    const [x, y, z] = [position[v * 3], -position[v * 3 + 2], position[v * 3 + 1]];
+    if (Math.sign(x) === 0) continue;
+    const [dx, dy] = [Math.abs(x) - interp(legs, "x", z), y - interp(legs, "y", z)];
+    const radius = Math.hypot(dx, dy);
+    [
+      [-Math.PI / 2, crotch + CREASE_FRONT_TOP],
+      [Math.PI / 2, crotch + CREASE_BACK_TOP],
+    ].forEach(([middle, top], k) => {
+      let angle = Math.atan2(dy, dx) - middle;
+      angle = Math.atan2(Math.sin(angle), Math.cos(angle));
+      const near = 1 - smoothstep(CREASE_ROUND * 0.5, CREASE_ROUND, Math.abs(angle) / (Math.PI / 2));
+      list[v * 4 + k * 2] = angle * radius;
+      list[v * 4 + k * 2 + 1] = near * (1 - smoothstep(top - CREASE_FADE, top, z));
+    });
+  }
+  return { size: 4, list, Type: Float32Array, normalized: false };
+}
+
 /** A soup's triangles where `keep` (one a triangle) holds, as an indexed BufferGeometry of only the points they use. */
 function geometryFrom(soup, keep) {
   const remap = new Int32Array(soup.count).fill(-1);
@@ -1418,6 +1502,8 @@ export function cutMeshes(meshes, variant, marks) {
   soup.attributes.span = { size: 1, list: span, Type: Float32Array, normalized: false };
   if (pieces) trim.push(...new Array(sewOn(soup, variant, marks, widths[top], outlined, trim, widths)).fill(false));
   if (variant.tears?.length) soup.attributes.tear = tearsOf(soup, variant.tears, marks);
+  if (variant.crease) soup.attributes.crease = creasesOf(soup, marks);
+  if (variant.knot) placeKnot(soup, kinds, marks);
   const out = [];
   const cloth = geometryFrom(
     soup,

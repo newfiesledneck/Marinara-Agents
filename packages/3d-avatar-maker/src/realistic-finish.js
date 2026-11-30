@@ -397,6 +397,76 @@ function torn(tear, number, round, up) {
   return o;
 }
 
+// A pressed crease (realistic-cut.js creasesOf): a sharp fold CREASE_HEIGHT high on its line, falling away over
+// CREASE_WIDE either side, a little lighter on its ridge and shaded CREASE_SHADE beside it.
+const CREASE_HEIGHT = 0.0013;
+const CREASE_WIDE = 0.007;
+const CREASE_SHADE = 0.14;
+
+// A top's knot's gathers (realistic-cut.js placeKnot): folds fanning out from it, GATHER_FOLDS over the half round
+// above it, standing GATHER_HEIGHT where they begin GATHER_FROM out from the knot and fading out by GATHER_TO, those
+// above it longer than those to the sides; the hollows between them shaded GATHER_SHADE.
+const GATHER_FOLDS = 7;
+const GATHER_HEIGHT = 0.0014;
+const GATHER_FROM = 0.014;
+const GATHER_TO = 0.085;
+const GATHER_SHADE = 0.16;
+
+/** What a knot's gathers do `across` and `up` from it, as much of them as `strength` (0…1): made()'s. */
+function gathered(across, up, strength) {
+  const o = made();
+  const r = Math.hypot(across, up);
+  const round = Math.atan2(up, across);
+  // (Unevenly: each fold a little off where an even fan would have it, and straight out from the knot.)
+  const wave = Math.cos(round * GATHER_FOLDS + 0.9 * Math.sin(round * 2.3 + 1));
+  const reach = GATHER_TO * (0.55 + 0.45 * Math.max(0, Math.sin(round)));
+  const fade = smooth(GATHER_FROM * 0.7, GATHER_FROM * 1.6, r) * (1 - smooth(reach * 0.3, reach, r)) * strength;
+  o.h += GATHER_HEIGHT * fade * (Math.max(0, wave) ** 2 - 0.3);
+  o.k += GATHER_SHADE * fade * Math.max(0, -wave) ** 2;
+  return o;
+}
+const smooth = (e0, e1, x) => {
+  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * Each pixel of a triangle (its corners `a`, `b`, `c`) in a picture PICTURE across, by its texture coordinates
+ * `uv` (and a pixel's width past its sides): visit(at (the pixel's first byte), wa, wb, wc (how much of each
+ * corner is there)).
+ */
+function eachPixel(uv, a, b, c, visit) {
+  const [ax, ay, bx, by, cx, cy] = [a, a, b, b, c, c].map((v, i) => uv[v * 2 + (i % 2)] * PICTURE);
+  const [x0, x1] = [Math.floor(Math.min(ax, bx, cx)) - 1, Math.ceil(Math.max(ax, bx, cx)) + 1];
+  const [y0, y1] = [Math.floor(Math.min(ay, by, cy)) - 1, Math.ceil(Math.max(ay, by, cy)) + 1];
+  const den = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+  if (Math.abs(den) < 1e-9) return;
+  const slack = 1.5 / Math.max(Math.hypot(bx - ax, by - ay), Math.hypot(cx - ax, cy - ay), 1e-6);
+  for (let y = Math.max(0, y0); y <= Math.min(PICTURE - 1, y1); y++)
+    for (let x = Math.max(0, x0); x <= Math.min(PICTURE - 1, x1); x++) {
+      const [qx, qy] = [x + 0.5 - ax, y + 0.5 - ay];
+      const wb = (qx * (cy - ay) - (cx - ax) * qy) / den;
+      const wc = ((bx - ax) * qy - qx * (by - ay)) / den;
+      const wa = 1 - wb - wc;
+      if (wa >= -slack && wb >= -slack && wc >= -slack) visit((y * PICTURE + x) * 4, wa, wb, wc);
+    }
+}
+
+/** What a crease does `s` metres to one side of its line, as much of it as `strength` (0…1): made()'s. */
+function creased(s, strength) {
+  const o = made();
+  const fall = Math.max(0, 1 - Math.abs(s) / CREASE_WIDE);
+  o.h += CREASE_HEIGHT * strength * fall * fall;
+  o.k += CREASE_SHADE * strength * gauss(Math.abs(s) - CREASE_WIDE * 0.7, CREASE_WIDE * 0.35);
+  return o;
+}
+
+/** A made()'s light and height added to the picture's pixel at `at` (its first byte). */
+function draw(px, at, o) {
+  px[at] = Math.max(0, px[at] * (1 - Math.min(1, o.k)));
+  px[at + 1] = Math.max(0, Math.min(255, px[at + 1] + (o.h / (2 * DEPTH)) * 255));
+}
+
 const pictures = new Map(); // a variant's key → its detail picture (a CanvasTexture), the last few kept
 const KEPT = 8;
 
@@ -509,6 +579,52 @@ async function drawn(key, name, meshes, finishes, hemWidth, under, tears) {
           px[at + 1] = Math.max(0, Math.min(255, px[at + 1] + (o.h / (2 * DEPTH)) * 255));
           px[at + 3] = Math.min(px[at + 3], Math.round((1 - o.a) * 255));
         }
+    }
+  }
+  // (And its creases, where its points say they're near one: realistic-cut.js creasesOf.)
+  for (const { geometry } of meshes) {
+    const uv = geometry.attributes.uv1?.array;
+    const crease = geometry.attributes.crease?.array;
+    if (!uv || !crease) continue;
+    const index = geometry.index.array;
+    for (let t = 0; t < index.length; t += 3) {
+      const corners = [index[t], index[t + 1], index[t + 2]];
+      // (Each of the two creases whose line may cross the triangle or come within its reach of it.)
+      const lines = [0, 2].filter((k) => {
+        const s = corners.map((v) => crease[v * 4 + k]);
+        return (
+          corners.some((v) => crease[v * 4 + k + 1] > 0) &&
+          (Math.min(...s.map(Math.abs)) < CREASE_WIDE || Math.min(...s) * Math.max(...s) < 0)
+        );
+      });
+      if (!lines.length) continue;
+      const [a, b, c] = corners;
+      eachPixel(uv, a, b, c, (at, wa, wb, wc) => {
+        for (const k of lines) {
+          const [s, strength] = [k, k + 1].map(
+            (i) => wa * crease[a * 4 + i] + wb * crease[b * 4 + i] + wc * crease[c * 4 + i],
+          );
+          if (strength <= 0 || Math.abs(s) >= CREASE_WIDE * 1.5) continue;
+          draw(px, at, creased(s, Math.min(1, strength)));
+        }
+      });
+    }
+  }
+  // (And a top's knot's gathers, round it: realistic-cut.js placeKnot.)
+  for (const { geometry } of meshes) {
+    const uv = geometry.attributes.uv1?.array;
+    const gather = geometry.attributes.gather?.array;
+    if (!uv || !gather) continue;
+    const index = geometry.index.array;
+    for (let t = 0; t < index.length; t += 3) {
+      const [a, b, c] = [index[t], index[t + 1], index[t + 2]];
+      if (gather[a * 3 + 2] <= 0 && gather[b * 3 + 2] <= 0 && gather[c * 3 + 2] <= 0) continue;
+      eachPixel(uv, a, b, c, (at, wa, wb, wc) => {
+        const [across, up, strength] = [0, 1, 2].map(
+          (i) => wa * gather[a * 3 + i] + wb * gather[b * 3 + i] + wc * gather[c * 3 + i],
+        );
+        if (strength > 0) draw(px, at, gathered(across, up, Math.min(1, strength)));
+      });
     }
   }
   // (And the gripping edges of what's worn under it, showing through: gripLines.)

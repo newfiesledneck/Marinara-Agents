@@ -30,7 +30,7 @@ import { geometryOf, load, textureOf } from "./kitfiles.js";
 import { garmentPreset, REALISTIC_FABRICS, REALISTIC_GARMENTS, REALISTIC_SLOTS, wornOptions } from "./looks.js";
 import { cutMeshes, variantOf } from "./realistic-cut.js";
 import { finishedPicture } from "./realistic-finish.js";
-import { metalOf } from "./realistic-metal.js";
+import { knotOf, metalOf } from "./realistic-metal.js";
 import { jointAt } from "./physics.js";
 import { CLOTH_JOINT } from "./springs.js";
 
@@ -107,6 +107,7 @@ const RAISE_OVER = 0.0002;
 const POCKET_LIP = 0.0018;
 const METAL_SHINE = 0.55;
 const METAL_ROUGH = 0.38;
+const KNOT_SHADE = 0.92; // a top's knot's colour, of the cloth's
 // Metres thick a garment's cloth may be for what's worn under it to show through it whole (realistic-finish.js lines).
 const LINE_CLOTH = 0.0007;
 const UNDER_SLOT = { bra: 0.5 }; // how strongly what's in a place shows through, as made
@@ -500,26 +501,47 @@ function garmentKit(body, family, variant) {
             rim.get(p).push(q);
           }
         }
-      const inside = new Float32Array(count).fill(Infinity);
-      const looked = new Set();
-      for (const start of rim.keys()) {
-        if (looked.has(start)) continue;
+      // (An open edge's points from `start` on, not yet `looked` at, and how far round it they go: not through
+      // those `skip` says.)
+      const along = (start, looked, skip = () => false) => {
         const loop = [start];
         looked.add(start);
         let round = 0;
         for (let k = 0; k < loop.length; k++)
           for (const q of rim.get(loop[k])) {
+            if (skip(q)) continue;
             round += length(loop[k], q) / 2;
             if (!looked.has(q)) {
               looked.add(q);
               loop.push(q);
             }
           }
-        // (A sewn-on piece's edges and a pocket's opening are edges however short: a belt loop is 2 cm round.)
-        // (Not a pocket's facing's, under the front: realistic-cut.js sewOn marks it, `raise` -1.)
-        const facing = loop.some((p) => raise[p] < 0);
-        if (!facing && (round >= OPENING || loop.some((p) => raise[p] > 0 || lip[p] > 0.5)))
-          for (const p of loop) inside[p] = 0;
+        return { loop, round };
+      };
+      // (A sewn-on piece's edges and a pocket's opening are edges however short: a belt loop is 2 cm round.)
+      const opening = ({ loop, round }) => round >= OPENING || loop.some((p) => raise[p] > 0 || lip[p] > 0.5);
+      // (A pocket's: its facing, under the front (realistic-cut.js sewOn marks it, `raise` -1), and the front's edge
+      // along its opening, which the facing's end closes.)
+      const pocket = (p) => raise[p] < 0 || lip[p] > 0;
+      const inside = new Float32Array(count).fill(Infinity);
+      const looked = new Set();
+      const apart = new Set();
+      for (const start of rim.keys()) {
+        if (looked.has(start)) continue;
+        const edge = along(start, looked);
+        if (!edge.loop.some((p) => raise[p] < 0)) {
+          if (opening(edge)) for (const p of edge.loop) inside[p] = 0;
+          continue;
+        }
+        // (Not a pocket's edges: the rest of the edge they're joined to only, each stretch of it as an edge of its own.
+        // A trousers' slant pocket's opening ends under a belt loop, whose edges the seams closed up join to it and to
+        // the waistband's top; left out with the pocket, the band's top wasn't an edge, the skin under it was hidden
+        // right up to it, and the cloth behind showed between the two in spikes.)
+        for (const p of edge.loop) {
+          if (pocket(p) || apart.has(p)) continue;
+          const rest = along(p, apart, pocket);
+          if (opening(rest)) for (const q of rest.loop) inside[q] = 0;
+        }
       }
       for (let pass = 0; pass < 8; pass++)
         for (let p = 0; p < count; p++) {
@@ -742,9 +764,10 @@ function hideUnder(placed) {
         );
         mesh.geometry.setIndex(uncovered(mesh.geometry.index, own));
       });
-      // (And its metal where the cloth it's on is covered: a button doesn't show through a top worn over it.)
-      if (inner.metal) {
-        const { mesh, at } = inner.metal;
+      // (And its metal and knot where the cloth they're on is covered: a button doesn't show through a top worn over it.)
+      for (const piece of [inner.metal, inner.knot]) {
+        if (!piece) continue;
+        const { mesh, at } = piece;
         mesh.geometry.setIndex(
           uncovered(
             mesh.geometry.index,
@@ -1140,7 +1163,9 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
       position[p * 3 + 2] += (nz / n) * thick;
     }
     // (Its metal, set on the cloth as worn: kept clear of by what's worn over it, as the cloth is.)
-    const metal = kit.anchors.length ? metalOf(kit.anchors, position, kit.normal) : null;
+    const metal = kit.anchors.length ? metalOf(kit.anchors, position, kit.normal, garment.variant?.metal) : null;
+    // (And a top's knot, set on it the same way.)
+    const knot = kit.anchors.length ? knotOf(kit.anchors, position, kit.normal) : null;
     // (What's worn over it is kept off its outside, and off its gripping bands a little more: GRIP_SHOWS.)
     const gripped = position.slice();
     for (let p = 0; p < kit.count; p++) {
@@ -1154,6 +1179,8 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
     const cloud = skinCloud(
       [
         { position: gripped, normal: kit.normal, keep: () => true },
+        // (Not a top's knot: its ends hang over what's worn below, and kept clear of, a waistband was pushed out
+        // in notches.)
         ...(metal
           ? [
               {
@@ -1349,6 +1376,33 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
         drawn.material.dispose();
       });
     }
+    if (knot) {
+      // (In the cloth's fabric and colour, a little darker in its folds than the cloth: KNOT_SHADE.)
+      const { geometry } = knot;
+      const uv = geometry.attributes.uv.array;
+      for (let i = 0; i < uv.length; i++) uv[i] /= CLOTH_UV_METRES;
+      const colour = new Color().setHex(garment.colour, SRGBColorSpace).multiplyScalar(KNOT_SHADE);
+      const colours = new Float32Array(knot.at.length * 3);
+      for (let i = 0; i < knot.at.length; i++) colours.set([colour.r, colour.g, colour.b], i * 3);
+      geometry.setAttribute("color", new BufferAttribute(colours, 3));
+      const material = new MeshStandardMaterial({
+        name: `cloth_${garment.name}_knot`,
+        vertexColors: true,
+        ...maps,
+        normalScale: new Vector2(1, -1),
+        roughness: 1,
+        metalness: 0,
+        side: DoubleSide,
+      });
+      const drawn = metalMesh(garment, knot, skinIndex, skinWeight, skeleton, material, "knot");
+      placedNow.knot = { mesh: drawn, at: knot.at };
+      root.add(drawn);
+      meshes.push(drawn);
+      owned.push(() => {
+        drawn.geometry.dispose();
+        drawn.material.dispose();
+      });
+    }
   }
   hideUnder(placed);
   return { meshes, lower, springs, dressed, dispose: () => owned.forEach((letGo) => letGo()) };
@@ -1356,9 +1410,10 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
 
 /**
  * A garment's metal (realistic-metal.js metalOf's), drawn: weighted as the point of the cloth each piece sits on
- * (`skinIndex`, `skinWeight`: the garment's), bound to the garment's bones (`skeleton`: [bones, inverses]).
+ * (`skinIndex`, `skinWeight`: the garment's), bound to the garment's bones (`skeleton`: [bones, inverses]). Or, with
+ * its own `material` and `part` name, another piece set on the cloth so (a top's knot, knotOf's).
  */
-function metalMesh(garment, metal, skinIndex, skinWeight, skeleton) {
+function metalMesh(garment, metal, skinIndex, skinWeight, skeleton, own = null, part = "metal") {
   const { geometry, at } = metal;
   const joints = new Uint16Array(at.length * 4);
   const weights = new Float32Array(at.length * 4);
@@ -1368,15 +1423,17 @@ function metalMesh(garment, metal, skinIndex, skinWeight, skeleton) {
   });
   geometry.setAttribute("skinIndex", new Uint16BufferAttribute(joints, 4));
   geometry.setAttribute("skinWeight", new BufferAttribute(weights, 4));
-  const material = new MeshStandardMaterial({
-    name: `cloth_${garment.name}_metal`,
-    vertexColors: true,
-    roughness: METAL_ROUGH,
-    metalness: METAL_SHINE,
-    side: DoubleSide,
-  });
+  const material =
+    own ??
+    new MeshStandardMaterial({
+      name: `cloth_${garment.name}_metal`,
+      vertexColors: true,
+      roughness: METAL_ROUGH,
+      metalness: METAL_SHINE,
+      side: DoubleSide,
+    });
   const drawn = new SkinnedMesh(geometry, material);
-  drawn.name = `cloth-${garment.name}-metal`;
+  drawn.name = `cloth-${garment.name}-${part}`;
   drawn.frustumCulled = false;
   const [bones, inverses] = skeleton;
   drawn.bind(

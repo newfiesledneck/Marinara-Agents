@@ -76,27 +76,31 @@ file you save, and you import that file yourself.
   - Bra and panties: a plunge bra, and panties with choices: waist, waistband shape, cut (thong, tanga,
     Brazilian, cheeky, bikini, high-cut, hipster, brief, boyshorts, boxer briefs), band or string sides, and
     edges (elastic, a lace trim, bonded, binding). Thirteen ready-made pairs.
-  - Tops: a tank top, a crop top, a cami, a tube top, fitted and V-neck T-shirts, a long-sleeved top, a
-    square-neck top, an off-shoulder top and a loose T-shirt.
+  - Tops: a tank top, a crop top, a knotted top, a cami, a tube top, fitted and V-neck T-shirts, a long-sleeved
+    top, a square-neck top, an off-shoulder top and a loose T-shirt.
   - Dresses: a minidress, a slip dress, a T-shirt dress, a sundress, a maxi dress, a long-sleeved dress, a pleated
     midi dress, a strapless dress and an off-shoulder dress. They're one garment with choices too: the tops'
     necklines and sleeves, the skirts' lengths and cuts, and their edges.
   - The fitted tops are one garment with choices: neckline (crew, scoop, V, deep V, square, boat, strapless, off
     the shoulders), sleeves (thin straps, straps, wide straps, or cap, short, elbow, three-quarter and long
-    sleeves), length (under the bust, above the navel, to the waist, to the hips, over the hips) and edges (knit
-    bands, ribbed bands, a binding in its own colour, or clean-cut).
-  - Bottoms: leggings (regular, high-waisted, seamless and capri), bike shorts, booty shorts, dolphin shorts,
-    skinny jeans, leather pants, denim shorts, joggers, and skirts: a miniskirt, a micro skirt, a pleated
-    miniskirt, a pencil skirt, an A-line skirt, a pleated midi skirt and a maxi skirt.
+    sleeves), length (under the bust, above the navel, to the waist, to the hips, over the hips), edges (knit
+    bands, ribbed bands, a binding in its own colour, or clean-cut) and, when it's short, a knot in front.
+  - Bottoms: leggings (regular, high-waisted, seamless, capri and flared), bike shorts, booty shorts, dolphin
+    shorts, jeans (skinny, straight-leg, bootcut and wide-leg), leather pants, denim shorts, tailored and plaid
+    trousers, cargo pants and shorts, joggers, and skirts: a miniskirt, a micro skirt, a pleated miniskirt, a
+    pencil skirt, an A-line skirt, a pleated midi skirt and a maxi skirt.
   - The pants are one garment with choices: rise (high, regular, low), length (full, 7/8, capri, knee, bike, short
-    shorts, micro, cheeky), style (panelled, seamless knit, jeans with a fly, pockets and topstitching, or sporty
-    with binding) and sides (closed, or split up each side in an arch). Pick an item, then change any of them.
+    shorts, micro, cheeky), leg shape (skinny, straight, bootcut, flared, wide), a pressed crease, style
+    (panelled, seamless knit, jeans, sporty with binding, trousers or cargo), pockets, the colour of its metal
+    (brass, silver, gold, antique brass, copper, gunmetal, black) and a split up from the hem. Pick an item, then
+    change any of them.
   - The skirts are one garment with choices: waist (high, mid, low), length (micro, mini, above the knee, to the
     knee, midi, maxi), cut (straight, A-line, pleated) and style (tailored, jeans, or an elastic waist).
   - Colours: one, or fading from one at the top to another at the bottom; a waistband or binding can have a colour
     of its own.
-  - Fabrics: 26 of them. Cotton jersey, stretch, satin, smooth sportswear, scuba and fleece. Four denims. Knits
-    (fine, stretch, sweater, chunky, loopy wool) and a loose-weave check. Leather: plain, smooth and pebbled. Sheer
+  - Fabrics: 29 of them. Cotton jersey, stretch, satin, smooth sportswear, scuba and fleece. Four denims and a
+    cotton twill. Wool suiting in a herringbone, and a fine suiting. Knits (fine, stretch, sweater, chunky, loopy
+    wool) and a loose-weave check. Leather: plain, smooth and pebbled. Sheer
     georgette and tulle. And cut-out ones: fishnet, sport mesh, and three laces. The skin and underwear show
     through the sheer and cut-out fabrics.
 
@@ -234,7 +238,8 @@ however you like, with no credit required:
   (CC0), by bobby_03, Mindfront, Nyloseth, Hatshj and spamrakuen, used as data.
 - The fabrics are CC0 textures, made grey for the colour you choose by ThatOneCan:
   - [Poly Haven](https://polyhaven.com): cotton_jersey, bi_stretch, crepe_satin, denim_fabric_03,
-    leather_white, jogging_melange, scuba_suede and crepe_georgette;
+    denim_fabric_05, leather_white, jogging_melange, scuba_suede, crepe_georgette, poly_wool_herringbone and
+    terlenka;
   - [ambientCG](https://ambientcg.com): Fabric068, Fabric069, Fabric070, Fabric077, Fabric085, Fabric087,
     Leather026 and Leather031;
   - [3dtextures.me](https://3dtextures.me): Lace_001, Fabric_Lace_007, Fabric_Lace_016, Fabric_Lace_036,

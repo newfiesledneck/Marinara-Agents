@@ -1,5 +1,13 @@
 # 3D Avatar Maker release notes
 
+## 0.1.76 — 2026-11-30
+
+- Tops can be knotted in front. A short top's hem is drawn up to a knot at the middle, its two ends hang under it, and the cloth is gathered round it. A knotted top joins the ready-made tops.
+- Pants can have a pressed crease down each leg. The tailored and plaid trousers are pressed.
+- The metal on jeans, trousers, cargo pants and jeans skirts can be silver, gold, antique brass, copper, gunmetal or black.
+- Three new fabrics: a wool suiting in a herringbone, a fine suiting and a cotton twill. The tailored trousers are now in the fine suiting, and the cargo pants and shorts in the cotton twill.
+- Fixed: the waistband of cargo pants and tailored trousers showed dark spikes along its top edge at the front.
+
 ## 0.1.75 — 2026-11-30
 
 - With 3D Avatar Maker: Accessories 0.3.04, the Outfit tab has pages for rings, gloves, socks and stockings, vests, wings, tails, things to hold in each hand, bags and instruments.

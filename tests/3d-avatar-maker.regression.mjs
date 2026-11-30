@@ -1945,6 +1945,14 @@ for (const figure of Object.values(made)) figure.dispose();
     const shorts = { bottom: { item: "leather_pants", options: { length: "micro" } } };
     const [alone, over] = [await drawnSkin(shorts), await drawnSkin({ ...shorts, panties: { item: "panties" } })];
     assert.ok(over <= alone, `panties under shorts leave no skin drawn under the shorts (${over} of ${alone})`);
+    // (Front pockets hide no more of the skin than none: a slant pocket's opening ends under a belt loop, and the
+    // band's top, joined to it there, was taken for part of the pocket and not an edge, so the skin was hidden up to
+    // it and the cloth behind showed over the band in spikes.)
+    for (const item of ["cargo_pants", "tailored_trousers"]) {
+      const pocketed = (pockets) => drawnSkin({ bottom: { item, options: { pockets } } });
+      const [both, back] = [await pocketed("both"), await pocketed("back")];
+      assert.ok(both >= back - 10, `${item}: front pockets hide no more skin than none (${both}, ${back} drawn)`);
+    }
     // A garment's thickness: a look keeps it within CLOTH_THICKNESS; the cloth stands out from where it lies by its
     // fabric's thickness as chosen, and a rim along its openings joins the two (realistic-clothes.js rimmed).
     assert.equal(
@@ -2129,7 +2137,9 @@ for (const figure of Object.values(made)) figure.dispose();
       // (Every value of each option but the edges' style, then each style once; the splits are checked on their own,
       // below, as each of them over every other choice made the cuts too many.)
       const combinations = (family) => {
-        const { style, split, splitAt, splitHeight, legs, pockets, ...shaping } = family;
+        // (Nor a crease, the metal or a knot: drawn on or modelled, they move no edge but the knot's own rise,
+        // checked below.)
+        const { style, split, splitAt, splitHeight, legs, pockets, crease, metal, knot, ...shaping } = family;
         const all = Object.entries(shaping).reduce(
           (list, [option, { values }]) =>
             list.flatMap((chosen) => values.map(([value]) => ({ ...chosen, [option]: value }))),
@@ -2285,6 +2295,48 @@ for (const figure of Object.values(made)) figure.dispose();
         } else {
           assert.deepEqual(metal, [1, 0, 1, 4, 0], `${named}: a button, a zip and a snap on each flap`);
           assert.ok(count("puff", (value) => value > 0.008) > 100, `${named}: the cargo pockets are filled out`);
+        }
+      }
+      // A pressed crease (realistic-cut.js creasesOf): each leg's points near the line straight in front of and
+      // behind its middle carry how far round from it they are, the creases there from under the waistband in front
+      // and under the seat behind to the hem; trousers are pressed as made, and a seamless knit (whose Crease choice
+      // is hidden) has none whatever the look says. The Metal choice colours the metal (realistic-metal.js), brass
+      // where it's hidden.
+      {
+        const pressed = variantOf("pants", { style: "trousers", legs: "straight", crease: "pressed" });
+        assert.ok(pressed.crease, "trousers: a crease when pressed");
+        assert.equal(variantOf("pants", { style: "seamless", crease: "pressed" }).crease, false, "seamless: no crease");
+        const preset = looks.garmentPreset("tailored_trousers");
+        assert.equal(preset.options.crease, "pressed", "the tailored trousers are pressed");
+        const cut = cutMeshes(await pantsOf("straight"), pressed, marks);
+        const onCrease = { front: [0, 0], back: [0, 0] };
+        for (const { geometry } of cut) {
+          const crease = geometry.attributes.crease.array;
+          const position = geometry.attributes.position.array;
+          for (let v = 0; v < crease.length / 4; v++) {
+            const z = position[v * 3 + 1];
+            if (crease[v * 4 + 1] > 0.9 && Math.abs(crease[v * 4]) < 0.01)
+              onCrease.front[z > marks.heights.knee ? 0 : 1]++;
+            if (crease[v * 4 + 3] > 0.9 && Math.abs(crease[v * 4 + 2]) < 0.01)
+              onCrease.back[z > marks.heights.knee ? 0 : 1]++;
+            if (z > marks.heights.crotch + 0.12)
+              assert.ok(crease[v * 4 + 1] === 0, "the front crease stops under the band");
+          }
+        }
+        assert.ok(
+          Object.values(onCrease).every(([above, below]) => above > 10 && below > 10),
+          `trousers: creases down the front and back of each leg, over and under the knee (${JSON.stringify(onCrease)})`,
+        );
+        assert.equal(variantOf("pants", { style: "jeans", metal: "gold" }).metal, "gold", "jeans: gold metal");
+        assert.equal(variantOf("pants", { style: "plain", metal: "gold" }).metal, "brass", "leggings: no metal choice");
+        const { metalOf, METAL_FINISHES } = await import("../packages/3d-avatar-maker/src/realistic-metal.js");
+        for (const [finish, colours] of Object.entries(METAL_FINISHES)) {
+          const made = metalOf([[0, 1]], [0, 1, 0], [0, 0, 1], finish).geometry.attributes.color.array;
+          const want = new Color().setHex(colours.button, "srgb");
+          assert.ok(
+            Math.abs(made[0] - want.r) < 1e-5 && Math.abs(made[2] - want.b) < 1e-5,
+            `${finish}: its button's colour`,
+          );
         }
       }
       // Skirts face out, away from the body, as every garment does (built facing in, what was worn over one wasn't
@@ -2536,6 +2588,53 @@ for (const figure of Object.values(made)) figure.dispose();
             .map(([, , z]) => z),
         );
       const [crew, scoop, deep] = ["crew", "scoop", "deep_v"].map(neckFront);
+      // A knotted top (realistic-cut.js placeKnot): its hem drawn up at the middle in front, one knot set on the
+      // hem's edge there, its cloth round it marked for the gathers; none on a top to the hips (its Knot choice is
+      // hidden there). The knot itself (realistic-metal.js knotOf) is a lump with two ends hanging under it.
+      {
+        const knotted = { ...plain, length: "midriff", neck: "v", sleeves: "short" };
+        const hemFront = (options) =>
+          Math.min(
+            ...topOf(options)
+              .filter(([x, y, z]) => Math.abs(x) < 0.01 && y - middleY(z) < -0.03)
+              .map(([, , z]) => z),
+          );
+        const rise = hemFront({ ...knotted, knot: "front" }) - hemFront(knotted);
+        assert.ok(rise > 0.025 && rise < 0.05, `knotted top: its hem drawn up to the knot (${rise.toFixed(3)} m)`);
+        assert.equal(variantOf("top", { ...plain, knot: "front" }).knot, false, "a top to the hips has no knot");
+        const cut = cutMeshes(top, variantOf("top", { ...knotted, knot: "front" }), marks);
+        const { METAL } = await import("../packages/3d-avatar-maker/src/realistic-cut.js");
+        const { knotOf } = await import("../packages/3d-avatar-maker/src/realistic-metal.js");
+        const anchors = cut.flatMap(({ geometry }) =>
+          Array.from(geometry.attributes.anchor?.array ?? [])
+            .map((kind, v) => [v, kind, geometry])
+            .filter(([, kind]) => kind === METAL.indexOf("knot") + 1),
+        );
+        assert.equal(anchors.length, 1, "knotted top: one knot");
+        const [v, , geometry] = anchors[0];
+        const at = Array.from(geometry.attributes.position.array.slice(v * 3, v * 3 + 3));
+        assert.ok(
+          Math.abs(at[0]) < 0.01 && at[2] > 0,
+          `knotted top: the knot at the middle in front (${at.map((c) => c.toFixed(3))})`,
+        );
+        const gathered = cut.reduce(
+          (sum, { geometry: each }) =>
+            sum + (each.attributes.gather?.array.filter((value, i) => i % 3 === 2 && value > 0.5).length ?? 0),
+          0,
+        );
+        assert.ok(gathered > 50, `knotted top: its cloth gathered round the knot (${gathered} points)`);
+        const knot = knotOf(
+          [[v, METAL.indexOf("knot") + 1]],
+          geometry.attributes.position.array,
+          geometry.attributes.normal.array,
+        );
+        const box = new Box3().setFromBufferAttribute(knot.geometry.attributes.position);
+        assert.ok(
+          box.max.y - box.min.y > 0.06 && box.max.y - box.min.y < 0.1 && box.max.x - box.min.x < 0.08,
+          "knotted top: the knot and its ends hang 6 to 10 cm, under 8 cm across",
+        );
+        assert.ok(knot.geometry.attributes.uv, "knotted top: the knot has the cloth's texture coordinates");
+      }
       assert.ok(
         crew > scoop + 0.02 && scoop > deep + 0.02,
         `tops: a deeper neckline starts lower in front (${[crew, scoop, deep].map((z) => z.toFixed(3)).join(", ")})`,
