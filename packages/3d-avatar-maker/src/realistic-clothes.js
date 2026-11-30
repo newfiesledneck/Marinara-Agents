@@ -28,7 +28,7 @@ import { hugSkin, keepClear, skinCloud } from "./drape.js";
 import { CLOTH, hangPlan, rigChains } from "./hair.js";
 import { geometryOf, load, textureOf } from "./kitfiles.js";
 import { garmentPreset, REALISTIC_FABRICS, REALISTIC_GARMENTS, REALISTIC_SLOTS, wornOptions } from "./looks.js";
-import { cutMeshes, TEAR_SPOTS, variantOf } from "./realistic-cut.js";
+import { cutMeshes, variantOf } from "./realistic-cut.js";
 import { finishedPicture } from "./realistic-finish.js";
 import { metalOf } from "./realistic-metal.js";
 import { jointAt } from "./physics.js";
@@ -112,7 +112,9 @@ const LINE_CLOTH = 0.0007;
 const UNDER_SLOT = { bra: 0.5 }; // how strongly what's in a place shows through, as made
 // Frayed cloth (ragged hems, tears: realistic-finish.js FRAY): a pixel of its picture clearer than FRAY_CUT isn't drawn,
 // one between that and FRAY_SOLID is a loose thread, drawn FRAY_PALE of the way to FRAY_COLOUR (linear), pale as a
-// denim's weft. Under a tear's middle, TEAR_SHOWN of its reach, the skin stays drawn.
+// denim's weft: read from the picture itself, not its smaller copies, which from a little way off blend a worn patch's
+// threads, gaps and faded cloth into one in-between clearness, all of it drawn as thread. Under a tear's middle,
+// TEAR_SHOWN of its reach, the skin stays drawn.
 const FRAY_CUT = 0.5;
 const FRAY_SOLID = 0.9;
 const FRAY_PALE = 0.85;
@@ -563,7 +565,7 @@ function garmentKit(body, family, variant) {
             // (And under a tear, the skin and what's worn under it shown: realistic-cut.js tearsOf.)
             const tear = mesh.geometry.attributes.tear?.array;
             if (tear?.[p * 3 + 2]) {
-              const [wide, high] = TEAR_SPOTS[tear[p * 3 + 2] - 1][2].half;
+              const [wide, high] = variant.tears[tear[p * 3 + 2] - 1].half;
               if (Math.hypot(tear[p * 3] / wide, tear[p * 3 + 1] / high) < TEAR_SHOWN) {
                 shown[mesh.start + p] = Infinity;
                 torn[mesh.start + p] = 1;
@@ -674,6 +676,7 @@ export async function garmentsOf(body, look) {
           worn.variant ? worn.variant.finishes : [],
           worn.variant?.hemWidth ?? 1,
           under,
+          worn.variant?.tears ?? [],
         )
       : null;
     out.push({ ...worn, kit, detail });
@@ -969,7 +972,7 @@ function withDetail(material, garment, cutByDetail = false, frayed = false) {
           "#include <color_fragment>",
           `#include <color_fragment>\ndiffuseColor.rgb = mix( diffuseColor.rgb, threadOwn > 0.0 ? diffuseColor.rgb * threadOwn : threadColour, texture2D( bumpMap, vBumpMapUv ).z );${
             frayed
-              ? `\nfloat frayAlpha = texture2D( bumpMap, vBumpMapUv ).a;\nif ( frayAlpha < ${FRAY_CUT.toFixed(2)} ) discard;\ndiffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${FRAY_COLOUR.map((c) => c.toFixed(3)).join(", ")} ), ( 1.0 - smoothstep( ${FRAY_SOLID.toFixed(2)}, 1.0, frayAlpha ) ) * ${FRAY_PALE.toFixed(2)} );`
+              ? `\nfloat frayAlpha = textureLod( bumpMap, vBumpMapUv, 0.0 ).a;\nif ( frayAlpha < ${FRAY_CUT.toFixed(2)} ) discard;\ndiffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${FRAY_COLOUR.map((c) => c.toFixed(3)).join(", ")} ), ( 1.0 - smoothstep( ${FRAY_SOLID.toFixed(2)}, 1.0, frayAlpha ) ) * ${FRAY_PALE.toFixed(2)} );`
               : ""
           }${
             cutByDetail

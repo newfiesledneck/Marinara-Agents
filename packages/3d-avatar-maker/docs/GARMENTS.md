@@ -446,9 +446,15 @@ topstitching and the back yoke (`make_realistic.py` `_jeans(built=True)`, its yo
   round and up from its middle, which one; `tearsOf`), and the picture draws a hole with a ragged edge, pale weft
   threads across it every 2.8 mm (some broken) and a fringe of loose threads round it (`torn`). Under a tear's
   middle the skin stays drawn, and what's worn under (`kit.torn`, `shown`; not filled in as a patch the garment
-  covers all round).
+  covers all round). Each tear can be changed on its own (a tears entry `{ spot, kind, wide, high, up, across }`;
+  its place's name alone is one as made: `tearOf`): its kind (`TEAR_KINDS`: threads across, open, worn thin, its
+  weft threads all there with small gaps the skin shows through), its width and length (half to twice its place's)
+  and where in its place it is, up to 4 cm up or down and across (out from the legs' middle in front, behind and over
+  a buttock; back at a side).
 - **Frayed drawing** (`realistic-clothes.js` `withDetail` `frayed`): a pixel of the picture clearer than half isn't
-  drawn, one between that and 0.9 is a loose thread, pale as denim's weft. A saved file has no holes: the tears and
+  drawn, one between that and 0.9 is a loose thread, pale as denim's weft. It's read from the picture itself
+  (`textureLod`), not its smaller copies, which from a little way off blended a worn patch's threads, gaps and
+  faded cloth into one in-between clearness, all of it drawn as thread. A saved file has no holes: the tears and
   threads are shading only there, the skin under them hidden.
 
 ## Garments that aren't families yet
