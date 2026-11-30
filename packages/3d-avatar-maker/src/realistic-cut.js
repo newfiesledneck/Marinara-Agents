@@ -1155,6 +1155,9 @@ function sewOn(soup, variant, marks, band, { region, member, places }, trim, wid
     for (let t = 0; t < triangles; t++)
       if (region[t] === 1) for (let i = 0; i < 3; i++) facing.add(soup.tris[t * 3 + i]);
     for (const v of facing) moveOut(v, -FACE_IN * ends(v));
+    // (Marked a facing (`raise` -1), whose edges, under the front, aren't openings: rimmed as one, the underlap's
+    // edge came through the front in pale flecks.)
+    for (const v of facing) raise[v] = -1;
     // (The front's edge along each scoop: its hem the pocket's, standing off a little.)
     for (const [v, use] of usedBy) {
       const c = places.pocket[v];

@@ -1850,9 +1850,26 @@ The user asked for the worn threads to be pale in toon VRMs too: a frayed toon p
 its threads pale, the material white and its shade colour a share of that colour (`exporter.js`); checked by
 saving a toon .vrm and opening it on the check page.
 
+## Built: rough edges looked at again (0.1.67)
+
+The user asked for the rough edges to be checked first:
+
+- **A top over a skirt:** the skirt's band and its belt loop behind came through a tee in a notch. What a garment is
+  kept clear of was found only within its points' box (`drape.js` `skinCloud`), so a top's points just over the
+  band found nothing and weren't pushed out, and the band came through between them and the next: the box now has a
+  cell's margin. And a garment worn under another isn't drawn within 2 cm under it (`COVER_NEAR`, was 1.2), so a
+  belt loop standing out between the outer one's points is hidden too.
+- **The dark spot in a baggy maxi dress's V neck:** the painted bra under it, as the user thought; it isn't there
+  with the painted underwear off.
+- **The triangle bra's strap and the bikini's point:** not to be seen now.
+- **A pocket's facing:** its edges under the front aren't openings (`raise` -1), so they aren't rimmed.
+- Left: a small notch where a belt loop's foot meets a tee's hem behind; faint short dashes under a denim skirt's
+  pockets; a thin pale sliver under the booty shorts behind.
+
 ## Next, in order
 
-1. **More for pants:** a choice of metal colour, a pressed crease down trousers' legs, a suiting and a twill fabric
+1. **Accessories and race presets** (the user's order): then more options on what's there, then new items.
+2. **More for pants:** a choice of metal colour, a pressed crease down trousers' legs, a suiting and a twill fabric
    (downloads, with the user's OK).
 2. **A top knotted under the bust.**
 3. **Fit the accessories to this body:** the Accessories pack's jewellery, glasses, hats, horns, tails, wings and
