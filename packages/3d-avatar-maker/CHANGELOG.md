@@ -1,5 +1,11 @@
 # 3D Avatar Maker release notes
 
+## 0.1.73 — 2026-11-30
+
+- Jewellery and piercings: with 3D Avatar Maker: Accessories 0.3.02 the Outfit tab has pages for necklaces and chokers, bracelets, anklets, navel piercings and belly jewellery, and eyebrow, nose and lip piercings. Earrings gain studs, small hoops, helix rings and an industrial bar.
+- Necklaces lie on the neck and chest as they move. Bracelets turn with the forearm and anklets with the leg, and each follows the body sliders.
+- Lip and nose piercings move with the lips and nose as the face talks and smiles.
+
 ## 0.1.72 — 2026-11-30
 
 - Hairstyles look more natural. The pixie and side part have fine, swept fringes with no band across the forehead. The undercut lies back close to the head, and the mohawk is a crest along the middle. Curly, straight and wavy hair have fuller hairlines with no stray strands. Ponytails, the braid, the bun and twin tails lie flat over the ears, with clean sideburns. Every strand narrows to a point at its root.

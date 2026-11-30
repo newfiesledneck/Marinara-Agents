@@ -779,6 +779,134 @@
    "author": "wolgade",
    "source": "http://www.makehumancommunity.org/node/558",
    "credit": null
+  },
+  "pierce_ear_studs": {
+   "label": "Ear studs",
+   "slot": "ears",
+   "licence": "CC0-1.0",
+   "author": "ThatOneCan",
+   "source": "packages/3d-avatar-maker/assets/scripts/make_piercings.py",
+   "credit": null
+  },
+  "pierce_ear_hoops_small": {
+   "label": "Small ear hoops",
+   "slot": "ears",
+   "licence": "CC0-1.0",
+   "author": "ThatOneCan",
+   "source": "packages/3d-avatar-maker/assets/scripts/make_piercings.py",
+   "credit": null
+  },
+  "pierce_helix": {
+   "label": "Helix rings",
+   "slot": "ears",
+   "licence": "CC0-1.0",
+   "author": "ThatOneCan",
+   "source": "packages/3d-avatar-maker/assets/scripts/make_piercings.py",
+   "credit": null
+  },
+  "pierce_industrial": {
+   "label": "Industrial bar, left ear",
+   "slot": "ears",
+   "licence": "CC0-1.0",
+   "author": "ThatOneCan",
+   "source": "packages/3d-avatar-maker/assets/scripts/make_piercings.py",
+   "credit": null
+  },
+  "pierce_eyebrow_bar": {
+   "label": "Eyebrow bar",
+   "slot": "eyebrow",
+   "licence": "CC0-1.0",
+   "author": "ThatOneCan",
+   "source": "packages/3d-avatar-maker/assets/scripts/make_piercings.py",
+   "credit": null
+  },
+  "pierce_eyebrow_ring": {
+   "label": "Eyebrow ring",
+   "slot": "eyebrow",
+   "licence": "CC0-1.0",
+   "author": "ThatOneCan",
+   "source": "packages/3d-avatar-maker/assets/scripts/make_piercings.py",
+   "credit": null
+  },
+  "pierce_nostril_stud": {
+   "label": "Nostril stud",
+   "slot": "nose",
+   "licence": "CC0-1.0",
+   "author": "ThatOneCan",
+   "source": "packages/3d-avatar-maker/assets/scripts/make_piercings.py",
+   "credit": null
+  },
+  "pierce_nostril_ring": {
+   "label": "Nostril ring",
+   "slot": "nose",
+   "licence": "CC0-1.0",
+   "author": "ThatOneCan",
+   "source": "packages/3d-avatar-maker/assets/scripts/make_piercings.py",
+   "credit": null
+  },
+  "pierce_septum_ring": {
+   "label": "Septum ring",
+   "slot": "nose",
+   "licence": "CC0-1.0",
+   "author": "ThatOneCan",
+   "source": "packages/3d-avatar-maker/assets/scripts/make_piercings.py",
+   "credit": null
+  },
+  "pierce_bridge": {
+   "label": "Bridge bar",
+   "slot": "nose",
+   "licence": "CC0-1.0",
+   "author": "ThatOneCan",
+   "source": "packages/3d-avatar-maker/assets/scripts/make_piercings.py",
+   "credit": null
+  },
+  "pierce_labret": {
+   "label": "Labret stud",
+   "slot": "lips",
+   "licence": "CC0-1.0",
+   "author": "ThatOneCan",
+   "source": "packages/3d-avatar-maker/assets/scripts/make_piercings.py",
+   "credit": null
+  },
+  "pierce_lip_ring": {
+   "label": "Lip ring",
+   "slot": "lips",
+   "licence": "CC0-1.0",
+   "author": "ThatOneCan",
+   "source": "packages/3d-avatar-maker/assets/scripts/make_piercings.py",
+   "credit": null
+  },
+  "pierce_snake_bites": {
+   "label": "Snake bites",
+   "slot": "lips",
+   "licence": "CC0-1.0",
+   "author": "ThatOneCan",
+   "source": "packages/3d-avatar-maker/assets/scripts/make_piercings.py",
+   "credit": null
+  },
+  "pierce_medusa": {
+   "label": "Medusa stud",
+   "slot": "lips",
+   "licence": "CC0-1.0",
+   "author": "ThatOneCan",
+   "source": "packages/3d-avatar-maker/assets/scripts/make_piercings.py",
+   "credit": null
+  },
+  "pierce_navel_bar": {
+   "label": "Navel bar with stones",
+   "slot": "belly",
+   "licence": "CC0-1.0",
+   "author": "ThatOneCan",
+   "source": "packages/3d-avatar-maker/assets/scripts/make_piercings.py",
+   "credit": null
+  },
+  "pierce_navel_ring": {
+   "label": "Navel ring",
+   "slot": "belly",
+   "licence": "CC0-1.0",
+   "author": "ThatOneCan",
+   "source": "packages/3d-avatar-maker/assets/scripts/make_piercings.py",
+   "credit": null
   }
  }
 }

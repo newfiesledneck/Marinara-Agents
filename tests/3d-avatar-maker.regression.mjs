@@ -3772,6 +3772,27 @@ for (const figure of Object.values(made)) figure.dispose();
         "realistic: a saved VRM carries their credits and asks for them",
       );
       for (const made of [figure, wide]) made.dispose();
+      // Jewellery on the limbs turns with them, and a lip stud moves with the lips (rootFaceMoves).
+      const decked = real({
+        realAccessories: { wrists: "elvs_bracelet_pearls_l1", ankles: "elvs_braided_anklet1", lips: "pierce_labret" },
+      });
+      const jewelled = bare(await createAvatar(decked, "Test", "auto"));
+      const boneOf = (name) => {
+        const each = mesh(jewelled, name);
+        return each.skeleton.bones[each.geometry.attributes.skinIndex.getComponent(0, 0)].name;
+      };
+      assert.deepEqual(
+        [boneOf("acc-elvs_bracelet_pearls_l1"), boneOf("acc-elvs_braided_anklet1"), boneOf("acc-pierce_labret")],
+        ["lowerarm_l", "calf_l", "Head"],
+        "realistic: a bracelet turns with the forearm, an anklet with the leg, a lip stud with the head",
+      );
+      const stud = mesh(jewelled, "acc-pierce_labret");
+      const drop = stud.geometry.morphAttributes.position[stud.morphTargetDictionary.aa].getY(0);
+      assert.ok(
+        drop < -0.002,
+        `realistic: and the stud goes down with the lip as the mouth opens (${(drop * 1000).toFixed(1)} mm)`,
+      );
+      jewelled.dispose();
       // A hat keeps its own size and the hair goes under it: every point of the hair lies inside the hat's inside
       // wherever the hat is, and the hair still falls below it.
       const { pressHair } = await import("../packages/3d-avatar-maker/src/realistic-accessories.js");

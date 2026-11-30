@@ -66,7 +66,26 @@ PIECES = {
              "mindfront_helmet_kz45", "mindfront_knitted_hat_01", "mindfront_patrol_cap", "mindfront_sherpa_hat",
              "punkduck_bicycle_helmet_time_trial_aero_helmet", "punkduck_swim_cap", "punkduck_sun_visor_sports_visor",
              "punkduck_riding_helmet"],
+    "neck": ["elvs_candy_cane_necklace", "elvs_goth_statement_necklace1", "punkduck_lace_choker",
+             "punkduck_necklace_native_american_fashion", "punkduck_spike_collar", "punkduck_twisted_pearl_necklace",
+             "punkduck_stethoscope"],
+    "wrists": ["elvs_bangle_bracelet1", "elvs_bracelet_pearls_l1", "elvs_multi_bangle_bracelet1", "punkduck_bracelet_infinity_love"],
+    "ankles": ["elvs_braided_anklet1", "elvs_chunky_chain_anklet", "elvs_circle_chain_anklet1", "elvs_interlocking_rings_anklet1",
+               "elvs_pearl_anklet_1"],
+    "belly": ["elvs_heart_belly_jewel", "elvs_navel_ring_heartfob", "elvs_stars_belly_circlet", "wojackowl_belly_piercing"],
 }
+# The jewellery below the head. Necklaces (and the stars round the navel) hug the skin, carried by the body's warp
+# (body_warp); bracelets and anklets are rings fitted round the limb under them (fit_ring); the navel pieces sit in
+# the navel (fit_navel). Rigid ones are bound to the bone under them (BONE_OF).
+BODY_SLOTS = {"neck", "wrists", "ankles", "belly"}
+JEWEL_CLEAR = 0.0015  # how far a hugging necklace keeps off the skin
+RING_CLEAR = {"elvs_bangle_bracelet1": 0.004, "elvs_multi_bangle_bracelet1": 0.004}  # bangles hang loose; the rest sit close
+RING_LEAST = 0.0008  # the least gap between a bracelet or anklet and the skin
+STACKS = {"elvs_multi_bangle_bracelet1"}  # bracelets of several rings, each fitted as its own (fit_stack)
+STACK_TOUCH = 0.0005  # rings of a stack nearer each other than this are one ring
+WRIST_ROOM = 0.02  # how far past the wrist's narrowest (of the forearm's length) a bracelet may reach
+ANKLE_ROOM = 1.03  # an anklet rests where the leg over the ankle's bones is no more than this much wider than its narrowest
+PEARL = (0.86, 0.84, 0.78, 1.0)  # a plain pearl's colour (linear), for a piece without a picture
 # The hats: fitted to the bald head as they sit on a real one, with room under them over the scalp for hair pressed
 # flat (HAT_OVER_HAIR: the maker keeps hair 4 mm off the skin), never made larger for hair than that. The hard ones are
 # rigid (HARD_HATS); the rest are soft and hug the skull.
@@ -78,6 +97,8 @@ HAT_DROP = 0.03  # how far a hat fitted high may come down to sit on the skull (
 HAT_LIFT = 0.015  # how far a rigid hat in the skull may go up out of it
 KIND = {"elvs_covid_mask": "hug", "joepal_medical_mouth_protection": "hug", "gredal_gas_mask": "hug"}
 KIND.update({hat: "hug" for hat in PIECES["head"] if hat not in HARD_HATS})
+KIND.update({piece: "hug" for piece in PIECES["neck"]})
+KIND["elvs_stars_belly_circlet"] = "hug"
 CLEAR = {"elvs_covid_mask": 0.002, "joepal_medical_mouth_protection": 0.0015, "gredal_gas_mask": 0.0025,  # metres off the skin
          "punkduck_swim_cap": 0.0015, "donitz_monk_robe_hood": 0.003, "donitz_monk_robe_hood_down": 0.003, "elvs_charity_veil1": 0.003}
 # Rigid pieces that rest on the skin, kept this far off it where the fit leaves them nearer (glasses' temples over the
@@ -92,12 +113,14 @@ WHOLE = {"punkduck_wireless_headset", "punkduck_head_mirror"} | HARD_HATS  # mov
 SMALL = 0.05
 HEM = {"gredal_gas_mask": 0.012}  # hoods whose edge is drawn in to this far off the skin, at most (draw_hem)
 THROUGH = 0.006
+RING_WAYS = 16  # directions round each ring of the body's landmarks
 SETTLED = 0.005  # the share of a hard hat's points over the eyes that may touch the skin when it's settled
 HORN_SINK = 0.002  # how deep a horn's base goes into the skin at least
 STUD_UNDER = 0.3  # the most of an earring under the skin (its post through the lobe), as a share of its points  # how deep under a hugging piece the skin is looked for  # a part smaller than this each way keeps the head's own scale  # pieces of a mesh this near each other move as one part
 WRAPS = 0.1  # a part wider than this goes round the head: its root is the slot's own point (ROOT_OF), not its nearest skin
 ROOT_OF = {"face": "nasion", "mouth": "midface", "ears": "crown", "brow": "forehead", "head": "crown"}  # (a horn's: its nearest skin)
-ROOT_AT = {"punkduck_sun_visor_sports_visor": "forehead"}  # a piece's own, where its slot's isn't right
+ROOT_AT = {"punkduck_sun_visor_sports_visor": "forehead", "elvs_stars_belly_circlet": "navel"}  # a piece's own
+ROOT_OF.update({"neck": "neck_front", "belly": "navel"})
 
 
 # ── The two heads ───────────────────────────────────────────────────────────────────────────────────────
@@ -173,8 +196,37 @@ def old_head():
         parts[name] = (blender_axes(accessor(primitive["attributes"]["POSITION"])), accessor(primitive["indices"]).astype(np.int64).reshape(-1, 3))
     skin, triangles = parts["skin"]
     white = parts["eye_white"][0]
+    joints = node_places(doc)
     eyes = {side: (lambda b: (b.min(axis=0) + b.max(axis=0)) / 2)(white[white[:, 0] * sign > 0]) for side, sign in (("l", 1), ("r", -1))}
-    return Head(skin, triangles, eyes, parts["lips"][0])
+    head = Head(skin, triangles, eyes, parts["lips"][0])
+    head.joints = joints
+    return head
+
+
+def node_places(doc):
+    """Every node's place in the world (Blender's axes), by name: its parents' moves, turns and sizes applied."""
+    from mathutils import Matrix, Quaternion
+
+    parent = {}
+    for i, node in enumerate(doc["nodes"]):
+        for child in node.get("children", []):
+            parent[child] = i
+
+    def local(i):
+        node = doc["nodes"][i]
+        t = Vector(node.get("translation", (0, 0, 0)))
+        x, y, z, w = node.get("rotation", (0, 0, 0, 1))
+        size = node.get("scale", (1, 1, 1))
+        return Matrix.Translation(t) @ Quaternion((w, x, y, z)).to_matrix().to_4x4() @ Matrix.Diagonal((*size, 1))
+
+    def world(i):
+        return world(parent[i]) @ local(i) if i in parent else local(i)
+
+    out = {}
+    for i, node in enumerate(doc["nodes"]):
+        p = world(i).translation
+        out[node["name"]] = np.array([p.x, -p.z, p.y])
+    return out
 
 
 def new_head(C, joints):
@@ -183,7 +235,9 @@ def new_head(C, joints):
     for f, face in enumerate(C["faces"]):
         if mr.SLOTS[C["slots"][f]] in ("UDIM.Skin", "charmorph_censor"):
             tris += [(face[0], face[k], face[k + 1]) for k in range(1, len(face) - 1)]
-    return Head(C["shape"], np.array(tris), {side: np.array(joints[f"eye_{side}"]) for side in ("l", "r")}, C["shape"][C["lip"] > 0.5])
+    head = Head(C["shape"], np.array(tris), {side: np.array(joints[f"eye_{side}"]) for side in ("l", "r")}, C["shape"][C["lip"] > 0.5])
+    head.joints = {name: np.asarray(place, dtype=float) for name, place in joints.items()}
+    return head
 
 
 def ears_of(head, sign, eye, mouth_z):
@@ -344,8 +398,9 @@ def warp(old, new):
 # ── Fitting a piece ─────────────────────────────────────────────────────────────────────────────────────
 
 
-def parts_of(points, edges):
-    """Which part each point is in: pieces of the mesh joined by edges, or within GROUP_GAP of each other."""
+def parts_of(points, edges, gap=None):
+    """Which part each point is in: pieces of the mesh joined by edges, or within `gap` (GROUP_GAP) of each other."""
+    gap = GROUP_GAP if gap is None else gap
     parent = np.arange(len(points))
 
     def root(i):
@@ -366,7 +421,7 @@ def parts_of(points, edges):
         tree.insert(p, i)
     tree.balance()
     for i, p in enumerate(points):
-        for _co, j, _d in tree.find_range(p, GROUP_GAP):
+        for _co, j, _d in tree.find_range(p, gap):
             join(i, j)
     roots = np.array([root(i) for i in range(len(points))])
     return np.unique(roots, return_inverse=True)[1]
@@ -524,12 +579,254 @@ def hat_settle(points, new, L, lift=True):
     return points + way * moved, moved
 
 
+def body_landmarks(head, L):
+    """The body's landmarks, measured the same way on any body from its skin and joints: the front of the body's
+    middle from the chin down (`profile`), the notch at the top of the breastbone, the bust's height, the navel, the
+    crotch; and rings of points round the neck and trunk at heights between them (`ring_<level>_<k>`), each cast out
+    from the middle of that height in RING_WAYS directions."""
+    front = lambda x, z: head.ray((x, -1.0, z), (0, 1, 0))
+    back = lambda x, z: head.ray((x, 1.0, z), (0, -1, 0))
+    B = {}
+    pelvis = head.joints["pelvis"]
+    below = head.ray((0.0, pelvis[1], pelvis[2] - 0.3), (0, 0, 1))
+    B["crotch"] = below
+    zs = np.arange(B["crotch"][2] + 0.1, L["chin"][2], 0.002)
+    profile = np.array([p if p is not None else (np.nan, np.nan, np.nan) for p in (front(0.0, z) for z in zs)])
+    # (The navel: the deepest dent in the front of the belly, a hand over the crotch.)
+    dent = lambda i: profile[i, 1] - (profile[max(i - 10, 0), 1] + profile[min(i + 10, len(zs) - 1), 1]) / 2
+    belly = [i for i in range(len(zs)) if 0.15 < zs[i] - B["crotch"][2] < 0.38 and not np.isnan(profile[i, 1])]
+    B["navel"] = profile[max(belly, key=dent)]
+    # (The notch: the front of the neck comes forward into the chest there. The lowest height under the chin whose
+    # front is still within 1 cm of the neck's own front.)
+    neck = [i for i in range(len(zs)) if 0.04 < L["chin"][2] - zs[i] < 0.1 and not np.isnan(profile[i, 1])]
+    neck_y = np.median(profile[neck, 1])
+    down = [i for i in range(len(zs)) if L["chin"][2] - zs[i] < 0.22 and zs[i] < L["chin"][2] - 0.04 and profile[i, 1] > neck_y - 0.01]
+    B["notch"] = profile[min(down)]
+    chest = [p for p in (front(0.09, z) for z in np.arange(B["navel"][2] + 0.1, B["notch"][2] - 0.04, 0.003)) if p is not None]
+    bust_z = min(chest, key=lambda p: p[1])[2]
+    B["neck_front"] = front(0.0, (B["notch"][2] + L["chin"][2] - 0.04) / 2)
+    levels = {"neck": [B["notch"][2] + f * (L["chin"][2] - 0.035 - B["notch"][2]) for f in (0.0, 0.33, 0.66, 1.0)],
+              "chest": [B["notch"][2] - f * (B["notch"][2] - bust_z) for f in (0.33, 0.66, 1.0)],
+              "belly": [bust_z - f * (bust_z - B["navel"][2]) for f in (0.5, 1.0)] + [B["navel"][2] - 0.5 * (B["navel"][2] - B["crotch"][2])]}
+    for part, heights in levels.items():
+        for n, z in enumerate(heights):
+            f, b = front(0.0, z), back(0.0, z)
+            middle = np.array([0.0, (f[1] + b[1]) / 2, z])
+            for k in range(RING_WAYS):
+                a = 2 * np.pi * k / RING_WAYS
+                hit = head.ray(middle, (np.sin(a), -np.cos(a), 0.0), 0.4)
+                if hit is not None:
+                    B[f"ring_{part}{n}_{k}"] = hit
+    return B
+
+
+def body_warp(old, new, La, Lb):
+    """The warp from the old body to the new over the neck, the trunk and the head: by the head's landmarks and the
+    body's (body_landmarks), refined as the head's is by points of the old skin carried onto the new."""
+    Ba, Bb = body_landmarks(old, La), body_landmarks(new, Lb)
+    A, Bn = {**La, **Ba}, {**Lb, **Bb}
+    names = sorted(set(A) & set(Bn) - {"profile"})
+    a = np.array([A[n] for n in names])
+    b = np.array([Bn[n] for n in names])
+    first = Warp(a, b)
+    region = old.points[(old.points[:, 2] > Ba["crotch"][2] + 0.05) & (np.abs(old.points[:, 0]) < 0.2)]
+    rng = np.random.default_rng(4)
+    sample = region[rng.choice(len(region), min(1500, len(region)), replace=False)]
+    carried = first(sample)
+    near = np.array([new.nearest(p)[0] for p in carried])
+    keep = np.linalg.norm(near - carried, axis=1) < 0.012
+    weights = np.concatenate([np.full(len(a), 20.0), np.ones(int(keep.sum()))])
+    second = Warp(np.vstack([a, sample[keep]]), np.vstack([b, near[keep]]), smooth=2e-4, weights=weights)
+    miss = np.abs(new.off(second(region[::9])))
+    log(f"the body's warp: {len(names)} landmarks and {int(keep.sum())} skin points; the old skin carried onto the new "
+        f"within {np.median(miss) * 1000:.1f} mm (median), {np.quantile(miss, 0.95) * 1000:.1f} mm (95%)")
+    for n in ("notch", "neck_front", "navel", "crotch"):
+        log(f"  {n:12s} old {np.round(Ba[n], 3)}  new {np.round(Bb[n], 3)}")
+    return second, Ba, Bb
+
+
+def limb_section(head, top, end, t, near=0.09):
+    """The limb from joint `top` to `end`, cut across `t` of the way along: the middle of the skin's outline there (its
+    triangles cut by the plane, within `near` of the line) and its mean radius, and the limb's line."""
+    axis = end - top
+    length = np.linalg.norm(axis)
+    axis = axis / length
+    at = top + axis * length * t
+    tris = head.triangles
+    side = (head.points - at) @ axis
+    s = side[tris]
+    cut = tris[(s.min(axis=1) < 0) & (s.max(axis=1) > 0)]
+    if not len(cut):
+        return None, axis, None
+    edges = np.concatenate([cut[:, [0, 1]], cut[:, [1, 2]], cut[:, [2, 0]]])
+    sa, sb = side[edges[:, 0]], side[edges[:, 1]]
+    crossing = (sa < 0) != (sb < 0)
+    e, sa, sb = edges[crossing], sa[crossing], sb[crossing]
+    f = sa / (sa - sb)
+    outline = head.points[e[:, 0]] + (head.points[e[:, 1]] - head.points[e[:, 0]]) * f[:, None]
+    rel = outline - at
+    outline = outline[np.linalg.norm(rel - np.outer(rel @ axis, axis), axis=1) < near]
+    if len(outline) < 6:
+        return None, axis, None
+    middle = outline.mean(axis=0)
+    return middle, axis, np.linalg.norm(outline - middle, axis=1).mean()
+
+
+def narrowest(head, top, end, span):
+    """How far along the limb (of its length, within `span`) it's narrowest: the wrist, or the ankle over its bones."""
+    best = None
+    for t in np.arange(span[0], span[1], 0.01):
+        _middle, _axis, radius = limb_section(head, head.joints[top], head.joints[end], t)
+        if radius is not None and (best is None or radius < best[1]):
+            best = (t, radius)
+    return best[0]
+
+
+def fit_ring(points, old, new, piece_id, slot, at=None):
+    """A bracelet or anklet: where it sits along the forearm or shin, from the limb's narrowest point (the wrist, the
+    ankle over its bones; as a share of the limb's length), carried to the same place on the new limb: centred on its
+    skin there, turned as the limb is turned, and sized (uniformly) to sit as near the skin as it did (RING_CLEAR for a
+    bangle), never nearer than RING_LEAST; or put `at` (of the new limb's length) as given, one of a stack. Returns
+    the points, its bone, its root on the skin, and a note (and its size, last)."""
+    side = "l" if points[:, 0].mean() > 0 else "r"
+    top, end = (f"lowerarm_{side}", f"hand_{side}") if slot == "wrists" else (f"calf_{side}", f"foot_{side}")
+    span = (0.6, 1.15) if slot == "wrists" else (0.55, 1.0)
+    o_top, o_end, n_top, n_end = old.joints[top], old.joints[end], new.joints[top], new.joints[end]
+    o_axis = (o_end - o_top) / np.linalg.norm(o_end - o_top)
+    o_t = ((points.mean(axis=0) - o_top) @ o_axis) / np.linalg.norm(o_end - o_top)
+    o_w, n_w = narrowest(old, top, end, span), narrowest(new, top, end, span)
+    n_t = n_w + (o_t - o_w)
+    if slot == "ankles":
+        # (An anklet rests just over the ankle's bones: the lowest place under the shin's narrowest whose skin is still
+        # within ANKLE_ROOM of that narrowest. The two bodies' ankles differ too much to carry its place over as it was.)
+        narrow = limb_section(new, n_top, n_end, n_w)[2]
+        n_t = n_w
+        for t in np.arange(n_w, n_w + 0.12, 0.005):
+            radius = limb_section(new, n_top, n_end, t)[2]
+            if radius is None or radius > narrow * ANKLE_ROOM:
+                break
+            n_t = t
+    if slot == "wrists":
+        # (A bracelet rests at the wrist, its whole width on the forearm's side of the wrist's narrowest, WRIST_ROOM
+        # past it at most: the old body's hand began lower, and carried over as they were, a wide cuff or one worn
+        # low came over the base of the hand.)
+        limb = np.linalg.norm(n_end - n_top)
+        half = np.ptp((points - points.mean(axis=0)) @ o_axis) / 2
+        n_t = min(n_t, n_w + WRIST_ROOM - half / limb)
+    if at is not None:
+        n_t = at
+    # (Centred on the limb's middle at its narrowest, moved along its line to the ring's place: cut lower, near the
+    # joint, the outline takes in the heel or the instep and its middle wanders off the limb's.)
+    w_mid, n_axis, _r = limb_section(new, n_top, n_end, n_w)
+    n_mid = w_mid + n_axis * (n_t - n_w) * np.linalg.norm(n_end - n_top)
+    # (The ring's own plane, from its points' spread, turned square to the new limb's line and centred on its skin
+    # there: the pack's sat tilted on the old ankles, over the instep.)
+    mean = points.mean(axis=0)
+    _values, vectors = np.linalg.eigh(np.cov((points - mean).T))
+    normal = vectors[:, 0] * np.sign(vectors[:, 0] @ o_axis)
+    # (Its middle: the circle best through its points in its plane, not their mean, which a clasp or charm, thick
+    # with points, pulls aside.)
+    u, v = vectors[:, 2], vectors[:, 1]
+    x, y = (points - mean) @ u, (points - mean) @ v
+    (cx, cy, _c), *_ = np.linalg.lstsq(np.stack([x, y, np.ones_like(x)], axis=1), x * x + y * y, rcond=None)
+    centre = mean + u * cx / 2 + v * cy / 2
+    # (What it keeps facing the same way round the limb: up, for a forearm; forward, for an upright shin, whose
+    # "up" would be its own line.)
+    keep = np.array([0.0, 0.0, 1.0]) if slot == "wrists" else np.array([0.0, -1.0, 0.0])
+
+    def frame(axis):
+        up = keep - axis * (keep @ axis)
+        up /= np.linalg.norm(up)
+        return np.stack([axis, up, np.cross(axis, up)], axis=1)
+    R = frame(n_axis) @ frame(normal).T
+    o_gap = np.abs(old.off(points)).min()
+    want = max(RING_CLEAR.get(piece_id, o_gap), RING_LEAST)
+    place = lambda size: n_mid + (size * (points - centre)) @ R.T
+    sub = slice(None, None, max(1, len(points) // 800))
+    gap = lambda size: new.off(place(size)[sub]).min()
+    low, high = 0.5, 2.0
+    for _ in range(30):
+        mid = (low + high) / 2
+        low, high = (mid, high) if gap(mid) < want else (low, mid)
+    size = high
+    moved = place(size)
+    hit = min((new.nearest(q) for q in moved[sub]), key=lambda h: h[2])
+    return moved, top, hit[0], size, (f"{n_t:.2f} along the {'forearm' if slot == 'wrists' else 'shin'} (narrowest {n_w:.2f}, "
+                                f"old {o_t:.2f} of {o_w:.2f}), sized {size:.3f}, {want * 1000:.1f} mm off")
+
+
+def belly_facing(head, at):
+    """Which way the belly faces round a point: its skin's normals 1.5 to 4 cm from it, together (not the navel's own
+    dent, whose sides face every way)."""
+    rel = np.linalg.norm(head.points - at, axis=1)
+    ring = np.unique(head.triangles)
+    ring = ring[(rel[ring] > 0.015) & (rel[ring] < 0.04)]
+    normals = np.array([head.nearest(p)[1] for p in head.points[ring]])
+    normals = normals[normals[:, 1] < 0]  # (the front's)
+    way = normals.mean(axis=0)
+    return way / np.linalg.norm(way)
+
+
+def fit_stack(points, edges, old, new, piece_id, slot):
+    """A stack of bangles, each its own ring (pieces of the mesh joined by edges, or touching): each fitted as fit_ring
+    fits one, square to the limb and clearing the skin by its own gap, at its place in the stack as the pack had them
+    (their spacing along the limb kept, in metres), the stack as a whole set at the wrist as one bracelet would be.
+    Returns the points, the bone, and each ring's (root, size, nearest gap)."""
+    ring = parts_of(points, edges, gap=STACK_TOUCH)
+    side = "l" if points[:, 0].mean() > 0 else "r"
+    top, end = (f"lowerarm_{side}", f"hand_{side}") if slot == "wrists" else (f"calf_{side}", f"foot_{side}")
+    o_len = np.linalg.norm(old.joints[end] - old.joints[top])
+    n_len = np.linalg.norm(new.joints[end] - new.joints[top])
+    o_axis = (old.joints[end] - old.joints[top]) / o_len
+    # (Where the whole stack goes, as one bracelet: fit_ring's own placing, read from its note's first number.)
+    _m, _b, _r, _s, note = fit_ring(points, old, new, piece_id, slot)
+    stack_t = float(note.split(" ")[0])
+    stack_o = ((points.mean(axis=0) - old.joints[top]) @ o_axis) / o_len
+    moved = points.copy()
+    rings = []
+    for k in range(ring.max() + 1):
+        ids = np.flatnonzero(ring == k)
+        o_t = ((points[ids].mean(axis=0) - old.joints[top]) @ o_axis) / o_len
+        at = stack_t + (o_t - stack_o) * o_len / n_len
+        moved[ids], bone, root, size, _note = fit_ring(points[ids], old, new, piece_id, slot, at=at)
+        rings.append((root, size, new.off(moved[ids]).min()))
+    return moved, bone, rings
+
+
+def fit_navel(points, old, new, Ba, Bb):
+    """A navel piece: moved from the old navel to the new, turned as the belly round it faces, its own size kept.
+    Returns the points and a note."""
+    facing = belly_facing
+    a, b = facing(old, Ba["navel"]), facing(new, Bb["navel"])
+    v = np.cross(a, b)
+    c = a @ b
+    K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    R = np.eye(3) + K + K @ K / (1 + c)
+    return Bb["navel"] + (points - Ba["navel"]) @ R.T, f"turned {np.degrees(np.arccos(np.clip(c, -1, 1))):.1f} degrees"
+
+
+def navel_bone(navel):
+    """Which bone weights the Realistic body's skin within 3 cm of its navel most (read from realistic-body.glb)."""
+    doc, accessor = read_glb(os.path.join(PACKAGE, "assets", "models", "realistic-body.glb"))
+    node = next(n for n in doc["nodes"] if n.get("skin") is not None and doc["meshes"][n["mesh"]]["name"] == "realistic-body")
+    names = [doc["nodes"][j]["name"] for j in doc["skins"][node["skin"]]["joints"]]
+    totals = {}
+    for primitive in doc["meshes"][node["mesh"]]["primitives"]:
+        place = blender_axes(accessor(primitive["attributes"]["POSITION"]))
+        near = np.linalg.norm(place - navel, axis=1) < 0.03
+        for j, w in zip(accessor(primitive["attributes"]["JOINTS_0"])[near].astype(int).ravel(), accessor(primitive["attributes"]["WEIGHTS_0"])[near].ravel()):
+            totals[names[j]] = totals.get(names[j], 0.0) + w
+    share = {bone: w / sum(totals.values()) for bone, w in totals.items()}
+    log("the skin round the navel: " + ", ".join(f"{bone} {w:.2f}" for bone, w in sorted(share.items(), key=lambda x: -x[1])[:3]))
+    return max(share, key=share.get)
+
+
 def triangles_of(mesh):
     """A mesh's faces as triangles (fans), as point numbers."""
     return np.array([(poly.vertices[0], poly.vertices[k], poly.vertices[k + 1]) for poly in mesh.polygons for k in range(1, len(poly.vertices) - 1)])
 
 
-def fit(piece_id, slot, T, old, new, La, Lb, rig):
+def fit(piece_id, slot, T, old, new, La, Lb, rig, Tb=None, Ba=None, Bb=None, navel=None):
     """One piece: brought in, fitted, written as realistic-acc-<id>.glb. Returns a line for the log."""
     path = os.path.join(SOURCES, f"outfit-{piece_id}.glb")
     before = set(bpy.data.objects)
@@ -563,19 +860,46 @@ def fit(piece_id, slot, T, old, new, La, Lb, rig):
         neighbours[i].append(j)
         neighbours[j].append(i)
     roots, notes = [], []
-    if kind == "hug":
-        moved = T(points)
+    bone = "Head"
+    marks = {**Lb, **(Bb or {})}
+    if slot in ("wrists", "ankles") and piece_id in STACKS:
+        moved, bone, rings = fit_stack(points, edges, old, new, piece_id, slot)
+        roots += [root for root, _size, _gap in rings]
+        notes.append(f"{len(rings)} rings, each sized " + ", ".join(f"{size:.3f}" for _root, size, _gap in rings)
+                     + "; nearest " + ", ".join(f"{gap * 1000:.1f}" for _root, _size, gap in rings) + " mm off")
+    elif slot in ("wrists", "ankles"):
+        moved, bone, root, _size, note = fit_ring(points, old, new, piece_id, slot)
+        roots.append(root)
+        notes.append(note)
+    elif slot == "belly" and kind == "rigid":
+        moved, note = fit_navel(points, old, new, Ba, Bb)
+        bone = navel
+        roots.append(Bb["navel"])
+        notes.append(note)
+        off = new.off(moved)
+        if (off < 0).mean() > STUD_UNDER:
+            # (Mostly under the skin: drawn out of the navel along its normal till only its post or ring is.)
+            normal = belly_facing(new, Bb["navel"])
+            out = 0.0
+            while (new.off(moved + normal * out) < 0).mean() > STUD_UNDER and out < 0.006:
+                out += 0.00025
+            moved += normal * out
+            notes.append(f"drawn out {out * 1000:.2f} mm")
+    elif kind == "hug":
+        moved = (Tb if slot in BODY_SLOTS else T)(points)
+        if slot == "belly":
+            bone = navel
         if piece_id in HEM:
             moved, drawn = draw_hem(moved, mesh, neighbours, new, HEM[piece_id])
             notes.append(f"{drawn} points of its hem drawn in to {HEM[piece_id] * 1000:.0f} mm off the skin")
-        clear = CLEAR.get(piece_id, HAT_CLEAR)
+        clear = CLEAR.get(piece_id, JEWEL_CLEAR if slot in BODY_SLOTS else HAT_CLEAR)
         if slot == "head":
             clear = hat_clear(Lb, clear)
             moved, lifted = hat_settle(moved, new, Lb, lift=False)
             notes.append(f"set {'up' if lifted >= 0 else 'down'} {abs(lifted) * 1000:.1f} mm to sit on the skull")
         moved, through = keep_clear(moved, neighbours, new, clear, passes=20, triangles=triangles_of(mesh))
         notes.append(f"{through} points of skin through it")
-        roots.append(Lb[ROOT_AT.get(piece_id, ROOT_OF[slot] if slot != "face" else "midface")])
+        roots.append(marks[ROOT_AT.get(piece_id, ROOT_OF[slot] if slot != "face" else "midface")])
     else:
         moved = points.copy()
         near_old = np.abs(old.off(points))
@@ -639,7 +963,15 @@ def fit(piece_id, slot, T, old, new, La, Lb, rig):
     for key, value in extras.items():
         ob[key] = value
         mesh[key] = value
-    mr.skin_to(ob, rig, "Head")
+    for material in mesh.materials:
+        # (A piece without a picture, the pearl anklet: a plain pearl's colour.)
+        if material and material.use_nodes and not any(n.type == "TEX_IMAGE" for n in material.node_tree.nodes):
+            shader = material.node_tree.nodes.get("Principled BSDF")
+            if shader and piece_id == "elvs_pearl_anklet_1":
+                shader.inputs["Base Color"].default_value = PEARL
+                shader.inputs["Roughness"].default_value = 0.3
+    mr.skin_to(ob, rig, bone)
+    notes.append(f"bound to {bone}")
     os.makedirs(OUT, exist_ok=True)
     target = os.path.join(OUT, f"realistic-acc-{piece_id}.glb")
     for other in bpy.data.objects:
@@ -667,12 +999,16 @@ def main():
     new = new_head(C, joints)
     old = old_head()
     T, La, Lb = warp(old, new)
+    body = {}
+    if any(slot in BODY_SLOTS and (not only or only & set(ids)) for slot, ids in PIECES.items()):
+        Tb, Ba, Bb = body_warp(old, new, La, Lb)
+        body = {"Tb": Tb, "Ba": Ba, "Bb": Bb, "navel": navel_bone(Bb["navel"])}
     rig = mr.make_rig(joints, tails)
     for slot, ids in PIECES.items():
         for piece_id in ids:
             if only and piece_id not in only:
                 continue
-            log("  " + fit(piece_id, slot, T, old, new, La, Lb, rig))
+            log("  " + fit(piece_id, slot, T, old, new, La, Lb, rig, **body))
 
 
 if __name__ == "__main__":

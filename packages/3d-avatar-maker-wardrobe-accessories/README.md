@@ -1,15 +1,16 @@
 # 3D Avatar Maker: Accessories
 
-49 accessories for [3D Avatar Maker](../3d-avatar-maker/README.md), fitted to its body: hats, caps, hoods and
-helmets, glasses, sunglasses and goggles, a gas mask, face masks, earrings, ear and face piercings, a headset, a brass
-circlet, a head mirror, and antlers and horns. They come from the MakeHuman community. Most are CC BY, so they are
-free to share as long as their makers are credited. The maker does that for you: a saved avatar names the maker of
-every CC BY piece it wears. The rest are CC0.
+85 accessories for [3D Avatar Maker](../3d-avatar-maker/README.md), fitted to its body: hats, caps, hoods and
+helmets, glasses, sunglasses and goggles, a gas mask, face masks, earrings and a headset, a brass circlet, a head
+mirror, antlers and horns, necklaces and chokers, bracelets, anklets and belly jewellery, and piercings for the ears,
+eyebrows, nose, lips and navel. Most come from the MakeHuman community and are CC BY, so they are free to share as
+long as their makers are credited. The maker does that for you: a saved avatar names the maker of every CC BY piece
+it wears. The rest are CC0, the piercings among them, made in Blender by ThatOneCan.
 
 This package holds data only. It has no Home tab, no code and no permissions. It needs **3D Avatar Maker
-0.1.71 or later**. The maker finds it when both are installed.
+0.1.73 or later**. The maker finds it when both are installed.
 
-The pack's other pieces (necklaces, bracelets, wings, tails and things to hold) were fitted to the bodies 3D Avatar
+The pack's other pieces (rings, gloves, socks, wings, tails and things to hold) were fitted to the bodies 3D Avatar
 Maker retired in its 0.1.38. They're left out until they're fitted to its body too.
 
 ## Use it
@@ -20,8 +21,9 @@ Maker retired in its 0.1.38. They're left out until they're fitted to its body t
 
 Each piece follows the head as the body and face sliders change it: earrings move with the ears, glasses stay on
 the nose, and antlers grow with the head's size. A hat keeps its own size: the hair moves to fit under it, pressed
-close to the head, and falls from under its brim. Hoods and the veil move with the neck and shoulders, and the face
-masks move with the mouth as it talks. The gas mask covers the hair, so the hair isn't drawn under it.
+close to the head, and falls from under its brim. Hoods, the veil and necklaces move with the neck and shoulders,
+bracelets turn with the forearm and anklets with the leg. The face masks and the lip and nose piercings move with the
+face as it talks. The gas mask covers the hair, so the hair isn't drawn under it.
 
 ## What's in it
 
@@ -64,9 +66,23 @@ masks move with the mouth as it talks. The gas mask covers the hair, so the hair
 | Double hoops | Earrings and headsets |
 | Ear piercings, left ear | Earrings and headsets |
 | Twisted hoops | Earrings and headsets |
+| Small ear hoops | Earrings and headsets |
+| Ear studs | Earrings and headsets |
+| Helix rings | Earrings and headsets |
+| Industrial bar, left ear | Earrings and headsets |
 | Pearl drop earrings | Earrings and headsets |
 | Headset | Earrings and headsets |
 | Pearl earrings | Earrings and headsets |
+| Eyebrow bar | Eyebrow piercings |
+| Eyebrow ring | Eyebrow piercings |
+| Bridge bar | Nose piercings |
+| Nostril ring | Nose piercings |
+| Nostril stud | Nose piercings |
+| Septum ring | Nose piercings |
+| Labret stud | Lip piercings |
+| Lip ring | Lip piercings |
+| Medusa stud | Lip piercings |
+| Snake bites | Lip piercings |
 | Face piercings | Circlets and face jewellery |
 | Brass circlet | Circlets and face jewellery |
 | Head mirror | Circlets and face jewellery |
@@ -76,15 +92,38 @@ masks move with the mouth as it talks. The gas mask covers the hair, so the hair
 | Longhorn steer horns | Antlers and animal horns |
 | Moose antlers | Antlers and animal horns |
 | Unicorn horn | Antlers and animal horns |
+| Candy cane necklace | Necklaces and chokers |
+| Gothic statement necklace | Necklaces and chokers |
+| Lace choker | Necklaces and chokers |
+| Beaded necklace | Necklaces and chokers |
+| Spiked collar | Necklaces and chokers |
+| Stethoscope | Necklaces and chokers |
+| Twisted pearl necklace | Necklaces and chokers |
+| Gold bangle | Bracelets |
+| Pearl bracelet | Bracelets |
+| Stacked bangles | Bracelets |
+| Infinity bracelet | Bracelets |
+| Braided anklet | Anklets |
+| Chunky chain anklet | Anklets |
+| Circle chain anklet | Anklets |
+| Interlocking rings anklet | Anklets |
+| Pearl anklet | Anklets |
+| Heart belly jewel | Navel piercings and belly jewellery |
+| Navel ring with a heart | Navel piercings and belly jewellery |
+| Star ring round the navel | Navel piercings and belly jewellery |
+| Navel bar with stones | Navel piercings and belly jewellery |
+| Navel ring | Navel piercings and belly jewellery |
+| Belly piercing | Navel piercings and belly jewellery |
 
 ## Credits
 
-37 of the 49 pieces are licensed under Creative Commons Attribution, version 3.0 or 4.0 as the table
+57 of the 85 pieces are licensed under Creative Commons Attribution, version 3.0 or 4.0 as the table
 says ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)),
-by these MakeHuman community authors: DredNicolson (CC BY 4.0), Elvaerwyn (CC BY 4.0), Mathias_Gredal (CC BY 4.0), Mindfront (CC BY 4.0) and punkduck (CC BY 3.0 and 4.0). The other 12 are CC0 1.0 (public domain); their
-authors are named as thanks. Where an item's own files say only "CC-BY", or say CC0 while its catalogue says CC-BY,
-it is credited under CC BY 4.0, the version MakeHuman's guidance for its CC-BY assets points to. Each piece was
-changed: ThatOneCan fitted it to 3D Avatar Maker's body in Blender
+by these MakeHuman community authors: DredNicolson (CC BY 4.0), Elvaerwyn (CC BY 4.0), Mathias_Gredal (CC BY 4.0), Mindfront (CC BY 4.0), punkduck (CC BY 3.0 and 4.0) and WojackOWL (CC BY 4.0). The other 28 are CC0 1.0 (public domain); their
+authors are named as thanks. The piercings were made in Blender by ThatOneCan
+(`packages/3d-avatar-maker/assets/scripts/make_piercings.py`). Where an item's own files say only "CC-BY", or say
+CC0 while its catalogue says CC-BY, it is credited under CC BY 4.0, the version MakeHuman's guidance for its CC-BY
+assets points to. Each community piece was changed: ThatOneCan fitted it to 3D Avatar Maker's body in Blender
 (`packages/3d-avatar-maker/assets/scripts/make_accessories.py`), and that work is CC0. An avatar saved in the maker
 carries each worn CC BY piece's credit in the file.
 
@@ -127,9 +166,23 @@ carries each worn CC BY piece's credit in the file.
 | Double hoops (`elvs_double_hoops`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/1460 |
 | Ear piercings, left ear (`elvs_f_earring_array1_l`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/1476 |
 | Twisted hoops (`elvs_twisty_hoops1`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/1442 |
+| Small ear hoops (`pierce_ear_hoops_small`) | ThatOneCan | CC0 1.0 | packages/3d-avatar-maker/assets/scripts/make_piercings.py |
+| Ear studs (`pierce_ear_studs`) | ThatOneCan | CC0 1.0 | packages/3d-avatar-maker/assets/scripts/make_piercings.py |
+| Helix rings (`pierce_helix`) | ThatOneCan | CC0 1.0 | packages/3d-avatar-maker/assets/scripts/make_piercings.py |
+| Industrial bar, left ear (`pierce_industrial`) | ThatOneCan | CC0 1.0 | packages/3d-avatar-maker/assets/scripts/make_piercings.py |
 | Pearl drop earrings (`punkduck_pearl_chain_earrings`) | punkduck | CC BY 3.0 | http://www.makehumancommunity.org/node/1314 |
 | Headset (`punkduck_wireless_headset`) | punkduck | CC BY 4.0 | http://www.makehumancommunity.org/node/1428 |
 | Pearl earrings (`toigo_pearl_earrings`) | MargaretToigo | CC0 1.0 | http://www.makehumancommunity.org/node/1029 |
+| Eyebrow bar (`pierce_eyebrow_bar`) | ThatOneCan | CC0 1.0 | packages/3d-avatar-maker/assets/scripts/make_piercings.py |
+| Eyebrow ring (`pierce_eyebrow_ring`) | ThatOneCan | CC0 1.0 | packages/3d-avatar-maker/assets/scripts/make_piercings.py |
+| Bridge bar (`pierce_bridge`) | ThatOneCan | CC0 1.0 | packages/3d-avatar-maker/assets/scripts/make_piercings.py |
+| Nostril ring (`pierce_nostril_ring`) | ThatOneCan | CC0 1.0 | packages/3d-avatar-maker/assets/scripts/make_piercings.py |
+| Nostril stud (`pierce_nostril_stud`) | ThatOneCan | CC0 1.0 | packages/3d-avatar-maker/assets/scripts/make_piercings.py |
+| Septum ring (`pierce_septum_ring`) | ThatOneCan | CC0 1.0 | packages/3d-avatar-maker/assets/scripts/make_piercings.py |
+| Labret stud (`pierce_labret`) | ThatOneCan | CC0 1.0 | packages/3d-avatar-maker/assets/scripts/make_piercings.py |
+| Lip ring (`pierce_lip_ring`) | ThatOneCan | CC0 1.0 | packages/3d-avatar-maker/assets/scripts/make_piercings.py |
+| Medusa stud (`pierce_medusa`) | ThatOneCan | CC0 1.0 | packages/3d-avatar-maker/assets/scripts/make_piercings.py |
+| Snake bites (`pierce_snake_bites`) | ThatOneCan | CC0 1.0 | packages/3d-avatar-maker/assets/scripts/make_piercings.py |
 | Face piercings (`elvs_m_facial_jewel_array1`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/1477 |
 | Brass circlet (`punkduck_brass_circlet_crown`) | punkduck | CC BY 4.0 | http://www.makehumancommunity.org/node/1383 |
 | Head mirror (`punkduck_head_mirror`) | punkduck | CC BY 4.0 | http://www.makehumancommunity.org/node/2035 |
@@ -139,6 +192,28 @@ carries each worn CC BY piece's credit in the file.
 | Longhorn steer horns (`elvs_longhorn_steer_horns_1`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/2379 |
 | Moose antlers (`elvs_moose_antlers_1`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/2375 |
 | Unicorn horn (`elvs_unicorn_horn_1`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/2385 |
+| Candy cane necklace (`elvs_candy_cane_necklace`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/1244 |
+| Gothic statement necklace (`elvs_goth_statement_necklace1`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/1918 |
+| Lace choker (`punkduck_lace_choker`) | punkduck | CC BY 3.0 | http://www.makehumancommunity.org/node/792 |
+| Beaded necklace (`punkduck_necklace_native_american_fashion`) | punkduck | CC BY 3.0 | http://www.makehumancommunity.org/node/924 |
+| Spiked collar (`punkduck_spike_collar`) | punkduck | CC BY 4.0 | http://www.makehumancommunity.org/node/971 |
+| Stethoscope (`punkduck_stethoscope`) | punkduck | CC BY 4.0 | http://www.makehumancommunity.org/node/2036 |
+| Twisted pearl necklace (`punkduck_twisted_pearl_necklace`) | punkduck | CC BY 4.0 | http://www.makehumancommunity.org/node/1316 |
+| Gold bangle (`elvs_bangle_bracelet1`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/1432 |
+| Pearl bracelet (`elvs_bracelet_pearls_l1`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/1437 |
+| Stacked bangles (`elvs_multi_bangle_bracelet1`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/1433 |
+| Infinity bracelet (`punkduck_bracelet_infinity_love`) | punkduck | CC BY 4.0 | http://www.makehumancommunity.org/node/1440 |
+| Braided anklet (`elvs_braided_anklet1`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/2586 |
+| Chunky chain anklet (`elvs_chunky_chain_anklet`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/2585 |
+| Circle chain anklet (`elvs_circle_chain_anklet1`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/2587 |
+| Interlocking rings anklet (`elvs_interlocking_rings_anklet1`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/2588 |
+| Pearl anklet (`elvs_pearl_anklet_1`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/2589 |
+| Heart belly jewel (`elvs_heart_belly_jewel`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/1271 |
+| Navel ring with a heart (`elvs_navel_ring_heartfob`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/1268 |
+| Star ring round the navel (`elvs_stars_belly_circlet`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/1272 |
+| Navel bar with stones (`pierce_navel_bar`) | ThatOneCan | CC0 1.0 | packages/3d-avatar-maker/assets/scripts/make_piercings.py |
+| Navel ring (`pierce_navel_ring`) | ThatOneCan | CC0 1.0 | packages/3d-avatar-maker/assets/scripts/make_piercings.py |
+| Belly piercing (`wojackowl_belly_piercing`) | WojackOWL | CC BY 4.0 | http://www.makehumancommunity.org/node/3470 |
 
 The names in brackets are the MakeHuman items. `packages/3d-avatar-maker/docs/MAKEHUMAN-PACKS.md` records the
 licence check of each item, which read every one of its files.

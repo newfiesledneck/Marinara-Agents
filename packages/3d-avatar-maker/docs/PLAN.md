@@ -1963,6 +1963,29 @@ should move to fit under the hats."
   high, as the pack shaped them; bob and eve keep their own thin front hairlines; the long fringe has a light sheen
   band on top.
 
+## Built: necklaces, bracelets, anklets and piercings (0.1.73, pack 0.3.02)
+
+The user asked for the necklaces, bracelets and anklets next, then piercings: earrings, eyebrow, nose, lip and navel.
+
+- **Jewellery refitted** (`make_accessories.py`, 20 pieces):
+  - The body's landmarks (the sternal notch, the navel, rings round the neck, chest and belly) feed a thin-plate
+    spline as the head's did.
+  - Necklaces are warped onto the neck and chest and kept 1.5 mm off it ("hug").
+  - Bracelets and anklets are fitted as rings: each limb is cut across through its skin, and the narrowest cut is the
+    wrist or the ankle. The ring is squared to the limb and scaled until it clears the skin by its own gap, so most
+    grow 1.35–1.4 times, as this body's wrists and ankles are thicker. The multi-bangle stack is fitted bangle by
+    bangle. Bracelets are bound to the forearm, anklets to the calf.
+  - Navel pieces move to this body's navel, bound to `spine_01`.
+- **Piercings made** (`assets/scripts/make_piercings.py`, ThatOneCan, CC0, 16 pieces): ear studs, small hoops, helix
+  rings, an industrial bar; an eyebrow bar and ring; a nostril stud and ring, a septum ring, a bridge bar; a labret,
+  a lip ring, snake bites, a medusa; a navel bar and ring. Silver, some with a stone, sized like real jewellery
+  (16g–18g wire, 6–12 mm rings), each through its measured spot on this body. One-sided ones are on the left.
+- **The maker** (`realistic-accessories.js`): a rigid piece on the head takes the face's moves at its roots
+  (`rootFaceMoves`: the four skin points nearest each), so a lip or nose piercing moves with the face. One on a limb is
+  carried by the skin of the whole body (`skinAround` has the arms and legs now). New slots: eyebrow, nose, lips,
+  neck, wrists, ankles, belly.
+- The pack is 85 pieces, 6.4 MB.
+
 ## Next, in order
 
 1. **Accessories and race presets** (the user's order): then more options on what's there, then new items.

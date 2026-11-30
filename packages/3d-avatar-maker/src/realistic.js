@@ -353,11 +353,15 @@ function tuskMoves(head, roots, side) {
 }
 
 /**
- * The head's and torso's skin together, for a hugging accessory (realistic-accessories.js accessoriesFor `around`):
- * { base, shaped, index, weight, joints, faces }, the head's first.
+ * All the body's skin together, for an accessory carried by the skin nearest it (realistic-accessories.js
+ * accessoriesFor `around`: a hood, a necklace, a bracelet's or anklet's root): { base, shaped, index, weight, joints,
+ * faces }, the head's first.
  */
 function skinAround(body, shapedSkin) {
-  const meshes = [body.head, body.meshes.find((mesh) => mesh.part === "skin_torso")];
+  const meshes = [
+    body.head,
+    ...["skin_torso", "skin_arms", "skin_legs"].map((part) => body.meshes.find((mesh) => mesh.part === part)),
+  ];
   const total = meshes.reduce((sum, mesh) => sum + mesh.position.length / 3, 0);
   const out = {
     base: new Float32Array(total * 3),

@@ -64,7 +64,7 @@
         },
         "id": "3d-avatar-maker",
         "name": "3D Avatar Maker",
-        "version": "0.1.72",
+        "version": "0.1.73",
         "description": "Build a realistic 3D avatar for a character or persona on its own Home tab: start from a ready-made face, shape the body and face, pick skin, eyes, hair and clothes, then save it as a VRM or GLB file and import it under the 3D Avatars agent. No other software is needed. Alpha: the avatar blinks, talks, shows feelings and swings its hair; more is coming. Install it, then open Home → 3D Avatar Maker.",
         "engine": {
           "min": "2.4.6",
@@ -313,8 +313,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "61316b9afa4ed7ab2d0f7e0a165379ba8a9c282cb0e41297b6c7bbaed94f040c",
-            "bytes": 1561280
+            "sha256": "e86145323467a1c38bbf084e8488ce37a47b0d9480ad76628f0ef612d0ec576e",
+            "bytes": 1562785
           },
           {
             "path": "3d-avatar-maker-icon.webp",
@@ -1390,9 +1390,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/3d-avatar-maker.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/3d-avatar-maker-0.1.72.zip",
-        "sha256": "8ff1c51af326656665d1ff9b97b656a84380464dd35a79634f9df9375276f65d",
-        "bytes": 38659597
+        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/3d-avatar-maker-0.1.73.zip",
+        "sha256": "73d5a76c13acdfb67fd673262575d345c52c78fa078f6776812bb7d0770b51d0",
+        "bytes": 38661102
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/3d-avatar-maker/README.md"
     },
@@ -1409,8 +1409,8 @@
         },
         "id": "3d-avatar-maker-wardrobe-accessories",
         "name": "3D Avatar Maker: Accessories",
-        "version": "0.3.01",
-        "description": "49 accessories for 3D Avatar Maker's Outfit tab, fitted to its body: hats, hoods and helmets, glasses, masks, earrings, circlets, antlers and horns, from the MakeHuman community and free to share, some with credit to their makers (CC BY; a saved avatar carries the credits). Needs 3D Avatar Maker 0.1.72 or later. Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Outfit.",
+        "version": "0.3.02",
+        "description": "85 accessories for 3D Avatar Maker's Outfit tab, fitted to its body: hats, hoods and helmets, glasses, masks, earrings, circlets, antlers and horns, from the MakeHuman community and free to share, some with credit to their makers (CC BY; a saved avatar carries the credits). Needs 3D Avatar Maker 0.1.73 or later. Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Outfit.",
         "engine": {
           "min": "2.4.6",
           "maxExclusive": "4.0.0"
@@ -1429,21 +1429,28 @@
               "realistic/face.pack.png",
               "realistic/mouth.pack.png",
               "realistic/ears.pack.png",
+              "realistic/eyebrow.pack.png",
+              "realistic/nose.pack.png",
+              "realistic/lips.pack.png",
               "realistic/brow.pack.png",
-              "realistic/horns.pack.png"
+              "realistic/horns.pack.png",
+              "realistic/neck.pack.png",
+              "realistic/wrists.pack.png",
+              "realistic/ankles.pack.png",
+              "realistic/belly.pack.png"
             ]
           }
         },
         "files": [
           {
             "path": "agents.json",
-            "sha256": "6ad23392d1918e1f3d0470c6c0f5a51103ec9d7005cfac083d90addd00a2e845",
+            "sha256": "fcdf829ffbb54bd6fd05b5505b1263902511635fa9a48f2eb8ed8120c37c8ec6",
             "bytes": 888
           },
           {
             "path": "avatar-pack.json",
-            "sha256": "307119db86cf84f96fe5de378f88b072a0cb55432499208cfd2c3cc589c66dbb",
-            "bytes": 20054
+            "sha256": "77fe6bc78146768cbfdf986f1afd1b28b09980f67e415ca704bc9403f794f6cd",
+            "bytes": 33536
           },
           {
             "path": "realistic/head.pack.png",
@@ -1462,8 +1469,23 @@
           },
           {
             "path": "realistic/ears.pack.png",
-            "sha256": "ab46c50cfa08ccf0f1eb0f91f78e1a3f537e627efdd1c3ef09718577cd19a25f",
-            "bytes": 475246
+            "sha256": "2f86698104cad9b86baa19ee8039737cd8b5067251015db20df85103611a6469",
+            "bytes": 501779
+          },
+          {
+            "path": "realistic/eyebrow.pack.png",
+            "sha256": "0831972ed2af3741456d55410f7bf761396d113c0158f43381780f022006d388",
+            "bytes": 13998
+          },
+          {
+            "path": "realistic/nose.pack.png",
+            "sha256": "a9ec20b9cdf4d8e444178f0d36cfb053ec2cf4324d0ddac14e6bbf90cf771be2",
+            "bytes": 17565
+          },
+          {
+            "path": "realistic/lips.pack.png",
+            "sha256": "c675d0298d9acd9c42ea79097d6aa13c220283bf88ef5f67bc81c720d7aba5ed",
+            "bytes": 17318
           },
           {
             "path": "realistic/brow.pack.png",
@@ -1474,6 +1496,26 @@
             "path": "realistic/horns.pack.png",
             "sha256": "28529448a519a6e1b7e0b2a245cef49ebed68bc041ca3bd40a1d119293dbff07",
             "bytes": 249665
+          },
+          {
+            "path": "realistic/neck.pack.png",
+            "sha256": "3d0442a2fac20bc405e5293ba2f9f329810d38296ae88a7d95d4c691b9097492",
+            "bytes": 571727
+          },
+          {
+            "path": "realistic/wrists.pack.png",
+            "sha256": "7bb4526d4b1413723f578d7484c8221d45067fd04c0802b1f95e4c41e42ac3af",
+            "bytes": 491989
+          },
+          {
+            "path": "realistic/ankles.pack.png",
+            "sha256": "8ac4deac5a9b14772fddcdb2385bdb05fcee5440070182a82bbe1b414c0e6a57",
+            "bytes": 307406
+          },
+          {
+            "path": "realistic/belly.pack.png",
+            "sha256": "8fe9d15aa87f3e4136fec086319726de54c164347d8e5c790051d5de7bb064ef",
+            "bytes": 214415
           }
         ],
         "permissions": [],
@@ -1482,9 +1524,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/3d-avatar-maker-wardrobe-accessories.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/3d-avatar-maker-wardrobe-accessories-0.3.01.zip",
-        "sha256": "1fcf6eb61821a779bb5cfffa9436b8e0dceef4db3e8d84a0686537cbf7367250",
-        "bytes": 4751098
+        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/3d-avatar-maker-wardrobe-accessories-0.3.02.zip",
+        "sha256": "db5f17a634a123347c06705c0d884d15f93e4914e2e30568cbe9d9ba222ae35f",
+        "bytes": 6427779
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/3d-avatar-maker-wardrobe-accessories/README.md"
     },

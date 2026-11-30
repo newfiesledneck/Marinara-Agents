@@ -78,7 +78,12 @@ export async function accessoriesFor(look, skin, grow, faceMove, centre, around)
         own.setAttribute("skinIndex", new Uint16BufferAttribute(index, 4));
         own.setAttribute("skinWeight", new BufferAttribute(weight, 4));
         joints = around.joints;
-      } else byRoots(position, mesh.roots ?? [], skin.base, skin.shaped, grow);
+      } else if (file.joints[geometry.attributes.skinIndex?.getComponent(0, 0) ?? -1] === "Head") {
+        // (On the head: moved whole with the head's skin under each root, grown with the head, and given the face's
+        // moves there, so a lip ring goes with the lip and a nose stud with the nose.)
+        const side = byRoots(position, mesh.roots ?? [], skin.base, skin.shaped, grow);
+        moves = rootFaceMoves(mesh.roots ?? [], side, skin.base, faceMove);
+      } else byRoots(position, mesh.roots ?? [], around.base, around.shaped); // (a bracelet, an anklet, a navel stud)
       own.setAttribute("position", new BufferAttribute(position, 3));
       own.setIndex(geometry.index);
       made.push({ id, geometry: own, material: materialOf(mesh, file, id), joints, moves });
@@ -88,6 +93,41 @@ export async function accessoriesFor(look, skin, grow, faceMove, centre, around)
     }
   }
   return { made, ceilings };
+}
+
+const ROOT_TIES = 4; // the head's skin points nearest a root that a rigid piece takes the face's moves from
+
+/**
+ * A rigid piece's face moves (FACE_MOVES, as morph attributes; none where the face doesn't move it): each of its parts
+ * (`side`: which of `roots` each point goes with) moved whole as the head's skin (`head`, as built) moves at its root.
+ */
+function rootFaceMoves(roots, side, head, faceMove) {
+  if (!roots.length) return [];
+  const ties = roots.map((root) => {
+    const near = [];
+    for (let v = 0; v < head.length / 3; v++) {
+      const d = Math.hypot(head[v * 3] - root[0], head[v * 3 + 1] - root[1], head[v * 3 + 2] - root[2]);
+      if (near.length < ROOT_TIES || d < near.at(-1)[1]) {
+        near.push([v, d]);
+        near.sort((a, b) => a[1] - b[1]);
+        if (near.length > ROOT_TIES) near.pop();
+      }
+    }
+    const total = near.reduce((sum, [, d]) => sum + 1 / (d + 1e-4), 0);
+    return near.map(([v, d]) => [v, 1 / (d + 1e-4) / total]);
+  });
+  return FACE_MOVES.flatMap((key) => {
+    const whole = faceMove(key);
+    const at = ties.map((tie) =>
+      [0, 1, 2].map((c) => tie.reduce((sum, [v, share]) => sum + whole[v * 3 + c] * share, 0)),
+    );
+    if (at.every((move) => Math.hypot(...move) < 1e-5)) return [];
+    const moves = new Float32Array(side.length * 3);
+    for (let p = 0; p < side.length; p++) moves.set(at[side[p]], p * 3);
+    const attribute = new BufferAttribute(moves, 3);
+    attribute.name = key;
+    return [attribute];
+  });
 }
 
 /**
