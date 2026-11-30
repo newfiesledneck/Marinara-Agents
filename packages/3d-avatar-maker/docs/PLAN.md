@@ -1838,6 +1838,12 @@ just worn thin, barely see-through, and moving it up, down and across within its
 kind, a width, a length and two sliders to move it (`realistic-cut.js` `tearOf`, `TEAR_KINDS`, `TEAR_SIZE`,
 `TEAR_SHIFT`); a look keeps a tear as made by its place's name alone, as before.
 
+## Built: frayed cloth kept in saved files (0.1.65)
+
+The user asked whether frayed cloth could be saved in a .glb and a .vrm as sheer fabrics are. A frayed garment's
+look is baked into one picture as it's saved, its holes cut out with glTF's alpha mask (`exporter.js`
+`frayedPicture`), about a megabyte a garment; checked by opening a saved file on the check page.
+
 ## Next, in order
 
 1. **More for pants:** a choice of metal colour, a pressed crease down trousers' legs, a suiting and a twill fabric

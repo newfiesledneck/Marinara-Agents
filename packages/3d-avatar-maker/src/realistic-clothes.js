@@ -1302,6 +1302,18 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
         ...(cut && !solid ? { alphaTest: CUT_AWAY } : {}),
       });
       if (geometry.attributes.uv1 && garment.detail) withDetail(material, garment, Boolean(ownTrim), kit.frayed);
+      // (A frayed garment's tears and threads, for a saved file to keep: exporter.js frayedPicture. Its detail
+      // picture, its thread's colour and the pale its loose threads are drawn in.)
+      if (kit.frayed && geometry.attributes.uv1 && garment.detail)
+        material.userData.frayed = {
+          detail: garment.detail,
+          thread: garment.fabric[6] === "gold" ? GOLD : null,
+          threadOwn: THREAD_SHADE,
+          cut: FRAY_CUT,
+          solid: FRAY_SOLID,
+          pale: FRAY_PALE,
+          colour: FRAY_COLOUR,
+        };
       const drawn = new SkinnedMesh(geometry, material);
       drawn.name = `cloth-${garment.name}${mesh.part === "trim" ? "-trim" : ""}`;
       drawn.frustumCulled = false; // (its box is the rest pose's; an animation moves it out of it)

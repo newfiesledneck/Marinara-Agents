@@ -26,6 +26,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.65",
+          "date": "2026-11-29",
+          "notes": "- Saved avatars keep tears, worn patches and ragged hems, with the skin showing through, in both .glb and .vrm files. Each distressed garment adds about a megabyte to the file.",
+          "highlight": false
+        },
+        {
           "version": "0.1.64",
           "date": "2026-11-29",
           "notes": "- Each tear has its own settings: threads across, open, or worn thin and barely see-through; its width and length; and sliders to move it up, down and across within its place.",
@@ -137,12 +143,6 @@
           "version": "0.1.46",
           "date": "2026-11-29",
           "notes": "- Panties are one garment with choices: waist, waistband shape (straight, curved, high on the hips), cut (thong, tanga, Brazilian, cheeky, bikini, high-cut, hipster, brief, boyshorts, boxer briefs), band or string sides, and edges (elastic, lace trim, bonded, binding).\n- The leg line follows the crease of the leg from a narrow gusset, instead of running down the inner thigh.\n- Thirteen ready-made pairs, including a string bikini, a G-string, a tanga and lace-trimmed panties. The cheeky panties keep their name.\n- Less skin shows through tight clothes, and small gaps where seams cross no longer let skin through.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.45",
-          "date": "2026-11-29",
-          "notes": "- Panties under shorts no longer show through them, on fuller buttocks or as the avatar moves.\n- The seam down the back of shorts and pants no longer opens a gap at the buttocks' crease.\n- Shorts, pants and leggings stay outside the legs in the preview as the avatar walks, sits and crouches, as skirts already did.\n- A saved avatar is lighter: underwear covered by another garment isn't saved where it can't be seen.",
           "highlight": false
         }
       ]

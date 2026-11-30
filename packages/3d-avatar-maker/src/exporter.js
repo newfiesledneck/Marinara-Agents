@@ -17,10 +17,13 @@
 import {
   BufferAttribute,
   BufferGeometry,
+  CanvasTexture,
+  Color,
   DoubleSide,
   FrontSide,
   Matrix4,
   MeshStandardMaterial,
+  SRGBColorSpace,
   Uint16BufferAttribute,
   Uint32BufferAttribute,
   Vector3,
@@ -139,6 +142,109 @@ export function slimGeometry(geometry, ranges) {
   slim.setIndex(next > 65535 ? new Uint32BufferAttribute(drawn, 1) : new Uint16BufferAttribute(drawn, 1));
   for (const group of groups) slim.addGroup(group.start, group.count, group.materialIndex);
   return { geometry: slim, vertices: next, triangles: drawn.length / 3 };
+}
+
+// A frayed garment saved (ragged hems, tears: realistic-clothes.js): its look baked into one picture on its second
+// texture coordinates, FRAYED_SIZE pixels across: its fabric, its colours, its stitching's shade and thread, its
+// loose threads pale and its holes clear, cut out where they're clear (glTF's alpha mask, VRM's too). A saved file
+// has no place for the maker's own drawing, which cut them out as it drew the garment.
+const FRAYED_SIZE = 1024;
+const FRAYED_SHADE = 0.6; // of the detail picture's shading kept in the baked picture
+const srgbToLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const linearToSrgb = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
+
+/** A picture's pixels (`image`: a canvas, an image or an ImageBitmap) at `size` across, or null where none can be read. */
+function pixelsOf(image, size) {
+  if (!image || typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  // (Not where nothing can be drawn: the regression test's page, a stand-in.)
+  if (typeof canvas.getContext !== "function") return null;
+  canvas.width = size;
+  canvas.height = size;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  context.drawImage(image, 0, 0, size, size);
+  return context.getImageData(0, 0, size, size).data;
+}
+
+/**
+ * A frayed garment's look as one picture on its second texture coordinates (`geometry`: its points' colours and
+ * both sets of coordinates; `material`: the maker's, its `userData.frayed`), or null where there's nothing to draw
+ * with (no browser, no pictures yet). `plain`: white but for its loose threads, for a part drawn in one colour (a
+ * VRM's toon look), which its colour tints. `shared`: the pictures made so far, by detail picture: a garment's
+ * cloth and its trim lie on the one layout, and are drawn into one picture.
+ */
+export function frayedPicture(geometry, material, plain = false, shared = new Map()) {
+  const how = material.userData.frayed;
+  const { uv, uv1, color } = geometry.attributes;
+  const fabric = material.map?.image;
+  const detailPixels = pixelsOf(how?.detail?.image, FRAYED_SIZE);
+  const fabricSize = fabric ? Math.min(512, fabric.width) : 0;
+  const fabricPixels = pixelsOf(fabric, fabricSize);
+  if (!detailPixels || !fabricPixels || !uv || !uv1) return null;
+  const repeat = material.map.repeat;
+  const thread = how.thread === null ? null : new Color().setHex(how.thread, SRGBColorSpace);
+  const key = `${how.detail.uuid}${plain ? ":plain" : ""}`;
+  if (!shared.has(key)) {
+    const canvas = document.createElement("canvas");
+    canvas.width = FRAYED_SIZE;
+    canvas.height = FRAYED_SIZE;
+    const context = canvas.getContext("2d");
+    const picture = new CanvasTexture(canvas);
+    picture.flipY = false;
+    picture.colorSpace = SRGBColorSpace;
+    // (On the second texture coordinates; a plain one on the first, as a toon part's are made its layout: MToon
+    // reads its colour picture by the first only.)
+    picture.channel = plain ? 0 : 1;
+    picture.name = `${material.name}-frayed`;
+    shared.set(key, { context, image: context.createImageData(FRAYED_SIZE, FRAYED_SIZE), picture });
+  }
+  const { context, image, picture } = shared.get(key);
+  const px = image.data;
+  const index = geometry.index.array;
+  const [u1, u0, colours] = [uv1.array, uv.array, color?.array];
+  for (let t = 0; t < index.length; t += 3) {
+    const [a, b, c] = [index[t], index[t + 1], index[t + 2]];
+    const [ax, ay, bx, by, cx, cy] = [a, a, b, b, c, c].map((v, i) => u1[v * 2 + (i % 2)] * FRAYED_SIZE);
+    const den = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+    if (Math.abs(den) < 1e-9) continue;
+    const slack = 1.5 / Math.max(Math.hypot(bx - ax, by - ay), Math.hypot(cx - ax, cy - ay), 1e-6);
+    const [x0, x1] = [Math.floor(Math.min(ax, bx, cx)) - 1, Math.ceil(Math.max(ax, bx, cx)) + 1];
+    const [y0, y1] = [Math.floor(Math.min(ay, by, cy)) - 1, Math.ceil(Math.max(ay, by, cy)) + 1];
+    for (let y = Math.max(0, y0); y <= Math.min(FRAYED_SIZE - 1, y1); y++)
+      for (let x = Math.max(0, x0); x <= Math.min(FRAYED_SIZE - 1, x1); x++) {
+        const [qx, qy] = [x + 0.5 - ax, y + 0.5 - ay];
+        const wb = (qx * (cy - ay) - (cx - ax) * qy) / den;
+        const wc = ((bx - ax) * qy - qx * (by - ay)) / den;
+        const wa = 1 - wb - wc;
+        if (wa < -slack || wb < -slack || wc < -slack) continue;
+        // (The fabric where this point of the garment is, its picture repeating as the material repeats it.)
+        const [fu, fv] = [0, 1].map((k) => {
+          const value = (wa * u0[a * 2 + k] + wb * u0[b * 2 + k] + wc * u0[c * 2 + k]) * (k ? repeat.y : repeat.x);
+          return value - Math.floor(value);
+        });
+        const f =
+          (Math.min(fabricSize - 1, Math.floor(fv * fabricSize)) * fabricSize +
+            Math.min(fabricSize - 1, Math.floor(fu * fabricSize))) *
+          4;
+        const d = (y * FRAYED_SIZE + x) * 4;
+        const [shade, , onThread, clear] = [0, 1, 2, 3].map((k) => detailPixels[d + k] / 255);
+        const out = [0, 1, 2].map((k) => {
+          const own = colours ? wa * colours[a * 3 + k] + wb * colours[b * 3 + k] + wc * colours[c * 3 + k] : 1;
+          let value = plain ? 1 : srgbToLinear(fabricPixels[f + k] / 255) * own * (1 - FRAYED_SHADE * (1 - shade));
+          // (Its stitching: gold thread on denim, else the cloth a little darker.)
+          const threadValue = thread ? [thread.r, thread.g, thread.b][k] : value * how.threadOwn;
+          if (!plain) value += (threadValue - value) * onThread;
+          // (A loose thread, pale.)
+          const pale = (1 - Math.min(1, Math.max(0, (clear - how.solid) / (1 - how.solid)))) * how.pale;
+          if (clear >= how.cut) value += (how.colour[k] - value) * pale;
+          return Math.round(linearToSrgb(Math.min(1, Math.max(0, value))) * 255);
+        });
+        px.set([...out, clear < how.cut ? 0 : 255], d);
+      }
+  }
+  context.putImageData(image, 0, 0);
+  picture.needsUpdate = true;
+  return picture;
 }
 
 /** The maker's material as a standard one (what glTF holds), named for its part. */
@@ -401,6 +507,7 @@ async function exportFile(figure, { look = {}, name = "", maxTextureSize = 2048 
   for (const mesh of figure.meshes) mesh.morphTargetInfluences?.fill(0);
   const swapped = [];
   const made = [];
+  const frayedPictures = new Map(); // (frayedPicture's: one for each frayed garment)
   const mimeTypes = new Map(); // a picture's type while exporting: JPEG unless something see-through uses it
   const inverses = new Map(); // (a VRM's skeletons as they were: they're bound in the T-pose while it's written)
   const toons = new Map(); // a VRM material's name → its MToon values (look.js), for a part with its Look on
@@ -423,9 +530,27 @@ async function exportFile(figure, { look = {}, name = "", maxTextureSize = 2048 
       triangles += slim.triangles;
       const standard = materials.map((material, i) => {
         const converted = standardMaterial(material, `${mesh.name || "part"}-${at}-${i}`);
+        // (A frayed garment: its look baked into one picture, its holes cut out where it's clear: frayedPicture.)
+        const frayed = material.userData.frayed
+          ? frayedPicture(mesh.geometry, material, vrm && Boolean(looked), frayedPictures)
+          : null;
+        if (frayed) {
+          converted.map = frayed;
+          converted.vertexColors = false;
+          converted.aoMap = null;
+          converted.alphaTest = 0.5;
+          converted.transparent = false;
+          if (!made.includes(frayed)) made.push(frayed);
+        }
         // (In a VRM, its toon values, and the colour it's drawn in as its base colour: toon shading has no place for
         // a garment's colours on its points or its detail picture, so the preview draws it without them too.)
         if (vrm && looked) {
+          // (A frayed toon part: its first texture coordinates its picture's layout, which MToon reads its colour
+          // picture by, and no weave of its own, which was on the old ones.)
+          if (frayed) {
+            slim.geometry.setAttribute("uv", slim.geometry.getAttribute("uv1").clone());
+            converted.normalMap = null;
+          }
           converted.color.copy(looked.colour);
           converted.vertexColors = false;
           converted.aoMap = null;
