@@ -56,6 +56,8 @@ Upliner (the original Antonia rigging), AgentA1CR (node help, eyebrow conversion
   stitching, pockets, yokes and rivets drawn by ThatOneCan (`assets/scripts/detail.py`; CC0).
 - `avatar/realistic-cloth-tshirt.pack.png`, `-joggers`: the character's own shirt and pants (its `assets/Shirt.blend`
   and `Pants.blend`, by Hope; CC0), made lighter and given texture coordinates in metres by ThatOneCan.
+- `avatar/realistic-parts.pack.png` and `avatar/realistic-parts.webp`: horns, tusks and a tail made in Blender for
+  the character's head and hips by ThatOneCan (`make_realistic.py` `make_parts`; CC0), and their grain picture.
 
 ## Fabrics (CC0)
 

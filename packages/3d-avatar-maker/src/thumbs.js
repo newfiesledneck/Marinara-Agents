@@ -12,6 +12,9 @@ import {
   REALISTIC_CLOTHES,
   REALISTIC_FABRICS,
   REALISTIC_HAIR,
+  REALISTIC_HORNS,
+  REALISTIC_TUSKS,
+  RACES,
 } from "./looks.js";
 
 /** Tiles across a sheet, and each tile's size in pixels. */
@@ -27,6 +30,9 @@ export const SHEETS = {
   makeup: ["none", ...MAKEUP_PRESETS.map(([value]) => value)],
   clothes: REALISTIC_CLOTHES.map(([value]) => value),
   fabrics: REALISTIC_FABRICS.map(([value]) => value),
+  races: RACES.map(([value]) => value),
+  horns: REALISTIC_HORNS.map(([value]) => value),
+  tusks: REALISTIC_TUSKS.map(([value]) => value),
 };
 
 /** The irises' picture: 5 × 5 tiles, EYE_PICTURES in order and then the model's own iris in grey. */

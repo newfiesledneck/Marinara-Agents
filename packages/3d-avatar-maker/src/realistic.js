@@ -41,11 +41,13 @@ import {
   REALISTIC_HAIR,
   REALISTIC_SHAPES,
   SHAPE_RANGE,
+  SKIN_TINT_USUAL,
   TINT,
 } from "./looks.js";
 import { physicsOf } from "./physics.js";
 import { coveredSkin, garmentsOf, LAYER_CLEAR, uncovered, wear } from "./realistic-clothes.js";
 import { softParts } from "./realistic-physics.js";
+import { partsFor } from "./realistic-parts.js";
 
 const BODY_FILE = "realistic-body.pack.png";
 const hairFile = (style) => `realistic-hair-${style}.pack.png`;
@@ -83,6 +85,7 @@ const TINTS = {
   flush: [0.85, 0.3],
   warmth: [0.5, 0],
   freckles: [0.9, 0.55],
+  skin: [1, 0.55], // (a fantasy skin's colour: its hue over the skin's light and dark, and half of the colour itself, for its depth)
 };
 /**
  * The skin's own colour, laid on as the other paints are (`realFlush`, `realFreckles`): the blood under it
@@ -234,6 +237,7 @@ async function bodyKit() {
       };
     });
     const head = meshes.find((mesh) => mesh.part === "skin_head");
+    addHeadSize(file, meshes);
     for (const mesh of meshes) {
       // (A piece on the face, the lashes, has no keys of its own: each lash moves as the skin under its root does.)
       mesh.tied = mesh.piece && head ? strandTies(mesh.geometry, head.position) : null;
@@ -258,6 +262,57 @@ async function bodyKit() {
     };
   });
   return kit;
+}
+
+/**
+ * The head's size (looks.js REALISTIC_SHAPES `head_size`), a slider made here rather than in the body's file: every
+ * point the head and eyes carry (their joints' weights) moved out from the Head joint, at the skull's base, by
+ * HEAD_GROWS of how far it is from it, as much as those joints carry it. So the head, its eyes, mouth and teeth
+ * grow together, the neck blends into it, and what's tied to the skin (hair, brows, a beard, clothes) follows as
+ * it follows any slider. The eyes' joints move with it (the file's `jointMoves`).
+ */
+const HEAD_SIZE = "head_size";
+const HEAD_GROWS = 0.2; // (of its size, at the key's end: a fifth larger, or smaller the other way)
+const HEAD_JOINTS = ["Head", "eye_l", "eye_r"];
+function addHeadSize(file, meshes) {
+  if (file.sliders.some(([key]) => key === HEAD_SIZE)) return;
+  const { root, bones } = rigOf(file);
+  root.updateMatrixWorld(true);
+  const pivot = bones.get("Head").getWorldPosition(new Vector3()).toArray();
+  const joints = new Set(HEAD_JOINTS.map((name) => file.joints.indexOf(name)).filter((i) => i >= 0));
+  for (const mesh of meshes) {
+    const { skinIndex, skinWeight } = mesh.geometry.attributes;
+    if (!skinIndex) continue;
+    const ids = [];
+    const delta = [];
+    for (let v = 0; v < skinIndex.count; v++) {
+      let carried = 0;
+      for (let k = 0; k < skinIndex.itemSize; k++)
+        if (joints.has(skinIndex.getComponent(v, k))) carried += skinWeight.getComponent(v, k);
+      if (carried < 1e-4) continue;
+      ids.push(v);
+      for (let c = 0; c < 3; c++) delta.push((mesh.position[v * 3 + c] - pivot[c]) * HEAD_GROWS * carried);
+    }
+    if (ids.length)
+      mesh.morphs[HEAD_SIZE] = {
+        ids: Uint32Array.from(ids),
+        delta: Float32Array.from(delta),
+        normal: new Float32Array(delta.length),
+      };
+  }
+  file.jointMoves ??= {};
+  file.jointMoves[HEAD_SIZE] = Object.fromEntries(
+    ["eye_l", "eye_r"].map((name) => [
+      name,
+      bones
+        .get(name)
+        .getWorldPosition(new Vector3())
+        .toArray()
+        .map((value, c) => (value - pivot[c]) * HEAD_GROWS),
+    ]),
+  );
+  file.sliders.push([HEAD_SIZE, -1, 1]);
+  file.keys?.push(HEAD_SIZE);
 }
 
 /** A mesh's key as a move for every one of its vertices (made once a key and kept). */
@@ -372,6 +427,40 @@ function shapedRig(body, weights) {
   return { root, bones };
 }
 
+/**
+ * Where a part's painted underwear isn't (`made-bare-<part><cover>`, coverOf), for a paint that's the skin's own and
+ * not the underwear's (a fantasy skin's colour): white where the part's light picture with its underwear is the
+ * same as the one without, clear where they differ, softened over BARE_SOFT of a difference.
+ */
+const BARE_MASK = "made-bare-";
+const BARE_SAME = 18; // (the most two pictures' red, green and blue may differ by, summed, and be the same skin)
+const BARE_SOFT = 30;
+async function bareMask(which) {
+  const part = which.split("-")[0];
+  const [bare, covered] = await Promise.all([
+    pictureOf(`realistic-skin-${part}-light`),
+    pictureOf(`realistic-skin-${part}-light${which.slice(part.length)}`),
+  ]);
+  const canvas = document.createElement("canvas");
+  canvas.width = covered.width;
+  canvas.height = covered.height;
+  const pen = canvas.getContext("2d", { willReadFrequently: true });
+  const pixelsOf = (picture) => {
+    pen.clearRect(0, 0, canvas.width, canvas.height);
+    pen.drawImage(picture, 0, 0, canvas.width, canvas.height);
+    return pen.getImageData(0, 0, canvas.width, canvas.height);
+  };
+  const a = pixelsOf(bare).data;
+  const mask = pixelsOf(covered);
+  const b = mask.data;
+  for (let at = 0; at < b.length; at += 4) {
+    const differ = Math.abs(a[at] - b[at]) + Math.abs(a[at + 1] - b[at + 1]) + Math.abs(a[at + 2] - b[at + 2]);
+    b.set([255, 255, 255, 255 * Math.max(0, Math.min(1, 1 - (differ - BARE_SAME) / BARE_SOFT))], at);
+  }
+  pen.putImageData(mask, 0, 0);
+  return canvas;
+}
+
 /** A picture read as numbers, not colours (a normal or roughness map). */
 const dataMap = (name) => texture(name, null, true);
 
@@ -379,6 +468,7 @@ const pictures = new Map();
 /** A kit picture as something a canvas draws, loaded once (or, for the skin's own colour, drawn here: MADE). */
 function pictureOf(name) {
   if (!pictures.has(name) && MADE[name]) pictures.set(name, MADE[name]());
+  if (!pictures.has(name) && name.startsWith(BARE_MASK)) pictures.set(name, bareMask(name.slice(BARE_MASK.length)));
   if (!pictures.has(name))
     pictures.set(
       name,
@@ -594,8 +684,9 @@ const tintOf = (kind, mask, colour, amount, bold = false) => ({
  *   eyeshadow and eyeliner, each a colour and an amount) and the lips (`colours.lips`, as strong as
  *   `makeup.lipstick.amount`, full unless said).
  * - The arms and legs: the nails in `colours.nails`; the toenails unless `toenails` is false.
- * - Every part, first: the skin's own colour, a little warmer with `realFlush`; on the head its flush and
- *   freckles (`realFreckles`) too.
+ * - Every part, first: a fantasy skin's colour (`colours.skin`, as much as `realSkinTint` says), then the skin's
+ *   own colour, a little warmer with `realFlush` (less under a fantasy colour); on the head its flush and freckles
+ *   (`realFreckles`) too.
  */
 export function paintsOf(part, look, hair) {
   const paints = [];
@@ -603,12 +694,20 @@ export function paintsOf(part, look, hair) {
   // (The skin's own colour first, under everything painted on it: the whole skin a little warmer, and on the
   // head the flush and freckles.)
   const tone = look.realTone ?? 0;
-  const flush = (look.realFlush ?? REALISTIC_FLUSH_USUAL) * (1 - FLUSH_DARK * Math.min(1, tone));
+  // (A fantasy skin's colour, over all of it; the blood under it shows that much less, as it's not a human's.)
+  const recoloured = Number.isInteger(look.colours?.skin) ? (look.realSkinTint ?? SKIN_TINT_USUAL) : 0;
+  const flush = (look.realFlush ?? REALISTIC_FLUSH_USUAL) * (1 - FLUSH_DARK * Math.min(1, tone)) * (1 - recoloured);
   const tint = (kind, mask, colour, amount = 1, made = false) =>
     paints.push(
       made
         ? tintOf(kind, mask, colour, amount)
         : tintOf(kind, `realistic-paint-${mask}`, hexOf(colour), amount, MAKEUP_KINDS.has(kind)),
+    );
+  // (Not over the painted underwear: bareMask.)
+  const cover = coverOf(part, look);
+  if (recoloured > 0)
+    paints.push(
+      tintOf("skin", cover ? `${BARE_MASK}${part}${cover}` : "made-all", hexOf(look.colours.skin), recoloured),
     );
   if (flush > 0) paints.push(tintOf("warmth", "made-all", toneColour(WARMTH_COLOURS, tone), flush));
   if (part === "head") {
@@ -681,6 +780,26 @@ function strandPicture() {
     strandMap.name = "realistic-strands";
   }
   return strandMap;
+}
+
+/**
+ * The skin's colour as one colour (a tail's, which has no picture of its own): the skin pictures' middle colour at
+ * the look's tone (SKIN_MIDDLE, light and dark), with a fantasy skin's colour laid over it as paintsOf lays it.
+ */
+const SKIN_MIDDLE = [0xbe8e79, 0x4a2f23];
+function skinColourOf(look) {
+  const tone = look.realTone ?? 0;
+  const colour = new Color()
+    .setHex(SKIN_MIDDLE[0], SRGBColorSpace)
+    .lerp(new Color().setHex(SKIN_MIDDLE[1], SRGBColorSpace), tone);
+  if (!Number.isInteger(look.colours?.skin)) return colour;
+  const amount = look.realSkinTint ?? SKIN_TINT_USUAL;
+  const fantasy = new Color().setHex(look.colours.skin, SRGBColorSpace);
+  // (Its hue at the skin's own lightness, as the canvas's "color" blend lays it, then that share of the colour itself.)
+  const luminance = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  const hued = fantasy.clone().multiplyScalar(luminance(colour) / (luminance(fantasy) || 1));
+  colour.lerp(hued, amount * TINTS.skin[0]);
+  return colour.lerp(fantasy, amount * TINTS.skin[1]);
 }
 
 /** A beard's colour: its own, else the hair's a little darker. */
@@ -951,6 +1070,26 @@ export async function createRealistic(look = {}) {
     soft.wearClothes(clothes);
     owned.push(clothes.dispose);
     lower.push(...clothes.lower);
+  }
+  // Horns, tusks and a tail, carried by the skin under their roots; the horns and tusks as large as the head's
+  // made, the tail the skin's colour (realistic-parts.js).
+  const torso = body.meshes.find((mesh) => mesh.part === "skin_torso");
+  const parts = await partsFor(
+    filled,
+    {
+      head: { base: body.head.position, shaped: shapedSkin.get(body.head).position },
+      torso: { base: torso.position, shaped: shapedSkin.get(torso).position },
+    },
+    1 + HEAD_GROWS * (weights[HEAD_SIZE] ?? 0),
+    skinColourOf(filled),
+  );
+  for (const { piece, kind, geometry, material, centreline, joints } of parts) {
+    const made = skinned(piece, geometry, material, joints, bones, root);
+    if (kind === "tail") soft.wearTail(made, centreline);
+    owned.push(() => {
+      geometry.dispose();
+      material.dispose();
+    });
   }
   // The hair, the brows and a beard: strands from files of their own, carried by the skin the sliders moved.
   const headMove = new Float32Array(headMoved.length);

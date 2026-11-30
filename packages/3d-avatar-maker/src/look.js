@@ -11,6 +11,8 @@ import { LOOK_PARTS, lookPart } from "./looks.js";
 /** The Look part a mesh of the figure belongs to, by its name, or null for none. */
 export function lookPartOf(name = "") {
   if (name.startsWith("skin_") || name === "mouth") return "skin";
+  // (Horns, tusks and a tail are drawn as the skin is: realistic-parts.js.)
+  if (name === "tail" || name.startsWith("horns-") || name.startsWith("tusks-")) return "skin";
   if (["hair", "brows", "lashes", "beard"].includes(name)) return "hair";
   if (["iris", "eye_white", "cornea"].includes(name)) return "eyes";
   if (name.startsWith("cloth-")) return "clothes";
@@ -20,6 +22,8 @@ export function lookPartOf(name = "") {
 /** Whether a mesh may have an outline: the skin (not the mouth's inside), the hair and beard, the clothes (not their trims or metal). */
 const outlined = (name) =>
   name.startsWith("skin_") ||
+  name === "tail" ||
+  name.startsWith("horns-") ||
   name === "hair" ||
   name === "beard" ||
   (name.startsWith("cloth-") && !name.endsWith("-trim") && !name.endsWith("-metal"));

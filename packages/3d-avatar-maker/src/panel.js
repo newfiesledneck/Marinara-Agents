@@ -28,6 +28,13 @@ import {
   REALISTIC_BROWS,
   REALISTIC_FLUSH_USUAL,
   REALISTIC_HAIR,
+  SKIN_COLOURS,
+  SKIN_TINT_USUAL,
+  RACES,
+  racePatch,
+  REALISTIC_HORNS,
+  REALISTIC_TUSKS,
+  HORN_COLOURS,
   REALISTIC_SHAPES,
   SHAPE_RANGE,
   HEIGHTS,
@@ -1227,6 +1234,82 @@ export function createPanel(actions) {
     ],
 
     body: ({ filled }) => [
+      {
+        id: "race",
+        label: "Race",
+        build: () => ({
+          says: "A race sets the height, build, head, face, ears, skin colour and eyes it's known for, all with the sliders and colours on these tabs, so everything stays adjustable afterwards. Picking another race puts back what the last one set; Human is the body as it was made. The face, hair, clothes and anything else you've chosen are kept.",
+          grid: {
+            says: "Pick a race.",
+            element: grid(
+              "races",
+              RACES.map(([value, label, says]) => [value, label, says]),
+              filled.realRace ?? "human",
+              (value) => change(racePatch(value, filled)),
+              "Race",
+            ),
+          },
+          controls: RACES.filter(([value]) => value === (filled.realRace ?? "human")).map(([, label, says]) =>
+            group(label, says),
+          ),
+        }),
+      },
+      {
+        id: "parts",
+        label: "Horns, tusks and tail",
+        build: () => ({
+          says: "Horns, tusks and a tail for any race. Each follows the head and body sliders, and the horns and tusks grow with the head's size. Made in Blender by ThatOneCan, free to share (CC0).",
+          grid: {
+            says: "Horns.",
+            element: grid(
+              "horns",
+              REALISTIC_HORNS,
+              filled.realHorns ?? BARE,
+              (value) => change({ realHorns: value === BARE ? undefined : value }),
+              "Horns",
+            ),
+          },
+          controls: [
+            filled.realHorns && filled.realHorns !== BARE
+              ? colours(
+                  "Horn colour",
+                  HORN_COLOURS,
+                  filled.colours?.horns ?? HORN_COLOURS[0][0],
+                  (hex, redraw) => change({ colours: { horns: hex } }, redraw),
+                  "The horns' colour: they are darker at the root and paler to the tip, with rings along them.",
+                )
+              : null,
+            group(
+              "Tusks",
+              "Tusks from the lower jaw, rising over the upper lip, as a half-orc's do.",
+              grid(
+                "tusks",
+                REALISTIC_TUSKS,
+                filled.realTusks ?? BARE,
+                (value) => change({ realTusks: value === BARE ? undefined : value }),
+                "Tusks",
+                true,
+              ),
+            ),
+            group(
+              "Tail",
+              "A long, slim tail with a spade at its tip, in the skin's colour, from the base of the spine.",
+              h(
+                "label",
+                { class: "check" },
+                h("input", {
+                  type: "checkbox",
+                  checked: filled.realTail === true,
+                  onchange: (event) => change({ realTail: event.target.checked || undefined }),
+                }),
+                " A tail",
+              ),
+              ...(filled.realTail ? movement(filled, ["tail"]) : []),
+            ),
+          ],
+          reset: { realHorns: undefined, realTusks: undefined, realTail: undefined, colours: { horns: undefined } },
+        }),
+      },
       ...shapeCategories("body", filled, {
         Build: {
           first: () => [
@@ -1280,8 +1363,43 @@ export function createPanel(actions) {
               onInput: (at) => change({ realFreckles: at }, false),
               onReset: () => change({ realFreckles: undefined }),
             }),
+            group(
+              "Fantasy skin",
+              "A colour no human skin has, for a tiefling, an orc or any fantasy race, over the skin above. The skin keeps its own light and dark, so the tone slider still makes it paler or deeper. It's part of the skin's picture, so a saved avatar has it too.",
+              colours("Skin colour", SKIN_COLOURS, filled.colours?.skin, (hex, redraw) =>
+                change({ colours: { skin: hex } }, redraw),
+              ),
+              Number.isInteger(filled.colours?.skin)
+                ? slider({
+                    name: "How much",
+                    says: "How much of the colour is over the skin: at the left end the skin is its own colour.",
+                    ends: ["None", "All"],
+                    least: 0,
+                    most: 1,
+                    at: filled.realSkinTint ?? SKIN_TINT_USUAL,
+                    onInput: (at) => change({ realSkinTint: at }, false),
+                    onReset: () => change({ realSkinTint: undefined }),
+                  })
+                : null,
+              Number.isInteger(filled.colours?.skin)
+                ? h(
+                    "button",
+                    {
+                      type: "button",
+                      onclick: () => change({ colours: { skin: undefined }, realSkinTint: undefined }),
+                    },
+                    "Back to a human skin",
+                  )
+                : null,
+            ),
           ],
-          reset: { realTone: undefined, realFlush: undefined, realFreckles: undefined },
+          reset: {
+            realTone: undefined,
+            realFlush: undefined,
+            realFreckles: undefined,
+            realSkinTint: undefined,
+            colours: { skin: undefined },
+          },
         }),
       },
       {

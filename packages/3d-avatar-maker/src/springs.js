@@ -34,6 +34,17 @@ export const CLOTH_JOINT = {
  * so it sways a few millimetres as the body turns and settles within a second, never wobbling. Each breast's
  * hit radius is its own ball's (bust.js bustRadius), which the arms push.
  */
+/**
+ * A tail (realistic-parts.js): stiffer than hair, so it keeps its curve out from the hips, with a little weight,
+ * and slowed enough to settle after a swing.
+ */
+export const TAIL_JOINT = {
+  hitRadius: 0.02,
+  stiffness: 1.5,
+  gravityPower: 0.1,
+  gravityDir: [0, -1, 0],
+  dragForce: 0.4,
+};
 export const BUST_JOINT = {
   hitRadius: 0.05,
   stiffness: 1.5,

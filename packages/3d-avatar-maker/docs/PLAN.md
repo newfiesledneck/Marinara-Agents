@@ -1866,6 +1866,46 @@ The user asked for the rough edges to be checked first:
 - Left: a small notch where a belt loop's foot meets a tee's hem behind; faint short dashes under a denim skirt's
   pockets; a thin pale sliver under the booty shorts behind.
 
+## Built: races, a head size and fantasy skins (0.1.68)
+
+The user asked for the accessories next, with race presets. The races come first, from what the body has:
+
+- **Race** (the Body tab's first page, `looks.js` `RACES`, `racePatch`): human, elf, half-elf, dwarf, halfling,
+  gnome, half-orc, tiefling. Each is the height, sliders (`RACE_SHAPES`), skin colour and eyes it sets, and a long
+  beard for a dwarf man without one. Picking another race puts back every slider any race sets, the height and the
+  skin's colour; the eyes and a beard stay, as a look's own. The look keeps `realRace` for the page to show; an old
+  look's `race` (the retired bodies') is still dropped.
+- **Head size** (`head_size`, Build): made in the maker, not the body's file (`realistic.js` `addHeadSize`). Every
+  point the Head and eye joints carry moves out from the Head joint by a fifth at the key's end, as much as those
+  joints carry it, so the neck blends in and what's tied to the skin follows. Its track runs to twice its key,
+  0.6 to 1.4 times (`dev/reach.mjs` `MADE`). A dwarf's head is 1.16, a halfling's 1.2, a gnome's 1.36.
+- **Fantasy skin** (`colours.skin`, `realSkinTint`, `SKIN_COLOURS`): the colour's hue over the skin's light and
+  dark, and half of the colour itself, for its depth. It's kept off the painted underwear (`bareMask`: the part's
+  light picture with and without it compared), and the flush under it shows that much less.
+- Next for races: horns (four styles), tusks (two) and a tail on springs, made in Blender by ThatOneCan for this
+  body (being built), then picture tiles for the Race page.
+
+## Built: horns, tusks and a tail (0.1.69)
+
+- **The parts** (`assets/scripts/make_realistic.py` `make_parts`, run as `-- parts`; ThatOneCan, CC0):
+  `realistic-parts.glb`, packed to `kit/avatar/realistic-parts.pack.png` with its picture. Four horns (nubs,
+  swept, ram, tall), two tusks (small, large) and a tail with a spade, measured from this body's skull, mouth
+  corners and sacrum. Each mesh has its `roots` and the tail its `centreline` (10 points, root to tip), which the
+  kit packer keeps.
+- **Worn** (`realistic-parts.js` `partsFor`): `realHorns`, `realTusks`, `realTail` and `colours.horns`. Each
+  point goes with the root nearest it, moved as the skin under that root is (carry's nearest vertices), so a
+  pair moves apart as the head widens; the horns and tusks grow round their roots as the head's size does. The
+  horns and tusks are a grey grain picture under their colour; the tail is the skin's colour as one colour
+  (`skinColourOf`: the skin pictures' middle colour at the tone, with a fantasy colour laid over it).
+- **The tail swings** (`realistic-physics.js` `wearTail`): a bone at each point of its centreline from the hips,
+  each of its points on the two either side of where it lies along it, a `Tail` spring (`springs.js`
+  `TAIL_JOINT`) meeting the legs' capsules. `physics.tail` switches it and sets how far (`physics.js`).
+- The Look tab draws them as the skin; the races put back horns, tusks and a tail as they do the rest (a
+  tiefling's ram's horns and tail, a half-orc's small tusks). Picture tiles for the races, horns and tusks
+  (`thumbs.js`: every race in one frame, so their heights show).
+- Rough edges: strand hair isn't parted round a horn (it passes through it where the two meet); the tusks are on
+  the Head joint, so they don't follow the jaw as the mouth opens; a high waistband covers the tail's root.
+
 ## Next, in order
 
 1. **Accessories and race presets** (the user's order): then more options on what's there, then new items.

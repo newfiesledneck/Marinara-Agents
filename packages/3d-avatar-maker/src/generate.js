@@ -133,7 +133,7 @@ export function realisticMenu() {
     `eyePicture: ${TINT} (then colours.eyes is their eye colour), or a real eye: ${EYE_PICTURES.map(([value]) => value).join(", ")}`,
     `realBrows: 1 to ${REALISTIC_BROWS} (the brows' style, from thin to thick and bushy)`,
     `realBeard: ${REALISTIC_BEARDS.map(([value, label]) => `${value} (${label})`).join(", ")}`,
-    `colours: { ${REALISTIC_COLOURS.join(", ")} } (brows and beard left out: the hair's colour, a little darker; lips is a lipstick's colour and nails a nail polish's, each left out for the skin's own)`,
+    `colours: { ${REALISTIC_COLOURS.join(", ")} } (brows and beard left out: the hair's colour, a little darker; lips is a lipstick's colour and nails a nail polish's, each left out for the skin's own; skin only for a skin no human has, a tiefling's red or an orc's grey-green, laid over the skin tone)`,
     `makeup (only for someone who wears it): { ${MAKEUP_LAYERS.filter(([layer]) => layer !== "lipstick")
       .map(([layer]) => layer)
       .join(

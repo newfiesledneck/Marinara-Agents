@@ -1,5 +1,18 @@
 # 3D Avatar Maker release notes
 
+## 0.1.69 — 2026-11-29
+
+- Horns, tusks and a tail: four horn styles (nubs, swept back, ram's curl, tall) in any colour, small or large tusks, and a long tail with a spade at its tip in the skin's colour. They're on a new Body tab page, Horns, tusks and tail. Each follows the head and body sliders, and the horns and tusks grow with the head's size. Made in Blender by ThatOneCan, free to share (CC0).
+- The tail swings as the hips move and the legs push it aside, in the preview and in a saved VRM. It has its own Movement switch and amount.
+- Tieflings have ram's horns and a tail, and half-orcs small tusks.
+- The Race page and the horn and tusk choices have pictures.
+
+## 0.1.68 — 2026-11-29
+
+- Races: the Body tab has a Race page with human, elf, half-elf, dwarf, halfling, gnome, half-orc and tiefling. Each sets the height, build, head, face, ears, skin colour and eyes it's known for, with the sliders and colours that are already there, so everything can still be changed. Horns, tusks and a tail are still to come.
+- A Head size slider makes the whole head larger or smaller, with its eyes, hair and anything on it.
+- Fantasy skin colours: red, crimson, purple, blue, green, grey-green, grey, ash white, gold or a colour of your own, laid over the skin on the Skin page. The skin keeps its own light and dark, and the painted underwear keeps its colour.
+
 ## 0.1.67 — 2026-11-29
 
 - A top worn over a skirt no longer shows the skirt's waistband and belt loop through it behind.

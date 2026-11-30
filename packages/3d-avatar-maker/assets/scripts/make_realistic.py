@@ -17,6 +17,8 @@ Writes, for scripts/build-3d-avatar-maker-kit.mjs to pack:
   textures, realistic-beard-<style>-skin.webp: where each grows, to be painted in its colour.
 - assets/textures/realistic/realistic-paint-*.webp: where makeup, stubble and nail colour go on the skin
   (write_paints).
+- assets/models/realistic-parts.glb: fantasy parts, made here (make_parts): four styles of horns, two of tusks and a
+  tail; and in the textures, realistic-parts.webp: their keratin and ivory in grey.
 - assets/models/realistic-cloth-<name>.glb: clothes cut and fitted on the body by tailor.py (GARMENTS), and the
   character's own shirt and pants; and in the textures, realistic-fabric-<name>.webp: the fabrics, from CC0
   sources (`FABRICS_DATA`, else `_planning/Wanderworld asset packs/Fabrics`; write_fabrics; `FABRICS_ONLY=lace,tulle`
@@ -28,7 +30,7 @@ hip and thigh weights and its eyelashes come from the Vitruvian Project (CC0: th
 groomed by hand; https://withinamnesia.itch.io/vitruvian-project-cc0): `VITRUVIAN_PROJECT`, else
 `_planning/Wanderworld asset packs/Vitruvian/Vitruvian Project/VitruvianProject142.blend` (project_parts).
 
-    blender --background --factory-startup --disable-autoexec --python make_realistic.py [-- body textures hair brows paints beards clothes fabrics]
+    blender --background --factory-startup --disable-autoexec --python make_realistic.py [-- body textures hair brows paints beards clothes fabrics parts]
 """
 
 import copy
@@ -1413,15 +1415,16 @@ def skin_to(ob, rig, weights):
     modifier.object = rig
 
 
-def export(path, objects, attributes=False):
-    """`objects` written as a GLB; with `attributes`, their meshes' own attributes too (a garment's fits, `_FIT_*`)."""
+def export(path, objects, attributes=False, extras=False):
+    """`objects` written as a GLB; with `attributes`, their meshes' own attributes too (a garment's fits, `_FIT_*`);
+    with `extras`, their own properties as glTF extras (a part's roots and centreline)."""
     for ob in bpy.data.objects:
         ob.select_set(ob in objects)
     bpy.ops.export_scene.gltf(
         filepath=path, export_format="GLB", use_selection=True, export_yup=True, export_apply=False,
         export_skins=True, export_animations=False, export_morph=True, export_morph_normal=True,
         export_morph_tangent=False, export_tangents=False, export_materials="EXPORT", export_image_format="NONE",
-        export_attributes=attributes,
+        export_attributes=attributes, export_extras=extras,
     )
     log(f"wrote {os.path.basename(path)}: {os.path.getsize(path) / 1e6:.1f} MB")
 
@@ -2459,6 +2462,495 @@ def make_clothes(C, joints, tails):
     bpy.data.objects.remove(rig)
 
 
+# ── Fantasy parts: horns, tusks and a tail ──────────────────────────────────────────────────────────────
+# Made here by ThatOneCan (CC0), as the rest of this file's parts are, and fitted to the base shape's head and hips:
+# assets/models/realistic-parts.glb (make_parts), a mesh each, its material named as it is. The horns and tusks are
+# bound whole to the Head, the tail to the pelvis: the maker hangs a chain of bones of its own along the tail's
+# `centreline` (its extras: points from the root to the tip, glTF's axes). Each mesh's extras also say where it
+# is rooted (`roots`, on the skin). And assets/textures/realistic/realistic-parts.webp: the horns' keratin and the
+# tusks' ivory in grey, darker at the root, a strip each (PARTS_STRIPS), for the maker to tint by a colour.
+# Places are the base shape's (metres; x across, y back, z up).
+
+PARTS_STRIPS = ("horns-nubs", "horns-swept", "horns-ram", "horns-tall", "tusks")  # the picture's strips, left to right
+PARTS_STRIP = (128, 512)  # a strip's width (round the part) and height (along it), in pixels
+PARTS_MARGIN = 0.03  # of a strip's width left each side, so its neighbour never bleeds in
+SKULL_MIDDLE = (0.0, 0.022, 1.635)  # where a horn's root is found from: the middle of the skull
+HORN_SUNK = 0.009  # how far a horn's root goes on under the skin
+HORN_CLEAR = 0.01  # how far its sides keep off the skin past the root (strand hair lies between)
+HORN_COLOUR = (0.3, 0.24, 0.19, 1.0)  # linear; the picture darkens it at the root and the rings
+TUSK_COLOUR = (0.8, 0.72, 0.55, 1.0)  # ivory, linear
+TAIL_COLOUR = (0.55, 0.36, 0.3, 1.0)  # a skin's (the maker paints it the skin's own colour)
+
+# Each horn style: where its root is on the skull (degrees round from the front to its own side, and up from level,
+# from SKULL_MIDDLE), its radius at the root and the tip, its rings (how many, how deep of its radius, how far they
+# lean), its cross-section (`squash`: its depth over its width; `keel`: how far to a rounded triangle, flat to the
+# head), how many points round it (and at most along it: `along`), and its line from the root: (out to its side, up, back) in metres.
+HORN_STYLES = {
+    # Short nubs, at the top of the forehead, leaning up and back.
+    "nubs": dict(at=(20, 36), r=(0.0135, 0.0042), rings=4, depth=0.05, lean=0.12, squash=0.92, keel=0.0, around=14, taper=1.2, along=26,
+                 line=[(0, 0, 0), (0.003, 0.009, -0.003), (0.006, 0.017, -0.001), (0.008, 0.023, 0.004)]),
+    # Swept back over the skull from the top of the forehead, the tips turning up past the back of the head.
+    "swept": dict(at=(22, 40), r=(0.015, 0.0026), rings=11, depth=0.05, lean=0.18, squash=0.84, keel=0.05, around=14, taper=1.1,
+                  line=[(0, 0, 0), (0.003, 0.014, 0.003), (0.008, 0.029, 0.012), (0.014, 0.05, 0.03), (0.02, 0.063, 0.06), (0.027, 0.069, 0.1),
+                        (0.034, 0.07, 0.14), (0.04, 0.071, 0.18), (0.044, 0.081, 0.21), (0.046, 0.095, 0.23)]),
+    # A ram's curl: from over the temple up, back and out, down behind the ear and forward under it, its tip in front
+    # of the ear. A spiral round a point over the ear's middle (`curl`: how far over it, the turns, its last radius
+    # over its first, and how far out to its side it moves over its first stretch, then on to the tip).
+    "ram": dict(at=(66, 42), r=(0.02, 0.004), rings=12, depth=0.06, lean=0.25, squash=0.8, keel=0.1, around=14, taper=0.75,
+                curl=dict(over=0.022, turns=0.95, ratio=0.42, out=(0.062, 0.014))),
+    # Tall: rising from the top of the forehead, curving gently back, the tips leaning in.
+    "tall": dict(at=(22, 42), r=(0.017, 0.0028), rings=12, depth=0.05, lean=0.15, squash=0.88, keel=0.03, around=14, taper=0.95,
+                 line=[(0, 0, 0), (0.004, 0.025, -0.008), (0.01, 0.075, 0.004), (0.016, 0.125, 0.022), (0.016, 0.17, 0.048), (0.010, 0.205, 0.08)]),
+}
+HORN_RINGS_TO = 0.82  # how far along a horn its rings reach (they fade out before the tip)
+
+# Each tusk style: how far over the parting of the lips it rises, its radius at its thickest and the tip, and how far
+# forward of upright it leans where it comes out of the lower lip (degrees: a thicker one has further to come forward
+# to clear the upper lip).
+TUSK_STYLES = {"small": (0.013, 0.0042, 0.0011, 56), "large": (0.024, 0.0062, 0.0014, 64)}
+TUSK_IN = 0.8  # how far out a tusk stands, of the mouth's half width: by its corner
+TUSK_FROM = 0.002  # how far under the parting of the lips it comes out of the lower lip
+TUSK_TIP = -6  # how far forward of upright it leans at its tip (degrees: a little back)
+TUSK_ROOT = 0.018  # how far its root runs on into the lower lip and the jaw behind it
+TUSK_NECK = 0.7  # how thick it is where it comes out of the lip, of its thickest
+
+TAIL_AT = 0.965  # the tail's root: the height of the sacrum, just over the cleft of the buttocks
+TAIL_SUNK = 0.014  # how far its root goes on into the body
+# Its line from the root: (to the left, back, up) in metres, about 0.8 m long with its spade, its tip at the height of
+# the middle of the calf.
+TAIL_LINE = [(0, 0, 0), (0, 0.045, -0.012), (0, 0.1, -0.055), (0.0, 0.14, -0.12), (0.006, 0.162, -0.22), (0.016, 0.172, -0.33),
+             (0.03, 0.176, -0.44), (0.046, 0.186, -0.53), (0.058, 0.204, -0.585), (0.066, 0.228, -0.612), (0.07, 0.252, -0.616)]
+TAIL_R = (0.019, 0.0052)  # its radius at the root and at the spade
+TAIL_SPADE = (0.062, 0.026, 0.0042)  # the spade: its length, half width and half thickness
+TAIL_CENTRELINE = 10  # the points given for its bones
+
+
+def _smooth_line(points, n):
+    """`n` points evenly spaced along a smooth curve through `points` (Catmull-Rom)."""
+    pts = np.asarray(points, dtype=np.float64)
+    dense = []
+    for i in range(len(pts) - 1):
+        a, b = pts[i], pts[i + 1]
+        p0 = pts[i - 1] if i > 0 else a - (b - a)
+        p3 = pts[i + 2] if i + 2 < len(pts) else b + (b - a)
+        for t in np.linspace(0, 1, 32, endpoint=False):
+            dense.append(0.5 * (2 * a + (-p0 + b) * t + (2 * p0 - 5 * a + 4 * b - p3) * t * t + (-p0 + 3 * a - 3 * b + p3) * t**3))
+    dense.append(pts[-1])
+    dense = np.array(dense)
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(dense, axis=0), axis=1))])
+    return np.stack([np.interp(np.linspace(0, s[-1], n), s, dense[:, i]) for i in range(pts.shape[1])], axis=1)
+
+
+def _along(line):
+    """How far along `line` each of its points is, of its length (0 to 1)."""
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
+    return s / s[-1]
+
+
+def _frames(line, side):
+    """A frame at each point of a line that doesn't twist along it: (tangents, sides, normals), the first side as
+    near `side` as the line allows."""
+    T = np.gradient(line, axis=0)
+    T /= np.maximum(np.linalg.norm(T, axis=1, keepdims=True), 1e-12)
+    S = np.zeros_like(line)
+    s = np.asarray(side, dtype=np.float64)
+    for i in range(len(line)):
+        s = s - T[i] * (s @ T[i])
+        s /= max(np.linalg.norm(s), 1e-12)
+        S[i] = s
+    return T, S, np.cross(T, S)
+
+
+def _tube(line, radius, side, around, squash=1.0, keel=0.0, groove=None, along=None):
+    """A closed tube round `line`: a ring of `around` points at each of its points (`radius` each; `squash` its
+    depth over its width; `keel` towards a rounded triangle, its point to `side`), less `groove` (a share of the
+    radius at each ring's each point), capped at its start and closed to a point at its end. Returns (points,
+    faces, uvs): uvs per face corner, u once round (0 to 1), v along (0 at the start, 1 at the tip; or `along`,
+    each ring's own)."""
+    T, S, N = _frames(line, side)
+    n = len(line)
+    angle = 2 * np.pi * np.arange(around) / around
+    r = radius[:, None] * (1 + keel * np.cos(3 * angle))[None, :] * (1 - (0 if groove is None else groove))
+    squash = np.broadcast_to(np.asarray(squash, dtype=np.float64), (n,))[:, None]
+    ring = np.cos(angle)[None, :, None] * S[:, None, :] + (squash * np.sin(angle)[None, :])[:, :, None] * N[:, None, :]
+    points = list((line[:, None, :] + ring * r[:, :, None]).reshape(-1, 3))
+    v = _along(line) if along is None else along
+    faces, uvs = [], []
+    for i in range(n - 1):
+        for j in range(around):
+            k = (j + 1) % around
+            faces.append((i * around + j, i * around + k, (i + 1) * around + k, (i + 1) * around + j))
+            uvs += [(j / around, v[i]), ((j + 1) / around, v[i]), ((j + 1) / around, v[i + 1]), (j / around, v[i + 1])]
+    tip = len(points)
+    points.append(line[-1] + T[-1] * radius[-1] * 0.6)
+    start = len(points)
+    points.append(line[0] - T[0] * radius[0] * 0.3)
+    for j in range(around):
+        k = (j + 1) % around
+        faces.append(((n - 1) * around + j, (n - 1) * around + k, tip))
+        uvs += [(j / around, 1.0), ((j + 1) / around, 1.0), ((j + 0.5) / around, 1.0)]
+        faces.append((start, k, j))
+        uvs += [((j + 0.5) / around, 0.0), ((j + 1) / around, 0.0), (j / around, 0.0)]
+    return np.array(points), faces, uvs
+
+
+def _mirrored(points, faces, uvs):
+    """A part and its mirror image across the body's middle, as one."""
+    count = len(points)
+    other = points * np.array([-1.0, 1.0, 1.0])
+    flipped, at = [], 0
+    for face in faces:
+        corners = uvs[at : at + len(face)]
+        at += len(face)
+        flipped.append((tuple(i + count for i in reversed(face)), list(reversed(corners))))
+    return (np.concatenate([points, other]), list(faces) + [face for face, _ in flipped], list(uvs) + [uv for _, corners in flipped for uv in corners])
+
+
+def _in_strip(uvs, name):
+    """A part's uvs (u round it, 0 to 1) laid into its strip of realistic-parts.webp."""
+    at = PARTS_STRIPS.index(name)
+    return [((at + PARTS_MARGIN + (1 - 2 * PARTS_MARGIN) * u) / len(PARTS_STRIPS), v) for u, v in uvs]
+
+
+class _Skin:
+    """The base shape's skin, to measure the parts against: rays, nearest points, and which side of it a point is."""
+
+    def __init__(self, C):
+        from mathutils.bvhtree import BVHTree
+
+        shape = C["shape"]
+        tris = []
+        for f, face in enumerate(C["faces"]):
+            if SLOTS[C["slots"][f]] in ("UDIM.Skin", "charmorph_censor"):
+                tris += [(face[0], face[k], face[k + 1]) for k in range(1, len(face) - 1)]
+        self.tree = BVHTree.FromPolygons([Vector(p) for p in shape], tris)
+
+    def ray(self, origin, direction):
+        """Where a ray from `origin` first meets the skin, and the skin's normal there."""
+        hit, normal, _i, _d = self.tree.ray_cast(Vector(origin), Vector(direction).normalized(), 3.0)
+        if hit is None:
+            raise SystemExit(f"no skin from {origin} towards {direction}")
+        return np.array(hit), np.array(normal)
+
+    def off(self, points):
+        """How far each point is off the skin: less than 0 under it."""
+        out = np.empty(len(points))
+        for i, p in enumerate(points):
+            hit, normal, _i, d = self.tree.find_nearest(Vector(p))
+            out[i] = d if (np.asarray(p) - np.array(hit)) @ np.array(normal) >= 0 else -d
+        return out
+
+    def nearest(self, point):
+        hit, normal, _i, d = self.tree.find_nearest(Vector(point))
+        return np.array(hit), np.array(normal), d
+
+
+def _ring_phase(style, m, t, angle):
+    """Where in its rings each point of a horn is (a ring each whole number), at `m` (its spacing along it, made in
+    _horn), `t` (how far along, 0 to 1) and `angle` (round it): each ring leaning, and a little uneven."""
+    phase = style["rings"] * m[:, None] + style["lean"] * np.cos(angle)[None, :] + 0.06 * np.sin(3 * angle[None, :] + 1.7 * m[:, None] * style["rings"])
+    phase += 0.1 * np.sin(2.3 * m[:, None] * style["rings"] + 0.7)
+    return phase
+
+
+def _groove(style, phase, t, begin, sharp=2):
+    """How deep in a groove between two rings each point is (0 to 1): narrow grooves between rounded rings, each
+    ring its own depth; none at the root (coming in from it to `begin` along, and as far again) or towards the tip."""
+    ring = np.floor(phase)
+    each = 0.7 + 0.6 * np.abs(np.sin(ring * 12.9898 + 4.1) * 43758.5453 % 1.0)
+    fade = smoothstep(begin, begin * 2.2, t) * smoothstep(HORN_RINGS_TO + 0.06, HORN_RINGS_TO - 0.12, t)
+    return (0.5 + 0.5 * np.cos(2 * np.pi * phase)) ** sharp * each * fade[:, None]
+
+
+def _horn(style, skin, name, ear):
+    """One horn of a style, on the avatar's left: (points, faces, uvs, its root on the skin, its picture's grooves
+    as a function of (v, u))."""
+    r_round, r_up = np.radians(style["at"])
+    direction = np.array([np.sin(r_round) * np.cos(r_up), -np.cos(r_round) * np.cos(r_up), np.sin(r_up)])
+    middle = np.array(SKULL_MIDDLE)
+    root, normal = skin.ray(middle + direction * 0.3, -direction)
+    side, up, back = np.array([1.0, 0, 0]), np.array([0, 0, 1.0]), np.array([0, 1.0, 0])
+    if "curl" in style:
+        c = style["curl"]
+        centre = np.array([0.0, ear[1], ear[2] + c["over"]])
+        start = root - centre
+        r_first = np.hypot(start[1], start[2])
+        a0 = np.arctan2(start[2], start[1])
+        u = np.linspace(0, 1, 24) * 0.97 + 0.03
+        a = a0 - 2 * np.pi * c["turns"] * u  # (over the top to the back, down and forward)
+        rad = r_first * c["ratio"] ** u
+        x = root[0] + c["out"][0] * smoothstep(0.0, 0.3, u) ** 0.7 + c["out"][1] * u
+        points = [root - normal * HORN_SUNK, root, root + normal * 0.012] + [np.array([x[i], centre[1] + np.cos(a[i]) * rad[i], centre[2] + np.sin(a[i]) * rad[i]]) for i in range(2, 24)]
+    else:
+        points = [root + side * o + up * u + back * b for o, u, b in style["line"]]
+        # (Its root goes on under the skin the way it leaves it: bent there, it folded into a knob.)
+        leaves = (points[1] - root) / np.linalg.norm(points[1] - root)
+        points = [root - leaves * HORN_SUNK / max(leaves @ normal, 0.5)] + points
+    dense = _smooth_line(points, 600)
+    t = _along(dense)
+    length = np.linalg.norm(np.diff(dense, axis=0), axis=1).sum()
+    sunk = HORN_SUNK / length
+    r0, r1 = style["r"]
+    radius = r1 + (r0 - r1) * (1 - t) ** style["taper"]
+    radius *= 1 + 0.06 * np.exp(-np.maximum(t - sunk, 0) * length / 0.015)  # (flared where it leaves the skin)
+    begin = sunk + 0.012 / length  # (its rings start a little past the skin)
+    # (Kept off the skin past the root, pushed out where it would come too near: its sides clear of the skin from
+    # where it leaves it, and further on by HORN_CLEAR. Each push is spread smoothly along it, a little at a time:
+    # pushed point by point, it bent sharply where the pushing began.)
+    from_root = (t - sunk) * length
+    past = from_root > 0
+    designed = dense.copy()
+    hold = smoothstep(0.008, 0.05, from_root)  # (its root stays where it is, and bends away from there)
+    spread = np.exp(-0.5 * (np.arange(-150, 151) / 50.0) ** 2)
+    spread /= spread.sum()
+    for _ in range(40):
+        push = np.zeros_like(dense)
+        for i in np.flatnonzero(from_root > 0.02):
+            hit, n, d = skin.nearest(dense[i])
+            want = radius[i] * (0.4 + 0.6 * smoothstep(0.02, 0.07, from_root[i])) + HORN_CLEAR * smoothstep(0.04, 0.1, from_root[i])
+            away = dense[i] - hit
+            inside = away @ n < 0
+            if inside or d < want:
+                # (Straight away from the skin's nearest point; along its normal only from under it. A thin part, an
+                # ear, has normals every way, and pushing along them crumpled the horn.)
+                push[i] = (n if inside or d < 1e-6 else away / d) * (want + (d if inside else -d))
+        if not push.any():
+            break
+        smooth = np.stack([np.convolve(np.pad(push[:, c], 150, mode="edge"), spread, mode="valid") for c in range(3)], axis=1)
+        dense += smooth * 1.5 * hold[:, None]
+    # (Its root then runs on into the skin from where it leaves it, turned halfway to straight in, deep enough that
+    # its end is HORN_SUNK under the skin all round.)
+    first = int(np.searchsorted(from_root, 0.006))
+    leaves = dense[first + 8] - dense[first]
+    leaves /= np.linalg.norm(leaves)
+    inward = leaves + normal * 1.5
+    inward /= np.linalg.norm(inward)
+    slant = inward @ normal
+    under = (HORN_SUNK + r0 * np.sqrt(1 - slant**2)) / slant
+    dense[:first] = dense[first] - inward[None, :] * np.linspace(under, 0, first, endpoint=False)[:, None]
+    # (Points along it as far apart as it is thick: closer towards the tip, about four to each ring.)
+    m_dense = np.concatenate([[0.0], np.cumsum(np.diff(t) / (radius[1:] + 0.01))])
+    ringed = (np.interp(HORN_RINGS_TO, t, m_dense) - np.interp(sunk, t, m_dense)) / m_dense[-1]
+    count = min(int(np.ceil(5 * style["rings"] / ringed)) + 4, style.get("along", 999))
+    m = np.linspace(0, m_dense[-1], count)
+    line = np.stack([np.interp(m, m_dense, dense[:, i]) for i in range(3)], axis=1)
+    ts = np.interp(m, m_dense, t)
+    rs = np.interp(m, m_dense, radius)
+    spacing = lambda tt: (np.interp(tt, t, m_dense) - np.interp(sunk, t, m_dense)) / (np.interp(HORN_RINGS_TO, t, m_dense) - np.interp(sunk, t, m_dense))
+    angle = 2 * np.pi * np.arange(style["around"]) / style["around"]
+    groove = style["depth"] * _groove(style, _ring_phase(style, spacing(ts), ts, angle), ts, begin)
+    # (Each ring's v is how far along the horn it is, as the picture's grooves are drawn by it.)
+    verts, faces, uvs = _tube(line, rs, side, style["around"], style["squash"], style["keel"], groove, along=ts)
+    showing = int((skin.off(verts[: style["around"]]) > 0).sum())  # (its root's end out of the skin: none, rightly)
+    # (In the picture the grooves are narrower, and fine growth lines run between them.)
+    def grooves(v, u):
+        phase = _ring_phase(style, spacing(v), v, 2 * np.pi * u)
+        return np.clip(_groove(style, phase, v, begin, 6) + 0.35 * _groove(style, phase * 4 + 0.5, v, begin, 4), 0, 1)
+    clear = skin.off(line[(ts - sunk) * length > 0.06]) - rs[(ts - sunk) * length > 0.06]
+    log(f"  {name}: root {root[0]:.3f} across, {root[1]:.3f} back, {root[2]:.3f} up; {length * 100:.1f} cm, {count} rings of points, "
+        f"at least {clear.min() * 1000 if len(clear) else 0:.1f} mm off the skin from 6 cm along, pushed out up to "
+        f"{np.linalg.norm(dense - designed, axis=1)[from_root > 0].max() * 1000:.0f} mm; {showing} points of its root's end out of the skin")
+    return verts, faces, uvs, root, grooves
+
+
+def _tusk(style, face, skin):
+    """One tusk, on the avatar's left: rooted in the lower jaw by the mouth's corner, it comes out of the lower lip
+    leaning forward, and curves up to stand nearly upright in front of the upper lip. (points, faces, uvs, where it
+    comes out of the lip)."""
+    rise, r0, r1, lean0 = TUSK_STYLES[style]
+    x = face["wide"] * TUSK_IN
+    z = face["mouth"]
+    front = lambda xx, zz: skin.ray((xx, -0.5, zz), (0, 1, 0))[0][1]
+    # (Its line: from TUSK_FROM under the parting, turning from its lean there to TUSK_TIP.)
+    count = 22
+    lean = np.radians(TUSK_TIP + (lean0 - TUSK_TIP) * (1 - np.linspace(0, 1, count)) ** 1.4)
+    step = (rise + TUSK_FROM) / np.cos(lean).sum()
+    line = np.zeros((count, 3))
+    line[:, 1] = -np.cumsum(np.sin(lean)) * step
+    line[:, 2] = np.cumsum(np.cos(lean)) * step
+    line[:, 0] = x + 0.0025 * np.linspace(0, 1, count) ** 2
+    line[:, 2] += z - TUSK_FROM - line[0, 2]
+    t = _along(line)
+    # (Thickest a quarter of the way up, narrower to its neck where it comes out of the lip, as a tooth is.)
+    radius = (r1 + (r0 - r1) * (1 - t**1.6)) * (TUSK_NECK + (1 - TUSK_NECK) * smoothstep(0.0, 0.3, t))
+    # (Put as far forward as keeps all of it over the parting in front of the upper lip, by a little.)
+    over = line[:, 2] > z + 0.0015
+    gaps = [front(p[0], p[2]) - (p[1] + r * 0.88 + 0.0006) for p, r in zip(line[over], radius[over])]
+    line[:, 1] += min(gaps)
+    # (Its root: on the way it starts, down and back, into the lower lip and the jaw behind it: it comes out of the
+    # top of the lower lip as a tooth does out of the gum.)
+    way = line[1] - line[0]
+    way /= np.linalg.norm(way)
+    root = line[0] - way[None, :] * np.linspace(TUSK_ROOT, 0, 7, endpoint=False)[:, None]
+    line = np.concatenate([root, line])
+    radius = np.concatenate([np.full(7, radius[0]), radius])
+    out = next(p for p in line if p[1] < front(p[0], p[2]))  # (where it comes out of the lip)
+    verts, faces, uvs = _tube(line, radius, (1.0, 0, 0), 14, squash=0.86)
+    # (Checked: none of its root seen from the front, the side, below or above, the skin in the way; and none of
+    # it over the parting under the skin.)
+    views = [np.array(d) / np.linalg.norm(d) for d in ((0, -1, 0), (1, -1, 0), (1, 0, 0), (1, -1, -1), (0, -1, -1), (0.5, -1, 0.6))]
+    seen = lambda p: any(skin.tree.ray_cast(Vector(p + d * 1e-4), Vector(d), 1.0)[0] is None for d in views)
+    rooted = verts[: 14 * 7]
+    showing = [sum(1 for p in rooted[ring * 14 : ring * 14 + 14] if seen(p)) for ring in range(7)]
+    above = verts[:, 2] > z + 0.003
+    log(f"  tusks {style}: out of the lower lip at {out[0]:.3f} across, {out[1]:.3f} forward, {out[2]:.3f} up; {rise * 100:.1f} cm over "
+        f"the parting; its root's points seen, ring by ring from its end: {showing}; "
+        f"{int((skin.off(verts[above]) < 0).sum())} over the parting under the skin")
+    return verts, faces, uvs, out
+
+
+def _spade(end, tangent, wide):
+    """The tail's spade: flat, barbed back towards the tail, pointed, its edge thin and its middle thicker. (points,
+    faces, uvs, its tip)."""
+    length, half, thick = TAIL_SPADE
+    # Its outline's one half, (along, across) from its neck, of its length and half width, round by its barb to its
+    # point; mirrored for the other.
+    half_line = _smooth_line([(0.0, 0.17), (0.09, 0.37), (0.06, 0.7), (-0.06, 1.0), (0.09, 0.96), (0.31, 0.78), (0.55, 0.48),
+                              (0.8, 0.2), (1.0, 0.0)], 22) * [length, half]
+    outline = np.concatenate([half_line, (half_line * [1, -1])[-2:0:-1]])
+    centre = np.array([length * 0.36, 0.0])
+    T = tangent / np.linalg.norm(tangent)
+    W = wide - T * (wide @ T)
+    W /= np.linalg.norm(W)
+    H = np.cross(T, W)
+    rings = 6
+    points, faces = [], []
+    count = len(outline)
+    for side in (1, -1):
+        first = len(points)
+        for k in range(rings):
+            s = k / rings
+            height = 0.0008 + (thick - 0.0008) * np.sqrt(1 - (1 - s) ** 2)
+            for a, b in centre + (outline - centre) * (1 - s):
+                points.append(end + T * a + W * b + H * height * side)
+        points.append(end + T * centre[0] + H * thick * side)
+        apex = len(points) - 1
+        for k in range(rings - 1):
+            for j in range(count):
+                jj = (j + 1) % count
+                quad = (first + k * count + j, first + k * count + jj, first + (k + 1) * count + jj, first + (k + 1) * count + j)
+                faces.append(quad if side > 0 else tuple(reversed(quad)))
+        for j in range(count):
+            jj = (j + 1) % count
+            tri = (first + (rings - 1) * count + j, first + (rings - 1) * count + jj, apex)
+            faces.append(tri if side > 0 else tuple(reversed(tri)))
+    # (Its edge: the top's outline and the bottom's, joined.)
+    below = len(points) // 2
+    for j in range(count):
+        jj = (j + 1) % count
+        faces.append((jj, j, below + j, below + jj))
+    faces = [tuple(reversed(face)) for face in faces]  # (each face out: the outline runs clockwise)
+    # (Its uvs: the tail's last, all over: the maker colours it as the tail.)
+    corners = [(0.5, 1.0)] * sum(len(face) for face in faces)
+    return np.array(points), faces, corners, end + T * length
+
+
+def _tail(skin):
+    """The tail: from the sacrum back and down, hanging behind the legs, to a spade. (points, faces, uvs, its root,
+    its centreline from the root on the skin to the spade's tip)."""
+    root, _normal = skin.ray((0.0, 0.6, TAIL_AT), (0, -1, 0))
+    points = [root + np.array([0.0, -TAIL_SUNK, 0.004])] + [root + np.array(offset) for offset in TAIL_LINE]
+    dense = _smooth_line(points, 800)
+    t = _along(dense)
+    length = np.linalg.norm(np.diff(dense, axis=0), axis=1).sum()
+    sunk = TAIL_SUNK / length
+    end_t = 1 - 0.015 / length  # (the tube runs on into the spade's neck, as a ridge down its middle)
+    radius = TAIL_R[1] + (TAIL_R[0] - TAIL_R[1]) * (1 - t) ** 1.5
+    radius *= 1 + 0.35 * np.exp(-np.maximum(t - sunk, 0) * length / 0.02)
+    radius *= 1 - 0.45 * smoothstep(end_t - 0.03, 1.0, t)
+    m_dense = np.concatenate([[0.0], np.cumsum(np.diff(t) / (radius[1:] + 0.012))])
+    m = np.linspace(0, m_dense[-1], 100)
+    line = np.stack([np.interp(m, m_dense, dense[:, i]) for i in range(3)], axis=1)
+    rs = np.interp(m, m_dense, radius)
+    verts, faces, uvs = _tube(line, rs, (1.0, 0, 0), 14)
+    tangent = dense[-1] - dense[-40]
+    end = dense[np.searchsorted(t, end_t)]
+    spade, spade_faces, spade_uvs, tip = _spade(end, tangent, np.array([0.3, 0.0, 1.0]))  # (upright, seen whole from the side)
+    faces += [tuple(i + len(verts) for i in face) for face in spade_faces]
+    uvs += spade_uvs
+    verts = np.concatenate([verts, spade])
+    # (Its line for the maker's bones: from where it leaves the skin to the spade's tip, evenly spaced.)
+    on = dense[t >= sunk]
+    centreline = _smooth_line(np.concatenate([on[:: max(1, len(on) // 40)], [on[-1], tip]]), TAIL_CENTRELINE)
+    keep = np.linalg.norm(verts - root, axis=1) > 0.05
+    log(f"  tail: root {root[1]:.3f} back, {root[2]:.3f} up; {(length - TAIL_SUNK + TAIL_SPADE[0] - 0.015) * 100:.0f} cm; at least "
+        f"{skin.off(verts[keep]).min() * 1000:.0f} mm off the skin past its root, its tip at {tip[2]:.2f} up, {tip[1]:.2f} back")
+    return verts, faces, uvs, root, centreline
+
+
+def parts_picture(grooves):
+    """realistic-parts.webp: each horn style's keratin and the tusks' ivory, in grey (a strip each, PARTS_STRIPS):
+    darker at the root and paler to the tip, with a fine grain along it and the rings' grooves darker."""
+    wide, tall = PARTS_STRIP
+    rng = np.random.default_rng(5)
+    v = (np.arange(tall) + 0.5) / tall
+    u = (np.arange(wide) + 0.5) / wide
+    strips = []
+    for name in PARTS_STRIPS:
+        # (A grain along it: noise stretched along its length, wrapped round it.)
+        coarse = rng.normal(size=(24, wide))
+        grain = np.stack([np.interp(v, np.linspace(0, 1, 24), coarse[:, i]) for i in range(wide)], axis=1)
+        grain = (grain + np.roll(grain, 1, axis=1) + np.roll(grain, -1, axis=1)) / 3
+        grain /= grain.std()
+        fine = rng.normal(size=(tall, wide))
+        fine = (fine + np.roll(fine, 1, axis=0) + np.roll(fine, -1, axis=0) + np.roll(fine, 2, axis=0)) / 4
+        fine /= fine.std()
+        if name == "tusks":
+            grey = 0.97 - 0.2 * (1 - smoothstep(0.0, 0.45, v))[:, None] + 0.025 * np.sin(v * 2 * np.pi * 9)[:, None] * (v < 0.7)[:, None]
+            grey = grey * (1 + 0.025 * grain + 0.012 * fine)
+        else:
+            grey = 0.55 + 0.45 * smoothstep(0.02, 1.0, v) ** 1.15
+            grey = grey[:, None] * (1 - 0.32 * grooves[name](v, (u - PARTS_MARGIN) / (1 - 2 * PARTS_MARGIN))) * (1 + 0.07 * grain + 0.025 * fine)
+        strips.append(np.clip(grey, 0, 1))
+    grey = np.concatenate(strips, axis=1)
+    save_picture("realistic-parts", np.repeat(grey[:, :, None], 3, axis=2).astype(np.float32), 88)
+    log(f"wrote realistic-parts.webp: {grey.shape[1]} x {grey.shape[0]}")
+
+
+def make_parts(C, joints, tails):
+    """The fantasy parts, written as assets/models/realistic-parts.glb, and their picture (parts_picture)."""
+    skin = _Skin(C)
+    rig = make_rig(joints, tails)
+    made, grooves = [], {}
+    # (The left ear's middle, which a ram's curl turns round: the head's skin furthest out to its side, at the ear.)
+    shape = C["shape"]
+    out = shape[(shape[:, 2] > 1.55) & (shape[:, 2] < 1.67) & (shape[:, 1] > -0.02) & (shape[:, 1] < 0.1)]
+    ear = out[out[:, 0] > np.quantile(out[:, 0], 0.97)].mean(axis=0)
+    log(f"  the ear's middle: {ear[0]:.3f} across, {ear[1]:.3f} back, {ear[2]:.3f} up")
+
+    def add(name, verts, faces, uvs, bone, colour, roughness, roots, **extras):
+        ob = new_mesh(name, verts, faces, loop_uvs=uvs, materials=[plain_material(name, colour, roughness)])
+        ob["roots"] = [to_gltf(root) for root in roots]
+        for key, value in extras.items():
+            ob[key] = value
+        skin_to(ob, rig, bone)
+        made.append(ob)
+        log(f"  {name}: {sum(len(face) - 2 for face in faces)} triangles")
+
+    for style, spec in HORN_STYLES.items():
+        name = f"horns-{style}"
+        verts, faces, uvs, root, grooves[name] = _horn(spec, skin, name, ear)
+        verts, faces, uvs = _mirrored(verts, faces, _in_strip(uvs, name))
+        add(name, verts, faces, uvs, "Head", HORN_COLOUR, 0.42, [root, root * [-1, 1, 1]])
+
+    lips = C["shape"][C["lip"] > 0.5]
+    corner = lips[np.argmax(np.abs(lips[:, 0]))]
+    face = {"wide": float(np.abs(lips[:, 0]).max()), "mouth": float(corner[2])}
+    for style in TUSK_STYLES:
+        verts, faces, uvs, root = _tusk(style, face, skin)
+        verts, faces, uvs = _mirrored(verts, faces, _in_strip(uvs, "tusks"))
+        add(f"tusks-{style}", verts, faces, uvs, "Head", TUSK_COLOUR, 0.32, [root, root * [-1, 1, 1]])
+
+    verts, faces, uvs, root, centreline = _tail(skin)
+    add("tail", verts, faces, uvs, "pelvis", TAIL_COLOUR, 0.55, [root], centreline=[to_gltf(p) for p in centreline])
+
+    parts_picture(grooves)
+    export(os.path.join(MODELS, "realistic-parts.glb"), [rig, *made], extras=True)
+    for ob in made:
+        bpy.data.objects.remove(ob)
+    bpy.data.objects.remove(rig)
+
+
 def main():
     C = read_character()
     shape = C["shape"]
@@ -2474,7 +2966,7 @@ def main():
 
     if wanted("textures"):
         write_textures(C)
-    if not (wanted("body") or wanted("hair") or wanted("brows") or wanted("paints") or wanted("beards") or wanted("clothes") or wanted("fabrics")):
+    if not (wanted("body") or wanted("hair") or wanted("brows") or wanted("paints") or wanted("beards") or wanted("clothes") or wanted("fabrics") or wanted("parts")):
         return
 
     # The joints, and how each slider moves them.
@@ -2509,6 +3001,8 @@ def main():
         make_clothes(C, joints, tails)
     if wanted("fabrics"):
         write_fabrics()
+    if wanted("parts"):
+        make_parts(C, joints, tails)
     if not (wanted("body") or wanted("hair") or wanted("brows") or wanted("paints") or wanted("beards")):
         return
 
