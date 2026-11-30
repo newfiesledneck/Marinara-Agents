@@ -17,12 +17,12 @@ export function lookPartOf(name = "") {
   return null;
 }
 
-/** Whether a mesh may have an outline: the skin (not the mouth's inside), the hair and beard, the clothes. */
+/** Whether a mesh may have an outline: the skin (not the mouth's inside), the hair and beard, the clothes (not their trims or metal). */
 const outlined = (name) =>
   name.startsWith("skin_") ||
   name === "hair" ||
   name === "beard" ||
-  (name.startsWith("cloth-") && !name.endsWith("-trim"));
+  (name.startsWith("cloth-") && !name.endsWith("-trim") && !name.endsWith("-metal"));
 
 /**
  * How much darker a part's own colour is in its shade, unless a shade colour is chosen (linear red, green, blue):

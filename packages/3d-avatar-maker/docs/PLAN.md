@@ -1743,10 +1743,27 @@ leather pants stay apart from leggings to get details of their own.
   opens as it was, under its kind. Nothing had to be moved over.
 - The test checks every garment is one kind's style, once, in that kind's place.
 
+## Built: jeans with real pockets, a fly, belt loops and metal (0.1.57)
+
+The user asked for pants with real buttons, pockets and zips, as the next step of the plan: the painted pockets,
+fly and button didn't look good on jeans and leather pants.
+
+- **Built on as they're cut** (`realistic-cut.js` `sewOn`, docs/GARMENTS.md "What jeans have sewn on"): front
+  scoop pockets cut open with a facing behind and their edge standing off it, back patch pockets, a J fly and five
+  belt loops copied out of the cloth and lifted onto it, each topstitched along its own edge. They follow every
+  rise, waistband, length and fit, and low-rise jeans get shorter back pockets.
+- **Metal** (`realistic-metal.js`): a button, four rivets and a zip's pull, modelled, set on the cloth as worn and
+  weighted as it is; hidden under a top worn over them; kept shiny in a saved file.
+- The pants' jeans style picture is now its seams, topstitching and yoke only (`denim-{rise}`); the old painted
+  ones are gone from the kit. The clothes thumbnails were drawn again.
+- The test checks every rise and length has its pieces and metal, leggings have none, the metal is drawn, saved,
+  and hidden under a tee.
+
 ## Next, in order
 
-1. **Pants of their own** (jeans, leather pants, trousers): a modelled button, rivets, zip and belt loops, real
-   pocket openings, a cut of their own.
+1. **A cut of their own for pants** (jeans, leather pants, trousers): leg shapes (skinny, straight, bootcut, wide)
+   built in Blender, trousers with slant pockets and a hook, a choice of metal colour, and the denim miniskirt with
+   the same pieces.
 2. **A top knotted under the bust.**
 3. **Fit the accessories to this body:** the Accessories pack's jewellery, glasses, hats, horns, tails, wings and
    things to hold (`assets/models/packs`), then race presets with them (pointed ears are already a slider).

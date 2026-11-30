@@ -150,9 +150,10 @@ function standardMaterial(material, name) {
     color: material.color,
     vertexColors: material.vertexColors,
     // (A part with shading of its own, the Realistic body's, keeps it: how smooth it is, its relief, how solid.
-    // glTF holds roughness and metalness in one picture, green and blue: the roughness map's blue is 0, no metal.)
+    // glTF holds roughness and metalness in one picture, green and blue: the roughness map's blue is 0, no metal.
+    // A garment's metal, with no picture, keeps its own.)
     roughness: material.isMeshStandardMaterial ? material.roughness : 0.9,
-    metalness: material.roughnessMap ? 1 : 0,
+    metalness: material.roughnessMap ? 1 : material.isMeshStandardMaterial ? material.metalness : 0,
     roughnessMap: material.roughnessMap ?? null,
     metalnessMap: material.roughnessMap ?? null,
     normalMap: material.normalMap ?? null,

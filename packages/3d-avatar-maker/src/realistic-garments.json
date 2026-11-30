@@ -343,6 +343,30 @@
       "width": 0.022,
       "fabric": "lace",
       "says": "A band of lace with a scalloped edge, sewn on: the cloth shows through where the lace is open."
+    },
+    "pocket_edge": {
+      "hugs": false,
+      "layers": 2,
+      "width": 0.011,
+      "says": "A pocket opening turned under and topstitched in two rows."
+    },
+    "patch_pocket": {
+      "hugs": false,
+      "layers": 2,
+      "width": 0.009,
+      "says": "A patch pocket sewn on, its edges turned under and topstitched in two rows."
+    },
+    "fly": {
+      "hugs": false,
+      "layers": 2,
+      "width": 0.008,
+      "says": "A fly sewn over the zip, topstitched along its curve."
+    },
+    "belt_loop": {
+      "hugs": false,
+      "layers": 2,
+      "width": 0.003,
+      "says": "A belt loop, folded and topstitched down each side."
     }
   },
   "slots": [
@@ -2570,7 +2594,16 @@
                   "top": "jeans_band",
                   "leg": "jeans_hem"
                 },
-                "picture": "jeans-{rise}"
+                "picture": "denim-{rise}",
+                "pieces": {
+                  "pockets": true,
+                  "backPockets": true,
+                  "fly": true,
+                  "loops": true,
+                  "button": true,
+                  "rivets": true,
+                  "zip": true
+                }
               }
             ],
             [
