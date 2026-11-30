@@ -1,5 +1,9 @@
 # 3D Avatar Maker release notes
 
+## 0.1.60 — 2026-11-29
+
+- Stitching along waistbands, hems, pocket openings, patch pockets, flaps and belt loops runs straight and even, parallel to its edge, instead of wavering.
+
 ## 0.1.59 — 2026-11-29
 
 - Trousers: slant front pockets, welt pockets behind and a flat button. Tailored and plaid trousers are ready-made.

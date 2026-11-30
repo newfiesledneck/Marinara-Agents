@@ -1786,6 +1786,15 @@ The user asked for trousers with slant pockets next, and cargo pants with bulkie
 - No new fabric: the trousers are in the smooth scuba and the check, the cargo pants in the bold-twill denim. A
   wool suiting and a cotton twill would suit them better, but would be new downloads.
 
+## Built: straighter stitching (0.1.60)
+
+The user asked for the stitching to look straighter, not jagged or crooked. A finish's rows of stitches were drawn
+where a distance from the edge, known at each triangle's corners and blended across it, reached the row's: on
+triangles a centimetre or so wide the rows bent at every side. Each pixel is now measured from the edge's own line
+in the garment as cut (`realistic-finish.js` `edgeLines`, `nearestOf`), and its dashes from how far along that line
+it is, so the rows run parallel to their edge: waistbands, hems, pocket openings, patch pockets, flaps, fly and
+loops. The stitching baked into the style pictures (seams, the fly's J, a yoke) is as it was.
+
 ## Next, in order
 
 1. **More for pants:** a choice of metal colour, a pressed crease down trousers' legs, a suiting and a twill fabric

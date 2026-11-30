@@ -41,6 +41,9 @@ reuses what is already here. Read it before adding or changing a garment. `AGENT
   waistband. A finish has a width: that much of the garment, in from the edge, is its trim (the band), which can
   take its own colour. A finish that `hugs` (an elastic or a waistband) draws its band onto the skin, easing out
   over 3 cm past it, where the garment as built bridges a hollow (under the buttocks, which a cheeky leg crosses).
+  It's drawn by each pixel's distance from the edge's line in the garment as cut, and how far along it the nearest
+  point is (`edgeLines`, `nearestOf`), so its rows of stitches run parallel to the edge; blended across each
+  triangle from its corners, they bent at every triangle's side and ran crooked.
 - **Colours:**
   - a garment's colour;
   - optionally a second colour, with a blend: solid, or a gradient from the top to the bottom;
