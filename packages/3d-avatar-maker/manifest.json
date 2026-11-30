@@ -10,7 +10,7 @@
   },
   "id": "3d-avatar-maker",
   "name": "3D Avatar Maker",
-  "version": "0.1.68",
+  "version": "0.1.69",
   "description": "Build a realistic 3D avatar for a character or persona on its own Home tab: start from a ready-made face, shape the body and face, pick skin, eyes, hair and clothes, then save it as a VRM or GLB file and import it under the 3D Avatars agent. No other software is needed. Alpha: the avatar blinks, talks, shows feelings and swings its hair; more is coming. Install it, then open Home → 3D Avatar Maker.",
   "engine": {
     "min": "2.4.6",
@@ -204,6 +204,8 @@
         "kit/avatar/realistic-paint-nails.webp",
         "kit/avatar/realistic-paint-stubble.webp",
         "kit/avatar/realistic-paint-toenails.webp",
+        "kit/avatar/realistic-parts.pack.png",
+        "kit/avatar/realistic-parts.webp",
         "kit/avatar/realistic-skin-arms-dark.webp",
         "kit/avatar/realistic-skin-arms-light.webp",
         "kit/avatar/realistic-skin-arms-normal.webp",
@@ -241,8 +243,11 @@
         "kit/avatar/realistic-thumbs-clothes.webp",
         "kit/avatar/realistic-thumbs-fabrics.webp",
         "kit/avatar/realistic-thumbs-hair.webp",
+        "kit/avatar/realistic-thumbs-horns.webp",
         "kit/avatar/realistic-thumbs-makeup.webp",
-        "kit/avatar/realistic-thumbs-presets.webp"
+        "kit/avatar/realistic-thumbs-presets.webp",
+        "kit/avatar/realistic-thumbs-races.webp",
+        "kit/avatar/realistic-thumbs-tusks.webp"
       ]
     }
   },
@@ -254,8 +259,8 @@
     },
     {
       "path": "client.js",
-      "sha256": "538abf950c6606289bed100c47ad5d029655c18fe4f738a6e614f3e8f1a1bce9",
-      "bytes": 1544869
+      "sha256": "850cb27c90dde758a1307cb4ee66c156787c08cd263d1a96409e0db7c9acfded",
+      "bytes": 1550574
     },
     {
       "path": "3d-avatar-maker-icon.webp",
@@ -1103,6 +1108,16 @@
       "bytes": 10116
     },
     {
+      "path": "kit/avatar/realistic-parts.pack.png",
+      "sha256": "07a3ef6f3033127748d7c34ef6314c9d0fd4c76e0755f638d54b670c2e27ba6f",
+      "bytes": 77317
+    },
+    {
+      "path": "kit/avatar/realistic-parts.webp",
+      "sha256": "8feb9643b918333f3785550fea0835a7759ff3cc45492dbc6f1137fc3fa62b34",
+      "bytes": 53532
+    },
+    {
       "path": "kit/avatar/realistic-skin-arms-dark.webp",
       "sha256": "bafb85c5b809c5f0937e3cf8740cacf9393c4f72d839c86a6f37461bd940745d",
       "bytes": 67732
@@ -1288,6 +1303,11 @@
       "bytes": 70294
     },
     {
+      "path": "kit/avatar/realistic-thumbs-horns.webp",
+      "sha256": "c04de268ca07bdddd59600300b8ee42d7a15122b60c26084d801d1794ae9162b",
+      "bytes": 8964
+    },
+    {
       "path": "kit/avatar/realistic-thumbs-makeup.webp",
       "sha256": "21b0dce2bf12b58b5c1bd415ed4fa458759bb01221ce7c2e37b97942d35809a2",
       "bytes": 27422
@@ -1296,6 +1316,16 @@
       "path": "kit/avatar/realistic-thumbs-presets.webp",
       "sha256": "05fb63e74340e9651c7ee0831bea6d8720b43f9bfe2854d1961d75c78c713e86",
       "bytes": 28168
+    },
+    {
+      "path": "kit/avatar/realistic-thumbs-races.webp",
+      "sha256": "bdc55a7f2e69ee051a850bb4522f01fd5d711c718c5f4000ced74fe98989f033",
+      "bytes": 15830
+    },
+    {
+      "path": "kit/avatar/realistic-thumbs-tusks.webp",
+      "sha256": "79aa47a919c67140490ecf7747d04d11bea30e402b3b30a3576d18d78c4ed0fe",
+      "bytes": 10112
     }
   ],
   "permissions": [

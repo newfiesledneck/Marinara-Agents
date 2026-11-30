@@ -9,6 +9,8 @@
 //                                      under it, freckles and how much of a fantasy colour (colours.skin), 0 to 1
 //     realHair, hairTint,              a hair style (REALISTIC_HAIR) and its colour (0xRRGGBB)
 //     realBrows, realBeard,            a brow style (1 … REALISTIC_BROWS) and a beard (REALISTIC_BEARDS)
+//     realHorns, realTusks, realTail,  horns and tusks (REALISTIC_HORNS, REALISTIC_TUSKS: a style or "none") and
+//                                      a tail (true), with colours.horns (realistic-parts.js)
 //     eyePicture,                      an eye picture (EYE_PICTURES), or "tint": the grey iris in colours.eyes
 //     colours: { eyes, brows, beard, lips, nails, skin },  REALISTIC_COLOURS, each 0xRRGGBB (skin: a fantasy
 //                                      skin's colour over its tone, as much as realSkinTint says)
@@ -76,6 +78,12 @@ export function checkLook(raw) {
   if (Number.isInteger(raw.realBrows) && raw.realBrows >= 1 && raw.realBrows <= REALISTIC_BROWS)
     look.realBrows = raw.realBrows;
   if (REALISTIC_BEARDS.some(([style]) => style === raw.realBeard)) look.realBeard = raw.realBeard;
+  // (Horns, tusks and a tail: realistic-parts.js.)
+  if (REALISTIC_HORNS.some(([style]) => style === raw.realHorns) && raw.realHorns !== BARE)
+    look.realHorns = raw.realHorns;
+  if (REALISTIC_TUSKS.some(([style]) => style === raw.realTusks) && raw.realTusks !== BARE)
+    look.realTusks = raw.realTusks;
+  if (raw.realTail === true) look.realTail = true;
   if (raw.eyePicture === TINT || EYE_PICTURES.some(([picture]) => picture === raw.eyePicture))
     look.eyePicture = raw.eyePicture;
   if (typeof raw.toenails === "boolean") look.toenails = raw.toenails;
@@ -1226,9 +1234,9 @@ export const SKIN_TINT_USUAL = 0.85;
  * The races (the Body tab's Race): [value, label, what it is, what it sets]. A race is a start, made from the
  * sliders and colours anyone can change: its height, build, head and face (`shape`, slider values; a dwarf's,
  * halfling's or gnome's larger head is head_size), its skin's colour (`skin`, SKIN_COLOURS) and eyes (`eyes`:
- * an eye picture or a colour), and a beard for a dwarf man. Picking one puts back what another race set
- * (RACE_SHAPES, the height and the skin's colour), so Human is the body as it was; the eyes and a beard it
- * gave are kept, as they're a look's own too.
+ * an eye picture or a colour), horns, tusks and a tail (`horns`, `tusks`, `tail`), and a beard for a dwarf man.
+ * Picking one puts back what another race set (RACE_SHAPES, the height, the skin's colour, horns, tusks and
+ * tail), so Human is the body as it was; the eyes and a beard it gave are kept, as they're a look's own too.
  */
 export const RACES = [
   ["human", "Human", "The body as it is made.", {}],
@@ -1298,14 +1306,47 @@ export const RACES = [
       },
       skin: 0x7a8a5a,
       eyes: 0x9a7a2a,
+      tusks: "small",
     },
   ],
   [
     "tiefling",
     "Tiefling",
-    "Human in build, with red skin, gold eyes, sharp canines and ears a little pointed.",
-    { shape: { fangs: 0.3, pointed_ears: 0.4, cheekbones: 0.4 }, skin: 0x9e2a24, eyes: 0xe0a82a },
+    "Human in build, with red skin, gold eyes, sharp canines, ears a little pointed, ram's horns and a tail.",
+    {
+      shape: { fangs: 0.3, pointed_ears: 0.4, cheekbones: 0.4 },
+      skin: 0x9e2a24,
+      eyes: 0xe0a82a,
+      horns: "ram",
+      tail: true,
+    },
   ],
+];
+/**
+ * Horns, tusks and a tail (realistic-parts.js; made in Blender by ThatOneCan, CC0): [value, label, what it is].
+ * "none" is none.
+ */
+export const REALISTIC_HORNS = [
+  [BARE, "None", "No horns."],
+  ["nubs", "Nubs", "Two short stubs over the temples."],
+  ["swept", "Swept back", "Horns that rise from the brow and sweep back over the head."],
+  ["ram", "Ram's curl", "Horns that curl back and round over the ears, as a ram's do."],
+  ["tall", "Tall", "Long horns that rise straight up, curving a little back."],
+];
+export const REALISTIC_TUSKS = [
+  [BARE, "None", "No tusks."],
+  ["small", "Small", "Short tusks from the lower jaw, rising over the upper lip."],
+  ["large", "Large", "Longer tusks from the lower jaw."],
+];
+/** Horn colours: [hex, label]. */
+export const HORN_COLOURS = [
+  [0x958878, "Grey-brown"],
+  [0x2a2422, "Black"],
+  [0x5a3a28, "Dark brown"],
+  [0xd8ccb4, "Ivory"],
+  [0x8a2a22, "Red"],
+  [0xa8a8b0, "Grey"],
+  [0xc89a3a, "Gold"],
 ];
 /** The sliders a race sets, each put back when another is picked. */
 export const RACE_SHAPES = [...new Set(RACES.flatMap(([, , , sets]) => Object.keys(sets.shape ?? {})))];
@@ -1323,6 +1364,9 @@ export function racePatch(value, look = {}) {
     realShape: Object.fromEntries(RACE_SHAPES.map((key) => [key, sets.shape?.[key]])),
     colours: { skin: sets.skin },
     realSkinTint: undefined,
+    realHorns: sets.horns,
+    realTusks: sets.tusks,
+    realTail: sets.tail,
   };
   if (sets.eyes) {
     patch.eyePicture = TINT;
@@ -1510,7 +1554,7 @@ export const REALISTIC_FIELDS = [
   "realWear",
 ];
 /** The colours of a look: [field]. */
-export const REALISTIC_COLOURS = ["eyes", "brows", "beard", "lips", "nails", "skin"];
+export const REALISTIC_COLOURS = ["eyes", "brows", "beard", "lips", "nails", "skin", "horns"];
 
 /**
  * A look the AI designed for the Realistic body, as checked fields: only REALISTIC_FIELDS, each through

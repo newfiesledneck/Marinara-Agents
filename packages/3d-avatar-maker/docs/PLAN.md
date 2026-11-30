@@ -1885,6 +1885,27 @@ The user asked for the accessories next, with race presets. The races come first
 - Next for races: horns (four styles), tusks (two) and a tail on springs, made in Blender by ThatOneCan for this
   body (being built), then picture tiles for the Race page.
 
+## Built: horns, tusks and a tail (0.1.69)
+
+- **The parts** (`assets/scripts/make_realistic.py` `make_parts`, run as `-- parts`; ThatOneCan, CC0):
+  `realistic-parts.glb`, packed to `kit/avatar/realistic-parts.pack.png` with its picture. Four horns (nubs,
+  swept, ram, tall), two tusks (small, large) and a tail with a spade, measured from this body's skull, mouth
+  corners and sacrum. Each mesh has its `roots` and the tail its `centreline` (10 points, root to tip), which the
+  kit packer keeps.
+- **Worn** (`realistic-parts.js` `partsFor`): `realHorns`, `realTusks`, `realTail` and `colours.horns`. Each
+  point goes with the root nearest it, moved as the skin under that root is (carry's nearest vertices), so a
+  pair moves apart as the head widens; the horns and tusks grow round their roots as the head's size does. The
+  horns and tusks are a grey grain picture under their colour; the tail is the skin's colour as one colour
+  (`skinColourOf`: the skin pictures' middle colour at the tone, with a fantasy colour laid over it).
+- **The tail swings** (`realistic-physics.js` `wearTail`): a bone at each point of its centreline from the hips,
+  each of its points on the two either side of where it lies along it, a `Tail` spring (`springs.js`
+  `TAIL_JOINT`) meeting the legs' capsules. `physics.tail` switches it and sets how far (`physics.js`).
+- The Look tab draws them as the skin; the races put back horns, tusks and a tail as they do the rest (a
+  tiefling's ram's horns and tail, a half-orc's small tusks). Picture tiles for the races, horns and tusks
+  (`thumbs.js`: every race in one frame, so their heights show).
+- Rough edges: strand hair isn't parted round a horn (it passes through it where the two meet); the tusks are on
+  the Head joint, so they don't follow the jaw as the mouth opens; a high waistband covers the tail's root.
+
 ## Next, in order
 
 1. **Accessories and race presets** (the user's order): then more options on what's there, then new items.

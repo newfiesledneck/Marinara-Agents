@@ -3150,14 +3150,14 @@ for (const figure of Object.values(made)) figure.dispose();
   const usual = { on: true, amount: 1 };
   assert.deepEqual(
     physicsOf({}),
-    { hair: usual, bust: usual, butt: usual, skirt: usual },
+    { hair: usual, bust: usual, butt: usual, skirt: usual, tail: usual },
     "a look that says nothing has every part on",
   );
   assert.equal(checkLook({ realShape: { gender: 1 } }).physics, undefined, "and keeps no physics field");
   assert.equal(startOf("female").physics, undefined, "a new avatar's look has none either");
   assert.deepEqual(
     checkLook({
-      physics: { hair: { on: false }, bust: { amount: 5 }, butt: { on: true, amount: 1 }, tail: { on: false } },
+      physics: { hair: { on: false }, bust: { amount: 5 }, butt: { on: true, amount: 1 }, wings: { on: false } },
     }).physics,
     { hair: { on: false, amount: 1 }, bust: { on: true, amount: 2 } },
     "a part is kept where it differs, its amount held to 2, and only the parts there are",
@@ -3638,6 +3638,50 @@ for (const figure of Object.values(made)) figure.dispose();
         block.springs.some((spring) => spring.name === name),
         `realistic: its VRM has ${name}`,
       );
+    // Horns, tusks and a tail (realistic-parts.js): worn as the look says, carried by the head as it's made larger,
+    // and a tail on a chain of its own that meets the legs, in the preview and a saved VRM; with its Movement off,
+    // no chain.
+    {
+      assert.deepEqual(
+        [
+          checkLook({ realHorns: "ram", realTusks: "small", realTail: true }),
+          checkLook({ realHorns: "antlers", realTusks: "none", realTail: "yes" }),
+        ].map(({ realHorns, realTusks, realTail }) => [realHorns, realTusks, realTail]),
+        [
+          ["ram", "small", true],
+          [undefined, undefined, undefined],
+        ],
+        "realistic: horns, tusks and a tail are kept only as there are",
+      );
+      const horned = real({ realHorns: "ram", realTusks: "small", realTail: true });
+      const worn = bare(await createAvatar(horned, "Test", "auto"));
+      const part = (of, name) => of.meshes.find((each) => each.name === name);
+      for (const name of ["horns-ram", "tusks-small", "tail"])
+        assert.ok(part(worn, name), `realistic: wears its ${name}`);
+      const width = (of) => new Box3().setFromObject(part(of, "horns-ram")).getSize(new Vector3()).x;
+      const grown = bare(await createAvatar({ ...horned, realShape: { gender: 1, head_size: 1 } }, "Test", "auto"));
+      assert.ok(
+        Math.abs(width(grown) / width(worn) - 1.2) < 0.03,
+        `realistic: the horns grow with the head (${(width(grown) / width(worn)).toFixed(2)} times as wide)`,
+      );
+      const tail = worn.springs.find((spring) => spring.name === "Tail");
+      assert.ok(tail && tail.bones.length >= 8, "realistic: the tail swings on a chain along it");
+      assert.ok(tail.colliders.length >= 2, "and meets the legs");
+      const tailed = readGlb(
+        (await exportVrm(worn, { look: horned, name: "Tail", terms: { author: "Tester" } })).bytes,
+      ).json;
+      const saved = tailed.extensions.VRMC_springBone.springs.find((spring) => spring.name === "Tail");
+      assert.ok(
+        saved?.joints.length === tail.bones.length && saved.colliderGroups.length,
+        "realistic: a saved VRM swings the tail and keeps it out of the legs",
+      );
+      const still = bare(await createAvatar({ ...horned, physics: { tail: { on: false } } }, "Test", "auto"));
+      assert.ok(
+        part(still, "tail") && !still.springs.some((spring) => spring.name === "Tail"),
+        "with its Movement off, no chain",
+      );
+      for (const made of [worn, grown, still]) made.dispose();
+    }
     assert.deepEqual(lookInGlb(saved.bytes).look, look, "and its look");
     const loader = new GLTFLoader();
     loader.register((parser) => new VRMLoaderPlugin(parser));

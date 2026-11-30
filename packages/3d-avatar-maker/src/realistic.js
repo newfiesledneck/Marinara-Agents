@@ -47,6 +47,7 @@ import {
 import { physicsOf } from "./physics.js";
 import { coveredSkin, garmentsOf, LAYER_CLEAR, uncovered, wear } from "./realistic-clothes.js";
 import { softParts } from "./realistic-physics.js";
+import { partsFor } from "./realistic-parts.js";
 
 const BODY_FILE = "realistic-body.pack.png";
 const hairFile = (style) => `realistic-hair-${style}.pack.png`;
@@ -781,6 +782,26 @@ function strandPicture() {
   return strandMap;
 }
 
+/**
+ * The skin's colour as one colour (a tail's, which has no picture of its own): the skin pictures' middle colour at
+ * the look's tone (SKIN_MIDDLE, light and dark), with a fantasy skin's colour laid over it as paintsOf lays it.
+ */
+const SKIN_MIDDLE = [0xbe8e79, 0x4a2f23];
+function skinColourOf(look) {
+  const tone = look.realTone ?? 0;
+  const colour = new Color()
+    .setHex(SKIN_MIDDLE[0], SRGBColorSpace)
+    .lerp(new Color().setHex(SKIN_MIDDLE[1], SRGBColorSpace), tone);
+  if (!Number.isInteger(look.colours?.skin)) return colour;
+  const amount = look.realSkinTint ?? SKIN_TINT_USUAL;
+  const fantasy = new Color().setHex(look.colours.skin, SRGBColorSpace);
+  // (Its hue at the skin's own lightness, as the canvas's "color" blend lays it, then that share of the colour itself.)
+  const luminance = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  const hued = fantasy.clone().multiplyScalar(luminance(colour) / (luminance(fantasy) || 1));
+  colour.lerp(hued, amount * TINTS.skin[0]);
+  return colour.lerp(fantasy, amount * TINTS.skin[1]);
+}
+
 /** A beard's colour: its own, else the hair's a little darker. */
 const beardColourOf = (look, hair) =>
   Number.isInteger(look.colours?.beard)
@@ -1049,6 +1070,26 @@ export async function createRealistic(look = {}) {
     soft.wearClothes(clothes);
     owned.push(clothes.dispose);
     lower.push(...clothes.lower);
+  }
+  // Horns, tusks and a tail, carried by the skin under their roots; the horns and tusks as large as the head's
+  // made, the tail the skin's colour (realistic-parts.js).
+  const torso = body.meshes.find((mesh) => mesh.part === "skin_torso");
+  const parts = await partsFor(
+    filled,
+    {
+      head: { base: body.head.position, shaped: shapedSkin.get(body.head).position },
+      torso: { base: torso.position, shaped: shapedSkin.get(torso).position },
+    },
+    1 + HEAD_GROWS * (weights[HEAD_SIZE] ?? 0),
+    skinColourOf(filled),
+  );
+  for (const { piece, kind, geometry, material, centreline, joints } of parts) {
+    const made = skinned(piece, geometry, material, joints, bones, root);
+    if (kind === "tail") soft.wearTail(made, centreline);
+    owned.push(() => {
+      geometry.dispose();
+      material.dispose();
+    });
   }
   // The hair, the brows and a beard: strands from files of their own, carried by the skin the sliders moved.
   const headMove = new Float32Array(headMoved.length);

@@ -229,6 +229,7 @@ however you like, with no credit required:
 - Its beards, sixteen of its hair styles and seven of its garments (the pants in all their cuts among them), with
   their hems, seams, stitching and finishes, were made by ThatOneCan (CC0); its T-shirt and joggers are the
   character's own (by Hope, CC0).
+- Its horns, tusks and tail were made in Blender by ThatOneCan (CC0).
 - The 24 eye pictures are [MakeHuman](http://www.makehumancommunity.org/)'s (CC0) and from its community packs
   (CC0), by bobby_03, Mindfront, Nyloseth, Hatshj and spamrakuen, used as data.
 - The fabrics are CC0 textures, made grey for the colour you choose by ThatOneCan:

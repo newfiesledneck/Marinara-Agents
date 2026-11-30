@@ -37,7 +37,7 @@ export const FILE_FORMAT = 1;
 export const GENERATOR = "3D Avatar Maker (Marinara Engine)";
 /** What travels with every exported file: everything in it is CC0, so it asks nothing of whoever gets it. */
 export const LICENCE_NOTE =
-  "Body, hair and skin: Vitruvian for CharMorph by Sean Buckley, on Antonia Polygon by Olaf Delgado-Friedrichs (CC0 1.0), adapted in Blender by ThatOneCan (CC0 1.0). Clothes made in Blender by ThatOneCan (CC0 1.0), their fabrics from Poly Haven, ambientCG, 3dtextures.me, TextureCan and cgbookcase (CC0 1.0). Eye pictures: MakeHuman (CC0 1.0). No credit required.";
+  "Body, hair and skin: Vitruvian for CharMorph by Sean Buckley, on Antonia Polygon by Olaf Delgado-Friedrichs (CC0 1.0), adapted in Blender by ThatOneCan (CC0 1.0). Clothes, horns, tusks and tail made in Blender by ThatOneCan (CC0 1.0), the clothes' fabrics from Poly Haven, ambientCG, 3dtextures.me, TextureCan and cgbookcase (CC0 1.0). Eye pictures: MakeHuman (CC0 1.0). No credit required.";
 /** The file's licence note for a look. */
 export const licenceNote = () => LICENCE_NOTE;
 

@@ -32,6 +32,9 @@ import {
   SKIN_TINT_USUAL,
   RACES,
   racePatch,
+  REALISTIC_HORNS,
+  REALISTIC_TUSKS,
+  HORN_COLOURS,
   REALISTIC_SHAPES,
   SHAPE_RANGE,
   HEIGHTS,
@@ -1249,6 +1252,62 @@ export function createPanel(actions) {
           controls: RACES.filter(([value]) => value === (filled.realRace ?? "human")).map(([, label, says]) =>
             group(label, says),
           ),
+        }),
+      },
+      {
+        id: "parts",
+        label: "Horns, tusks and tail",
+        build: () => ({
+          says: "Horns, tusks and a tail for any race. Each follows the head and body sliders, and the horns and tusks grow with the head's size. Made in Blender by ThatOneCan, free to share (CC0).",
+          grid: {
+            says: "Horns.",
+            element: grid(
+              "horns",
+              REALISTIC_HORNS,
+              filled.realHorns ?? BARE,
+              (value) => change({ realHorns: value === BARE ? undefined : value }),
+              "Horns",
+            ),
+          },
+          controls: [
+            filled.realHorns && filled.realHorns !== BARE
+              ? colours(
+                  "Horn colour",
+                  HORN_COLOURS,
+                  filled.colours?.horns ?? HORN_COLOURS[0][0],
+                  (hex, redraw) => change({ colours: { horns: hex } }, redraw),
+                  "The horns' colour: they are darker at the root and paler to the tip, with rings along them.",
+                )
+              : null,
+            group(
+              "Tusks",
+              "Tusks from the lower jaw, rising over the upper lip, as a half-orc's do.",
+              grid(
+                "tusks",
+                REALISTIC_TUSKS,
+                filled.realTusks ?? BARE,
+                (value) => change({ realTusks: value === BARE ? undefined : value }),
+                "Tusks",
+                true,
+              ),
+            ),
+            group(
+              "Tail",
+              "A long, slim tail with a spade at its tip, in the skin's colour, from the base of the spine.",
+              h(
+                "label",
+                { class: "check" },
+                h("input", {
+                  type: "checkbox",
+                  checked: filled.realTail === true,
+                  onchange: (event) => change({ realTail: event.target.checked || undefined }),
+                }),
+                " A tail",
+              ),
+              ...(filled.realTail ? movement(filled, ["tail"]) : []),
+            ),
+          ],
+          reset: { realHorns: undefined, realTusks: undefined, realTail: undefined, colours: { horns: undefined } },
         }),
       },
       ...shapeCategories("body", filled, {

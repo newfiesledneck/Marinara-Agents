@@ -20,7 +20,7 @@ import {
 import { createAvatar } from "../src/avatar.js";
 import { relaxedPose } from "../src/figure.js";
 import { setKitBase, texturesReady, urlOf } from "../src/kitfiles.js";
-import { BUILT_IN_PRESETS, checkLook, makeupPreset, NEUTRAL_LOOK, REALISTIC_CLOTHES } from "../src/looks.js";
+import { BUILT_IN_PRESETS, checkLook, makeupPreset, NEUTRAL_LOOK, racePatch, REALISTIC_CLOTHES } from "../src/looks.js";
 import { SHEET_ACROSS, SHEETS, TILE } from "../src/thumbs.js";
 
 setKitBase("/kit/");
@@ -124,6 +124,34 @@ const MAKERS = {
         z: head.z,
         turn: 0.5,
       });
+    }),
+  // (The first preset as each race, the whole figure, turned so a tail shows; every race in the same frame, so
+  // the heights show.)
+  races: (value) => {
+    const patch = racePatch(value, first);
+    const look = {
+      ...first,
+      ...patch,
+      realShape: { ...first.realShape, ...patch.realShape },
+      colours: { ...first.colours, ...patch.colours },
+      realHair: "bun",
+    };
+    return tileOf(lookOf(look), (figure) => {
+      const head = HEAD(figure);
+      aim({ low: 0, high: 1.85, x: head.x, z: head.z, turn: 0.75, margin: 1.02 });
+    });
+  },
+  // (The first preset with each horns, the hair tied back, from the side a little behind, so a curl shows.)
+  horns: (value) =>
+    tileOf(lookOf({ ...first, realHair: "bun", realHorns: value }), (figure) => {
+      const head = HEAD(figure);
+      aim({ low: head.y - 0.1, high: head.y + 0.46, x: head.x, z: head.z, turn: 0.9 });
+    }),
+  // (Close on the mouth, three-quarters.)
+  tusks: (value) =>
+    tileOf(lookOf({ ...first, realHair: "bun", realTusks: value }), (figure) => {
+      const head = HEAD(figure);
+      aim({ low: head.y - 0.02, high: head.y + 0.15, x: head.x, z: head.z, turn: 0.15 });
     }),
   // (A close view at the brows' height, the hair tied back so it doesn't fall over them.)
   brows: (value) =>

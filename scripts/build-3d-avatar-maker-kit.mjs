@@ -486,12 +486,27 @@ function realistic(dir, out) {
   );
   const styles = [];
   for (const name of readdirSync(dir).filter((file) =>
-    /^realistic-(?:hair-[a-z0-9_]+|beard-[a-z0-9_]+|cloth-[a-z0-9_-]+|brows-\d\d)\.glb$/u.test(file),
+    /^realistic-(?:hair-[a-z0-9_]+|beard-[a-z0-9_]+|cloth-[a-z0-9_-]+|brows-\d\d|parts)\.glb$/u.test(file),
   )) {
     const hair = readGltf(join(dir, name));
+    const primitives = skinnedPrimitives(hair);
+    const packed = part(primitives, () => null);
+    // (The fantasy parts, make_realistic.py make_parts: horns, tusks and a tail, ThatOneCan's own. Each mesh is a
+    // piece of its own, saying where it's rooted on the skin and, for the tail, the line its bones lie along.)
+    const parts = name === "realistic-parts.glb";
+    if (parts)
+      packed.meshes.forEach((mesh, i) => {
+        const { roots, centreline } = primitives[i].extras;
+        Object.assign(mesh, { piece: primitives[i].nodeName, roots, ...(centreline ? { centreline } : {}) });
+      });
     writePacked(
       join(out, name.replace(/.glb$/u, ".pack.png")),
-      { source, ...part(skinnedPrimitives(hair), () => null) },
+      {
+        source: parts
+          ? "Made in Blender by ThatOneCan (CC0) for the Vitruvian body (packages/3d-avatar-maker/assets/scripts/make_realistic.py)"
+          : source,
+        ...packed,
+      },
       MESH_KINDS,
     );
     styles.push(name.slice("realistic-".length, -4));

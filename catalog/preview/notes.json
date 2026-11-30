@@ -4,6 +4,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.69",
+          "date": "2026-11-29",
+          "notes": "- Horns, tusks and a tail: four horn styles (nubs, swept back, ram's curl, tall) in any colour, small or large tusks, and a long tail with a spade at its tip in the skin's colour. They're on a new Body tab page, Horns, tusks and tail. Each follows the head and body sliders, and the horns and tusks grow with the head's size. Made in Blender by ThatOneCan, free to share (CC0).\n- The tail swings as the hips move and the legs push it aside, in the preview and in a saved VRM. It has its own Movement switch and amount.\n- Tieflings have ram's horns and a tail, and half-orcs small tusks.\n- The Race page and the horn and tusk choices have pictures.",
+          "highlight": false
+        },
+        {
           "version": "0.1.68",
           "date": "2026-11-29",
           "notes": "- Races: the Body tab has a Race page with human, elf, half-elf, dwarf, halfling, gnome, half-orc and tiefling. Each sets the height, build, head, face, ears, skin colour and eyes it's known for, with the sliders and colours that are already there, so everything can still be changed. Horns, tusks and a tail are still to come.\n- A Head size slider makes the whole head larger or smaller, with its eyes, hair and anything on it.\n- Fantasy skin colours: red, crimson, purple, blue, green, grey-green, grey, ash white, gold or a colour of your own, laid over the skin on the Skin page. The skin keeps its own light and dark, and the painted underwear keeps its colour.",
@@ -115,12 +121,6 @@
           "version": "0.1.50",
           "date": "2026-11-29",
           "notes": "- Panties cover the crotch again: a gusset strip runs under it from front to back, which 0.1.47 had cut away.\n- Booty shorts no longer hang a flap of cloth between the thighs behind.\n- Waistband shapes look as they say: Straight reads straight from the front, Curved dips to the middle, and High on the hips lifts the whole side of a pair of panties, keeping it as tall. Pants and skirts have the same Waistband shape choice as panties.\n- Dresses have a Fit too: skin-tight (close over the hips and thighs), fitted, relaxed and baggy, the bodice and skirt letting out together.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.49",
-          "date": "2026-11-29",
-          "notes": "- Tops and pants have a Fit: skin-tight, fitted, relaxed or baggy. Relaxed and baggy were let out and settled on the body in Blender's cloth simulation, so they fall from the bust and hang easy, with clean hems at the same length.\n- Ribbed and elastic cuffs and hems still pull in on a relaxed or baggy fit.",
           "highlight": false
         }
       ]

@@ -29,12 +29,12 @@
 //   for the bust, fitted to the body as shaped by springs.js bodyColliders, which is handed this body's skin
 //   in the form it reads the other bodies' in.
 // Everything is bound where the body rests: nothing moves until the body does.
-import { Box3, BufferAttribute, Matrix4, Skeleton, Uint16BufferAttribute, Vector3 } from "three";
+import { Bone, Box3, BufferAttribute, Matrix4, Skeleton, Uint16BufferAttribute, Vector3 } from "three";
 import { ballIn, BUST, bustWeights, rigBust } from "./bust.js";
 import { gluteWeights, rigGlutes } from "./glutes.js";
 import { HAIR, hangPlan, rigChains } from "./hair.js";
 import { jointAt } from "./physics.js";
-import { bodyColliders, BUST_JOINT, fitColliders, GLUTE_JOINT, HAIR_JOINT } from "./springs.js";
+import { bodyColliders, BUST_JOINT, fitColliders, GLUTE_JOINT, HAIR_JOINT, TAIL_JOINT } from "./springs.js";
 
 /**
  * How the bust and buttocks are marked and weighted. For each: `key` (the shape key whose moves mark it),
@@ -382,6 +382,8 @@ function skinKitOf(body) {
  *   torso and legs get their weights on the bust's and buttocks' bones, and those bones in their skeletons;
  * - `wearHair`, for the hair's mesh the same way: its points weighted to its chains, and the chains' bones
  *   made where this avatar's hair rests;
+ * - `wearTail`, for a tail (realistic-parts.js): a chain of bones along it from the hips, its points weighted
+ *   along them, swinging and kept out of the legs;
  * - `finish`, once the figure stands (figure.js standFigure): its springs and colliders, fitted so nothing is
  *   pushed at rest.
  */
@@ -506,6 +508,59 @@ export function softParts(body, weights, bones, physics) {
       const meets = physics.hair.amount > 0 ? "body" : "none";
       for (const spring of rig.springs)
         springs.push({ ...spring, joint: jointAt(SOFT.hair.joint, physics.hair.amount), meets, ring: rig });
+    },
+    wearTail(made, centreline) {
+      if (!physics.tail.on || !centreline?.length) return;
+      // (A bone at each point of its line, from the hips: each swings the rest of the tail after it.)
+      let holder = bones.get("pelvis");
+      holder.updateMatrixWorld(true);
+      const chain = centreline.map((point, k) => {
+        const bone = new Bone();
+        bone.name = `tail_${k}`;
+        holder.add(bone);
+        bone.position.copy(holder.worldToLocal(new Vector3(...point)));
+        bone.updateMatrixWorld(true);
+        bones.set(bone.name, bone);
+        holder = bone;
+        return bone;
+      });
+      // (Each point on the two bones either side of where it lies along the line, as near each as it is.)
+      const first = made.skeleton.bones.length;
+      const position = made.geometry.attributes.position.array;
+      const count = position.length / 3;
+      const index = new Uint16Array(count * 4);
+      const weight = new Float32Array(count * 4);
+      const at = new Vector3();
+      const [a, b, along] = [new Vector3(), new Vector3(), new Vector3()];
+      for (let v = 0; v < count; v++) {
+        at.fromArray(position, v * 3);
+        let best = [Infinity, 0, 0];
+        for (let k = 0; k + 1 < centreline.length; k++) {
+          a.fromArray(centreline[k]);
+          b.fromArray(centreline[k + 1]);
+          along.subVectors(b, a);
+          const t = Math.max(0, Math.min(1, at.clone().sub(a).dot(along) / (along.lengthSq() || 1)));
+          const distance = a.clone().addScaledVector(along, t).distanceTo(at);
+          if (distance < best[0]) best = [distance, k, t];
+        }
+        const [, k, t] = best;
+        index.set([first + k, first + k + 1, 0, 0], v * 4);
+        weight.set([1 - t, t, 0, 0], v * 4);
+      }
+      made.geometry.setAttribute("skinIndex", new Uint16BufferAttribute(index, 4));
+      made.geometry.setAttribute("skinWeight", new BufferAttribute(weight, 4));
+      addBones(
+        made,
+        chain,
+        chain.map((bone) => bone.matrixWorld.clone().invert()),
+      );
+      // (Held still, at amount 0, it meets nothing either.)
+      springs.push({
+        name: "Tail",
+        bones: chain,
+        joint: jointAt(TAIL_JOINT, physics.tail.amount),
+        meets: physics.tail.amount > 0 ? "legs" : "none",
+      });
     },
     finish(figure) {
       figure.springs = springs;
