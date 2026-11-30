@@ -509,14 +509,14 @@ export function softParts(body, weights, bones, physics) {
       for (const spring of rig.springs)
         springs.push({ ...spring, joint: jointAt(SOFT.hair.joint, physics.hair.amount), meets, ring: rig });
     },
-    wearTail(made, centreline) {
+    wearTail(made, centreline, name = "tail", label = "Tail") {
       if (!physics.tail.on || !centreline?.length) return;
       // (A bone at each point of its line, from the hips: each swings the rest of the tail after it.)
       let holder = bones.get("pelvis");
       holder.updateMatrixWorld(true);
       const chain = centreline.map((point, k) => {
         const bone = new Bone();
-        bone.name = `tail_${k}`;
+        bone.name = `${name}_${k}`;
         holder.add(bone);
         bone.position.copy(holder.worldToLocal(new Vector3(...point)));
         bone.updateMatrixWorld(true);
@@ -556,7 +556,7 @@ export function softParts(body, weights, bones, physics) {
       );
       // (Held still, at amount 0, it meets nothing either.)
       springs.push({
-        name: "Tail",
+        name: label,
         bones: chain,
         joint: jointAt(TAIL_JOINT, physics.tail.amount),
         meets: physics.tail.amount > 0 ? "legs" : "none",

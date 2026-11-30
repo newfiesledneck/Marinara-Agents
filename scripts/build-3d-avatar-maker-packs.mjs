@@ -35,10 +35,10 @@ const FFMPEG = process.env.FFMPEG || "ffmpeg";
 
 const ID = "3d-avatar-maker-wardrobe-accessories";
 // The pack's version: +0.0.01 for every committed rebuild, with a CHANGELOG.md entry, as the maker's.
-const VERSION = "0.3.03";
+const VERSION = "0.3.04";
 const NAME = "Accessories";
 // The first maker that reads this pack's format (src/packs.js format 2).
-const MAKER_VERSION = "0.1.74";
+const MAKER_VERSION = "0.1.75";
 // The maker's own Capability API, Engine provenance and range: a pack is only of use beside it.
 const ENGINE_MIN = "2.4.6";
 const MAX_ENGINE_EXCLUSIVE = "4.0.0";
@@ -126,6 +126,9 @@ for (const slot of slots) {
         piece: id,
         kind: extras.kind,
         roots: extras.roots,
+        // (A tail's middle line, for the maker's swinging chain; a held thing's grip line.)
+        ...(Array.isArray(extras.centreline) ? { centreline: extras.centreline } : {}),
+        ...(Array.isArray(extras.grip) ? { grip: extras.grip } : {}),
         colour: (srgb(r) << 16) | (srgb(g) << 8) | srgb(b),
         rough: metal ? METAL.rough : (pbr.roughnessFactor ?? 0.6),
         metal: metal ? METAL.metal : (pbr.metallicFactor ?? 0),

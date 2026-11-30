@@ -10,6 +10,7 @@
 //   &saved=1      beside each, the avatar saved as a GLB (exporter.js) and read back with three's GLTFLoader,
 //                 to see that the file looks as the maker shows it; &saved=vrm, saved as a VRM and read back with
 //                 three-vrm's loader, as the Engine's VRM model reads it (the Look tab's toon shading with it)
+//   &at=hand_r    the camera on that bone of the figure (with &distance), not the face
 //   &lights=engine  the Engine's 3D Avatars lighting (dev/viewer.js) in place of the maker's
 //
 // For development only; not part of the package.
@@ -61,9 +62,19 @@ if (asked.get("lights") === "engine") {
 const camera = new PerspectiveCamera(22, 1, 0.01, 50);
 const at = new Vector3();
 
+/** The bone named `name` in the skeleton `bone` is in (searched from its topmost parent). */
+function findBone(bone, name) {
+  let top = bone;
+  while (top.parent) top = top.parent;
+  return top.getObjectByName(name);
+}
+
 /** The camera on the face: from the front, three-quarters (the avatar's right, toward the key light) or the side. */
 function aim(head, view) {
-  head.getWorldPosition(at).y += 0.06 - number("drop", 0);
+  // (`at=<bone>`: aimed at that bone of the figure instead, e.g. hand_r: head.parent is the skeleton's root.)
+  const bone = asked.get("at") ? findBone(head, asked.get("at")) : null;
+  if (bone) bone.getWorldPosition(at).y -= number("drop", 0);
+  else head.getWorldPosition(at).y += 0.06 - number("drop", 0);
   const distance = number("distance", 0.95);
   const turn =
     { front: 0, three: 0.62, side: 1.45, left: -0.62, back: Math.PI, under: 0.35, underback: 2.8 }[view] ?? 0;

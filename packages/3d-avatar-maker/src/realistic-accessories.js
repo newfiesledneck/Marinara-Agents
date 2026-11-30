@@ -19,7 +19,7 @@ import { FACE_MOVES } from "./face.js";
 import { geometryOf, loadUrl, texture } from "./kitfiles.js";
 import { wornAccessories } from "./looks.js";
 import { ACCESSORIES } from "./packs.js";
-import { byRoots } from "./realistic-parts.js";
+import { byRoots, skinMoveAt } from "./realistic-parts.js";
 
 /**
  * The accessories `look` wears that an installed pack has, made for this body: { made: [{ id, geometry, material,
@@ -52,6 +52,7 @@ export async function accessoriesFor(look, skin, grow, faceMove, centre, around)
       const geometry = mirrored ? mesh.geometry : geometryOf(mesh);
       const position = geometry.attributes.position.array.slice();
       let moves = [];
+      let grip = null;
       let joints = mirrored ? file.joints.map(otherSide) : file.joints;
       const own = new BufferGeometry();
       for (const name of ["normal", "uv", "skinIndex", "skinWeight"])
@@ -89,15 +90,31 @@ export async function accessoriesFor(look, skin, grow, faceMove, centre, around)
         // moves there, so a lip ring goes with the lip and a nose stud with the nose.)
         const side = byRoots(position, mesh.roots ?? [], skin.base, skin.shaped, grow);
         moves = rootFaceMoves(mesh.roots ?? [], side, skin.base, faceMove);
-      } else byRoots(position, mesh.roots ?? [], around.base, around.shaped); // (a bracelet, an anklet, a navel stud)
+      } else {
+        // (A bracelet, an anklet, a navel stud, something held: moved whole with the skin under its roots. A held
+        // thing's grip line goes with it, for the hand to close round: figure.js holdInFist.)
+        byRoots(position, mesh.roots ?? [], around.base, around.shaped);
+        if (mesh.grip) {
+          grip = Float32Array.from(mesh.grip.flat());
+          byRoots(grip, mesh.roots ?? [], around.base, around.shaped);
+        }
+      }
       own.setAttribute("position", new BufferAttribute(position, 3));
       own.setIndex(geometry.index);
+      // (A tail's middle line, moved as its root was: the maker hangs a swinging chain on it. realistic-physics.js
+      // wearTail.)
+      const rootMove =
+        mesh.centreline && mesh.roots?.[0] ? skinMoveAt(mesh.roots[0], around.base, around.shaped) : null;
+      const centreline = rootMove ? mesh.centreline.map((point) => point.map((value, c) => value + rootMove[c])) : null;
       made.push({
         id: mirrored ? `${id}-other` : id,
         geometry: own,
         material: materialOf(mesh, file, id),
         joints,
         moves,
+        centreline,
+        slot: entry.slot,
+        grip,
       });
       // (A hat the hair goes under, rather than one that leaves it out: pressHair.)
       if (entry.slot === "head" && !entry.hides.includes("hair"))
@@ -129,7 +146,8 @@ function mirrorPiece(mesh) {
   const index = geometry.index.array.slice();
   for (let t = 0; t + 2 < index.length; t += 3) [index[t + 1], index[t + 2]] = [index[t + 2], index[t + 1]];
   geometry.setIndex(new BufferAttribute(index, 1));
-  return { ...mesh, geometry, roots: (mesh.roots ?? []).map(([x, y, z]) => [-x, y, z]) };
+  const turn = (points) => points?.map(([x, y, z]) => [-x, y, z]);
+  return { ...mesh, geometry, roots: turn(mesh.roots ?? []), grip: turn(mesh.grip), centreline: turn(mesh.centreline) };
 }
 
 const ROOT_TIES = 4; // the head's skin points nearest a root that a rigid piece takes the face's moves from

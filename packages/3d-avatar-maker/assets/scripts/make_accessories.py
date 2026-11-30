@@ -20,7 +20,13 @@ ThatOneCan's, by the same method for every piece:
   scale and move that best matches where the warp puts it, weighted to its points near the skin (fit_rigid). Hugging
   pieces: warped, then kept CLEAR off the skin (keep_clear).
 
-The old female body comes from git (`OLD_BODY`, else `git show` of OLD_COMMIT).
+The pieces below the neck (LIMB_SLOTS, TRUNK_SLOTS, RIGID_BODY: rings, gloves, socks, vests, wings, tails, bags,
+the guitar and what's held) are fitted by their own ways (fit_body), each bound whole to one bone; a tail's extras
+also give its `centreline` (from the root to the tip, for the maker's swinging bones), and a held piece's its `grip`
+(the closed hand's grip line on the palm, from under the index finger's knuckle to the heel of the hand).
+
+The old female body comes from git (`OLD_BODY`, else `git show` of OLD_COMMIT); the male one for a piece the pack
+fitted to him only.
 
     blender --background --factory-startup --disable-autoexec --python make_accessories.py [-- <id> ...]
 """
@@ -73,6 +79,19 @@ PIECES = {
     "ankles": ["elvs_braided_anklet1", "elvs_chunky_chain_anklet", "elvs_circle_chain_anklet1", "elvs_interlocking_rings_anklet1",
                "elvs_pearl_anklet_1"],
     "belly": ["elvs_heart_belly_jewel", "elvs_navel_ring_heartfob", "elvs_stars_belly_circlet", "wojackowl_belly_piercing"],
+    "fingers": ["joachip_ring_1", "wolgade_diamond_ring_01"],
+    "hands": ["toigo_gloves_short", "toigo_gloves_medium", "toigo_gloves_long"],
+    "feet": ["joepal_crude_high_socks", "joepal_crude_low_socks", "toigo_lace_frill_socks", "toigo_leg_warmer_socks",
+             "punkduck_french_lingerie_stockings"],
+    "vest": ["mindfront_tactical_vest_female", "mindfront_tactical_vest_male"],
+    "back": ["elvs_childrens_costume_wings1", "elvs_dual_fanned_wings_collaberation", "elvs_static_wings1_dragonfly",
+             "elvs_static_wings2_dragon1", "elvs_static_wings3_butterfly1", "elvs_static_wings4_bone_wings1",
+             "elvs_static_wings5_fairy_moth1"],
+    "tail": ["elvs_cat_tail_as_clothes_1", "elvs_fluffy_tail_as_clothes_1"],
+    "hand_right": ["joepal_crude_sword", "punkduck_microphone", "punkduck_tennis_racket"],
+    "hand_left": ["punkduck_shopping_bag01"],
+    "bag": ["punkduck_handbag01", "elvs_sling_purse1"],
+    "instrument": ["punkduck_electric_guitar"],
 }
 # The jewellery below the head. Necklaces (and the stars round the navel) hug the skin, carried by the body's warp
 # (body_warp); bracelets and anklets are rings fitted round the limb under them (fit_ring); the navel pieces sit in
@@ -121,6 +140,47 @@ WRAPS = 0.1  # a part wider than this goes round the head: its root is the slot'
 ROOT_OF = {"face": "nasion", "mouth": "midface", "ears": "crown", "brow": "forehead", "head": "crown"}  # (a horn's: its nearest skin)
 ROOT_AT = {"punkduck_sun_visor_sports_visor": "forehead", "elvs_stars_belly_circlet": "navel"}  # a piece's own
 ROOT_OF.update({"neck": "neck_front", "belly": "navel"})
+# The rest of the body's pieces. Gloves, socks, the vests and the bags hug the skin (fit_hug): the gloves and socks
+# carried from the old limbs to the new by their bones (retarget), the vests and bags by the body's warp, then each
+# point set as far off the new skin as it stood off the old past the piece's nearest (conform), HUG_CLEAR at the
+# nearest, and kept HUG_LEAST off it at least (keep_clear). The rest are rigid: rings round the ring finger
+# (fit_finger_ring), wings set on the upper back (fit_back), tails at the sacrum (fit_tail), what's held set along
+# the closed hand's grip (fit_held), and the guitar hung on its strap (fit_guitar).
+LIMB_SLOTS = {"hands", "feet"}
+TRUNK_SLOTS = {"vest", "bag"}
+RIGID_BODY = {"fingers", "back", "tail", "hand_right", "hand_left", "instrument"}
+BODY_SLOTS |= LIMB_SLOTS | TRUNK_SLOTS | RIGID_BODY
+KIND.update({piece: "hug" for slot in LIMB_SLOTS | TRUNK_SLOTS for piece in PIECES[slot]})
+HUG_CLEAR = {"hands": 0.00075, "feet": 0.00075, "vest": 0.008, "bag": 0.0045}  # how far a hug's nearest points are set off the skin
+HUG_LEAST = {"hands": 0.0005, "feet": 0.0005, "vest": 0.0075, "bag": 0.004}  # and the least any point keeps off it
+HUG_SPREAD = {"vest": 0.02, "bag": 0.02}  # how far each point's move is shared with its neighbours (a pouch moves as one)
+SUBDIVIDE = {"joepal_crude_high_socks", "joepal_crude_low_socks"}  # too coarse to lie 1 mm off the skin: cut in four first
+THIN_TO = {"wolgade_diamond_ring_01": 2000, "elvs_childrens_costume_wings1": 3800, "elvs_static_wings4_bone_wings1": 3800,
+           "elvs_sling_purse1": 2300}  # vertices at most, thinned before fitting (a written file splits them again along
+#                                         its picture's seams: 2000, 6000, 6000 and 3000 there)
+FINGER_RING_CLEAR = 0.0004  # how far a ring keeps off its finger
+FINGER_NEAR = 0.012  # how far from a finger's line its own skin is
+WING_TOUCH = 0.0005  # how far a wing's attachment is set off the upper back
+WING_NEAR = 0.03  # a wing's points this near the old skin are its attachment (and a harness's straps)
+WING_REACH = 0.08  # how far into the wing a move of its attachment is felt
+TAIL_SINK = 0.002  # how deep a tail's base goes into the skin
+TAIL_ROOT = (0.0, 0.133, 0.965)  # where it's rooted: the sacrum, as the maker's own tail (make_realistic.py _tail)
+TAIL_FREE = 0.06  # past this far from its base (along it), a tail keeps TAIL_CLEAR off the body
+TAIL_CLEAR = 0.015
+TAIL_BASE = 0.02  # past this far along from its end, a tail's base is out of the skin
+TAIL_LIFT = 0.008  # how far it may be moved out for that
+TAIL_FUR = 0.004  # how deep its fur may lie in the skin there
+TAIL_OUT = 50  # degrees down from straight out of the sacrum its first stretch leaves at
+TAIL_LINE = 24  # slices along a tail its centreline is the middle of
+# What's held, set along the grip of the hand closed round it (grip_line): which of its points are the handle (from
+# the handle's end, along the piece, in metres), and which of its own axes faces the way the palm does ("edge": a
+# blade's width, as the knuckles lead a cut; "face": a racket's strings, the palm behind them). The racket's wrist
+# loop is left off (DROP): it lay round the old wrist, open-handed.
+HELD = {"joepal_crude_sword": ((0.02, 0.09), "edge"), "punkduck_microphone": ((0.03, 0.13), "edge"),
+        "punkduck_tennis_racket": ((0.005, 0.08), "face"), "punkduck_shopping_bag01": (None, "hangs")}
+DROP = {"punkduck_tennis_racket": lambda part: part[:, 1].max() > -0.1}  # (the loop: the piece reaching back to the old wrist)
+HELD_HEEL = 0.35  # the heel of the hand: this far from the wrist's joint towards the little finger's knuckle
+GUITAR_CLEAR = 0.005  # how far the guitar's body keeps off the skin
 
 
 # ── The two heads ───────────────────────────────────────────────────────────────────────────────────────
@@ -180,16 +240,18 @@ class Head:
         return out
 
 
-def old_head():
-    """The retired female body's skin, eyes and lips, at rest (its base shape)."""
-    path = os.environ.get("OLD_BODY")
+def old_head(sex="female"):
+    """The retired female body's skin, eyes and lips, at rest (its base shape); or the male one's, for a piece the pack
+    fitted to him only."""
+    path = os.environ.get("OLD_BODY") if sex == "female" else None
     if not path:
-        path = os.path.join(tempfile.gettempdir(), "make_accessories-avatar-female.glb")
+        path = os.path.join(tempfile.gettempdir(), f"make_accessories-avatar-{sex}.glb")
         if not os.path.exists(path):
             with open(path, "wb") as f:
-                f.write(subprocess.run(["git", "show", f"{OLD_COMMIT}:{OLD_BODY}"], cwd=PACKAGE, check=True, capture_output=True).stdout)
+                f.write(subprocess.run(["git", "show", f"{OLD_COMMIT}:{OLD_BODY.replace('female', sex)}"], cwd=PACKAGE, check=True,
+                                       capture_output=True).stdout)
     doc, accessor = read_glb(path)
-    mesh = next(m for m in doc["meshes"] if m["name"] == "avatar-female")
+    mesh = next(m for m in doc["meshes"] if m["name"] == f"avatar-{sex}")
     parts = {}
     for primitive in mesh["primitives"]:
         name = doc["materials"][primitive["material"]]["name"]
@@ -446,18 +508,24 @@ def similarity(a, b, w, scale=None, within=None):
     return lambda p: s * (p - ma) @ R.T + mb, s
 
 
-def keep_clear(points, neighbours, new, clear, passes=12, triangles=None):
+def keep_clear(points, neighbours, new, clear, passes=12, triangles=None, dense=False):
     room = clear if callable(clear) else (lambda _p: clear)
     """Points pushed out to `clear` off the new skin wherever nearer or under it, the push spread over their
     neighbours so the surface stays smooth, and pushed again until none is nearer. With `triangles` (the piece's), its
     faces too: wherever the skin comes through one between its points (a coarse mask over the nose), the face is
-    pushed out over it. Returns the points and how many points of skin come through."""
+    pushed out over it; looked for at the skin's points, and (`dense`) at its triangles' middles and edges' too (a
+    knuckle through a glove between both's points). Returns the points and how many points of skin come through."""
     skin = None
     if triangles is not None:
         lo, hi = points.min(axis=0) - 0.01, points.max(axis=0) + 0.01
         near = np.unique(new.triangles)
         near = near[np.all((new.points[near] > lo) & (new.points[near] < hi), axis=1)]
-        skin = [(new.points[i], new.nearest(new.points[i])[1]) for i in near]
+        at = new.points[near]
+        if dense:
+            tris = new.triangles[np.isin(new.triangles, near).all(axis=1)]
+            corners = new.points[tris]
+            at = np.concatenate([at, corners.mean(axis=1), (corners + np.roll(corners, 1, axis=1)).reshape(-1, 3) / 2])
+        skin = [(q, new.nearest(q)[1]) for q in at]
     through = 0
     for _ in range(passes):
         push = np.zeros_like(points)
@@ -821,12 +889,539 @@ def navel_bone(navel):
     return max(share, key=share.get)
 
 
+# ── Below the neck ──────────────────────────────────────────────────────────────────────────────────────
+
+# Where each bone ends: at this joint (the last of a chain, on past its own joint as far as the bone before it ran).
+LIMB_ENDS = {"pelvis": "spine_01", "spine_01": "spine_02", "spine_02": "spine_03", "spine_03": "neck_01", "neck_01": "Head"}
+LIMB_LAST = {}
+for _s in ("l", "r"):
+    LIMB_ENDS.update({f"clavicle_{_s}": f"upperarm_{_s}", f"upperarm_{_s}": f"lowerarm_{_s}", f"lowerarm_{_s}": f"hand_{_s}",
+                      f"hand_{_s}": f"middle_01_{_s}", f"thigh_{_s}": f"calf_{_s}", f"calf_{_s}": f"foot_{_s}", f"foot_{_s}": f"ball_{_s}"})
+    LIMB_LAST[f"ball_{_s}"] = f"foot_{_s}"
+    for _f in mr.FINGERS:
+        LIMB_ENDS[f"{_f}_01_{_s}"], LIMB_ENDS[f"{_f}_02_{_s}"] = f"{_f}_02_{_s}", f"{_f}_03_{_s}"
+        LIMB_LAST[f"{_f}_03_{_s}"] = f"{_f}_02_{_s}"
+ROUND_LIMBS = ("upperarm", "lowerarm", "thigh", "calf")
+
+
+def leaf_end(head, bone):
+    """Where the last bone of a chain ends on a body: the furthest of its skin on along the line from the bone before
+    it (a fingertip, the toes' tips), within FINGER_NEAR of that line (a finger's) or 6 cm (the toes')."""
+    at = np.asarray(head.joints[bone], float)
+    way = at - np.asarray(head.joints[LIMB_LAST[bone]], float)
+    way /= np.linalg.norm(way)
+    rel = head.points - at
+    t = rel @ way
+    side = np.linalg.norm(rel - np.outer(t, way), axis=1)
+    near = (t > 0) & (t < 0.12) & (side < (0.06 if bone.startswith("ball_") else FINGER_NEAR * 0.75))
+    return at + way * (t[near].max() if near.any() else 0.02)
+
+
+def bone_frame(joints, bone, end=None):
+    """A bone's joint, axes and length, found the same way on any body: along it from its joint to its end (`end`, for
+    the last of a chain: leaf_end), and turned about that line by the knuckles (a hand's or a finger's: from the little
+    finger's to the index finger's) or by the world's up (forward, for an upright bone). Its axes are the columns:
+    across, along, and the third."""
+    at = np.asarray(joints[bone], float)
+    if end is None:
+        end = np.asarray(joints[LIMB_ENDS[bone]], float) if bone in LIMB_ENDS else at + (at - np.asarray(joints[LIMB_LAST[bone]])) * 0.8
+    length = np.linalg.norm(end - at)
+    y = (end - at) / length
+    side = bone[-1]
+    if bone.startswith("hand_") or bone.split("_")[0] in mr.FINGERS:
+        ref = np.asarray(joints[f"index_01_{side}"]) - np.asarray(joints[f"pinky_01_{side}"])
+    else:
+        ref = np.array([0.0, 0.0, 1.0]) if abs(y[2]) < 0.9 else np.array([0.0, -1.0, 0.0])
+    x = ref - y * (ref @ y)
+    x /= np.linalg.norm(x)
+    return at, np.stack([x, y, np.cross(x, y)], axis=1), length
+
+
+def toes_covered(head):
+    """The skin with each foot's toes under one cover (the hull of the skin in front of the ball of the foot), for a sock
+    to lie over: it bridges the gaps between the toes, as cloth does, and the toes' tips stay under it."""
+    import bmesh
+
+    points, triangles = [head.points], [head.triangles[~np.zeros(len(head.triangles), bool)]]
+    inside = np.zeros(len(head.points), bool)
+    for side in ("l", "r"):
+        ankle, F, _lo, _hi = foot_box(head, side)
+        ball = (np.asarray(head.joints[f"ball_{side}"], float) - ankle) @ F
+        local = (head.points - ankle) @ F
+        toes = (local[:, 1] > ball[1] - 0.01) & (local[:, 2] < 0) & (np.abs(local[:, 0]) < 0.08)
+        inside |= toes
+        bm = bmesh.new()
+        for p in head.points[toes]:
+            bm.verts.new(p)
+        hull = bmesh.ops.convex_hull(bm, input=bm.verts)
+        faces = [f for f in hull["geom"] if isinstance(f, bmesh.types.BMFace)]
+        bmesh.ops.recalc_face_normals(bm, faces=faces)  # (each out of the hull, for which side of it a point is)
+        bm.verts.index_update()
+        start = sum(len(p) for p in points)
+        points.append(np.array([v.co[:] for v in bm.verts]))
+        triangles.append(np.array([[start + f.verts[0].index, start + f.verts[k].index, start + f.verts[k + 1].index]
+                                   for f in faces for k in range(1, len(f.verts) - 1)]))
+        bm.free()
+    triangles[0] = head.triangles[~inside[head.triangles].all(axis=1)]
+    return Head(np.concatenate(points), np.concatenate(triangles), head.eyes, head.lips)
+
+
+def foot_box(head, side):
+    """A foot's box: its skin under the ankle's joint, in the foot's own axes (across, forward along the ground to the
+    ball of the foot, up), and the least and most of it along each. (The ankle's joint sits at different heights in
+    the two feet, so a foot is carried by its box, not by its bones.)"""
+    ankle = np.asarray(head.joints[f"foot_{side}"], float)
+    forward = np.asarray(head.joints[f"ball_{side}"], float) - ankle
+    forward[2] = 0.0
+    forward /= np.linalg.norm(forward)
+    up = np.array([0.0, 0.0, 1.0])
+    F = np.stack([np.cross(forward, up), forward, up], axis=1)
+    local = (head.points - ankle) @ F
+    local = local[(local[:, 2] < 0) & (np.abs(local[:, 0]) < 0.08) & (local[:, 1] > -0.12) & (local[:, 1] < 0.35)]
+    return ankle, F, local.min(axis=0), local.max(axis=0)
+
+
+def limb_maps(old, new, bones):
+    """For each bone, the move taking the old body's bone onto the new one's: its joint to the new joint, its axes to
+    the new axes, stretched along it as the bone is longer and across it as the limb is thicker (a round limb's or a
+    finger's mean radius halfway along; a hand's knuckles' width). {bone: (old joint, old axes, new joint, new axes
+    stretched)}."""
+    maps = {}
+    for bone in bones:
+        if bone not in old.joints or bone not in new.joints or (bone not in LIMB_ENDS and bone not in LIMB_LAST):
+            continue
+        last = bone in LIMB_LAST
+        a, Fa, la = bone_frame(old.joints, bone, leaf_end(old, bone) if last else None)
+        b, Fb, lb = bone_frame(new.joints, bone, leaf_end(new, bone) if last else None)
+        across = lb / la
+        kind = bone.split("_")[0]
+        if kind in ROUND_LIMBS or kind in mr.FINGERS:
+            near = 0.09 if kind in ROUND_LIMBS else FINGER_NEAR
+            ra = limb_section(old, a, a + Fa[:, 1] * la, 0.5, near)[2]
+            rb = limb_section(new, b, b + Fb[:, 1] * lb, 0.5, near)[2]
+            if ra and rb:
+                across = rb / ra
+        elif kind == "hand":
+            side = bone[-1]
+            width = lambda J: np.linalg.norm(np.asarray(J[f"index_01_{side}"]) - np.asarray(J[f"pinky_01_{side}"]))
+            across = width(new.joints) / width(old.joints)
+        maps[bone] = (a, Fa, b, Fb @ np.diag([across, lb / la, across]))
+    for side in ("l", "r"):
+        # (A foot and its toes: by its box, foot_box.)
+        if f"foot_{side}" in maps or f"ball_{side}" in maps:
+            ao, Fo, lo_o, hi_o = foot_box(old, side)
+            an, Fn, lo_n, hi_n = foot_box(new, side)
+            box = (ao + Fo @ lo_o, Fo, an + Fn @ lo_n, Fn @ np.diag((hi_n - lo_n) / (hi_o - lo_o)))
+            for bone in (f"foot_{side}", f"ball_{side}"):
+                if bone in maps:
+                    maps[bone] = box
+    return maps
+
+
+def retarget(points, weights, maps):
+    """Points carried from the old body to the new by the bones they were weighted to (each bone's move, limb_maps,
+    blended by the weights)."""
+    out = np.zeros_like(points)
+    total = np.zeros(len(points))
+    for bone, w in weights.items():
+        if bone in maps:
+            a, Fa, b, Fb = maps[bone]
+            out += w[:, None] * (b + ((points - a) @ Fa) @ Fb.T)
+            total += w
+    some = total > 0
+    out[some] /= total[some, None]
+    out[~some] = points[~some]
+    return out
+
+
+def conform(points, neighbours, d_old, new, clear, inner=None, moves=None, spread=None, reach=None, smooth=6):
+    """Points set off the new skin as they stood off the old: each of `inner` (all, if not given) `clear` off it plus
+    however much further than the nearest of them it stood off the old skin (`d_old`): a sock's frill, a glove's web
+    between the fingers, a vest's pouches keep their own depth. Each move shared over `spread` (metres: a pouch moves
+    as one) and with its neighbours (`smooth` times); the rest of the points moved as the inner ones nearest them,
+    less and less `reach` away. Only `moves` move, if given."""
+    count = len(points)
+    inner = np.ones(count, bool) if inner is None else inner
+    ids = np.flatnonzero(inner)
+    least = np.quantile(d_old[ids], 0.02)
+    move = np.zeros_like(points)
+    for i in ids:
+        hit, normal, d = new.nearest(points[i])
+        away = points[i] - hit
+        way, off = (away / d, d) if away @ normal >= 0 and d > 1e-7 else (normal, -d)
+        move[i] = way * (clear + max(0.0, d_old[i] - least) - off)
+    if spread:
+        sample = ids[:: max(1, len(ids) // 1500)]
+        tree = KDTree(len(sample))
+        for k, i in enumerate(sample):
+            tree.insert(points[i], k)
+        tree.balance()
+        shared = move.copy()
+        for i in ids:
+            near = tree.find_range(points[i], 3 * spread)
+            if near:
+                w = np.exp(-np.array([d for _c, _k, d in near]) ** 2 / (2 * spread * spread))
+                shared[i] = w @ move[sample[[k for _c, k, _d in near]]] / w.sum()
+        move[ids] = shared[ids]
+    rest = np.flatnonzero(~inner)
+    if len(rest):
+        tree = KDTree(len(ids))
+        for k, i in enumerate(ids):
+            tree.insert(points[i], k)
+        tree.balance()
+        for i in rest:
+            near = tree.find_n(points[i], 6)
+            d = np.array([max(dist, 1e-6) for _c, _k, dist in near])
+            w = 1 / d
+            move[i] = w @ move[ids[[k for _c, k, _d in near]]] / w.sum() * (np.exp(-d.min() / reach) if reach else 1.0)
+    if moves is not None:
+        move[~moves] = 0
+    for _ in range(smooth):
+        mean = np.array([move[near].mean(axis=0) if near else move[i] for i, near in enumerate(neighbours)])
+        move = 0.5 * move + 0.5 * mean
+        if moves is not None:
+            move[~moves] = 0
+    return points + move
+
+
+def palm_of(head, side):
+    """A hand's palm: its wrist's joint, the knuckles' line across (from the little finger's to the index finger's), its
+    line along (from the wrist to the middle finger's knuckle), and the way the palm faces (towards the body's middle,
+    as the hands hang)."""
+    J = head.joints
+    wrist = np.asarray(J[f"hand_{side}"], float)
+    along = np.asarray(J[f"middle_01_{side}"]) - wrist
+    along /= np.linalg.norm(along)
+    across = np.asarray(J[f"index_01_{side}"]) - np.asarray(J[f"pinky_01_{side}"])
+    across -= along * (across @ along)
+    across /= np.linalg.norm(across)
+    palm = np.cross(across, along)
+    if palm[0] * (1 if side == "r" else -1) < 0:
+        palm = -palm
+    return wrist, across, along, palm
+
+
+def grip_line(head, side):
+    """The line a closed hand grips along: on the palm's skin, from under the index finger's knuckle to the heel of the
+    hand (HELD_HEEL of the way from the wrist's joint to the little finger's knuckle), each found by a ray from inside
+    the hand out through the palm."""
+    wrist, _across, _along, palm = palm_of(head, side)
+    knuckle = np.asarray(head.joints[f"index_01_{side}"], float)
+    heel = wrist + HELD_HEEL * (np.asarray(head.joints[f"pinky_01_{side}"]) - wrist)
+    return head.ray(knuckle, palm, 0.06), head.ray(heel, palm, 0.06), palm
+
+
+def finger_skin(head, side, finger="ring"):
+    """A finger's own skin (its first two bones' length, and the knuckle's), as a Head to measure against: the skin
+    nearer that finger's line than any other's, within FINGER_NEAR of it."""
+    J = head.joints
+    lines = {}
+    for f in mr.FINGERS:
+        a, b, c = (np.asarray(J[f"{f}_0{k}_{side}"], float) for k in (1, 2, 3))
+        lines[f] = (a - (b - a) * 0.3, c)
+
+    def distance(p, line):
+        a, b = line
+        t = np.clip(((p - a) @ (b - a)) / ((b - a) @ (b - a)), 0, 1)
+        return np.linalg.norm(p - (a + np.outer(t, b - a)), axis=1)
+
+    gaps = np.stack([distance(head.points, lines[f]) for f in mr.FINGERS], axis=1)
+    own = (np.argmin(gaps, axis=1) == mr.FINGERS.index(finger)) & (gaps[:, mr.FINGERS.index(finger)] < FINGER_NEAR)
+    tris = head.triangles[own[head.triangles].all(axis=1)]
+    return Head(head.points, tris, head.eyes, head.lips)
+
+
+def fit_finger_ring(points, old, new):
+    """A ring: where it sat along the ring finger's first bone (of its length), carried to the same place on the new
+    finger: centred on the finger's skin there, square to it, turned round it as it was (from the back of the hand),
+    and sized to sit FINGER_RING_CLEAR off that finger's skin. Returns the points, its bone, its root and a note."""
+    side = "l" if points[:, 0].mean() > 0 else "r"
+    top, end = f"ring_01_{side}", f"ring_02_{side}"
+    o_top, o_end = old.joints[top], old.joints[end]
+    o_axis = (o_end - o_top) / np.linalg.norm(o_end - o_top)
+    mean = points.mean(axis=0)
+    _values, vectors = np.linalg.eigh(np.cov((points - mean).T))
+    normal = vectors[:, 0] * np.sign(vectors[:, 0] @ o_axis)
+    u, v = vectors[:, 2], vectors[:, 1]
+    x, y = (points - mean) @ u, (points - mean) @ v
+    (cx, cy, _c), *_ = np.linalg.lstsq(np.stack([x, y, np.ones_like(x)], axis=1), x * x + y * y, rcond=None)
+    centre = mean + u * cx / 2 + v * cy / 2
+    o_t = ((centre - o_top) @ o_axis) / np.linalg.norm(o_end - o_top)
+    n_top, n_end = new.joints[top], new.joints[end]
+    middle, n_axis, _r = limb_section(new, n_top, n_end, o_t, FINGER_NEAR)
+    if middle is None:
+        middle = n_top + (n_end - n_top) * o_t
+    back_old, back_new = -palm_of(old, side)[3], -palm_of(new, side)[3]
+
+    def frame(axis, keep):
+        up = keep - axis * (keep @ axis)
+        up /= np.linalg.norm(up)
+        return np.stack([axis, up, np.cross(axis, up)], axis=1)
+    R = frame(n_axis, back_new) @ frame(normal, back_old).T
+    finger = finger_skin(new, side)
+    place = lambda size: middle + (size * (points - centre)) @ R.T
+    sub = slice(None, None, max(1, len(points) // 800))
+    low, high = 0.5, 2.0
+    for _ in range(30):
+        mid = (low + high) / 2
+        low, high = (mid, high) if finger.off(place(mid)[sub]).min() < FINGER_RING_CLEAR else (low, mid)
+    moved = place(high)
+    hit = min((finger.nearest(q) for q in moved[sub]), key=lambda h: h[2])
+    return moved, top, hit[0], f"{o_t:.2f} along the ring finger, sized {high:.3f}, {FINGER_RING_CLEAR * 1000:.1f} mm off it"
+
+
+def geodesic(points, neighbours, start):
+    """How far each point is from the `start` points along the mesh's edges (Dijkstra); inf where it can't be reached."""
+    import heapq
+
+    far = np.full(len(points), np.inf)
+    queue = [(0.0, int(i)) for i in start]
+    far[start] = 0.0
+    heapq.heapify(queue)
+    while queue:
+        d, i = heapq.heappop(queue)
+        if d > far[i]:
+            continue
+        for j in neighbours[i]:
+            nd = d + np.linalg.norm(points[j] - points[i])
+            if nd < far[j]:
+                far[j] = nd
+                heapq.heappush(queue, (nd, j))
+    return far
+
+
+def fit_back(points, neighbours, d_old, new, Tb):
+    """Wings: moved whole (turned and moved, their size kept) as the body's warp moves their attachment (their points
+    within WING_NEAR of the old skin, the nearest weighted most), then the attachment (and a harness's straps) set
+    WING_TOUCH off the new back as it stood off the old, the move fading WING_REACH into the wing. Returns the
+    points, their root (the upper back's middle at the attachment's height) and a note."""
+    near = d_old < WING_NEAR
+    move, _s = similarity(points[near], Tb(points[near]), np.exp(-d_old[near] / 0.01), scale=1.0)
+    moved = move(points)
+    moved = conform(moved, neighbours, d_old, new, WING_TOUCH, inner=near, reach=WING_REACH)
+    back = moved[near & (moved[:, 1] > 0)]
+    height = np.median(back[:, 2]) if len(back) else np.median(moved[near][:, 2])
+    root = new.ray((0.0, 1.0, height), (0, -1, 0))
+    off = new.off(moved[near])
+    return moved, root, f"attachment {off.min() * 1000:.1f} to {np.median(off) * 1000:.1f} mm off the back (median)"
+
+
+def fit_tail(points, neighbours, d_old, old, new, Tb):
+    """A tail: its base (its end nearer the old body's own tail root) turned as the body's
+    warp turns it, set on the new sacrum (TAIL_ROOT) TAIL_SINK into the skin, then swung back about the root till it's
+    TAIL_CLEAR off the buttocks and legs past TAIL_FREE along it. Returns the points, its root, its centreline (from
+    the root to the tip, along its middle: TAIL_LINE slices of it by the distance along it) and a note."""
+    # (Its two ends: the furthest point along it from any, and the furthest from that. Its base is the one nearer the
+    # old body's own tail root, and its points within 3 cm of that end along it.)
+    first = geodesic(points, neighbours, [0])
+    first[~np.isfinite(first)] = -1
+    one = int(np.argmax(first))
+    from_one = geodesic(points, neighbours, [one])
+    from_one[~np.isfinite(from_one)] = -1
+    other = int(np.argmax(from_one))
+    tail_root = old.joints["tail_01"]
+    end = min((one, other), key=lambda i: np.linalg.norm(points[i] - tail_root))
+    base = geodesic(points, neighbours, [end]) < 0.03
+    move, _s = similarity(points[base], Tb(points[base]), np.ones(int(base.sum())), scale=1.0)
+    moved = move(points)
+    root, normal, _d = new.nearest(np.array(TAIL_ROOT))
+    # (Its first stretch, from the base to TAIL_FREE along it, turned to leave the sacrum out and down at TAIL_OUT
+    # from the skin's normal, as a tail does: the pack's lay down along the old buttocks.)
+    along = geodesic(moved, neighbours, np.flatnonzero(base))
+    start = moved[base].mean(axis=0)
+    stretch = moved[(along > TAIL_FREE * 0.7) & (along < TAIL_FREE * 1.3)]
+    if len(stretch):
+        was = stretch.mean(axis=0) - start
+        was /= np.linalg.norm(was)
+        want = normal * np.cos(np.radians(TAIL_OUT)) + np.array([0.0, 0.0, -1.0]) * np.sin(np.radians(TAIL_OUT))
+        want /= np.linalg.norm(want)
+        v, c = np.cross(was, want), was @ want
+        K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+        moved = start + (moved - start) @ (np.eye(3) + K + K @ K / (1 + c)).T
+    centre = moved[base].mean(axis=0)
+    at, _n, _d = new.nearest(centre)
+    moved += root - at
+    moved -= normal * (new.off(moved[base]).min() + TAIL_SINK)
+    along = geodesic(moved, neighbours, np.flatnonzero(base))
+    along[~np.isfinite(along)] = np.linalg.norm(moved[~np.isfinite(along)] - root, axis=1)
+    free = along > TAIL_FREE
+    swing = lambda p, a: root + (p - root) @ np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]]).T
+    turned = 0
+    while turned < 60 and new.off(swing(moved[free], np.radians(turned))[:: max(1, int(free.sum()) // 600)]).min() < TAIL_CLEAR:
+        turned += 2
+    moved = swing(moved, np.radians(turned))
+    # (Out of the buttocks: moved out along the skin's normal till nothing past its base is more than TAIL_FUR under
+    # the skin, by TAIL_LIFT at most; a fluffy base stands a little off the sacrum then.)
+    past = along > TAIL_BASE
+    lifted = 0.0
+    while lifted < TAIL_LIFT and new.off(moved[past] + normal * lifted).min() < -TAIL_FUR:
+        lifted += 0.0005
+    moved += normal * lifted
+    base_off = new.off(moved[base]).min()
+    # (Its middle: the mean of each slice of it by the distance along it, from the root on.)
+    edges = np.linspace(0, along.max(), TAIL_LINE + 1)
+    middles = [root]
+    for lo, hi in zip(edges[:-1], edges[1:]):
+        inside = (along >= lo) & (along <= hi)
+        if inside.any():
+            middles.append(moved[inside].mean(axis=0))
+    line = mr._smooth_line(np.array(middles), 10)
+    clear = new.off(moved[free]).min()
+    return moved, root, line, (f"swung back {turned} degrees, out {lifted * 1000:.1f} mm (its base {base_off * 1000:.1f} mm off the skin "
+                               f"at the nearest); {clear * 1000:.0f} mm off the body past {TAIL_FREE * 100:.0f} cm")
+
+
+def fit_held(points, edges, old, new, piece_id, side):
+    """Something held: its handle (HELD) laid along the closed hand's grip (grip_line), touching the palm, the piece
+    out past the index finger's knuckle (a bag's loops along it instead, the bag hanging straight down from them), and
+    turned round it as HELD says. Returns the points, the root (the palm under the handle's middle), the grip line and a
+    note."""
+    span, facing = HELD[piece_id]
+    a, b, palm = grip_line(new, side)
+    old_palm = palm_of(old, side)[3]
+    grip = (a - b) / np.linalg.norm(a - b)
+    mean = points.mean(axis=0)
+    _values, vectors = np.linalg.eigh(np.cov((points - mean).T))
+    if facing == "hangs":
+        # (A bag: its loops' tops, the quarter of each loop furthest from the bag.)
+        part = parts_of(points, edges, gap=0.0005)
+        sizes = np.bincount(part)
+        loops = [k for k in range(len(sizes)) if k != np.argmax(sizes)]
+        tops = []
+        for k in loops:
+            q = points[part == k]
+            up = (q - mean) @ ((q.mean(axis=0) - mean) / np.linalg.norm(q.mean(axis=0) - mean))
+            tops.append(q[up > np.quantile(up, 0.75)])
+        handle = np.concatenate(tops)
+        h_mean = handle.mean(axis=0)
+        _hv, h_vectors = np.linalg.eigh(np.cov((handle - h_mean).T))
+        u1 = h_vectors[:, 2] * np.sign(h_vectors[:, 2] @ palm_of(old, side)[1])
+        hang = mean - h_mean
+        u2 = hang - u1 * (hang @ u1)
+        u2 /= np.linalg.norm(u2)
+        down = np.array([0.0, 0.0, -1.0])
+        g2 = down - grip * (down @ grip)
+        g2 /= np.linalg.norm(g2)
+        U = np.stack([u1, u2, np.cross(u1, u2)], axis=1)
+        G = np.stack([grip, g2, np.cross(grip, g2)], axis=1)
+        radius = np.ptp((handle - h_mean) @ h_vectors[:, 0]) / 2 + 0.004
+    else:
+        axis = vectors[:, 2]
+        t = (points - mean) @ axis
+        hand = old.joints[f"hand_{side}"]
+        end_t = t.max() if (points[np.argmax(t)] - hand) @ (points[np.argmax(t)] - hand) < (points[np.argmin(t)] - hand) @ (points[np.argmin(t)] - hand) else t.min()
+        from_end = np.abs(t - end_t)
+        handle = points[(from_end >= span[0]) & (from_end <= span[1])]
+        h_mean = handle.mean(axis=0)
+        u1 = axis * np.sign(axis @ (mean - h_mean))
+        rel = handle - h_mean
+        radius = np.linalg.norm(rel - np.outer(rel @ u1, u1), axis=1).mean()
+        wide = vectors[:, 1] if facing == "edge" else vectors[:, 0]
+        u2 = wide - u1 * (wide @ u1)
+        u2 /= np.linalg.norm(u2)
+        u2 *= np.sign(u2 @ old_palm) or 1.0
+        U = np.stack([u1, u2, np.cross(u1, u2)], axis=1)
+        G = np.stack([grip, palm, np.cross(grip, palm)], axis=1)
+    R = G @ U.T
+    on_palm = (a + b) / 2
+    # (The handle's side towards the palm, on it: a flat grip is deeper that way than its mean radius.)
+    axis_at = on_palm + palm * max(-(((handle - h_mean) @ R.T) @ palm).min(), radius)
+    moved = axis_at + (points - h_mean) @ R.T
+    # (Off the palm where the handle would sink into it: the handle's points over the grip line's middle, not the open
+    # fingers' or thumb's, which the closed hand moves.)
+    lift = 0.0
+    held = axis_at + (handle - h_mean) @ R.T
+    share = ((held - b) @ (a - b)) / ((a - b) @ (a - b))
+    held = held[(share > 0.15) & (share < 0.85)]
+    before = new.off(held).min()
+    while new.off(held + palm * lift).min() < 0.0005 and lift < 0.01:
+        lift += 0.0005
+    moved += palm * lift
+    return moved, on_palm, (a, b), f"handle radius {radius * 1000:.0f} mm, {before * 1000:.1f} mm off the palm, lifted {lift * 1000:.1f} mm"
+
+
+def fit_guitar(points, edges, neighbours, d_old, new, Tb):
+    """The guitar: moved whole (its size kept) as the body's warp moves its points near the old skin, set forward till
+    its body keeps GUITAR_CLEAR off the skin, then its strap (the part reaching over the shoulder) set over the skin as
+    it lay over the old (conform), HUG_CLEAR["bag"] off it, the move fading where it meets the guitar. Returns the
+    points, its strap (which points) and a note."""
+    near = d_old < 0.03
+    move, _s = similarity(points[near], Tb(points[near]), np.exp(-d_old[near] / 0.02), scale=1.0)
+    moved = move(points)
+    part = parts_of(moved, edges, gap=0.0005)
+    strap_parts = [k for k in range(part.max() + 1) if moved[part == k][:, 2].max() > 1.3]
+    strap = np.isin(part, strap_parts)
+    forward = np.array([0.0, -1.0, 0.0])
+    out = 0.0
+    while new.off(moved[~strap][::3] + forward * out).min() < GUITAR_CLEAR and out < 0.08:
+        out += 0.001
+    moved += forward * out
+    moved = conform(moved, neighbours, d_old, new, HUG_CLEAR["bag"], inner=strap & (d_old < 0.02), moves=strap, reach=0.04)
+    return moved, strap, f"set {out * 1000:.0f} mm forward, its strap {int(strap.sum())} points"
+
+
 def triangles_of(mesh):
     """A mesh's faces as triangles (fans), as point numbers."""
     return np.array([(poly.vertices[0], poly.vertices[k], poly.vertices[k + 1]) for poly in mesh.polygons for k in range(1, len(poly.vertices) - 1)])
 
 
-def fit(piece_id, slot, T, old, new, La, Lb, rig, Tb=None, Ba=None, Bb=None, navel=None):
+def fit_body(piece_id, slot, points, edges, neighbours, weights, mesh, new, body):
+    """A piece below the neck (LIMB_SLOTS, TRUNK_SLOTS, RIGID_BODY), fitted against the old body the pack fitted it to
+    (`body`: its skin, and the warp from it to the new body). Returns the points, its bone, its roots, notes for the
+    log, and its own extras (a tail's centreline, a held piece's grip), as points."""
+    old, Tb = body["old"], body["Tb"]
+    d_old = old.off(points)
+    notes, more = [], {}
+    used = {b: w for b, w in weights.items() if w.any() and b in new.joints}
+    heaviest = max(used, key=lambda b: used[b].sum()) if used else "spine_02"
+    if slot in LIMB_SLOTS | TRUNK_SLOTS:
+        if slot in LIMB_SLOTS:
+            moved = retarget(points, used, limb_maps(old, new, used))
+        else:
+            moved = Tb(points)
+        over = toes_covered(new) if slot == "feet" else new
+        moved = conform(moved, neighbours, d_old, over, HUG_CLEAR[slot], spread=HUG_SPREAD.get(slot))
+        moved, through = keep_clear(moved, neighbours, over, HUG_LEAST[slot], passes=40, triangles=triangles_of(mesh), dense=True)
+        notes.append(f"{through} points of skin through it")
+        part = parts_of(moved, edges, gap=0.0005)
+        sizes = np.bincount(part)
+        big = [k for k in range(len(sizes)) if sizes[k] > 0.2 * sizes.max()] if slot in LIMB_SLOTS else [int(np.argmax(sizes))]
+        roots = [new.nearest(moved[part == k].mean(axis=0))[0] for k in big]
+        return moved, heaviest, roots, notes, more
+    if slot == "fingers":
+        moved, bone, root, note = fit_finger_ring(points, old, new)
+        return moved, bone, [root], [note], more
+    if slot == "back":
+        moved, root, note = fit_back(points, neighbours, d_old, new, Tb)
+        moved, _through = keep_clear(moved, neighbours, new, WING_TOUCH)
+        return moved, "spine_03", [root], [note], more
+    if slot == "tail":
+        moved, root, line, note = fit_tail(points, neighbours, d_old, old, new, Tb)
+        more["centreline"] = line
+        return moved, "pelvis", [root], [note], more
+    if slot in ("hand_right", "hand_left"):
+        side = "r" if slot == "hand_right" else "l"
+        moved, root, grip, note = fit_held(points, edges, old, new, piece_id, side)
+        more["grip"] = list(grip)
+        return moved, f"hand_{side}", [root], [note], more
+    if slot == "instrument":
+        moved, strap, note = fit_guitar(points, edges, neighbours, d_old, new, Tb)
+        moved, _through = keep_clear(moved, neighbours, new, HUG_LEAST["bag"])
+        hit = new.nearest(moved[strap][np.argmax(moved[strap][:, 2])])[0]
+        return moved, "spine_02", [hit], [note], more
+    raise ValueError(slot)
+
+
+def apply_modifier(ob, kind, **settings):
+    """A modifier of `kind` applied to `ob` (its vertex groups carried through)."""
+    modifier = ob.modifiers.new("once", kind)
+    for key, value in settings.items():
+        setattr(modifier, key, value)
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.modifier_apply(modifier="once")
+
+
+def fit(piece_id, slot, T, old, new, La, Lb, rig, Tb=None, Ba=None, Bb=None, navel=None, bodies=None):
     """One piece: brought in, fitted, written as realistic-acc-<id>.glb. Returns a line for the log."""
     path = os.path.join(SOURCES, f"outfit-{piece_id}.glb")
     before = set(bpy.data.objects)
@@ -834,6 +1429,7 @@ def fit(piece_id, slot, T, old, new, La, Lb, rig, Tb=None, Ba=None, Bb=None, nav
     brought = [ob for ob in bpy.data.objects if ob not in before]
     meshes = {ob.name.split(".")[0]: ob for ob in brought if ob.type == "MESH"}
     ob = meshes.get("female") or meshes["male"]
+    sex = "female" if "female" in meshes else "male"
     for other in brought:
         if other is not ob:
             bpy.data.objects.remove(other)
@@ -843,6 +1439,56 @@ def fit(piece_id, slot, T, old, new, La, Lb, rig, Tb=None, Ba=None, Bb=None, nav
         ob.shape_key_clear()
     for modifier in list(ob.modifiers):
         ob.modifiers.remove(modifier)
+    if slot in LIMB_SLOTS | TRUNK_SLOTS | RIGID_BODY:
+        # (Its points split along its pictures' seams joined again, so it's moved as one surface.)
+        import bmesh
+
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+        bm.to_mesh(ob.data)
+        bm.free()
+    if piece_id in SUBDIVIDE:
+        apply_modifier(ob, "SUBSURF", subdivision_type="SIMPLE", levels=1, render_levels=1)
+    if piece_id in THIN_TO and len(ob.data.vertices) > THIN_TO[piece_id]:
+        apply_modifier(ob, "DECIMATE", ratio=THIN_TO[piece_id] / len(ob.data.vertices))
+    if slot in LIMB_SLOTS | TRUNK_SLOTS:
+        # (A hug cut in triangles as it'll be written, so the faces kept clear of the skin are the ones drawn.)
+        apply_modifier(ob, "TRIANGULATE")
+    if piece_id in DROP:
+        # (A piece of it left off: DROP.)
+        import bmesh
+
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        bm.verts.ensure_lookup_table()
+        seen = set()
+        gone = []
+        for v in bm.verts:
+            if v.index in seen:
+                continue
+            group, stack = [], [v]
+            seen.add(v.index)
+            while stack:
+                u = stack.pop()
+                group.append(u)
+                for e in u.link_edges:
+                    w = e.other_vert(u)
+                    if w.index not in seen:
+                        seen.add(w.index)
+                        stack.append(w)
+            if DROP[piece_id](np.array([world @ u.co for u in group])):
+                gone += group
+        bmesh.ops.delete(bm, geom=gone, context="VERTS")
+        bm.to_mesh(ob.data)
+        bm.free()
+    # (Its own weights to the old body's bones, for carrying it limb by limb: retarget.)
+    weights = {}
+    for group in ob.vertex_groups:
+        weights[group.name] = np.zeros(len(ob.data.vertices))
+    for v in ob.data.vertices:
+        for g in v.groups:
+            weights[ob.vertex_groups[g.group].name][v.index] = g.weight
     ob.vertex_groups.clear()
     ob.data.transform(world)
     ob.matrix_world.identity()
@@ -861,8 +1507,11 @@ def fit(piece_id, slot, T, old, new, La, Lb, rig, Tb=None, Ba=None, Bb=None, nav
         neighbours[j].append(i)
     roots, notes = [], []
     bone = "Head"
+    more = {}
     marks = {**Lb, **(Bb or {})}
-    if slot in ("wrists", "ankles") and piece_id in STACKS:
+    if slot in LIMB_SLOTS | TRUNK_SLOTS | RIGID_BODY:
+        moved, bone, roots, notes, more = fit_body(piece_id, slot, points, edges, neighbours, weights, mesh, new, bodies(sex))
+    elif slot in ("wrists", "ankles") and piece_id in STACKS:
         moved, bone, rings = fit_stack(points, edges, old, new, piece_id, slot)
         roots += [root for root, _size, _gap in rings]
         notes.append(f"{len(rings)} rings, each sized " + ", ".join(f"{size:.3f}" for _root, size, _gap in rings)
@@ -957,6 +1606,7 @@ def fit(piece_id, slot, T, old, new, La, Lb, rig, Tb=None, Ba=None, Bb=None, nav
         if material:
             material.name = f"{piece_id}-{material.name.split('-')[-1].split('.')[0]}"
     extras = {"id": piece_id, "slot": slot, "kind": kind, "roots": [mr.to_gltf(r) for r in roots]}
+    extras.update({key: [mr.to_gltf(p) for p in value] for key, value in more.items()})
     for holder in (ob, mesh):
         for key in list(holder.keys()):  # (the pack's own, brought in with it: outfit, body, layer…)
             del holder[key]
@@ -1003,12 +1653,22 @@ def main():
     if any(slot in BODY_SLOTS and (not only or only & set(ids)) for slot, ids in PIECES.items()):
         Tb, Ba, Bb = body_warp(old, new, La, Lb)
         body = {"Tb": Tb, "Ba": Ba, "Bb": Bb, "navel": navel_bone(Bb["navel"])}
+    olds = {"female": {"old": old, "Tb": body.get("Tb")}}
+
+    def bodies(sex):
+        """The old body a piece was fitted to, and the warp from it to the new body (the male one's made when asked)."""
+        if sex not in olds:
+            other = old_head(sex)
+            Tb_o, _Ba, _Bb = body_warp(other, new, landmarks(other), Lb)
+            olds[sex] = {"old": other, "Tb": Tb_o}
+        return olds[sex]
+
     rig = mr.make_rig(joints, tails)
     for slot, ids in PIECES.items():
         for piece_id in ids:
             if only and piece_id not in only:
                 continue
-            log("  " + fit(piece_id, slot, T, old, new, La, Lb, rig, **body))
+            log("  " + fit(piece_id, slot, T, old, new, La, Lb, rig, bodies=bodies, **body))
 
 
 if __name__ == "__main__":

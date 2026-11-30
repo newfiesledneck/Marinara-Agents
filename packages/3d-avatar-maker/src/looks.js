@@ -1378,6 +1378,16 @@ export const ACCESSORY_SLOTS = [
   ["wrists", "Bracelets", "A bracelet or bangles on one wrist, turning with the forearm."],
   ["ankles", "Anklets", "An anklet on the left ankle."],
   ["belly", "Navel piercings and belly jewellery", "A navel bar or ring, or jewellery round the belly."],
+  ["fingers", "Rings", "A ring on the ring finger."],
+  ["hands", "Gloves", "Gloves, short, to the elbow, or long opera gloves."],
+  ["feet", "Socks and stockings", "Socks, leg warmers or stockings."],
+  ["vest", "Vests", "A vest worn over a top."],
+  ["back", "Wings", "Wings on the back, between the shoulder blades."],
+  ["tail", "Tails", "A tail from the pack, swinging as the hips move, with the Tail's Movement setting."],
+  ["hand_right", "In the right hand", "Something to hold. The hand closes round it."],
+  ["hand_left", "In the left hand", "Something to hold. The hand closes round it."],
+  ["bag", "Bags", "A bag on its strap, over the shoulder."],
+  ["instrument", "Instruments", "An instrument on its strap."],
 ];
 /** The slots that take several pieces at once (piercings), and how many at most. */
 export const MANY_SLOTS = new Set(["ears", "eyebrow", "nose", "lips", "belly"]);

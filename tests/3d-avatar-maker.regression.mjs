@@ -3837,6 +3837,47 @@ for (const figure of Object.values(made)) figure.dispose();
         "realistic: two lip piercings at once",
       );
       for (const made of [left, right, both]) made.dispose();
+      // Something held: the hand closes round it, and it's put in the fist (figure.js gripHands, holdInFist); a tail from
+      // the pack swings on a chain of its own.
+      const holding = bare(
+        await createAvatar(
+          real({ realAccessories: { hand_right: "joepal_crude_sword", tail: "elvs_cat_tail_as_clothes_1" } }),
+          "Test",
+          "auto",
+        ),
+      );
+      const empty = bare(await createAvatar(real(), "Test", "auto"));
+      const bent = (of) =>
+        of.humanoid.rightIndexProximal.quaternion.angleTo(
+          of.rest.get("index_01_r") ?? of.humanoid.rightIndexProximal.quaternion,
+        );
+      const curled = holding.humanoid.rightIndexProximal.quaternion.angleTo(
+        empty.humanoid.rightIndexProximal.quaternion,
+      );
+      assert.ok(
+        curled > 0.8 && bent(holding) < 1e-6,
+        `realistic: the hand closes on what it holds (${curled.toFixed(2)} rad), and rests so`,
+      );
+      assert.ok(
+        empty.humanoid.leftIndexProximal.quaternion.angleTo(holding.humanoid.leftIndexProximal.quaternion) < 1e-3,
+        "realistic: and the other hand stays open",
+      );
+      const sword = mesh(holding, "acc-joepal_crude_sword");
+      const middle = new Box3().setFromObject(sword).getCenter(new Vector3());
+      const fist = ["Index", "Little"]
+        .flatMap((finger) =>
+          ["Proximal", "Intermediate", "Distal"].map((joint) => holding.humanoid[`right${finger}${joint}`]),
+        )
+        .reduce((sum, bone) => sum.add(bone.getWorldPosition(new Vector3())), new Vector3())
+        .divideScalar(6);
+      assert.ok(
+        sword.skeleton.bones.some((bone) => bone.name === "hand_r"),
+        "realistic: the sword is bound to the right hand",
+      );
+      assert.ok(middle.distanceTo(fist) < 0.6, "realistic: and is near the fist");
+      const tailSpring = holding.springs.find((spring) => spring.name === "Tail (accessory)");
+      assert.ok(tailSpring && tailSpring.bones.length >= 8, "realistic: the pack's tail swings on a chain");
+      for (const made of [holding, empty]) made.dispose();
       // A hat keeps its own size and the hair goes under it: every point of the hair lies inside the hat's inside
       // wherever the hat is, and the hair still falls below it.
       const { pressHair } = await import("../packages/3d-avatar-maker/src/realistic-accessories.js");
