@@ -1771,10 +1771,25 @@ The user asked for the leg shapes next, the first part of pants with a cut of th
   wide-leg jeans under Pants, flared leggings under Leggings. Thumbnails drawn again.
 - The test checks each shape is cut from its own base and is the shape it says at the knee and over the hem.
 
+## Built: trousers and cargo pants (0.1.59)
+
+The user asked for trousers with slant pockets next, and cargo pants with bulkier pockets.
+
+- **Two pants styles** with their own pieces (`realistic-cut.js`, docs/GARMENTS.md "What pants have sewn on"):
+  trousers, with slant pockets, welt pockets behind and a flat button; cargo, with slant pockets, bellows pockets
+  filled out on the thighs under snapped flaps, and flapped patch pockets behind. Pieces may overlap now, a flap
+  over its pocket. Snaps and a flat button join the metal.
+- **Back pockets placed from the waistline:** the user asked for them to sit as far under the waistband at
+  every rise; they had been held down to a height over the hips, far under a high-rise band.
+- **Four presets in two new kinds:** tailored and plaid trousers under Trousers, cargo pants and cargo shorts under
+  Cargo pants; Pants is now Jeans. Thumbnails drawn again.
+- No new fabric: the trousers are in the smooth scuba and the check, the cargo pants in the bold-twill denim. A
+  wool suiting and a cotton twill would suit them better, but would be new downloads.
+
 ## Next, in order
 
-1. **More of a cut of their own for pants:** trousers with slant pockets and a hook, a choice of metal colour, and
-   the denim miniskirt with the jeans' pieces.
+1. **More for pants:** a choice of metal colour, a pressed crease down trousers' legs, a suiting and a twill fabric
+   (downloads, with the user's OK), and the denim miniskirt with the jeans' pieces.
 2. **A top knotted under the bust.**
 3. **Fit the accessories to this body:** the Accessories pack's jewellery, glasses, hats, horns, tails, wings and
    things to hold (`assets/models/packs`), then race presets with them (pointed ears are already a slider).

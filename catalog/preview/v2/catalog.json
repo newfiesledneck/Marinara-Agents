@@ -15,7 +15,7 @@
         },
         "id": "3d-avatar-maker",
         "name": "3D Avatar Maker",
-        "version": "0.1.58",
+        "version": "0.1.59",
         "description": "Build a realistic 3D avatar for a character or persona on its own Home tab: start from a ready-made face, shape the body and face, pick skin, eyes, hair and clothes, then save it as a VRM or GLB file and import it under the 3D Avatars agent. No other software is needed. Alpha: the avatar blinks, talks, shows feelings and swings its hair; more is coming. Install it, then open Home → 3D Avatar Maker.",
         "engine": {
           "min": "2.4.6",
@@ -259,8 +259,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "6fb0a9a18fd568a2b45a034b096da0af79703402db5c4693281c030a02231a50",
-            "bytes": 1516534
+            "sha256": "0dbf5c4c3c285903cd3c9eb75a8604ee5a3d731b80d033c9ea61467e0edd12e9",
+            "bytes": 1520895
           },
           {
             "path": "3d-avatar-maker-icon.webp",
@@ -1279,8 +1279,8 @@
           },
           {
             "path": "kit/avatar/realistic-thumbs-clothes.webp",
-            "sha256": "6e9da903fd31d4dea87d98a6242563ead017fd971f2df13aadcdf359d0853ab8",
-            "bytes": 173022
+            "sha256": "67186afd69b7a38eef44648b194e21fc0d581f12b0d544ce8dbf9fa602da55ed",
+            "bytes": 185234
           },
           {
             "path": "kit/avatar/realistic-thumbs-fabrics.webp",
@@ -1311,9 +1311,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/3d-avatar-maker.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/3d-avatar-maker-0.1.58.zip",
-        "sha256": "7626753a8d8b6835cdcdf519b06ba1b75e66ee43c3ef539d9ff030e8029ff1b6",
-        "bytes": 37484679
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/3d-avatar-maker-0.1.59.zip",
+        "sha256": "932ec67e872d45f1f7db5664866915194cfc4918bd2c56dfd950d8e323430676",
+        "bytes": 37501252
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/3d-avatar-maker/README.md"
     },

@@ -1,5 +1,12 @@
 # 3D Avatar Maker release notes
 
+## 0.1.59 — 2026-11-29
+
+- Trousers: slant front pockets, welt pockets behind and a flat button. Tailored and plaid trousers are ready-made.
+- Cargo pants and cargo shorts: bulky bellows pockets on the thighs with snapped flaps, and flapped back pockets.
+- Pants is now Jeans in the Outfit tab, with Trousers and Cargo pants beside it.
+- Back pockets sit the same distance under the waistband at every rise, so high-waisted pants no longer have them far down.
+
 ## 0.1.58 — 2026-11-29
 
 - Pants and leggings have a Leg shape: skinny, straight, bootcut, flared or wide.
