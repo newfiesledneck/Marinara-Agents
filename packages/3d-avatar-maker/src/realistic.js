@@ -27,7 +27,7 @@ import { drape, skinCloud, strandOrder } from "./drape.js";
 import { liveCloth, liveDrape } from "./live-drape.js";
 import { applyLook } from "./look.js";
 import { FACE_MOVES } from "./face.js";
-import { standFigure } from "./figure.js";
+import { gripHands, holdInFist, standFigure } from "./figure.js";
 import { geometryOf, load, rigOf, texture, urlOf, view } from "./kitfiles.js";
 import {
   EYE_COLOURS,
@@ -1197,6 +1197,7 @@ export async function createRealistic(look = {}) {
   // Accessories from the packs, carried as the horns are, or point by point with the face's moves
   // (realistic-accessories.js).
   const ceilings = [];
+  const held = []; // (things held in a hand, each with its grip line: figure.js holdInFist)
   if (filled.realAccessories) {
     const { made: worn, ceilings: hats } = await accessoriesFor(
       filled,
@@ -1207,12 +1208,21 @@ export async function createRealistic(look = {}) {
       skinAround(body, shapedSkin),
     );
     ceilings.push(...hats);
-    for (const { id, geometry, material, joints, moves } of worn) {
+    for (const { id, geometry, material, joints, moves, centreline, slot, grip } of worn) {
       if (moves.length) {
         geometry.morphAttributes.position = moves;
         geometry.morphTargetsRelative = true;
       }
       const made = skinned(`acc-${id}`, geometry, material, joints, bones, root);
+      // (A tail from the pack swings on a chain of its own, as the race's does.)
+      if (centreline) soft.wearTail(made, centreline, "acc_tail", "Tail (accessory)");
+      // (Something in a hand: the hand closes on it; one with a grip line is put in the fist.)
+      if (slot === "hand_right" || slot === "hand_left") {
+        const at = geometry.attributes.position.array;
+        let x = 0;
+        for (let v = 0; v < at.length; v += 3) x += at[v];
+        held.push({ made, grip, side: (grip ? grip[0] : x) < 0 ? "right" : "left" });
+      }
       if (moves.length) {
         made.morphTargetDictionary = Object.fromEntries(moves.map((move, i) => [move.name, i]));
         made.morphTargetInfluences = moves.map(() => 0);
@@ -1277,6 +1287,13 @@ export async function createRealistic(look = {}) {
   }
   const headAt = bones.get("Head").getWorldPosition(new Vector3()); // (as built: the skin's points as bound)
   const figure = standFigure(root, bones, filled.height);
+  // (A hand holding something from the packs closes round it, and the thing is put in the fist: figure.js gripHands,
+  // holdInFist. Which hand: the side its grip line is on.)
+  const holding = [...new Set(held.map(({ side }) => side))];
+  if (holding.length) {
+    gripHands(figure, holding);
+    for (const { made, grip } of held) if (grip) holdInFist(figure, made, grip);
+  }
   figure.springs = [];
   figure.colliders = [];
   figure.ceilings = ceilings; // (the hats' insides the hair was pressed under, as built: for the checks)

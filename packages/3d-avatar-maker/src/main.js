@@ -37,6 +37,7 @@ const RECORDS = [
   "physics",
   "realWear",
   "realLook",
+  "realAccessories",
 ];
 
 const rows = (list) => (Array.isArray(list) ? list : Array.isArray(list?.items) ? list.items : []);

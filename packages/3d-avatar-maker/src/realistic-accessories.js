@@ -17,8 +17,9 @@ import {
 import { CARRY_NEAREST, carry, nearestOf } from "./carry.js";
 import { FACE_MOVES } from "./face.js";
 import { geometryOf, loadUrl, texture } from "./kitfiles.js";
+import { wornAccessories } from "./looks.js";
 import { ACCESSORIES } from "./packs.js";
-import { byRoots } from "./realistic-parts.js";
+import { byRoots, skinMoveAt } from "./realistic-parts.js";
 
 /**
  * The accessories `look` wears that an installed pack has, made for this body: { made: [{ id, geometry, material,
@@ -33,20 +34,26 @@ import { byRoots } from "./realistic-parts.js";
 export async function accessoriesFor(look, skin, grow, faceMove, centre, around) {
   const made = [];
   const ceilings = [];
-  for (const id of Object.values(look.realAccessories ?? {})) {
+  for (const { id, side } of wornAccessories(look)) {
     const entry = ACCESSORIES.get(id);
     if (!entry) continue;
+    // (A piece made for one side, worn on the other, or on both: mirrored across the middle. mirrorPiece.)
+    const ways = !entry.sided || !side || side === entry.sided ? [false] : side === "both" ? [false, true] : [true];
     let file;
     try {
       file = await loadUrl(entry.url);
     } catch {
       continue; // (A pack's bundle that can't be read: the piece isn't drawn, as if its pack weren't there.)
     }
-    for (const mesh of file.meshes.filter((each) => each.piece === id)) {
-      const geometry = geometryOf(mesh);
+    for (const [source, mirrored] of file.meshes
+      .filter((each) => each.piece === id)
+      .flatMap((each) => ways.map((way) => [each, way]))) {
+      const mesh = mirrored ? mirrorPiece(source) : source;
+      const geometry = mirrored ? mesh.geometry : geometryOf(mesh);
       const position = geometry.attributes.position.array.slice();
       let moves = [];
-      let joints = file.joints;
+      let grip = null;
+      let joints = mirrored ? file.joints.map(otherSide) : file.joints;
       const own = new BufferGeometry();
       for (const name of ["normal", "uv", "skinIndex", "skinWeight"])
         if (geometry.attributes[name]) own.setAttribute(name, geometry.attributes[name]);
@@ -83,16 +90,64 @@ export async function accessoriesFor(look, skin, grow, faceMove, centre, around)
         // moves there, so a lip ring goes with the lip and a nose stud with the nose.)
         const side = byRoots(position, mesh.roots ?? [], skin.base, skin.shaped, grow);
         moves = rootFaceMoves(mesh.roots ?? [], side, skin.base, faceMove);
-      } else byRoots(position, mesh.roots ?? [], around.base, around.shaped); // (a bracelet, an anklet, a navel stud)
+      } else {
+        // (A bracelet, an anklet, a navel stud, something held: moved whole with the skin under its roots. A held
+        // thing's grip line goes with it, for the hand to close round: figure.js holdInFist.)
+        byRoots(position, mesh.roots ?? [], around.base, around.shaped);
+        if (mesh.grip) {
+          grip = Float32Array.from(mesh.grip.flat());
+          byRoots(grip, mesh.roots ?? [], around.base, around.shaped);
+        }
+      }
       own.setAttribute("position", new BufferAttribute(position, 3));
       own.setIndex(geometry.index);
-      made.push({ id, geometry: own, material: materialOf(mesh, file, id), joints, moves });
+      // (A tail's middle line, moved as its root was: the maker hangs a swinging chain on it. realistic-physics.js
+      // wearTail.)
+      const rootMove =
+        mesh.centreline && mesh.roots?.[0] ? skinMoveAt(mesh.roots[0], around.base, around.shaped) : null;
+      const centreline = rootMove ? mesh.centreline.map((point) => point.map((value, c) => value + rootMove[c])) : null;
+      made.push({
+        id: mirrored ? `${id}-other` : id,
+        geometry: own,
+        material: materialOf(mesh, file, id),
+        joints,
+        moves,
+        centreline,
+        slot: entry.slot,
+        grip,
+      });
       // (A hat the hair goes under, rather than one that leaves it out: pressHair.)
       if (entry.slot === "head" && !entry.hides.includes("hair"))
         ceilings.push(hatCeiling(position, geometry.index.array, centre));
     }
   }
   return { made, ceilings };
+}
+
+/** A bone's name on the other side (upperarm_l ↔ upperarm_r); one in the middle as it is. */
+const otherSide = (name) => name.replace(/_([lr])(?=$|_)/u, (_, side) => (side === "l" ? "_r" : "_l"));
+
+/**
+ * A pack's mesh mirrored across the body's middle (x to -x), for a piece worn on the other side: its points, normals
+ * and roots turned over, its triangles wound the other way so they face out; its bones are swapped where it's bound
+ * (otherSide). Gives a mesh like the bundle's, with its geometry made (`geometry`).
+ */
+function mirrorPiece(mesh) {
+  const geometry = geometryOf(mesh);
+  const flip = (name) => {
+    const attribute = geometry.attributes[name];
+    if (!attribute) return;
+    const values = attribute.array.slice();
+    for (let i = 0; i < values.length; i += 3) values[i] = -values[i];
+    geometry.setAttribute(name, new BufferAttribute(values, 3));
+  };
+  flip("position");
+  flip("normal");
+  const index = geometry.index.array.slice();
+  for (let t = 0; t + 2 < index.length; t += 3) [index[t + 1], index[t + 2]] = [index[t + 2], index[t + 1]];
+  geometry.setIndex(new BufferAttribute(index, 1));
+  const turn = (points) => points?.map(([x, y, z]) => [-x, y, z]);
+  return { ...mesh, geometry, roots: turn(mesh.roots ?? []), grip: turn(mesh.grip), centreline: turn(mesh.centreline) };
 }
 
 const ROOT_TIES = 4; // the head's skin points nearest a root that a rigid piece takes the face's moves from

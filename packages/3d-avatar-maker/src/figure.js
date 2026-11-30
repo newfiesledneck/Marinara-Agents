@@ -70,6 +70,120 @@ export function tPose(figure) {
   figure.root.updateMatrixWorld(true);
 }
 
+/**
+ * The hands closed round what they hold (`sides`: "left", "right"): each finger curled at its three joints towards the
+ * palm and the thumb brought across, made the figure's rest, so every pose holds the grip (the preview's and a saved
+ * GLB; a VRM rests in a T-pose with its fingers straight, and the Engine turns no finger bone).
+ */
+const GRIP = { Proximal: 1.25, Intermediate: 1.35, Distal: 0.8 }; // radians each joint of a finger bends
+const THUMB = { Metacarpal: 0.25, Proximal: 0.3 };
+export function gripHands(figure, sides) {
+  restPose(figure);
+  const nodes = figure.humanoid;
+  const at = (bone) => bone.getWorldPosition(new Vector3());
+  /** Turns `bone` so the way to `child` turns `angle` towards `palm` (a direction in the world). */
+  const curl = (bone, child, palm, angle) => {
+    if (!bone || !child) return;
+    const along = at(child).sub(at(bone)).normalize();
+    const axis = new Vector3().crossVectors(along, palm);
+    if (axis.lengthSq() < 1e-8) return;
+    turnInWorld(bone, axis.normalize(), angle);
+  };
+  for (const side of sides) {
+    const hand = nodes[`${side}Hand`];
+    const [index, middle, little, thumb] = ["IndexProximal", "MiddleProximal", "LittleProximal", "ThumbProximal"].map(
+      (bone) => nodes[`${side}${bone}`],
+    );
+    if (!hand || !index || !middle || !little || !thumb) continue;
+    // (The palm's side: where the thumb sits, square to the hand's length and breadth.)
+    const along = at(middle).sub(at(hand)).normalize();
+    const across = at(index).sub(at(little)).normalize();
+    const palm = at(thumb).sub(at(hand));
+    palm.addScaledVector(along, -palm.dot(along)).addScaledVector(across, -palm.dot(across)).normalize();
+    for (const finger of ["Index", "Middle", "Ring", "Little"]) {
+      const [proximal, intermediate, distal] = ["Proximal", "Intermediate", "Distal"].map(
+        (joint) => nodes[`${side}${finger}${joint}`],
+      );
+      // (Each joint after the one before has turned, towards the palm as it is then; the last, as the one before it.)
+      curl(proximal, intermediate, palm, GRIP.Proximal);
+      curl(intermediate, distal, palm, GRIP.Intermediate);
+      if (distal && intermediate) {
+        const axis = new Vector3().crossVectors(at(distal).sub(at(intermediate)).normalize(), palm);
+        if (axis.lengthSq() > 1e-8) turnInWorld(distal, axis.normalize(), GRIP.Distal);
+      }
+    }
+    // (The thumb folds across, towards the middle of the palm.)
+    const [thumbBase, thumbMiddle, thumbTip] = ["ThumbMetacarpal", "ThumbProximal", "ThumbDistal"].map(
+      (joint) => nodes[`${side}${joint}`],
+    );
+    const towards = at(middle)
+      .sub(at(thumbBase ?? thumb))
+      .normalize()
+      .add(palm)
+      .normalize();
+    curl(thumbBase, thumbMiddle, towards, THUMB.Metacarpal);
+    curl(thumbMiddle, thumbTip, towards, THUMB.Proximal);
+  }
+  for (const [name, bone] of figure.bones) figure.rest.set(name, bone.quaternion.clone());
+}
+
+/**
+ * A held thing (`mesh`, skinned to a hand of `figure`, its points in the skeleton root's space) moved so its grip line
+ * (`grip`: two points, the same space: from the index finger's end to the heel of the hand) runs through the fist of
+ * that hand as gripHands closes it, from the middle of the index finger's curl to the middle of the little finger's.
+ * A thing that hangs from the fist (HANGS) is then turned about that line to hang straight down.
+ */
+const HANGS = 0.08; // metres a held thing's middle is off its grip line, past which it hangs from the fist (a bag)
+export function holdInFist(figure, mesh, grip) {
+  const side = grip[0] < 0 ? "right" : "left";
+  const nodes = figure.humanoid;
+  const curlOf = (finger) => {
+    const joints = ["Proximal", "Intermediate", "Distal"].map((joint) => nodes[`${side}${finger}${joint}`]);
+    if (joints.some((joint) => !joint)) return null;
+    return joints.reduce((sum, joint) => sum.add(joint.getWorldPosition(new Vector3())), new Vector3()).divideScalar(3);
+  };
+  const [little, index] = [curlOf("Little"), curlOf("Index")];
+  if (!little || !index) return;
+  const root = figure.root;
+  root.updateMatrixWorld(true);
+  const { position, normal } = mesh.geometry.attributes;
+  const point = new Vector3();
+  const [from, to] = [0, 3].map((at) => root.localToWorld(new Vector3(grip[at], grip[at + 1], grip[at + 2])));
+  // (The grip line, from the index finger's end to the heel of the hand, laid along the fist's: the pack's
+  // make_accessories.py.)
+  const fistWay = little.clone().sub(index).normalize();
+  const turnTo = new Quaternion().setFromUnitVectors(to.clone().sub(from).normalize(), fistWay);
+  const [gripMiddle, fistMiddle] = [from.add(to).multiplyScalar(0.5), little.add(index).multiplyScalar(0.5)];
+  // (A thing that hangs from the fist, the middle of its box well off the grip line, is turned about it to hang straight
+  // down. Its box, not its points: a bag's handles have most of them.)
+  const box = new Box3();
+  for (let v = 0; v < position.count; v++)
+    box.expandByPoint(
+      root.localToWorld(point.fromBufferAttribute(position, v)).sub(gripMiddle).applyQuaternion(turnTo),
+    );
+  const middle = box.getCenter(new Vector3());
+  const off = middle.clone().addScaledVector(fistWay, -middle.dot(fistWay));
+  if (off.length() > HANGS) {
+    const down = new Vector3(0, -1, 0).addScaledVector(fistWay, fistWay.y).normalize();
+    const angle = Math.atan2(new Vector3().crossVectors(off.normalize(), down).dot(fistWay), off.dot(down));
+    turnTo.premultiply(new Quaternion().setFromAxisAngle(fistWay, angle));
+  }
+  for (let v = 0; v < position.count; v++) {
+    root.localToWorld(point.fromBufferAttribute(position, v));
+    point.sub(gripMiddle).applyQuaternion(turnTo).add(fistMiddle);
+    root.worldToLocal(point);
+    position.setXYZ(v, point.x, point.y, point.z);
+    if (normal) {
+      point.fromBufferAttribute(normal, v).applyQuaternion(turnTo);
+      normal.setXYZ(v, point.x, point.y, point.z);
+    }
+  }
+  position.needsUpdate = true;
+  if (normal) normal.needsUpdate = true;
+  mesh.geometry.computeBoundingBox();
+  mesh.geometry.computeBoundingSphere();
+}
+
 /** Every bone back as the body was built: the A-pose, the bust unsquashed. */
 export function restPose(figure) {
   for (const [name, bone] of figure.bones) {

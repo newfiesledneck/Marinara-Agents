@@ -67,7 +67,7 @@
   },
   "elvs_candy_cane_necklace": {
    "label": "Candy cane necklace",
-   "slot": "necklace",
+   "slot": "neck",
    "licence": "CC-BY-4.0",
    "author": "Elvaerwyn",
    "source": "http://www.makehumancommunity.org/node/1244",
@@ -91,7 +91,7 @@
   },
   "elvs_childrens_costume_wings1": {
    "label": "Costume wings",
-   "slot": "on_back",
+   "slot": "back",
    "licence": "CC-BY-4.0",
    "author": "Elvaerwyn",
    "source": "http://www.makehumancommunity.org/node/1468",
@@ -155,7 +155,7 @@
   },
   "elvs_dual_fanned_wings_collaberation": {
    "label": "Fanned feather wings",
-   "slot": "on_back",
+   "slot": "back",
    "licence": "CC-BY-4.0",
    "author": "Elvaerwyn",
    "source": "http://www.makehumancommunity.org/node/1514",
@@ -195,7 +195,7 @@
   },
   "elvs_goth_statement_necklace1": {
    "label": "Gothic statement necklace",
-   "slot": "necklace",
+   "slot": "neck",
    "licence": "CC-BY-4.0",
    "author": "Elvaerwyn",
    "source": "http://www.makehumancommunity.org/node/1918",
@@ -283,7 +283,7 @@
   },
   "elvs_sling_purse1": {
    "label": "Sling purse",
-   "slot": "hip",
+   "slot": "bag",
    "licence": "CC-BY-4.0",
    "author": "Elvaerwyn",
    "source": "http://www.makehumancommunity.org/node/1459",
@@ -307,7 +307,7 @@
   },
   "elvs_static_wings1_dragonfly": {
    "label": "Dragonfly wings",
-   "slot": "on_back",
+   "slot": "back",
    "licence": "CC-BY-4.0",
    "author": "Elvaerwyn",
    "source": "http://www.makehumancommunity.org/node/1489",
@@ -315,7 +315,7 @@
   },
   "elvs_static_wings2_dragon1": {
    "label": "Dragon wings",
-   "slot": "on_back",
+   "slot": "back",
    "licence": "CC-BY-4.0",
    "author": "Elvaerwyn",
    "source": "http://www.makehumancommunity.org/node/1490",
@@ -323,7 +323,7 @@
   },
   "elvs_static_wings3_butterfly1": {
    "label": "Butterfly wings",
-   "slot": "on_back",
+   "slot": "back",
    "licence": "CC-BY-4.0",
    "author": "Elvaerwyn",
    "source": "http://www.makehumancommunity.org/node/1491",
@@ -331,7 +331,7 @@
   },
   "elvs_static_wings4_bone_wings1": {
    "label": "Bone wings",
-   "slot": "on_back",
+   "slot": "back",
    "licence": "CC-BY-4.0",
    "author": "Elvaerwyn",
    "source": "http://www.makehumancommunity.org/node/1493",
@@ -339,7 +339,7 @@
   },
   "elvs_static_wings5_fairy_moth1": {
    "label": "Moth wings",
-   "slot": "on_back",
+   "slot": "back",
    "licence": "CC-BY-4.0",
    "author": "Elvaerwyn",
    "source": "http://www.makehumancommunity.org/node/1628",
@@ -398,7 +398,7 @@
   },
   "joepal_crude_high_socks": {
    "label": "Knee socks",
-   "slot": "socks",
+   "slot": "feet",
    "licence": "CC0-1.0",
    "author": "Joel Palmius",
    "source": "http://www.makehumancommunity.org/node/25",
@@ -406,7 +406,7 @@
   },
   "joepal_crude_low_socks": {
    "label": "Ankle socks",
-   "slot": "socks",
+   "slot": "feet",
    "licence": "CC0-1.0",
    "author": "Joel Palmius",
    "source": "http://www.makehumancommunity.org/node/32",
@@ -478,7 +478,7 @@
   },
   "mindfront_tactical_vest_female": {
    "label": "Tactical vest",
-   "slot": "armour",
+   "slot": "vest",
    "licence": "CC-BY-4.0",
    "author": "Mindfront",
    "source": "http://www.makehumancommunity.org/node/847",
@@ -486,7 +486,7 @@
   },
   "mindfront_tactical_vest_male": {
    "label": "Tactical vest",
-   "slot": "armour",
+   "slot": "vest",
    "licence": "CC-BY-4.0",
    "author": "Mindfront",
    "source": "http://www.makehumancommunity.org/node/848",
@@ -518,7 +518,7 @@
   },
   "punkduck_electric_guitar": {
    "label": "Electric guitar",
-   "slot": "on_back",
+   "slot": "instrument",
    "licence": "CC-BY-3.0",
    "author": "punkduck",
    "source": "http://www.makehumancommunity.org/node/525",
@@ -526,7 +526,7 @@
   },
   "punkduck_french_lingerie_stockings": {
    "label": "Lace-top stockings",
-   "slot": "socks",
+   "slot": "feet",
    "licence": "CC-BY-3.0",
    "author": "punkduck",
    "source": "http://www.makehumancommunity.org/node/932",
@@ -542,7 +542,7 @@
   },
   "punkduck_handbag01": {
    "label": "Shoulder bag",
-   "slot": "hip",
+   "slot": "bag",
    "licence": "CC-BY-4.0",
    "author": "punkduck",
    "source": "http://www.makehumancommunity.org/node/959",
@@ -558,7 +558,7 @@
   },
   "punkduck_lace_choker": {
    "label": "Lace choker",
-   "slot": "necklace",
+   "slot": "neck",
    "licence": "CC-BY-3.0",
    "author": "punkduck",
    "source": "http://www.makehumancommunity.org/node/792",
@@ -574,7 +574,7 @@
   },
   "punkduck_necklace_native_american_fashion": {
    "label": "Beaded necklace",
-   "slot": "necklace",
+   "slot": "neck",
    "licence": "CC-BY-3.0",
    "author": "punkduck",
    "source": "http://www.makehumancommunity.org/node/924",
@@ -606,7 +606,7 @@
   },
   "punkduck_spike_collar": {
    "label": "Spiked collar",
-   "slot": "necklace",
+   "slot": "neck",
    "licence": "CC-BY-4.0",
    "author": "punkduck",
    "source": "http://www.makehumancommunity.org/node/971",
@@ -622,7 +622,7 @@
   },
   "punkduck_stethoscope": {
    "label": "Stethoscope",
-   "slot": "necklace",
+   "slot": "neck",
    "licence": "CC-BY-4.0",
    "author": "punkduck",
    "source": "http://www.makehumancommunity.org/node/2036",
@@ -654,7 +654,7 @@
   },
   "punkduck_twisted_pearl_necklace": {
    "label": "Twisted pearl necklace",
-   "slot": "necklace",
+   "slot": "neck",
    "licence": "CC-BY-4.0",
    "author": "punkduck",
    "source": "http://www.makehumancommunity.org/node/1316",
@@ -734,7 +734,7 @@
   },
   "toigo_lace_frill_socks": {
    "label": "Lace frill socks",
-   "slot": "socks",
+   "slot": "feet",
    "licence": "CC0-1.0",
    "author": "MargaretToigo",
    "source": "http://www.makehumancommunity.org/node/1078",
@@ -742,7 +742,7 @@
   },
   "toigo_leg_warmer_socks": {
    "label": "Leg warmers",
-   "slot": "socks",
+   "slot": "feet",
    "licence": "CC0-1.0",
    "author": "MargaretToigo",
    "source": "http://www.makehumancommunity.org/node/1092",

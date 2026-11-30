@@ -1,5 +1,17 @@
 # 3D Avatar Maker release notes
 
+## 0.1.75 — 2026-11-30
+
+- With 3D Avatar Maker: Accessories 0.3.04, the Outfit tab has pages for rings, gloves, socks and stockings, vests, wings, tails, things to hold in each hand, bags and instruments.
+- A hand holding something closes round it, and the thing sits in the fist: a sword, a microphone, a tennis racket, a shopping bag hanging from its handles. A saved VRM keeps the hand open, as the Engine moves no fingers.
+- Gloves and socks fit the hands and feet and bend with the fingers. Wings sit between the shoulder blades, and the pack's tails swing as the race's tail does.
+
+## 0.1.74 — 2026-11-30
+
+- Piercings can be worn together: several in the ears, eyebrows, nose, lips and navel at once. Picking one again takes it off.
+- A piece made for one side, such as an eyebrow bar, a nostril ring or a bracelet, can be worn on the left, the right or both.
+- Picking an accessory on one Outfit page no longer takes off the ones picked on the others.
+
 ## 0.1.73 — 2026-11-30
 
 - Jewellery and piercings: with 3D Avatar Maker: Accessories 0.3.02 the Outfit tab has pages for necklaces and chokers, bracelets, anklets, navel piercings and belly jewellery, and eyebrow, nose and lip piercings. Earrings gain studs, small hoops, helix rings and an industrial bar.

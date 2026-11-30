@@ -98,6 +98,9 @@ export function byRoots(position, roots, base, shaped, scale = 1) {
   return side;
 }
 
+/** How far the sliders moved the skin at `point` ([x, y, z]), as carry.js shares it: [x, y, z]. */
+export const skinMoveAt = (point, base, shaped) => moveAt(point, base, shaped);
+
 /** How far the sliders moved the skin at `point` ([x, y, z]): its nearest vertices' moves, shared as carry.js shares them. */
 function moveAt(point, base, shaped) {
   const { ids, shares } = nearestOf(Float32Array.from(point), base);

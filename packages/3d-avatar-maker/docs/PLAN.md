@@ -1986,6 +1986,49 @@ The user asked for the necklaces, bracelets and anklets next, then piercings: ea
   neck, wrists, ankles, belly.
 - The pack is 85 pieces, 6.4 MB.
 
+## Built: sides, and several piercings at once (0.1.74, pack 0.3.03)
+
+The user asked for left and right options, and for several piercings to be worn together, before the rest of the
+refit.
+
+- `realAccessories` is `{ slot: [{ id, side }] }`. One piece a slot, or up to six in a `MANY_SLOTS` one (ears,
+  eyebrow, nose, lips, belly). `side` is one of `SIDES` (left, right, both). A look from before, one id a slot,
+  reads as a one-piece list. `wornAccessories` flattens it for the readers (credits, hidden hair, the build).
+- A piece whose roots are all on one side says so in the pack (`sided`, written by the pack builder). The maker
+  mirrors it across the middle for the other side or both (`mirrorPiece`): points, normals and roots turned over,
+  triangles wound back, bones swapped `_l` ↔ `_r`. The mirrored copy is `acc-<id>-other`.
+- The Outfit pages: a piercings page adds or takes off a piece on each pick, and each one-sided piece has Left,
+  Right and Both buttons.
+- Fixed: `realAccessories` wasn't one of the panel's merged records (`main.js` RECORDS), so picking a piece on one
+  page took off the pieces on the others.
+
+## Built: the rest of the pack, and a hand that holds (0.1.75, pack 0.3.04)
+
+The user asked to refit the rest of the items left.
+
+- **Refitted** (`make_accessories.py` `fit_body`, 28 pieces):
+  - Rings sit on the ring finger's proximal bone, sized to its own skin.
+  - Gloves and socks are carried bone by bone (`limb_maps`, `retarget`), feet by a box under the ankle, then
+    conformed 0.75 mm off the skin. Socks bridge the toes.
+  - Vests sit 8 mm off the body (room for a top), bags and the guitar's strap 4.5 mm.
+  - Wings are moved whole to the upper back, bound to `spine_03`. The tails are bound to the pelvis, each with its
+    `centreline`.
+  - Held things are fitted for a closed hand, each with its `grip` line (from the palm under the index knuckle to
+    the heel of the hand).
+- **The maker:**
+  - New slots: fingers, hands, feet, vest, back, tail, hand_right, hand_left, bag, instrument.
+  - A hand with something in it closes (`figure.js` `gripHands`): each finger joint turns towards the palm's side
+    (found from the thumb), the thumb a little across. That's made the figure's rest, so every preview pose and a
+    saved GLB hold it; a VRM rests in a T-pose with straight fingers.
+  - The thing is moved into the fist (`holdInFist`): its grip line laid along the line from the index finger's curl
+    to the little finger's. One that hangs (its box's middle 8 cm off the line, a bag) is turned about the line to
+    hang straight down.
+  - A pack tail swings on its own chain (`wearTail` named `acc_tail`, the spring "Tail (accessory)").
+  - The faces page can aim at a bone (`&at=hand_r`).
+- The pack is 113 pieces, 11 MB: every piece but its 14 card hair styles, made for the old bodies.
+- Rough edges: the sword's crossguard sits a little low under the fist; gloves show a few points of skin at the
+  knuckles with the hand closed; the tails' fur dips a few millimetres into the top of the buttocks.
+
 ## Next, in order
 
 1. **Accessories and race presets** (the user's order): then more options on what's there, then new items.

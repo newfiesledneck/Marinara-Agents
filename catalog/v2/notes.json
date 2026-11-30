@@ -26,6 +26,18 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.75",
+          "date": "2026-11-30",
+          "notes": "- With 3D Avatar Maker: Accessories 0.3.04, the Outfit tab has pages for rings, gloves, socks and stockings, vests, wings, tails, things to hold in each hand, bags and instruments.\n- A hand holding something closes round it, and the thing sits in the fist: a sword, a microphone, a tennis racket, a shopping bag hanging from its handles. A saved VRM keeps the hand open, as the Engine moves no fingers.\n- Gloves and socks fit the hands and feet and bend with the fingers. Wings sit between the shoulder blades, and the pack's tails swing as the race's tail does.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.74",
+          "date": "2026-11-30",
+          "notes": "- Piercings can be worn together: several in the ears, eyebrows, nose, lips and navel at once. Picking one again takes it off.\n- A piece made for one side, such as an eyebrow bar, a nostril ring or a bracelet, can be worn on the left, the right or both.\n- Picking an accessory on one Outfit page no longer takes off the ones picked on the others.",
+          "highlight": false
+        },
+        {
           "version": "0.1.73",
           "date": "2026-11-30",
           "notes": "- Jewellery and piercings: with 3D Avatar Maker: Accessories 0.3.02 the Outfit tab has pages for necklaces and chokers, bracelets, anklets, navel piercings and belly jewellery, and eyebrow, nose and lip piercings. Earrings gain studs, small hoops, helix rings and an industrial bar.\n- Necklaces lie on the neck and chest as they move. Bracelets turn with the forearm and anklets with the leg, and each follows the body sliders.\n- Lip and nose piercings move with the lips and nose as the face talks and smiles.",
@@ -132,23 +144,23 @@
           "date": "2026-11-29",
           "notes": "- The Outfit tab lists kinds of garment instead of every ready-made one: Top, Loose T-shirt and Dress; Leggings, Pants, Skirt and Joggers; Bra; Panties. Picking one shows its ready-made styles as pictures above its choices, so Leggings is listed once and high-waisted, capri, bike shorts and the rest are its styles.\n- Saved avatars open as they were, each garment under its kind.",
           "highlight": false
-        },
-        {
-          "version": "0.1.55",
-          "date": "2026-11-29",
-          "notes": "- A Split width slider, shown while a garment has a split, sets how wide the split is where it meets the hem: from a narrow slit or arch up to one that starts at the middle in front and behind, so the whole hem rises to the split's height, like a shirttail hem.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.54",
-          "date": "2026-11-29",
-          "notes": "- Splits for anything with a hem: tops, skirts, dresses and pants can have a slit or a rounded arch, at the sides, the front or the back, from a small notch up to the hip.\n- The dolphin shorts keep their split sides, and saved looks with the old split sides open as before.",
-          "highlight": false
         }
       ]
     },
     "3d-avatar-maker-wardrobe-accessories": {
       "versions": [
+        {
+          "version": "0.3.04",
+          "date": "2026-11-30",
+          "notes": "- The rest of the pack fitted to 3D Avatar Maker's Realistic body: 2 rings, 3 pairs of gloves, 5 socks and stockings, 2 tactical vests, 7 pairs of wings, 2 tails, a sword, a microphone, a tennis racket, a shopping bag, a shoulder bag, a sling purse and an electric guitar. Needs 3D Avatar Maker 0.1.75 or later.",
+          "highlight": false
+        },
+        {
+          "version": "0.3.03",
+          "date": "2026-11-30",
+          "notes": "- Each piece made for one side says which, so 3D Avatar Maker 0.1.74 can wear it on the other side or on both.",
+          "highlight": false
+        },
         {
           "version": "0.3.02",
           "date": "2026-11-30",

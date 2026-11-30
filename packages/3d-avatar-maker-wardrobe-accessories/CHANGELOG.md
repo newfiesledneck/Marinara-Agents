@@ -1,5 +1,13 @@
 # 3D Avatar Maker: Accessories release notes
 
+## 0.3.04 — 2026-11-30
+
+- The rest of the pack fitted to 3D Avatar Maker's Realistic body: 2 rings, 3 pairs of gloves, 5 socks and stockings, 2 tactical vests, 7 pairs of wings, 2 tails, a sword, a microphone, a tennis racket, a shopping bag, a shoulder bag, a sling purse and an electric guitar. Needs 3D Avatar Maker 0.1.75 or later.
+
+## 0.3.03 — 2026-11-30
+
+- Each piece made for one side says which, so 3D Avatar Maker 0.1.74 can wear it on the other side or on both.
+
 ## 0.3.02 — 2026-11-30
 
 - Jewellery fitted to 3D Avatar Maker's Realistic body: 7 necklaces, chokers and collars (a stethoscope among them), 4 bracelets, 5 anklets, and 4 navel and belly pieces.

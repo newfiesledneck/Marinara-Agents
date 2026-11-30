@@ -1,17 +1,18 @@
 # 3D Avatar Maker: Accessories
 
-85 accessories for [3D Avatar Maker](../3d-avatar-maker/README.md), fitted to its body: hats, caps, hoods and
+113 accessories for [3D Avatar Maker](../3d-avatar-maker/README.md), fitted to its body: hats, caps, hoods and
 helmets, glasses, sunglasses and goggles, a gas mask, face masks, earrings and a headset, a brass circlet, a head
-mirror, antlers and horns, necklaces and chokers, bracelets, anklets and belly jewellery, and piercings for the ears,
-eyebrows, nose, lips and navel. Most come from the MakeHuman community and are CC BY, so they are free to share as
+mirror, antlers and horns, necklaces and chokers, bracelets, anklets, belly jewellery and rings, gloves, socks and
+stockings, tactical vests, wings, tails, things to hold or carry (a sword, a microphone, a tennis racket, bags and an
+electric guitar), and piercings for the ears, eyebrows, nose, lips and navel. Most come from the MakeHuman community and are CC BY, so they are free to share as
 long as their makers are credited. The maker does that for you: a saved avatar names the maker of every CC BY piece
 it wears. The rest are CC0, the piercings among them, made in Blender by ThatOneCan.
 
 This package holds data only. It has no Home tab, no code and no permissions. It needs **3D Avatar Maker
-0.1.73 or later**. The maker finds it when both are installed.
+0.1.75 or later**. The maker finds it when both are installed.
 
-The pack's other pieces (rings, gloves, socks, wings, tails and things to hold) were fitted to the bodies 3D Avatar
-Maker retired in its 0.1.38. They're left out until they're fitted to its body too.
+Every piece the pack had for the bodies 3D Avatar Maker retired in its 0.1.38 is fitted to its body now, but for its
+14 hair styles: those were card hair for the old bodies, and the maker's own hair is strands.
 
 ## Use it
 
@@ -22,8 +23,10 @@ Maker retired in its 0.1.38. They're left out until they're fitted to its body t
 Each piece follows the head as the body and face sliders change it: earrings move with the ears, glasses stay on
 the nose, and antlers grow with the head's size. A hat keeps its own size: the hair moves to fit under it, pressed
 close to the head, and falls from under its brim. Hoods, the veil and necklaces move with the neck and shoulders,
-bracelets turn with the forearm and anklets with the leg. The face masks and the lip and nose piercings move with the
-face as it talks. The gas mask covers the hair, so the hair isn't drawn under it.
+bracelets turn with the forearm and anklets with the leg. Gloves and socks bend with the fingers and feet, and a tail
+swings as the hips move. A hand closes round what it holds. A piece made for one side can be worn on the other or on
+both, and several piercings can be worn together. The face masks and the lip and nose piercings move with the face
+as it talks. The gas mask covers the hair, so the hair isn't drawn under it.
 
 ## What's in it
 
@@ -114,16 +117,44 @@ face as it talks. The gas mask covers the hair, so the hair isn't drawn under it
 | Navel bar with stones | Navel piercings and belly jewellery |
 | Navel ring | Navel piercings and belly jewellery |
 | Belly piercing | Navel piercings and belly jewellery |
+| Plain ring | Rings |
+| Diamond ring | Rings |
+| Opera gloves | Gloves |
+| Gloves, to the elbow | Gloves |
+| Gloves, short | Gloves |
+| Knee socks | Socks and stockings |
+| Ankle socks | Socks and stockings |
+| Lace-top stockings | Socks and stockings |
+| Lace frill socks | Socks and stockings |
+| Leg warmers | Socks and stockings |
+| Tactical vest | Vests |
+| Tactical vest | Vests |
+| Costume wings | Wings |
+| Fanned feather wings | Wings |
+| Dragonfly wings | Wings |
+| Dragon wings | Wings |
+| Butterfly wings | Wings |
+| Bone wings | Wings |
+| Moth wings | Wings |
+| Cat tail | Tails |
+| Fluffy tail | Tails |
+| Sword | In the right hand |
+| Microphone | In the right hand |
+| Tennis racket | In the right hand |
+| Shopping bag | In the left hand |
+| Sling purse | Bags |
+| Shoulder bag | Bags |
+| Electric guitar | Instruments |
 
 ## Credits
 
-57 of the 85 pieces are licensed under Creative Commons Attribution, version 3.0 or 4.0 as the table
+75 of the 113 pieces are licensed under Creative Commons Attribution, version 3.0 or 4.0 as the table
 says ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)),
-by these MakeHuman community authors: DredNicolson (CC BY 4.0), Elvaerwyn (CC BY 4.0), Mathias_Gredal (CC BY 4.0), Mindfront (CC BY 4.0), punkduck (CC BY 3.0 and 4.0) and WojackOWL (CC BY 4.0). The other 28 are CC0 1.0 (public domain); their
+by these MakeHuman community authors: DredNicolson (CC BY 4.0), Elvaerwyn (CC BY 4.0), Mathias_Gredal (CC BY 4.0), Mindfront (CC BY 4.0), punkduck (CC BY 3.0 and 4.0) and WojackOWL (CC BY 4.0). The other 38 are CC0 1.0 (public domain); their
 authors are named as thanks. The piercings were made in Blender by ThatOneCan
-(`packages/3d-avatar-maker/assets/scripts/make_piercings.py`). Where an item's own files say only "CC-BY", or say
-CC0 while its catalogue says CC-BY, it is credited under CC BY 4.0, the version MakeHuman's guidance for its CC-BY
-assets points to. Each community piece was changed: ThatOneCan fitted it to 3D Avatar Maker's body in Blender
+(`packages/3d-avatar-maker/assets/scripts/make_piercings.py`). Where an item's own files say only "CC-BY", or say CC0 while its catalogue says CC-BY,
+it is credited under CC BY 4.0, the version MakeHuman's guidance for its CC-BY assets points to. Each piece was
+changed: ThatOneCan fitted it to 3D Avatar Maker's body in Blender
 (`packages/3d-avatar-maker/assets/scripts/make_accessories.py`), and that work is CC0. An avatar saved in the maker
 carries each worn CC BY piece's credit in the file.
 
@@ -214,6 +245,34 @@ carries each worn CC BY piece's credit in the file.
 | Navel bar with stones (`pierce_navel_bar`) | ThatOneCan | CC0 1.0 | packages/3d-avatar-maker/assets/scripts/make_piercings.py |
 | Navel ring (`pierce_navel_ring`) | ThatOneCan | CC0 1.0 | packages/3d-avatar-maker/assets/scripts/make_piercings.py |
 | Belly piercing (`wojackowl_belly_piercing`) | WojackOWL | CC BY 4.0 | http://www.makehumancommunity.org/node/3470 |
+| Plain ring (`joachip_ring_1`) | joachip | CC0 1.0 | http://www.makehumancommunity.org/node/3119 |
+| Diamond ring (`wolgade_diamond_ring_01`) | wolgade | CC0 1.0 | http://www.makehumancommunity.org/node/558 |
+| Opera gloves (`toigo_gloves_long`) | MargaretToigo | CC0 1.0 | http://www.makehumancommunity.org/node/1850 |
+| Gloves, to the elbow (`toigo_gloves_medium`) | MargaretToigo | CC0 1.0 | http://www.makehumancommunity.org/node/1851 |
+| Gloves, short (`toigo_gloves_short`) | MargaretToigo | CC0 1.0 | http://www.makehumancommunity.org/node/1852 |
+| Knee socks (`joepal_crude_high_socks`) | Joel Palmius | CC0 1.0 | http://www.makehumancommunity.org/node/25 |
+| Ankle socks (`joepal_crude_low_socks`) | Joel Palmius | CC0 1.0 | http://www.makehumancommunity.org/node/32 |
+| Lace-top stockings (`punkduck_french_lingerie_stockings`) | punkduck | CC BY 3.0 | http://www.makehumancommunity.org/node/932 |
+| Lace frill socks (`toigo_lace_frill_socks`) | MargaretToigo | CC0 1.0 | http://www.makehumancommunity.org/node/1078 |
+| Leg warmers (`toigo_leg_warmer_socks`) | MargaretToigo | CC0 1.0 | http://www.makehumancommunity.org/node/1092 |
+| Tactical vest (`mindfront_tactical_vest_female`) | Mindfront | CC BY 4.0 | http://www.makehumancommunity.org/node/847 |
+| Tactical vest (`mindfront_tactical_vest_male`) | Mindfront | CC BY 4.0 | http://www.makehumancommunity.org/node/848 |
+| Costume wings (`elvs_childrens_costume_wings1`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/1468 |
+| Fanned feather wings (`elvs_dual_fanned_wings_collaberation`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/1514 |
+| Dragonfly wings (`elvs_static_wings1_dragonfly`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/1489 |
+| Dragon wings (`elvs_static_wings2_dragon1`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/1490 |
+| Butterfly wings (`elvs_static_wings3_butterfly1`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/1491 |
+| Bone wings (`elvs_static_wings4_bone_wings1`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/1493 |
+| Moth wings (`elvs_static_wings5_fairy_moth1`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/1628 |
+| Cat tail (`elvs_cat_tail_as_clothes_1`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/1269 |
+| Fluffy tail (`elvs_fluffy_tail_as_clothes_1`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/1193 |
+| Sword (`joepal_crude_sword`) | Joel Palmius | CC0 1.0 | http://www.makehumancommunity.org/node/428 |
+| Microphone (`punkduck_microphone`) | punkduck | CC BY 4.0 | http://www.makehumancommunity.org/node/972 |
+| Tennis racket (`punkduck_tennis_racket`) | punkduck | CC BY 3.0 | http://www.makehumancommunity.org/node/750 |
+| Shopping bag (`punkduck_shopping_bag01`) | punkduck | CC BY 4.0 | http://www.makehumancommunity.org/node/967 |
+| Sling purse (`elvs_sling_purse1`) | Elvaerwyn | CC BY 4.0 | http://www.makehumancommunity.org/node/1459 |
+| Shoulder bag (`punkduck_handbag01`) | punkduck | CC BY 4.0 | http://www.makehumancommunity.org/node/959 |
+| Electric guitar (`punkduck_electric_guitar`) | punkduck | CC BY 3.0 | http://www.makehumancommunity.org/node/525 |
 
 The names in brackets are the MakeHuman items. `packages/3d-avatar-maker/docs/MAKEHUMAN-PACKS.md` records the
 licence check of each item, which read every one of its files.

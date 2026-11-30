@@ -31,6 +31,7 @@ import {
   SKIN_COLOURS,
   SKIN_TINT_USUAL,
   ACCESSORY_SLOTS,
+  MANY_SLOTS,
   RACES,
   racePatch,
   REALISTIC_HORNS,
@@ -239,7 +240,7 @@ function grid(kind, items, current, onPick, label, small = false) {
           type: "button",
           class: "tile",
           title: says ? `${text}: ${says}` : text,
-          "aria-pressed": String(value === current),
+          "aria-pressed": String(Array.isArray(current) ? current.includes(value) : value === current),
           onclick: () => onPick(value),
         },
         h("span", { class: "pic", style: thumbStyle(kind, value) || undefined, "aria-hidden": "true" }),
@@ -1440,48 +1441,90 @@ export function createPanel(actions) {
       ...[...REALISTIC_SLOTS]
         .sort(([a], [b]) => (OUTFIT_ORDER.indexOf(a) + 1 || 99) - (OUTFIT_ORDER.indexOf(b) + 1 || 99))
         .map(([slot, label]) => ({ id: slot, label, build: () => garment(slot, label, filled) })),
-      // (Accessories from the installed packs, one a slot: packs.js, realistic-accessories.js.)
+      // (Accessories from the installed packs: one a slot, or several in a piercings slot (MANY_SLOTS), each on a side
+      // of its own where it's made for one: packs.js, realistic-accessories.js.)
       ...ACCESSORY_SLOTS.map(([slot, label, says]) => ({
         id: `acc-${slot}`,
         label,
         build: () => {
           const pieces = accessoriesIn(slot);
-          const worn = filled.realAccessories?.[slot];
-          const piece = pieces.find((each) => each.id === worn);
-          const pick = (value) => change({ realAccessories: { [slot]: value === BARE ? undefined : value } });
+          const many = MANY_SLOTS.has(slot);
+          const worn = filled.realAccessories?.[slot] ?? [];
+          const put = (list) => change({ realAccessories: { [slot]: list.length ? list : undefined } });
+          // (On a piercings page a piece is added or taken off; elsewhere the one picked replaces what was worn.)
+          const pick = (value) => {
+            if (value === BARE) return put([]);
+            if (!many) return put([{ id: value }]);
+            put(
+              worn.some((each) => each.id === value)
+                ? worn.filter((each) => each.id !== value)
+                : [...worn, { id: value }],
+            );
+          };
+          const sideOf = (entry, side) =>
+            put(worn.map((each) => (each.id === entry.id ? { id: each.id, side } : each)));
+          const credit = (piece) =>
+            piece.credit
+              ? `By ${piece.author}, free to share with credit (${piece.licence.replace(/-/gu, " ")}). Every avatar file you save with it carries this credit, and asks whoever uses it to give it: ${piece.credit}`
+              : `By ${piece.author}, free to share (CC0): no credit needed.`;
+          const sides = (entry, piece) =>
+            h(
+              "div",
+              { class: "swatches", role: "group", "aria-label": `${piece.label}: side` },
+              ...[
+                ["left", "Left"],
+                ["right", "Right"],
+                ["both", "Both"],
+              ].map(([side, text]) =>
+                h(
+                  "button",
+                  {
+                    type: "button",
+                    "aria-pressed": String((entry.side ?? piece.sided) === side),
+                    title: `Wear it on the avatar's ${side === "both" ? "left and right" : side}`,
+                    onclick: () => sideOf(entry, side),
+                  },
+                  text,
+                ),
+              ),
+            );
           return {
             says: pieces.length
-              ? `${says} From the accessory packs you have installed. Each is fitted to this body and follows the head as the sliders change it.`
+              ? `${says} From the accessory packs you have installed. Each is fitted to this body and follows it as the sliders change it.${many ? " Pick as many as you like: picking one again takes it off." : ""}`
               : `${says} None are installed: install 3D Avatar Maker: Accessories beside the maker, then reopen it.`,
             grid: pieces.length
               ? {
-                  says: "Pick one, or None.",
+                  says: many ? "Pick any of these, or None." : "Pick one, or None.",
                   element: grid(
                     "accessories",
                     [[BARE, "None"], ...pieces.map((each) => [each.id, each.label, `by ${each.author}`])],
-                    worn ?? BARE,
+                    worn.length ? worn.map((each) => each.id) : BARE,
                     pick,
                     label,
                   ),
                 }
               : undefined,
-            controls: [
-              piece
-                ? group(
-                    piece.label,
-                    piece.credit
-                      ? `By ${piece.author}, free to share with credit (${piece.licence.replace(/-/gu, " ")}). Every avatar file you save with it carries this credit, and asks whoever uses it to give it: ${piece.credit}`
-                      : `By ${piece.author}, free to share (CC0): no credit needed.`,
-                  )
-                : null,
-              worn && !piece
-                ? group(
-                    "Not installed",
-                    `This avatar wears "${worn}" here, from a pack that isn't installed. It's kept, and drawn again once the pack is installed. Pick None to take it off.`,
-                    h("button", { type: "button", onclick: () => pick(BARE) }, "Take it off"),
-                  )
-                : null,
-            ],
+            controls: worn.map((entry) => {
+              const piece = pieces.find((each) => each.id === entry.id);
+              if (!piece)
+                return group(
+                  "Not installed",
+                  `This avatar wears "${entry.id}" here, from a pack that isn't installed. It's kept, and drawn again once the pack is installed.`,
+                  h(
+                    "button",
+                    { type: "button", onclick: () => put(worn.filter((each) => each !== entry)) },
+                    "Take it off",
+                  ),
+                );
+              return group(
+                piece.label,
+                piece.sided
+                  ? `${credit(piece)} It's made for one side: wear it on the left, the right, or both.`
+                  : credit(piece),
+                piece.sided ? sides(entry, piece) : null,
+                many ? h("button", { type: "button", onclick: () => pick(entry.id) }, "Take it off") : null,
+              );
+            }),
             reset: { realAccessories: { [slot]: undefined } },
           };
         },
