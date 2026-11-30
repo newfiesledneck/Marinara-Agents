@@ -1,5 +1,10 @@
 # 3D Avatar Maker release notes
 
+## 0.1.56 — 2026-11-29
+
+- The Outfit tab lists kinds of garment instead of every ready-made one: Top, Loose T-shirt and Dress; Leggings, Pants, Skirt and Joggers; Bra; Panties. Picking one shows its ready-made styles as pictures above its choices, so Leggings is listed once and high-waisted, capri, bike shorts and the rest are its styles.
+- Saved avatars open as they were, each garment under its kind.
+
 ## 0.1.55 — 2026-11-29
 
 - A Split width slider, shown while a garment has a split, sets how wide the split is where it meets the hem: from a narrow slit or arch up to one that starts at the middle in front and behind, so the whole hem rises to the split's height, like a shirttail hem.

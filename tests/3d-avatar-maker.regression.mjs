@@ -271,6 +271,18 @@ const VRM_REQUIRED = [
   assert.equal(SHEETS.brows.length, looks.REALISTIC_BROWS, "a tile for every brow style");
   assert.deepEqual(SHEETS.makeup, ["none", ...values(looks.MAKEUP_PRESETS)], "a tile for every makeup preset");
   assert.deepEqual(SHEETS.clothes, values(looks.REALISTIC_CLOTHES), "a tile for every garment");
+  // The Outfit tab lists kinds of garment: every garment is one kind's style, once, in that kind's place.
+  const styles = looks.REALISTIC_KINDS.flatMap(([, , , of]) => of);
+  assert.deepEqual(
+    [...styles].sort(),
+    values(looks.REALISTIC_CLOTHES).sort(),
+    "every garment is one kind's style, once",
+  );
+  for (const [kind, , slot, of] of looks.REALISTIC_KINDS)
+    for (const style of of) {
+      assert.equal(looks.REALISTIC_CLOTHES.find(([name]) => name === style)[2], slot, `${style}: in its kind's place`);
+      assert.equal(looks.kindOf(style)[0], kind, `${style}: a style of ${kind}`);
+    }
   assert.deepEqual(SHEETS.fabrics, values(looks.REALISTIC_FABRICS), "a tile for every fabric");
   /** A WebP picture's width and height, from its header (lossy, lossless or extended). */
   const webpSize = (bytes) => {

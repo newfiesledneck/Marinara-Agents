@@ -1012,6 +1012,19 @@ export const REALISTIC_CLOTHES = GARMENTS.presets.map((preset) => {
 });
 /** A garment preset by name (the spec's), or undefined. */
 export const garmentPreset = (name) => GARMENTS.presets.find((preset) => preset.name === name);
+/**
+ * The kinds of garment the Outfit tab lists in each place (realistic-garments.json `kinds`): [name, label, slot,
+ * styles (the presets that are this kind, the first its picture), says]. Each preset is one kind's style.
+ */
+export const REALISTIC_KINDS = GARMENTS.kinds.map(({ name, label, presets, says }) => [
+  name,
+  label,
+  GARMENTS.families[garmentPreset(presets[0]).family].slot,
+  presets,
+  says,
+]);
+/** The kind a garment preset is a style of (REALISTIC_KINDS' entry), or undefined. */
+export const kindOf = (preset) => REALISTIC_KINDS.find(([, , , styles]) => styles.includes(preset));
 /** A family's options as [option, { label, says, values: [[value, label, patch]] }], in the spec's order. */
 export const optionsOf = (family) => Object.entries(GARMENTS.families[family]?.options ?? {});
 /**
