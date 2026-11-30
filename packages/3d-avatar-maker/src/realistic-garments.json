@@ -2375,6 +2375,27 @@
         "leg": "hem"
       },
       "picture": "plain",
+      "base": "skinny",
+      "bases": {
+        "skinny": {},
+        "straight": {
+          "knee": 0.068,
+          "hem": 0.066
+        },
+        "bootcut": {
+          "knee": 0.06,
+          "hem": 0.08
+        },
+        "flare": {
+          "knee": 0.056,
+          "hem": 0.11
+        },
+        "wide": {
+          "thigh": 0.105,
+          "knee": 0.105,
+          "hem": 0.115
+        }
+      },
       "options": {
         "rise": {
           "label": "Rise",
@@ -2556,6 +2577,47 @@
                   "front": 0.13,
                   "back": 0.12
                 }
+              }
+            ]
+          ]
+        },
+        "legs": {
+          "label": "Leg shape",
+          "says": "The shape of the legs under the crotch: skinny (close all the way down), straight (the same width from the knee down), bootcut (opening a little from the knee), flared (close to the knee, wide at the hem) or wide (loose from the thigh down).",
+          "values": [
+            [
+              "skinny",
+              "Skinny",
+              {
+                "base": "skinny"
+              }
+            ],
+            [
+              "straight",
+              "Straight",
+              {
+                "base": "straight"
+              }
+            ],
+            [
+              "bootcut",
+              "Bootcut",
+              {
+                "base": "bootcut"
+              }
+            ],
+            [
+              "flare",
+              "Flared",
+              {
+                "base": "flare"
+              }
+            ],
+            [
+              "wide",
+              "Wide",
+              {
+                "base": "wide"
               }
             ]
           ]
@@ -2778,6 +2840,7 @@
         "high_leggings",
         "seamless_leggings",
         "capri_leggings",
+        "flared_leggings",
         "bike_shorts",
         "booty_shorts",
         "dolphin_shorts"
@@ -2786,8 +2849,8 @@
     {
       "name": "pants",
       "label": "Pants",
-      "says": "Jeans, leather pants and denim shorts.",
-      "presets": ["skinny_jeans", "leather_pants", "denim_shorts"]
+      "says": "Jeans and leather pants, skinny, straight, bootcut or wide, and denim shorts.",
+      "presets": ["skinny_jeans", "leather_pants", "denim_shorts", "straight_jeans", "bootcut_jeans", "wide_leg_jeans"]
     },
     {
       "name": "skirt",
@@ -3486,6 +3549,20 @@
       "says": "High-waisted leggings to mid-calf."
     },
     {
+      "name": "flared_leggings",
+      "label": "Flared leggings",
+      "family": "pants",
+      "options": {
+        "rise": "high",
+        "length": "full",
+        "legs": "flare",
+        "style": "plain"
+      },
+      "fabric": "stretch",
+      "colour": "#26262c",
+      "says": "High-waisted leggings, close to the knee and flaring out to the hem."
+    },
+    {
       "name": "bike_shorts",
       "label": "Bike shorts",
       "family": "pants",
@@ -3555,6 +3632,48 @@
       "fabric": "leather",
       "colour": "#1a1a1c",
       "says": "High-waisted skin-tight leather pants made like jeans."
+    },
+    {
+      "name": "straight_jeans",
+      "label": "Straight-leg jeans",
+      "family": "pants",
+      "options": {
+        "rise": "regular",
+        "length": "full",
+        "legs": "straight",
+        "style": "jeans"
+      },
+      "fabric": "denim_washed",
+      "colour": "#4a6a94",
+      "says": "Straight-leg jeans: the same width from the knee down, with a fly and button, front and back pockets and belt loops."
+    },
+    {
+      "name": "bootcut_jeans",
+      "label": "Bootcut jeans",
+      "family": "pants",
+      "options": {
+        "rise": "regular",
+        "length": "full",
+        "legs": "bootcut",
+        "style": "jeans"
+      },
+      "fabric": "denim",
+      "colour": "#2f4566",
+      "says": "Bootcut jeans, opening a little from the knee down to the hem."
+    },
+    {
+      "name": "wide_leg_jeans",
+      "label": "Wide-leg jeans",
+      "family": "pants",
+      "options": {
+        "rise": "high",
+        "length": "full",
+        "legs": "wide",
+        "style": "jeans"
+      },
+      "fabric": "denim_washed",
+      "colour": "#7d97b8",
+      "says": "High-waisted wide-leg jeans, loose from the thigh down."
     },
     {
       "name": "denim_shorts",

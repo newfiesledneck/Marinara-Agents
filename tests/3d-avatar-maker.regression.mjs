@@ -2045,17 +2045,20 @@ for (const figure of Object.values(made)) figure.dispose();
       const { geometryOf, load } = await import("../packages/3d-avatar-maker/src/kitfiles.js");
       const marks = (await load("realistic-body.pack.png")).landmarks;
       assert.ok(marks?.heights?.crotch > 0, "the Realistic body's file has its landmarks");
-      const parts = (await load("realistic-cloth-pants.pack.png")).meshes.map((each) => ({
-        part: each.part,
-        geometry: geometryOf(each),
-      }));
+      // (The skinny legs' base, which every other choice is cut from; the leg shapes are checked on their own, below.)
+      const pantsOf = async (base) =>
+        (await load(`realistic-cloth-pants-${base}.pack.png`)).meshes.map((each) => ({
+          part: each.part,
+          geometry: geometryOf(each),
+        }));
+      const parts = await pantsOf("skinny");
       const { options } = looks.REALISTIC_GARMENTS.families.pants;
       // (A family's style finishes its edges but doesn't move them: every combination of the other options with
       // its first style, and each other style once.)
       // (Every value of each option but the edges' style, then each style once; the splits are checked on their own,
       // below, as each of them over every other choice made the cuts too many.)
       const combinations = (family) => {
-        const { style, split, splitAt, splitHeight, ...shaping } = family;
+        const { style, split, splitAt, splitHeight, legs, ...shaping } = family;
         const all = Object.entries(shaping).reduce(
           (list, [option, { values }]) =>
             list.flatMap((chosen) => values.map(([value]) => ({ ...chosen, [option]: value }))),
@@ -2163,6 +2166,35 @@ for (const figure of Object.values(made)) figure.dispose();
           const button = cut.find(({ geometry }) => geometry.attributes.anchor.array.includes(1));
           assert.equal(button.part, "trim", `${named}: the button is on the band`);
         }
+      // Leg shapes (the pants' bases, make_realistic.py leg_shaped): each leg round its middle, at the knee and just
+      // over the hem. Straight is wider than skinny at the hem, bootcut and flared open out from the knee (flared
+      // most), and wide is loose at the knee too.
+      {
+        const widths = {};
+        for (const legs of options.legs.values.map(([value]) => value)) {
+          const variant = variantOf("pants", { legs });
+          assert.equal(variant.file, `pants-${legs}`, `${legs} legs: cut from their own base`);
+          const leg = pointsOf(cutMeshes(await pantsOf(legs), variant, marks)).filter(([x]) => x > 0.02);
+          const roundAt = (z) => {
+            const ring = leg.filter((point) => Math.abs(point[2] - z) < 0.01);
+            const [mx, my] = [0, 1].map(
+              (c) => (Math.min(...ring.map((p) => p[c])) + Math.max(...ring.map((p) => p[c]))) / 2,
+            );
+            return Math.max(...ring.map(([x, y]) => Math.hypot(x - mx, y - my)));
+          };
+          widths[legs] = { knee: roundAt(marks.heights.knee), hem: roundAt(marks.heights.ankle + 0.07) };
+        }
+        const shown = JSON.stringify(widths, (_, value) =>
+          typeof value === "number" ? Number(value.toFixed(3)) : value,
+        );
+        assert.ok(
+          widths.straight.hem > widths.skinny.hem + 0.015,
+          `straight legs are wider at the hem than skinny (${shown})`,
+        );
+        assert.ok(widths.bootcut.hem > widths.bootcut.knee - 0.005, `bootcut legs open from the knee (${shown})`);
+        assert.ok(widths.flare.hem > widths.flare.knee + 0.03, `flared legs flare from the knee (${shown})`);
+        assert.ok(widths.wide.knee > widths.skinny.knee + 0.03, `wide legs are loose at the knee (${shown})`);
+      }
       const leggings = cutMeshes(parts, variantOf("pants", { style: "plain" }), marks);
       assert.ok(
         leggings.every(({ geometry }) => !geometry.attributes.raise),

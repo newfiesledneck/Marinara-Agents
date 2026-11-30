@@ -1,5 +1,10 @@
 # 3D Avatar Maker release notes
 
+## 0.1.58 — 2026-11-29
+
+- Pants and leggings have a Leg shape: skinny, straight, bootcut, flared or wide.
+- New ready-made pants: straight-leg, bootcut and wide-leg jeans, and flared leggings.
+
 ## 0.1.57 — 2026-11-29
 
 - Jeans, leather pants and denim shorts have real pockets: the front pockets are cut open with the pocket showing inside, and the back pockets, the fly and the belt loops are sewn on, all topstitched, at every rise and length.
