@@ -1813,10 +1813,19 @@ where they meet the waistline.
   at half as made.
 - The test checks a skirt faces out, and a tee tucked into jeans and a skirt and untucked over them.
 
+## Built: the denim miniskirt with the jeans' pieces (0.1.62)
+
+The user asked for the denim miniskirt next: skirts in the jeans style now have the jeans' pieces built on (scoop
+pockets, rivets, a fly, belt loops, patch pockets behind, a button and a zip), on every cut, waist and length. Their
+picture is the skirt's seams, the yoke and the middle in front under the fly (`skirt-denim-{rise}`, `_jeans`
+`built`); the painted-pocket pictures are gone.
+
 ## Next, in order
 
-1. **More for pants:** a choice of metal colour, a pressed crease down trousers' legs, a suiting and a twill fabric
-   (downloads, with the user's OK), and the denim miniskirt with the jeans' pieces.
+1. **Distressed jeans:** ragged hems on legs and skirts, and tears at places the user picks (thighs in front and
+   behind, the sides, over a buttock), the skin showing through.
+2. **More for pants:** a choice of metal colour, a pressed crease down trousers' legs, a suiting and a twill fabric
+   (downloads, with the user's OK).
 2. **A top knotted under the bust.**
 3. **Fit the accessories to this body:** the Accessories pack's jewellery, glasses, hats, horns, tails, wings and
    things to hold (`assets/models/packs`), then race presets with them (pointed ears are already a slider).

@@ -1,5 +1,9 @@
 # 3D Avatar Maker release notes
 
+## 0.1.62 — 2026-11-29
+
+- Denim skirts have real pockets, a fly, belt loops, rivets, a button and a zip, like the jeans, on every cut, waist and length.
+
 ## 0.1.61 — 2026-11-29
 
 - Tops can be tucked in: cut along the waistband of the pants or skirt worn with them and worn under it. Untucked, a top lies over a skirt as it does over pants.

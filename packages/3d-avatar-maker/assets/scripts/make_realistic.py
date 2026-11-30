@@ -1849,8 +1849,10 @@ def _jeans(F, top_at, band_width, behind, infront, middle_seams=False, built=Fal
          (cx - 0.005, top_at(cx, back) - band_width - 0.007)],
         behind if back else infront, closed=True, mirror=True)
     yoke_line = ("line", dict(shape=lambda P: np.where(behind(P), yoke(P), 1.0), rows=(0.003, 0.009)))
+    # (A skirt's middle in front, under where its fly ends: a seam of its own, topstitched.)
+    middle = ("line", dict(shape=detail.polyline([(0.0, cf - 0.13), (0.0, -1.0)], infront, mirror=False), rows=(0.003, -0.003)))
     if built:
-        return [yoke_line]
+        return [yoke_line] if middle_seams else [yoke_line, middle]
     out = [
         yoke_line,
         ("patch", dict(shape=detail.polyline(pocket, behind, closed=True), rows=(0.002, 0.008))),
@@ -1861,7 +1863,7 @@ def _jeans(F, top_at, band_width, behind, infront, middle_seams=False, built=Fal
         ("rivet", dict(points=[(0.0, top_at(0.0, False) - band_width / 2)], side=infront, radius=0.008)),
     ]
     if not middle_seams:
-        out.append(("line", dict(shape=detail.polyline([(0.0, cf - 0.13), (0.0, -1.0)], infront, mirror=False), rows=(0.003, -0.003))))
+        out.append(middle)
     return out
 
 
@@ -1919,8 +1921,9 @@ def _details(F):
     for rise, _label, patch in skirt["options"]["rise"]["values"]:
         edge = _edge_with(skirt["edges"]["top"], patch.get("top", {}))
         top_at = lambda x, back, edge=edge: float(_level(F, edge, np.array([x, 0.5 if back else -0.5, _height(F, edge)])))
-        out[f"skirt-jeans-{rise}"] = [seams, ("stitch", dict(line="seam", at=(0.003, 0.0095), where=lambda P, top=_height(F, edge): z(P) < top - band_width)),
-                                      *_jeans(F, top_at, band_width, behind, infront)]
+        # (Skirts' jeans style is built with its pockets, fly, loops and metal too, as pants' is: realistic-cut.js sewOn.)
+        out[f"skirt-denim-{rise}"] = [seams, ("stitch", dict(line="seam", at=(0.003, 0.0095), where=lambda P, top=_height(F, edge): z(P) < top - band_width)),
+                                      *_jeans(F, top_at, band_width, behind, infront, built=True)]
     return out
 
 
