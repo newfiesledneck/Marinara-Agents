@@ -39,6 +39,10 @@
     "reach": 1,
     "mm": 47.6
   },
+  "head_size": {
+    "reach": 2,
+    "mm": 100
+  },
   "asymmetry": {
     "reach": 1,
     "mm": 17

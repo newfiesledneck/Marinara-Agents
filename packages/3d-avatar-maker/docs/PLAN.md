@@ -1866,6 +1866,25 @@ The user asked for the rough edges to be checked first:
 - Left: a small notch where a belt loop's foot meets a tee's hem behind; faint short dashes under a denim skirt's
   pockets; a thin pale sliver under the booty shorts behind.
 
+## Built: races, a head size and fantasy skins (0.1.68)
+
+The user asked for the accessories next, with race presets. The races come first, from what the body has:
+
+- **Race** (the Body tab's first page, `looks.js` `RACES`, `racePatch`): human, elf, half-elf, dwarf, halfling,
+  gnome, half-orc, tiefling. Each is the height, sliders (`RACE_SHAPES`), skin colour and eyes it sets, and a long
+  beard for a dwarf man without one. Picking another race puts back every slider any race sets, the height and the
+  skin's colour; the eyes and a beard stay, as a look's own. The look keeps `realRace` for the page to show; an old
+  look's `race` (the retired bodies') is still dropped.
+- **Head size** (`head_size`, Build): made in the maker, not the body's file (`realistic.js` `addHeadSize`). Every
+  point the Head and eye joints carry moves out from the Head joint by a fifth at the key's end, as much as those
+  joints carry it, so the neck blends in and what's tied to the skin follows. Its track runs to twice its key,
+  0.6 to 1.4 times (`dev/reach.mjs` `MADE`). A dwarf's head is 1.16, a halfling's 1.2, a gnome's 1.36.
+- **Fantasy skin** (`colours.skin`, `realSkinTint`, `SKIN_COLOURS`): the colour's hue over the skin's light and
+  dark, and half of the colour itself, for its depth. It's kept off the painted underwear (`bareMask`: the part's
+  light picture with and without it compared), and the flush under it shows that much less.
+- Next for races: horns (four styles), tusks (two) and a tail on springs, made in Blender by ThatOneCan for this
+  body (being built), then picture tiles for the Race page.
+
 ## Next, in order
 
 1. **Accessories and race presets** (the user's order): then more options on what's there, then new items.

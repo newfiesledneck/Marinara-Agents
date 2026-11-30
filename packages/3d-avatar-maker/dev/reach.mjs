@@ -32,7 +32,9 @@ export const REACH_FOR = 0.006;
 export const MOST_REACH = 3;
 const KEPT_GROUPS = new Set(["Features", "Fantasy"]);
 /** Sliders whose track runs further by choice, not because their key is weak: the bust, for larger chests. */
-const FURTHER = { breasts: 2, eye_tilt: 1.5, inner_corners: 1.5 };
+const FURTHER = { breasts: 2, eye_tilt: 1.5, inner_corners: 1.5, head_size: 2 };
+/** Sliders the maker makes itself, not in the body's file: how far a key's full weight moves the body, metres. */
+const MADE = { head_size: 0.05 }; // (realistic.js addHeadSize: a fifth of the crown's 0.25 m from the Head joint)
 
 const file = await kit.load("realistic-body.pack.png");
 /** The furthest any point moves at a key's full weight, metres. */
@@ -53,7 +55,7 @@ function furthest(key) {
 
 const out = {};
 for (const [key, , tab, , , , group] of REALISTIC_SHAPES) {
-  const most = furthest(key);
+  const most = MADE[key] ?? furthest(key);
   const longer = tab === "face" && !KEPT_GROUPS.has(group) && most > 0 && most < REACH_FOR;
   // (In halves, so the track's ends are plain numbers.)
   const reach = FURTHER[key] ?? (longer ? Math.min(MOST_REACH, Math.ceil((REACH_FOR / most) * 2) / 2) : 1);

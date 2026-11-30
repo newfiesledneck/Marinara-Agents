@@ -1,5 +1,11 @@
 # 3D Avatar Maker release notes
 
+## 0.1.68 — 2026-11-29
+
+- Races: the Body tab has a Race page with human, elf, half-elf, dwarf, halfling, gnome, half-orc and tiefling. Each sets the height, build, head, face, ears, skin colour and eyes it's known for, with the sliders and colours that are already there, so everything can still be changed. Horns, tusks and a tail are still to come.
+- A Head size slider makes the whole head larger or smaller, with its eyes, hair and anything on it.
+- Fantasy skin colours: red, crimson, purple, blue, green, grey-green, grey, ash white, gold or a colour of your own, laid over the skin on the Skin page. The skin keeps its own light and dark, and the painted underwear keeps its colour.
+
 ## 0.1.67 — 2026-11-29
 
 - A top worn over a skirt no longer shows the skirt's waistband and belt loop through it behind.

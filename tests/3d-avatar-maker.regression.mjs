@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Box3, Color } from "three";
+import { Box3, Color, Vector3 } from "three";
 
 const kitRoot = join(dirname(fileURLToPath(import.meta.url)), "../packages/3d-avatar-maker/kit");
 globalThis.fetch = async (url) => {
@@ -87,6 +87,39 @@ const VRM_REQUIRED = [
   for (const field of ["shape", "clothes", "hair", "race"])
     assert.equal(dropped[field], undefined, `an old look's ${field} is left out`);
   assert.equal(checkLook({}).body, REALISTIC, "every look is the Realistic body's");
+}
+
+// ── Races: a start made of the sliders and colours, each put back by the next race picked ──
+{
+  const { RACES, RACE_SHAPES, racePatch, SKIN_TINT_USUAL } = looks;
+  const man = { realShape: { gender: -1 } };
+  for (const [value, , , sets] of RACES) {
+    const patch = racePatch(value, man);
+    const look = checkLook({ ...man, ...patch, realShape: { ...man.realShape, ...patch.realShape } });
+    for (const [key, at] of Object.entries(sets.shape ?? {}))
+      assert.equal(look.realShape[key], at, `${value}: its ${key} is within the slider's range`);
+    assert.equal(look.height ?? 1, sets.height ?? 1, `${value}: its height`);
+    assert.equal(look.colours?.skin, sets.skin, `${value}: its skin's colour`);
+    assert.equal(look.realRace, value === "human" ? undefined : value, `${value}: kept as the race picked`);
+  }
+  assert.equal(racePatch("dwarf", man).realBeard, "long", "a dwarf man is given a beard");
+  assert.equal(racePatch("dwarf", { ...man, realBeard: "goatee" }).realBeard, undefined, "but keeps his own");
+  assert.equal(racePatch("dwarf", { realShape: { gender: 1 } }).realBeard, undefined, "and a dwarf woman has none");
+  const human = racePatch("human", man);
+  for (const key of RACE_SHAPES) assert.equal(human.realShape[key], undefined, `Human puts ${key} back`);
+  assert.deepEqual([human.height, human.colours.skin], [1, undefined], "and the height and skin's colour");
+  assert.equal(racePatch("martian"), null, "no such race");
+  assert.equal(checkLook({ realRace: "martian" }).realRace, undefined, "an unknown race is left out");
+  const tinted = checkLook({ colours: { skin: 0x9e2a24 }, realSkinTint: 3 });
+  assert.deepEqual([tinted.colours.skin, tinted.realSkinTint], [0x9e2a24, 1], "a skin colour, as much as 1 at most");
+  // (The colour is over the skin, not the painted underwear; the blood under it shows that much less.)
+  const { paintsOf } = await import("../packages/3d-avatar-maker/src/realistic.js");
+  const red = { realShape: { gender: 1 }, colours: { skin: 0x9e2a24 } };
+  const masks = (look) => paintsOf("torso", look, new Color()).map((paint) => paint.mask);
+  assert.ok(masks(red).includes("made-bare-torso-female"), "the skin's colour misses the underwear");
+  assert.ok(masks({ ...red, realBare: true }).includes("made-all"), "and is everywhere with none");
+  const warmth = (look) => paintsOf("arms", look, new Color()).find((paint) => paint.colour !== "#9e2a24")?.strength;
+  assert.ok(warmth(red) < warmth({}) * (1 - SKIN_TINT_USUAL) + 1e-6, "the flush shows less under it");
 }
 
 // ── Stubble in a look ──
@@ -181,6 +214,11 @@ const VRM_REQUIRED = [
     const { reach: times, mm } = reach[key] ?? {};
     assert.ok(times >= 1 && times <= 3, `${key}: its track runs 1 to 3 times its key (${times})`);
     assert.deepEqual(SHAPE_RANGE[key], [both ? -times : 0, times], `${key}: its range`);
+    // (And the head's size, made by the maker, not in the body's file: its track twice its key, 0.6 to 1.4 times.)
+    if (key === "head_size") {
+      assert.deepEqual([times, mm], [2, 100], "head_size: as dev/reach.mjs makes it");
+      continue;
+    }
     if (tab === "body" && key !== "breasts") assert.equal(times, 1, `${key}: a body slider keeps its key's end`);
     if (group === "Features" || group === "Fantasy") assert.equal(times, 1, `${key}: keeps its key's end`);
     let furthest = 0;
@@ -355,6 +393,22 @@ for (const [name, figure] of Object.entries(made)) {
     "a short look is shorter, a tall one taller",
   );
 }
+// ── The head's size: the head, its eyes and its hair larger round the Head joint, the body as it was ──
+{
+  const at = (figure, name) => figure.bones.get(name).getWorldPosition(new Vector3());
+  const crown = (figure) => new Box3().setFromObject(figure.meshes.find((mesh) => mesh.name === "skin_head")).max.y;
+  const big = await createAvatar(startOf("female", { realShape: { gender: 1, head_size: 1 } }), "Test", "auto");
+  const small = await createAvatar(startOf("female", { realShape: { gender: 1, head_size: -1 } }), "Test", "auto");
+  const eyes = (figure) => at(figure, "eye_l").distanceTo(at(figure, "eye_r"));
+  assert.ok(Math.abs(eyes(big) / eyes(made.plain) - 1.2) < 0.01, "a larger head's eyes a fifth further apart");
+  assert.ok(Math.abs(eyes(small) / eyes(made.plain) - 0.8) < 0.01, "a smaller one's a fifth nearer");
+  assert.ok(at(big, "Head").distanceTo(at(made.plain, "Head")) < 1e-4, "the Head joint where it was");
+  const above = (figure) => crown(figure) - at(figure, "Head").y;
+  assert.ok(Math.abs(above(big) / above(made.plain) - 1.2) < 0.02, "the crown a fifth higher above it");
+  assert.ok(at(big, "spine_02").distanceTo(at(made.plain, "spine_02")) < 1e-4, "the body as it was");
+  big.dispose();
+  small.dispose();
+}
 
 // ── A slimmed geometry keeps only what's drawn ──────────────────────────────
 {
@@ -436,7 +490,7 @@ assert.throws(() => readGlb(new Uint8Array(30)), /isn't a \.glb/u);
   const { exportVrm, VRM_LICENSE_URL, vrmMeta, vrmTerms } = await import("../packages/3d-avatar-maker/src/exporter.js");
   const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
   const { VRMLoaderPlugin } = await import("@pixiv/three-vrm");
-  const { Object3D, Vector3 } = await import("three");
+  const { Object3D } = await import("three");
   const { FACE_MOVES } = await import("../packages/3d-avatar-maker/src/face.js");
   const longHair = unpainted(await createAvatar(startOf("female", { realHair: "eve" }), "Test", "auto"));
   const dressed = unpainted(
@@ -2896,7 +2950,7 @@ for (const figure of Object.values(made)) figure.dispose();
       assert.ok(menu.includes(field), `its menu offers ${field.split(/[ :(]/u)[0]}`);
     const madeUp = gen.designedLook(start({ makeup: { blush: { colour: 0xd9838b, amount: 0.4 } } }), {
       makeup: { eyeshadow: { colour: "#6a4fa0", amount: 0.7 }, lipstick: { amount: 0.6 } },
-      colours: { lips: "#aa2233", nails: "#b91c3c", skin: "#ffffff" },
+      colours: { lips: "#aa2233", nails: "#b91c3c", skin: "#9e2a24", teeth: "#ffffff" },
       stubble: { shape: "light", colour: "#553311" },
       toenails: false,
     }).look;
@@ -2904,9 +2958,9 @@ for (const figure of Object.values(made)) figure.dispose();
     assert.deepEqual(madeUp.makeup.blush, { colour: 0xd9838b, amount: 0.4 }, "over the makeup there was");
     assert.equal(madeUp.makeup.lipstick.amount, 0.6);
     assert.deepEqual(
-      [madeUp.colours.lips, madeUp.colours.nails, madeUp.colours.skin],
-      [0xaa2233, 0xb91c3c, undefined],
-      "its lips and nails are this body's colours; a colour it doesn't have isn't kept",
+      [madeUp.colours.lips, madeUp.colours.nails, madeUp.colours.skin, madeUp.colours.teeth],
+      [0xaa2233, 0xb91c3c, 0x9e2a24, undefined],
+      "its lips, nails and a fantasy skin are this body's colours; a colour it doesn't have isn't kept",
     );
     assert.equal(madeUp.stubble.colour, 0x553311);
     assert.equal(madeUp.toenails, false);

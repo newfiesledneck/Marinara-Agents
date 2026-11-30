@@ -4,6 +4,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.68",
+          "date": "2026-11-29",
+          "notes": "- Races: the Body tab has a Race page with human, elf, half-elf, dwarf, halfling, gnome, half-orc and tiefling. Each sets the height, build, head, face, ears, skin colour and eyes it's known for, with the sliders and colours that are already there, so everything can still be changed. Horns, tusks and a tail are still to come.\n- A Head size slider makes the whole head larger or smaller, with its eyes, hair and anything on it.\n- Fantasy skin colours: red, crimson, purple, blue, green, grey-green, grey, ash white, gold or a colour of your own, laid over the skin on the Skin page. The skin keeps its own light and dark, and the painted underwear keeps its colour.",
+          "highlight": false
+        },
+        {
           "version": "0.1.67",
           "date": "2026-11-29",
           "notes": "- A top worn over a skirt no longer shows the skirt's waistband and belt loop through it behind.",
@@ -115,12 +121,6 @@
           "version": "0.1.49",
           "date": "2026-11-29",
           "notes": "- Tops and pants have a Fit: skin-tight, fitted, relaxed or baggy. Relaxed and baggy were let out and settled on the body in Blender's cloth simulation, so they fall from the bust and hang easy, with clean hems at the same length.\n- Ribbed and elastic cuffs and hems still pull in on a relaxed or baggy fit.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.48",
-          "date": "2026-11-29",
-          "notes": "- Clothes have real thickness: each fabric has its own (satin thin, denim and knits thicker), and two new sliders under each garment, Thickness and Hem thickness, make it thinner or thicker.\n- Edges show the cloth's thickness: hems, bands and bindings are a rounded fold, bonded and lace edges are cut flat, and no edge stands off the skin.\n- The cloth just past an elastic, a ribbed cuff or a casing puffs out a little over it, as gathered cloth does.",
           "highlight": false
         }
       ]

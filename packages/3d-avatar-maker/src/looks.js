@@ -4,12 +4,14 @@
 //   { body,                            "realistic": the one body (realistic.js)
 //     height,                          a share of a usual adult's height (HEIGHTS)
 //     realShape: { gender, … },        its sliders (REALISTIC_SHAPES), each -1 or 0 to 1
-//     realTone, realFlush, realFreckles,  its skin's tone (0 light to 1 dark), the flush of blood under it and
-//                                      freckles, 0 to 1
+//     realRace,                        the race last picked (RACES): what it set is in the fields here
+//     realTone, realFlush, realFreckles, realSkinTint,  its skin's tone (0 light to 1 dark), the flush of blood
+//                                      under it, freckles and how much of a fantasy colour (colours.skin), 0 to 1
 //     realHair, hairTint,              a hair style (REALISTIC_HAIR) and its colour (0xRRGGBB)
 //     realBrows, realBeard,            a brow style (1 … REALISTIC_BROWS) and a beard (REALISTIC_BEARDS)
 //     eyePicture,                      an eye picture (EYE_PICTURES), or "tint": the grey iris in colours.eyes
-//     colours: { eyes, brows, beard, lips, nails },  REALISTIC_COLOURS, each 0xRRGGBB
+//     colours: { eyes, brows, beard, lips, nails, skin },  REALISTIC_COLOURS, each 0xRRGGBB (skin: a fantasy
+//                                      skin's colour over its tone, as much as realSkinTint says)
 //     makeup: { eyeshadow: { colour, amount }, eyeliner, blush, lipstick: { amount } },  MAKEUP_LAYERS
 //     stubble: { shape, density, colour },  stubble painted on the skin (STUBBLE)
 //     toenails, realBare,              painted toenails or not; its painted underwear off
@@ -80,7 +82,7 @@ export function checkLook(raw) {
   // (Its painted underwear is on unless this is set.)
   if (raw.realBare === true) look.realBare = true;
   // Its skin's own colour (realistic.js): the flush of blood under it (missing: REALISTIC_FLUSH_USUAL) and freckles, 0…1.
-  for (const field of ["realFlush", "realFreckles"])
+  for (const field of ["realFlush", "realFreckles", "realSkinTint"])
     if (Number.isFinite(raw[field])) look[field] = Math.round(Math.max(0, Math.min(1, raw[field])) * 1000) / 1000;
   // Its clothes: { slot: { item, options, colour, colour2, blend, trims, fabric, thickness, hemThickness } }, each a
   // garment of that slot's, its options, colours, fabric and thicknesses its own if given (docs/GARMENTS.md).
@@ -175,6 +177,8 @@ export function checkLook(raw) {
   }
   if (Object.keys(makeup).length) look.makeup = makeup;
   if (typeof raw.preset === "string" && raw.preset.trim()) look.preset = raw.preset.trim().slice(0, PRESET_NAME);
+  // (The race last picked, RACES, for the Race page to show: what it set is in the sliders and colours.)
+  if (RACES.some(([value]) => value === raw.realRace) && raw.realRace !== "human") look.realRace = raw.realRace;
   // Which of the hair, bust and buttocks move on springs, and how much (physics.js): { part: { on, amount } },
   // only where it differs from the usual (on, amount 1).
   const physics = checkPhysics(raw.physics);
@@ -315,6 +319,15 @@ export const REALISTIC_SHAPES = [
     "Build",
   ],
   ["old", "Age", "body", "An older face and body.", ["Min", "Old"], false, "Build"],
+  [
+    "head_size",
+    "Head size",
+    "body",
+    "The whole head larger or smaller, with its eyes, hair and what's worn on it, as a dwarf's, halfling's or gnome's is larger for their height.",
+    ["Smaller", "Larger"],
+    true,
+    "Build",
+  ],
   [
     "asymmetry",
     "Asymmetry",
@@ -1189,6 +1202,138 @@ export const EYE_PICTURES = [
   ["dragon", "Dragon"],
   ["anime-navy", "Anime, navy (trial)"],
 ];
+/**
+ * Skin colours beyond a human's, for a tiefling's, an orc's or any fantasy skin: [hex, label]. A look's
+ * colours.skin is laid over its skin as much as `realSkinTint` (0…1, missing: SKIN_TINT_USUAL) says, keeping the
+ * skin's own light and dark (realistic.js paintsOf).
+ */
+export const SKIN_COLOURS = [
+  [0xb03a2e, "Red"],
+  [0x7a1e26, "Crimson"],
+  [0x8a4a8a, "Purple"],
+  [0xa890c8, "Lavender"],
+  [0x2e4e9e, "Deep blue"],
+  [0x6a9ad8, "Sky blue"],
+  [0x3e8a5a, "Green"],
+  [0x7a8a5a, "Grey-green"],
+  [0x8a8a92, "Grey"],
+  [0xc8c8d0, "Ash white"],
+  [0xc89a3a, "Gold"],
+  [0x3a3440, "Charcoal"],
+];
+export const SKIN_TINT_USUAL = 0.85;
+/**
+ * The races (the Body tab's Race): [value, label, what it is, what it sets]. A race is a start, made from the
+ * sliders and colours anyone can change: its height, build, head and face (`shape`, slider values; a dwarf's,
+ * halfling's or gnome's larger head is head_size), its skin's colour (`skin`, SKIN_COLOURS) and eyes (`eyes`:
+ * an eye picture or a colour), and a beard for a dwarf man. Picking one puts back what another race set
+ * (RACE_SHAPES, the height and the skin's colour), so Human is the body as it was; the eyes and a beard it
+ * gave are kept, as they're a look's own too.
+ */
+export const RACES = [
+  ["human", "Human", "The body as it is made.", {}],
+  [
+    "elf",
+    "Elf",
+    "Slender and a little long in the leg, with high cheekbones, upswept eyes and tall pointed ears.",
+    {
+      shape: { ectomorph: 0.5, proportions: 0.3, pointed_ears: 1, cheekbones: 0.6, eye_tilt: 0.5, jaw_width: -0.4 },
+    },
+  ],
+  [
+    "half-elf",
+    "Half-elf",
+    "Halfway between a human and an elf: a little slighter, the ears half pointed.",
+    { shape: { ectomorph: 0.25, proportions: 0.15, pointed_ears: 0.5, cheekbones: 0.3, eye_tilt: 0.25 } },
+  ],
+  [
+    "dwarf",
+    "Dwarf",
+    "Short and broad, with short legs, a strong brow and nose, a short neck and a larger head; a long beard on a man.",
+    {
+      height: 0.8,
+      shape: {
+        proportions: -1,
+        head_size: 0.8,
+        endomorph: 0.6,
+        muscular: 0.5,
+        neck_length: -0.8,
+        brow_ridge: 0.7,
+        nose_width: 0.6,
+        jaw_width: 0.6,
+      },
+      beard: "long",
+    },
+  ],
+  [
+    "halfling",
+    "Halfling",
+    "Small, with a child's height but a grown face, a larger head, round cheeks and ears a little pointed.",
+    { height: 0.58, shape: { proportions: -0.4, head_size: 1, endomorph: 0.3, cheek_fat: 0.7, pointed_ears: 0.3 } },
+  ],
+  [
+    "gnome",
+    "Gnome",
+    "Smaller still, with a large head, big eyes, a long nose and pointed ears.",
+    {
+      height: 0.6,
+      shape: { proportions: -0.6, head_size: 1.8, eye_size: 0.8, nose_out: 0.8, nose_width: 0.4, pointed_ears: 0.5 },
+    },
+  ],
+  [
+    "half-orc",
+    "Half-orc",
+    "Tall and heavy-set, with a heavy brow and jaw, a broad flat nose, grey-green skin and amber eyes.",
+    {
+      height: 1.05,
+      shape: {
+        muscular: 0.7,
+        mesomorph: 0.6,
+        brow_ridge: 1,
+        jaw_width: 0.8,
+        nose_width: 0.8,
+        nose_root: -0.6,
+        fangs: 0.4,
+        pointed_ears: 0.3,
+      },
+      skin: 0x7a8a5a,
+      eyes: 0x9a7a2a,
+    },
+  ],
+  [
+    "tiefling",
+    "Tiefling",
+    "Human in build, with red skin, gold eyes, sharp canines and ears a little pointed.",
+    { shape: { fangs: 0.3, pointed_ears: 0.4, cheekbones: 0.4 }, skin: 0x9e2a24, eyes: 0xe0a82a },
+  ],
+];
+/** The sliders a race sets, each put back when another is picked. */
+export const RACE_SHAPES = [...new Set(RACES.flatMap(([, , , sets]) => Object.keys(sets.shape ?? {})))];
+/**
+ * What picking race `value` changes in `look` (a patch for the panel's change: realShape and colours merged), or
+ * null for no such race.
+ */
+export function racePatch(value, look = {}) {
+  const race = RACES.find(([each]) => each === value);
+  if (!race) return null;
+  const sets = race[3];
+  const patch = {
+    realRace: value,
+    height: sets.height ?? 1,
+    realShape: Object.fromEntries(RACE_SHAPES.map((key) => [key, sets.shape?.[key]])),
+    colours: { skin: sets.skin },
+    realSkinTint: undefined,
+  };
+  if (sets.eyes) {
+    patch.eyePicture = TINT;
+    patch.colours.eyes = sets.eyes;
+  }
+  // (A dwarf man's beard, unless he has one.)
+  const male = (Number(look.realShape?.gender) || 0) < 0;
+  if (sets.beard && male && (!look.realBeard || look.realBeard === "none")) patch.realBeard = sets.beard;
+  return patch;
+}
+
 /** Eye colours: [hex, label]. */
 export const EYE_COLOURS = [
   [0x3b2a1e, "Dark brown"],
@@ -1365,7 +1510,7 @@ export const REALISTIC_FIELDS = [
   "realWear",
 ];
 /** The colours of a look: [field]. */
-export const REALISTIC_COLOURS = ["eyes", "brows", "beard", "lips", "nails"];
+export const REALISTIC_COLOURS = ["eyes", "brows", "beard", "lips", "nails", "skin"];
 
 /**
  * A look the AI designed for the Realistic body, as checked fields: only REALISTIC_FIELDS, each through
