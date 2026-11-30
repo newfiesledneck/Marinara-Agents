@@ -1,5 +1,9 @@
 # 3D Avatar Maker release notes
 
+## 0.1.66 — 2026-11-29
+
+- In a VRM saved with a toon look, worn patches and frayed edges keep their pale threads.
+
 ## 0.1.65 — 2026-11-29
 
 - Saved avatars keep tears, worn patches and ragged hems, with the skin showing through, in both .glb and .vrm files. Each distressed garment adds about a megabyte to the file.

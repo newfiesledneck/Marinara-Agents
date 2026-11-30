@@ -26,6 +26,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.66",
+          "date": "2026-11-29",
+          "notes": "- In a VRM saved with a toon look, worn patches and frayed edges keep their pale threads.",
+          "highlight": false
+        },
+        {
           "version": "0.1.65",
           "date": "2026-11-29",
           "notes": "- Saved avatars keep tears, worn patches and ragged hems, with the skin showing through, in both .glb and .vrm files. Each distressed garment adds about a megabyte to the file.",
@@ -137,12 +143,6 @@
           "version": "0.1.47",
           "date": "2026-11-29",
           "notes": "- Panties fit at the crotch: the gusset sits at the crotch instead of hanging down the inside of each thigh.\n- Low panties keep their sides whole at the hips, and a G-string's string goes all the way round the back.\n- Skin no longer shows through panties in flecks, and the small notch under one leg opening is gone.\n- The Censor tab's painted panties follow the crease of the leg, as the cheeky panties do.\n- The walk and the standing animations look more natural: feet under the hips, toes ahead, straighter arms, with no fighting stance.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.46",
-          "date": "2026-11-29",
-          "notes": "- Panties are one garment with choices: waist, waistband shape (straight, curved, high on the hips), cut (thong, tanga, Brazilian, cheeky, bikini, high-cut, hipster, brief, boyshorts, boxer briefs), band or string sides, and edges (elastic, lace trim, bonded, binding).\n- The leg line follows the crease of the leg from a narrow gusset, instead of running down the inner thigh.\n- Thirteen ready-made pairs, including a string bikini, a G-string, a tanga and lace-trimmed panties. The cheeky panties keep their name.\n- Less skin shows through tight clothes, and small gaps where seams cross no longer let skin through.",
           "highlight": false
         }
       ]

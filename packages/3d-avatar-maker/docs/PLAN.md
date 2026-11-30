@@ -1844,6 +1844,12 @@ The user asked whether frayed cloth could be saved in a .glb and a .vrm as sheer
 look is baked into one picture as it's saved, its holes cut out with glTF's alpha mask (`exporter.js`
 `frayedPicture`), about a megabyte a garment; checked by opening a saved file on the check page.
 
+## Built: pale threads in toon VRMs (0.1.66)
+
+The user asked for the worn threads to be pale in toon VRMs too: a frayed toon part's picture now holds its colour,
+its threads pale, the material white and its shade colour a share of that colour (`exporter.js`); checked by
+saving a toon .vrm and opening it on the check page.
+
 ## Next, in order
 
 1. **More for pants:** a choice of metal colour, a pressed crease down trousers' legs, a suiting and a twill fabric
