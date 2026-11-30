@@ -7,12 +7,13 @@
 //
 // The index (format 2, for the Realistic body; format 1's packs were fitted to the retired MakeHuman bodies):
 //   { format: 2, for: "3d-avatar-maker", body: BODY, name,
-//     pieces: { id: { label, slot, licence, author, source, credit, bundle, hides? } } }
+//     pieces: { id: { label, slot, licence, author, source, credit, bundle, hides?, sided? } } }
 // `slot` is one of looks.js ACCESSORY_SLOTS. A CC BY piece's `credit` goes into every file it's saved in. `hides`:
-// what's left out under it (HIDES: "hair", the hair under a hood or helmet that covers it).
+// what's left out under it (HIDES: "hair", the hair under a hood or helmet that covers it). `sided`: the side a piece
+// made for one side is on, "left" or "right" (the avatar's), so it can be worn on the other or both (looks.js SIDES).
 // Its bundle holds { joints, inverseBind, meshes: [{ piece, kind, roots, … }], pictures } (realistic-accessories.js).
 import { PACKAGE_ID } from "./kitfiles.js";
-import { ACCESSORY_SLOTS, PIECE_ID } from "./looks.js";
+import { ACCESSORY_SLOTS, PIECE_ID, wornAccessories } from "./looks.js";
 import { getJson } from "./util.js";
 
 /** The body the packs are fitted to: the Realistic body as made in 0.1.38. A pack for another is skipped. */
@@ -77,6 +78,7 @@ export function readPack(installed, index, taken = new Set()) {
         (Array.isArray(entry.hides) &&
           entry.hides.length <= HIDES.length &&
           entry.hides.every((word) => HIDES.includes(word)))) &&
+      (entry.sided === undefined || entry.sided === "left" || entry.sided === "right") &&
       typeof entry.bundle === "string" &&
       BUNDLE.test(entry.bundle) &&
       declared.includes(entry.bundle);
@@ -94,6 +96,7 @@ export function readPack(installed, index, taken = new Set()) {
       source,
       credit,
       hides: [...new Set(entry.hides ?? [])],
+      sided: entry.sided ?? null,
     });
   }
   return found;
@@ -127,8 +130,7 @@ export function loadPacks() {
 }
 
 /** Whether a look wears an accessory that leaves its hair out (`hides` "hair"). */
-export const hidesHair = (look) =>
-  Object.values(look?.realAccessories ?? {}).some((id) => ACCESSORIES.get(id)?.hides.includes("hair"));
+export const hidesHair = (look) => wornAccessories(look).some(({ id }) => ACCESSORIES.get(id)?.hides.includes("hair"));
 
 /** The pieces in `slot` (ACCESSORY_SLOTS) the installed packs have, in their packs' order. */
 export const accessoriesIn = (slot) => [...ACCESSORIES.values()].filter((piece) => piece.slot === slot);
@@ -139,8 +141,8 @@ export const accessoriesIn = (slot) => [...ACCESSORIES.values()].filter((piece) 
  */
 export const accessoryCredits = (look) => [
   ...new Set(
-    Object.values(look?.realAccessories ?? {})
-      .map((id) => ACCESSORIES.get(id)?.credit)
+    wornAccessories(look)
+      .map(({ id }) => ACCESSORIES.get(id)?.credit)
       .filter(Boolean),
   ),
 ];

@@ -35,10 +35,10 @@ const FFMPEG = process.env.FFMPEG || "ffmpeg";
 
 const ID = "3d-avatar-maker-wardrobe-accessories";
 // The pack's version: +0.0.01 for every committed rebuild, with a CHANGELOG.md entry, as the maker's.
-const VERSION = "0.3.02";
+const VERSION = "0.3.03";
 const NAME = "Accessories";
 // The first maker that reads this pack's format (src/packs.js format 2).
-const MAKER_VERSION = "0.1.73";
+const MAKER_VERSION = "0.1.74";
 // The maker's own Capability API, Engine provenance and range: a pack is only of use beside it.
 const ENGINE_MIN = "2.4.6";
 const MAX_ENGINE_EXCLUSIVE = "4.0.0";
@@ -143,7 +143,14 @@ for (const slot of slots) {
     MESH_KINDS,
   );
   bundlePaths.push(bundle);
-  for (const { id, spec } of found) {
+  for (const { id, spec, extras } of found) {
+    // (A piece made for one side, every root on it, says which: the maker can wear it on the other, or both.)
+    const SIDED = 0.005;
+    const sided = extras.roots.every(([x]) => x > SIDED)
+      ? "left"
+      : extras.roots.every(([x]) => x < -SIDED)
+        ? "right"
+        : null;
     const licence = spec.licence;
     if (!LICENCES.has(licence) || (licence !== "CC0-1.0") !== Boolean(spec.credit))
       throw new Error(`${id}: licence ${licence} with credit ${spec.credit} (CC BY needs a credit, CC0 none)`);
@@ -158,6 +165,7 @@ for (const slot of slots) {
       credit: spec.credit,
       bundle,
       ...(spec.hides?.length ? { hides: spec.hides } : {}),
+      ...(sided ? { sided } : {}),
     };
   }
 }

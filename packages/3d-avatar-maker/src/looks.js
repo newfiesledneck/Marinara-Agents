@@ -9,8 +9,9 @@
 //                                      under it, freckles and how much of a fantasy colour (colours.skin), 0 to 1
 //     realHair, hairTint,              a hair style (REALISTIC_HAIR) and its colour (0xRRGGBB)
 //     realBrows, realBeard,            a brow style (1 … REALISTIC_BROWS) and a beard (REALISTIC_BEARDS)
-//     realAccessories: { slot: id },   an accessory from an installed pack in each of ACCESSORY_SLOTS (packs.js); one
-//                                      whose pack isn't installed is kept, and not drawn, until it is
+//     realAccessories: { slot: [{ id, side }] },  accessories from installed packs (packs.js), one in each of
+//                                      ACCESSORY_SLOTS or several in a MANY_SLOTS one, each on its SIDES (missing: as
+//                                      made); one whose pack isn't installed is kept, and not drawn, until it is
 //     realHorns, realTusks, realTail,  horns and tusks (REALISTIC_HORNS, REALISTIC_TUSKS: a style or "none") and
 //                                      a tail (true), with colours.horns (realistic-parts.js)
 //     eyePicture,                      an eye picture (EYE_PICTURES), or "tint": the grey iris in colours.eyes
@@ -86,13 +87,21 @@ export function checkLook(raw) {
   if (REALISTIC_TUSKS.some(([style]) => style === raw.realTusks) && raw.realTusks !== BARE)
     look.realTusks = raw.realTusks;
   if (raw.realTail === true) look.realTail = true;
-  // (Accessories from the packs, one a slot: kept by their id while their pack isn't installed.)
+  // (Accessories from the packs: kept by their id while their pack isn't installed. One a slot, or several in a
+  // MANY_SLOTS one; a look made before sides were has one id a slot.)
   if (isRecord(raw.realAccessories)) {
-    const worn = Object.fromEntries(
-      ACCESSORY_SLOTS.map(([slot]) => [slot, raw.realAccessories[slot]]).filter(
-        ([, id]) => typeof id === "string" && PIECE_ID.test(id),
-      ),
-    );
+    const worn = {};
+    for (const [slot] of ACCESSORY_SLOTS) {
+      const given = raw.realAccessories[slot];
+      const kept = [];
+      for (const each of Array.isArray(given) ? given : given === undefined ? [] : [given]) {
+        const entry = typeof each === "string" ? { id: each } : each;
+        if (!isRecord(entry) || typeof entry.id !== "string" || !PIECE_ID.test(entry.id)) continue;
+        if (kept.some((other) => other.id === entry.id)) continue;
+        kept.push(SIDES.includes(entry.side) ? { id: entry.id, side: entry.side } : { id: entry.id });
+      }
+      if (kept.length) worn[slot] = kept.slice(-(MANY_SLOTS.has(slot) ? MOST_IN_SLOT : 1));
+    }
     if (Object.keys(worn).length) look.realAccessories = worn;
   }
   if (raw.eyePicture === TINT || EYE_PICTURES.some(([picture]) => picture === raw.eyePicture))
@@ -1370,6 +1379,20 @@ export const ACCESSORY_SLOTS = [
   ["ankles", "Anklets", "An anklet on the left ankle."],
   ["belly", "Navel piercings and belly jewellery", "A navel bar or ring, or jewellery round the belly."],
 ];
+/** The slots that take several pieces at once (piercings), and how many at most. */
+export const MANY_SLOTS = new Set(["ears", "eyebrow", "nose", "lips", "belly"]);
+const MOST_IN_SLOT = 6;
+/**
+ * Which side a piece made for one side is worn on (realistic-accessories.js mirrors it): the avatar's left, its right,
+ * or both. A piece made for both sides, or for the middle, has no choice.
+ */
+export const SIDES = ["left", "right", "both"];
+/** A look's accessories as one list: [{ slot, id, side }]. */
+export const wornAccessories = (look) =>
+  Object.entries(look?.realAccessories ?? {}).flatMap(([slot, list]) =>
+    (Array.isArray(list) ? list : []).map((each) => ({ slot, id: each.id, side: each.side })),
+  );
+
 /**
  * Horns, tusks and a tail (realistic-parts.js; made in Blender by ThatOneCan, CC0): [value, label, what it is].
  * "none" is none.

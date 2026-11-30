@@ -15,7 +15,7 @@
         },
         "id": "3d-avatar-maker",
         "name": "3D Avatar Maker",
-        "version": "0.1.73",
+        "version": "0.1.74",
         "description": "Build a realistic 3D avatar for a character or persona on its own Home tab: start from a ready-made face, shape the body and face, pick skin, eyes, hair and clothes, then save it as a VRM or GLB file and import it under the 3D Avatars agent. No other software is needed. Alpha: the avatar blinks, talks, shows feelings and swings its hair; more is coming. Install it, then open Home → 3D Avatar Maker.",
         "engine": {
           "min": "2.4.6",
@@ -264,8 +264,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "e86145323467a1c38bbf084e8488ce37a47b0d9480ad76628f0ef612d0ec576e",
-            "bytes": 1562785
+            "sha256": "2c3afd467a5a81a78ce2b12714bcb59f3073bd233d4763cd03fd77a0cd6917d4",
+            "bytes": 1564678
           },
           {
             "path": "3d-avatar-maker-icon.webp",
@@ -1341,9 +1341,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/3d-avatar-maker.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/3d-avatar-maker-0.1.73.zip",
-        "sha256": "73d5a76c13acdfb67fd673262575d345c52c78fa078f6776812bb7d0770b51d0",
-        "bytes": 38661102
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/3d-avatar-maker-0.1.74.zip",
+        "sha256": "30b7e11fb7b9219a6f48991e9ae4f3611cf96c6fc43e99ae839f19cd992dfc7c",
+        "bytes": 38662995
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/3d-avatar-maker/README.md"
     },
@@ -1360,8 +1360,8 @@
         },
         "id": "3d-avatar-maker-wardrobe-accessories",
         "name": "3D Avatar Maker: Accessories",
-        "version": "0.3.02",
-        "description": "85 accessories for 3D Avatar Maker's Outfit tab, fitted to its body: hats, hoods and helmets, glasses, masks, earrings, circlets, antlers and horns, from the MakeHuman community and free to share, some with credit to their makers (CC BY; a saved avatar carries the credits). Needs 3D Avatar Maker 0.1.73 or later. Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Outfit.",
+        "version": "0.3.03",
+        "description": "85 accessories for 3D Avatar Maker's Outfit tab, fitted to its body: hats, hoods and helmets, glasses, masks, earrings, circlets, antlers and horns, from the MakeHuman community and free to share, some with credit to their makers (CC BY; a saved avatar carries the credits). Needs 3D Avatar Maker 0.1.74 or later. Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Outfit.",
         "engine": {
           "min": "2.4.6",
           "maxExclusive": "4.0.0"
@@ -1395,13 +1395,13 @@
         "files": [
           {
             "path": "agents.json",
-            "sha256": "fcdf829ffbb54bd6fd05b5505b1263902511635fa9a48f2eb8ed8120c37c8ec6",
+            "sha256": "b8a1ab5edb60e3506fce5ac19c754e87697909b306faa73066ed8f12200ee4b0",
             "bytes": 888
           },
           {
             "path": "avatar-pack.json",
-            "sha256": "77fe6bc78146768cbfdf986f1afd1b28b09980f67e415ca704bc9403f794f6cd",
-            "bytes": 33536
+            "sha256": "593b93fae1486512884b748265c2371420c917440af6bf7e0dd8be209857af16",
+            "bytes": 33917
           },
           {
             "path": "realistic/head.pack.png",
@@ -1475,9 +1475,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/3d-avatar-maker-wardrobe-accessories.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/3d-avatar-maker-wardrobe-accessories-0.3.02.zip",
-        "sha256": "db5f17a634a123347c06705c0d884d15f93e4914e2e30568cbe9d9ba222ae35f",
-        "bytes": 6427779
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/3d-avatar-maker-wardrobe-accessories-0.3.03.zip",
+        "sha256": "1f22290507ea936c5b0807830afd296d49c1cb7c154fe0402739410b9f2a7957",
+        "bytes": 6428160
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/3d-avatar-maker-wardrobe-accessories/README.md"
     },

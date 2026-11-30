@@ -1986,6 +1986,22 @@ The user asked for the necklaces, bracelets and anklets next, then piercings: ea
   neck, wrists, ankles, belly.
 - The pack is 85 pieces, 6.4 MB.
 
+## Built: sides, and several piercings at once (0.1.74, pack 0.3.03)
+
+The user asked for left and right options, and for several piercings to be worn together, before the rest of the
+refit.
+
+- `realAccessories` is `{ slot: [{ id, side }] }`. One piece a slot, or up to six in a `MANY_SLOTS` one (ears,
+  eyebrow, nose, lips, belly). `side` is one of `SIDES` (left, right, both). A look from before, one id a slot,
+  reads as a one-piece list. `wornAccessories` flattens it for the readers (credits, hidden hair, the build).
+- A piece whose roots are all on one side says so in the pack (`sided`, written by the pack builder). The maker
+  mirrors it across the middle for the other side or both (`mirrorPiece`): points, normals and roots turned over,
+  triangles wound back, bones swapped `_l` ↔ `_r`. The mirrored copy is `acc-<id>-other`.
+- The Outfit pages: a piercings page adds or takes off a piece on each pick, and each one-sided piece has Left,
+  Right and Both buttons.
+- Fixed: `realAccessories` wasn't one of the panel's merged records (`main.js` RECORDS), so picking a piece on one
+  page took off the pieces on the others.
+
 ## Next, in order
 
 1. **Accessories and race presets** (the user's order): then more options on what's there, then new items.

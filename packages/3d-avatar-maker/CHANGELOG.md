@@ -1,5 +1,11 @@
 # 3D Avatar Maker release notes
 
+## 0.1.74 — 2026-11-30
+
+- Piercings can be worn together: several in the ears, eyebrows, nose, lips and navel at once. Picking one again takes it off.
+- A piece made for one side, such as an eyebrow bar, a nostril ring or a bracelet, can be worn on the left, the right or both.
+- Picking an accessory on one Outfit page no longer takes off the ones picked on the others.
+
 ## 0.1.73 — 2026-11-30
 
 - Jewellery and piercings: with 3D Avatar Maker: Accessories 0.3.02 the Outfit tab has pages for necklaces and chokers, bracelets, anklets, navel piercings and belly jewellery, and eyebrow, nose and lip piercings. Earrings gain studs, small hoops, helix rings and an industrial bar.

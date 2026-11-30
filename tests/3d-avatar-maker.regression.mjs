@@ -3732,7 +3732,7 @@ for (const figure of Object.values(made)) figure.dispose();
       assert.equal(ACCESSORIES.size, ids.length, "realistic: the installed pack's pieces are offered");
       assert.deepEqual(
         checkLook({ realAccessories: { ears: "not_installed", wings: "bat_wings", face: "Bad Id" } }).realAccessories,
-        { ears: "not_installed" },
+        { ears: [{ id: "not_installed" }] },
         "realistic: a piece whose pack isn't installed is kept, in a slot there is",
       );
       const worn = real({
@@ -3740,7 +3740,7 @@ for (const figure of Object.values(made)) figure.dispose();
         realAccessories: { ears: "elvs_double_hoops", face: "gredal_gas_mask", mouth: "elvs_covid_mask" },
       });
       const figure = bare(await createAvatar(worn, "Test", "auto"));
-      for (const id of Object.values(worn.realAccessories))
+      for (const [{ id }] of Object.values(worn.realAccessories))
         assert.ok(mesh(figure, `acc-${id}`), `realistic: wears ${id}`);
       assert.ok(!mesh(figure, "hair"), "realistic: no hair under the gas mask's hood");
       const masked = mesh(figure, "acc-elvs_covid_mask");
@@ -3793,6 +3793,50 @@ for (const figure of Object.values(made)) figure.dispose();
         `realistic: and the stud goes down with the lip as the mouth opens (${(drop * 1000).toFixed(1)} mm)`,
       );
       jewelled.dispose();
+      // Several piercings in one place, and a piece made for one side worn on the other or on both (mirrorPiece).
+      assert.deepEqual(
+        checkLook({
+          realAccessories: {
+            lips: ["pierce_labret", { id: "pierce_lip_ring", side: "both" }, "pierce_labret"],
+            face: ["spamrakuen_sagerfrogs_glasses_01", "spamrakuen_sagerfrogs_glasses_02"],
+            nose: [{ id: "pierce_nostril_stud", side: "up" }],
+          },
+        }).realAccessories,
+        {
+          lips: [{ id: "pierce_labret" }, { id: "pierce_lip_ring", side: "both" }],
+          face: [{ id: "spamrakuen_sagerfrogs_glasses_02" }],
+          nose: [{ id: "pierce_nostril_stud" }],
+        },
+        "realistic: several piercings in a place, once each; one in any other; a side there is",
+      );
+      assert.equal(ACCESSORIES.get("pierce_eyebrow_bar").sided, "left", "realistic: a one-sided piece says its side");
+      const sided = (side) =>
+        createAvatar(
+          real({
+            realAccessories: {
+              eyebrow: [{ id: "pierce_eyebrow_bar", side }],
+              lips: ["pierce_labret", "pierce_medusa"],
+            },
+          }),
+          "Test",
+          "auto",
+        ).then(bare);
+      const middleX = (of, name) => new Box3().setFromObject(mesh(of, name)).getCenter(new Vector3()).x;
+      const [left, right, both] = await Promise.all(["left", "right", "both"].map(sided));
+      assert.ok(middleX(left, "acc-pierce_eyebrow_bar") > 0.02, "realistic: the eyebrow bar on the left");
+      assert.ok(
+        middleX(right, "acc-pierce_eyebrow_bar-other") < -0.02 && !mesh(right, "acc-pierce_eyebrow_bar"),
+        "realistic: on the right, mirrored",
+      );
+      assert.ok(
+        mesh(both, "acc-pierce_eyebrow_bar") && mesh(both, "acc-pierce_eyebrow_bar-other"),
+        "realistic: and on both",
+      );
+      assert.ok(
+        mesh(left, "acc-pierce_labret") && mesh(left, "acc-pierce_medusa"),
+        "realistic: two lip piercings at once",
+      );
+      for (const made of [left, right, both]) made.dispose();
       // A hat keeps its own size and the hair goes under it: every point of the hair lies inside the hat's inside
       // wherever the hat is, and the hair still falls below it.
       const { pressHair } = await import("../packages/3d-avatar-maker/src/realistic-accessories.js");
