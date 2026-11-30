@@ -26,6 +26,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.63",
+          "date": "2026-11-29",
+          "notes": "- Pockets: jeans, trousers, cargo pants and denim skirts can have front and back pockets, front only, back only, or none.\n- Ragged hems: the bottoms of pants legs and skirts can be cut raw and frayed, with loose threads hanging.\n- Tears: pants can be torn at the knees, the front, sides and backs of the thighs and under the back pockets, each picked on its own, with threads across the holes and the skin showing through. A saved avatar file shows them as shading only.",
+          "highlight": false
+        },
+        {
           "version": "0.1.62",
           "date": "2026-11-29",
           "notes": "- Denim skirts have real pockets, a fly, belt loops, rivets, a button and a zip, like the jeans, on every cut, waist and length.",
@@ -137,12 +143,6 @@
           "version": "0.1.44",
           "date": "2026-11-29",
           "notes": "- Eye tilt now tilts the eyes: each eye's opening turns about its middle. Inner eye corners moves the corners by the tear ducts. Both used to move only the skin over the eyes.\n- New sliders: Nose width (along the sides of the nose), Beside the nose and Mouth height (the teeth and tongue move with it). The old nose width is Nose base width.\n- 19 sliders now go both ways, such as narrower lids, a thinner neck, narrower shoulders and a flatter belly.\n- Each slider has its own reset button, and each section has a Reset this section button. Slider ends say Min instead of As built.\n- The painted underwear's section is called Censor.\n- Micro-length pants are level all the way round.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.43",
-          "date": "2026-11-29",
-          "notes": "- Dresses are one garment with choices: the tops' necklines and sleeves, the skirts' lengths and cuts, and how the edges are finished.\n- New dresses: a slip dress, a T-shirt dress, a sundress, a maxi dress, a long-sleeved dress, a pleated midi dress, a strapless dress and an off-shoulder dress. The minidress keeps its name, so saved looks open as they were.",
           "highlight": false
         }
       ]

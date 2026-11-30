@@ -1,5 +1,11 @@
 # 3D Avatar Maker release notes
 
+## 0.1.63 — 2026-11-29
+
+- Pockets: jeans, trousers, cargo pants and denim skirts can have front and back pockets, front only, back only, or none.
+- Ragged hems: the bottoms of pants legs and skirts can be cut raw and frayed, with loose threads hanging.
+- Tears: pants can be torn at the knees, the front, sides and backs of the thighs and under the back pockets, each picked on its own, with threads across the holes and the skin showing through. A saved avatar file shows them as shading only.
+
 ## 0.1.62 — 2026-11-29
 
 - Denim skirts have real pockets, a fly, belt loops, rivets, a button and a zip, like the jeans, on every cut, waist and length.

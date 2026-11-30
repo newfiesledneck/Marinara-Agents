@@ -433,6 +433,24 @@ topstitching and the back yoke (`make_realistic.py` `_jeans(built=True)`, its yo
 - The new points carry `raise`, `lip`, `puff` and `anchor` (button, rivet, zip, snap or flat button); their edges are numbered after the variant's own
   (`PIECE_EDGES`), and `variant.finishes` lists every edge's finish in that order.
 
+## Pockets, ragged hems and tears
+
+- **Pockets** (an option shown only with the styles it changes, its `onlyWith`): front and back, front only, back
+  only, or none. Its values change the style's `pieces` (`variantOf` merges them), and a style left with none has
+  nothing sewn on.
+- **Ragged hems** (a look's realWear `bottom.ragged`): the legs' or a skirt's hem cut 3 mm up and down from its
+  line in uneven waves (`realistic-cut.js` `RAGGED`, `raggedWave`), finished `frayed`: loose pale threads 2 to 7 mm
+  long hanging from it, gaps between them (`realistic-finish.js`). Its band is the cloth's own colour, not darker.
+- **Tears** (a look's realWear `bottom.tears`, pants only: `TEAR_SPOTS`): each knee, the front, side and back of
+  each thigh, and low on each buttock under the back pocket. Each point near one carries where it is on it (`tear`:
+  round and up from its middle, which one; `tearsOf`), and the picture draws a hole with a ragged edge, pale weft
+  threads across it every 2.8 mm (some broken) and a fringe of loose threads round it (`torn`). Under a tear's
+  middle the skin stays drawn, and what's worn under (`kit.torn`, `shown`; not filled in as a patch the garment
+  covers all round).
+- **Frayed drawing** (`realistic-clothes.js` `withDetail` `frayed`): a pixel of the picture clearer than half isn't
+  drawn, one between that and 0.9 is a loose thread, pale as denim's weft. A saved file has no holes: the tears and
+  threads are shading only there, the skin under them hidden.
+
 ## Garments that aren't families yet
 
 The bra, T-shirt and joggers are each one fixed garment, built with their own hems. They're listed in

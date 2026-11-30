@@ -1820,11 +1820,20 @@ pockets, rivets, a fly, belt loops, patch pockets behind, a button and a zip), o
 picture is the skirt's seams, the yoke and the middle in front under the fly (`skirt-denim-{rise}`, `_jeans`
 `built`); the painted-pocket pictures are gone.
 
+## Built: pockets to choose, ragged hems and tears (0.1.63)
+
+The user asked for distressed jeans (ragged hems on legs and skirts, tears at places they pick, the skin showing
+through) and for a choice of front pockets, back pockets or both.
+
+- **Pockets:** front and back, front only, back only or none, on jeans, trousers, cargo pants and jeans skirts.
+- **Ragged hems:** cut uneven and frayed, loose threads hanging, on any pants or skirt.
+- **Tears:** at the knees, the front, sides and backs of the thighs and low on the buttocks, each picked on its
+  own: holes with pale threads across them and a frayed fringe, the skin and what's worn under showing through.
+- Saved files keep the tears as shading only (docs/GARMENTS.md "Pockets, ragged hems and tears").
+
 ## Next, in order
 
-1. **Distressed jeans:** ragged hems on legs and skirts, and tears at places the user picks (thighs in front and
-   behind, the sides, over a buttock), the skin showing through.
-2. **More for pants:** a choice of metal colour, a pressed crease down trousers' legs, a suiting and a twill fabric
+1. **More for pants:** a choice of metal colour, a pressed crease down trousers' legs, a suiting and a twill fabric
    (downloads, with the user's OK).
 2. **A top knotted under the bust.**
 3. **Fit the accessories to this body:** the Accessories pack's jewellery, glasses, hats, horns, tails, wings and

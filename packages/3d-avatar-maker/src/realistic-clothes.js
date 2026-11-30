@@ -28,7 +28,7 @@ import { hugSkin, keepClear, skinCloud } from "./drape.js";
 import { CLOTH, hangPlan, rigChains } from "./hair.js";
 import { geometryOf, load, textureOf } from "./kitfiles.js";
 import { garmentPreset, REALISTIC_FABRICS, REALISTIC_GARMENTS, REALISTIC_SLOTS, wornOptions } from "./looks.js";
-import { cutMeshes, variantOf } from "./realistic-cut.js";
+import { cutMeshes, TEAR_SPOTS, variantOf } from "./realistic-cut.js";
 import { finishedPicture } from "./realistic-finish.js";
 import { metalOf } from "./realistic-metal.js";
 import { jointAt } from "./physics.js";
@@ -110,6 +110,14 @@ const METAL_ROUGH = 0.38;
 // Metres thick a garment's cloth may be for what's worn under it to show through it whole (realistic-finish.js lines).
 const LINE_CLOTH = 0.0007;
 const UNDER_SLOT = { bra: 0.5 }; // how strongly what's in a place shows through, as made
+// Frayed cloth (ragged hems, tears: realistic-finish.js FRAY): a pixel of its picture clearer than FRAY_CUT isn't drawn,
+// one between that and FRAY_SOLID is a loose thread, drawn FRAY_PALE of the way to FRAY_COLOUR (linear), pale as a
+// denim's weft. Under a tear's middle, TEAR_SHOWN of its reach, the skin stays drawn.
+const FRAY_CUT = 0.5;
+const FRAY_SOLID = 0.9;
+const FRAY_PALE = 0.85;
+const FRAY_COLOUR = [0.78, 0.77, 0.72];
+const TEAR_SHOWN = 1.35;
 const ROLLED_LAYERS = 1.5; // layers a finish has from which its edge is a fold, drawn round, not cut flat // metres thick a garment's cloth and hems are at most, however thick it's made
 const PUSH_EVEN = 6; // times a garment's push out over what's under it is evened over the cloth round it (evenPush)…
 // …or as its fit has it, over the garments under it: a skin-tight or fitted garment only a little, so what's under it
@@ -157,7 +165,12 @@ export function wornOf(look) {
       hangs: !!family.hangs,
       layer: family.layer,
       options,
-      variant: variantOf(preset.family, options, { hemWidth: entry.hemWidth ?? 1, splitWidth: entry.splitWidth ?? 0 }),
+      variant: variantOf(preset.family, options, {
+        hemWidth: entry.hemWidth ?? 1,
+        splitWidth: entry.splitWidth ?? 0,
+        ragged: Boolean(entry.ragged),
+        tears: entry.tears ?? [],
+      }),
       fabric: REALISTIC_FABRICS.find(([kind]) => kind === (entry.fabric ?? preset.fabric)) ?? REALISTIC_FABRICS[0],
       // (How thick it's made and its hems are, shares of its fabric's own: looks.js CLOTH_THICKNESS.)
       thickness: entry.thickness ?? 1,
@@ -166,6 +179,7 @@ export function wornOf(look) {
       fit: family.fits ? (entry.fit ?? "fitted") : "fitted",
       // (And whether it's tucked in, a top: below; and whether the edges of what's worn under it show through it.)
       tucked: Boolean(entry.tucked),
+      ragged: Boolean(entry.ragged),
       // (How much: a look's `underShows`, looks.js UNDER_SHOWS; 1 as made, 0 none.)
       underShows: entry.underShows ?? 1,
       hemWidth: entry.hemWidth ?? 1,
@@ -196,6 +210,7 @@ export function wornOf(look) {
         hemWidth: top.hemWidth,
         splitWidth: top.splitWidth,
         tuck: waistband,
+        ragged: top.ragged,
       });
     out.splice(out.indexOf(top), 1);
     out.splice(out.indexOf(bottom) + (top.tucked ? 0 : 1), 0, top);
@@ -535,6 +550,8 @@ function garmentKit(body, family, variant) {
       // (And how far it stands out just past a gathered band, an elastic's or a cuff's: metres, rising from the band
       // and easing off over BLOUSE_OVER, as cloth gathered in puffs out over it.)
       const blouse = new Float32Array(count);
+      // (And whether it's over a tear, where the skin under it stays drawn whatever covers it round about.)
+      const torn = new Uint8Array(count);
       if (variant) {
         const finishes = variant.finishes.map((finish) => REALISTIC_GARMENTS.finishes[finish]);
         for (const mesh of meshes) {
@@ -543,6 +560,15 @@ function garmentKit(body, family, variant) {
             const finish = finishes[hem[p * 3 + 2]];
             const width = finish.width * variant.hemWidth;
             if (finish.fabric) shown[mesh.start + p] = width + TRIM_SHOWN;
+            // (And under a tear, the skin and what's worn under it shown: realistic-cut.js tearsOf.)
+            const tear = mesh.geometry.attributes.tear?.array;
+            if (tear?.[p * 3 + 2]) {
+              const [wide, high] = TEAR_SPOTS[tear[p * 3 + 2] - 1][2].half;
+              if (Math.hypot(tear[p * 3] / wide, tear[p * 3 + 1] / high) < TEAR_SHOWN) {
+                shown[mesh.start + p] = Infinity;
+                torn[mesh.start + p] = 1;
+              }
+            }
             const doubled = Math.min(1, Math.max(0, (hem[p * 3] - width) / HEM_EASE));
             layers[mesh.start + p] = 1 + (finish.layers - 1) * (1 - doubled * doubled * (3 - 2 * doubled));
             rolled[mesh.start + p] = finish.layers >= ROLLED_LAYERS ? 1 : 0;
@@ -585,6 +611,11 @@ function garmentKit(body, family, variant) {
         lip,
         puff,
         anchors,
+        torn: Uint8Array.from(same, (p) => torn[p]),
+        // (Whether its picture cuts it, ragged hems' threads or tears: withDetail's `frayed`.)
+        frayed:
+          Boolean(variant?.tears?.length) ||
+          (variant?.finishes ?? []).some((finish) => REALISTIC_GARMENTS.finishes[finish]?.frays),
         rims: Int32Array.from(rims),
       };
     }),
@@ -692,7 +723,7 @@ function hideUnder(placed) {
                   best = q;
                 }
               }
-        if (best >= 0 && kit.inside[best] >= HIDE_IN) covered[p] = 1;
+        if (best >= 0 && kit.inside[best] >= Math.max(HIDE_IN, kit.shown[best])) covered[p] = 1;
       }
       inner.drawn.forEach((mesh, m) => {
         const start = inner.kit.meshes[m].start;
@@ -730,6 +761,8 @@ export function coveredSkin(body, garments) {
   // under shorts was drawn, and showed through the shorts as the legs moved. No ring more past that: one kept the
   // skin a centimetre or two in from a leg opening drawn, and it came through the cloth over it in flecks.)
   const edge = new Uint32Array(skin.total);
+  // (And the skin under a tear, which a garment covers all round but not over it: kept drawn.)
+  const underTear = new Uint8Array(skin.total);
   garments.forEach(({ kit, fabric, layer }, g) => {
     // (A sheer or cut-out garment hides nothing: the skin shows through it.)
     if (fabric[4] > 0 || fabric[5]) return;
@@ -789,6 +822,7 @@ export function coveredSkin(body, garments) {
       const [x, y, z] = [skin.position[v * 3], skin.position[v * 3 + 1], skin.position[v * 3 + 2]];
       const best = nearestTo(x, y, z);
       if (best < 0) continue;
+      if (kit.torn[best]) underTear[v] = 1;
       // (The skin by an edge, the cloth nearest it at its edge, stays drawn for this garment: there the cloth well in
       // from a hem can be nearest to skin just past it, which, left undrawn, showed as notches of nothing under the
       // hem. Marked from the skin's side: marked from the cloth's, an edge's nearest skin, on the buttocks 2 or 3 cm
@@ -856,7 +890,7 @@ export function coveredSkin(body, garments) {
       for (const mask of rim.values()) if (mask & (1 << g)) count++;
       most = Math.max(most, count);
     }
-    if (!open && rim.size && most >= rim.size * ENCLOSED_BY) for (const v of patch) filled[v] = 1;
+    if (!open && rim.size && most >= rim.size * ENCLOSED_BY) for (const v of patch) if (!underTear[v]) filled[v] = 1;
   }
   for (let v = 0; v < skin.total; v++) filled[v] = filled[skin.same[v]];
   return new Map(
@@ -901,7 +935,7 @@ function fabricMaps([name, , tile]) {
  * (what a saved file keeps too); green, how high the cloth stands, as a bump over the fabric's own weave; blue,
  * where thread lies on top, in its thread's colour (gold on denim, else a little darker than the cloth).
  */
-function withDetail(material, garment, cutByDetail = false) {
+function withDetail(material, garment, cutByDetail = false, frayed = false) {
   const { detail } = garment;
   detail.channel = 1;
   material.aoMap = detail;
@@ -934,6 +968,10 @@ function withDetail(material, garment, cutByDetail = false) {
         .replace(
           "#include <color_fragment>",
           `#include <color_fragment>\ndiffuseColor.rgb = mix( diffuseColor.rgb, threadOwn > 0.0 ? diffuseColor.rgb * threadOwn : threadColour, texture2D( bumpMap, vBumpMapUv ).z );${
+            frayed
+              ? `\nfloat frayAlpha = texture2D( bumpMap, vBumpMapUv ).a;\nif ( frayAlpha < ${FRAY_CUT.toFixed(2)} ) discard;\ndiffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${FRAY_COLOUR.map((c) => c.toFixed(3)).join(", ")} ), ( 1.0 - smoothstep( ${FRAY_SOLID.toFixed(2)}, 1.0, frayAlpha ) ) * ${FRAY_PALE.toFixed(2)} );`
+              : ""
+          }${
             cutByDetail
               ? `\nfloat solid = 1.0 - smoothstep( ${SOLID_SPAN.toFixed(4)}, ${(SOLID_SPAN * SOLID_EASE).toFixed(4)}, vSpan );\nfloat whole = 1.0 - smoothstep( ${SCALLOPS_FROM.toFixed(4)}, ${(SCALLOPS_FROM * SOLID_EASE).toFixed(4)}, vSpan );\nif ( texture2D( bumpMap, vBumpMapUv ).a + whole < 0.5 ) discard;`
               : ""
@@ -944,7 +982,7 @@ function withDetail(material, garment, cutByDetail = false) {
           `${cutByDetail ? "diffuseColor.a = max( diffuseColor.a, solid );\n" : ""}#include <alphatest_fragment>`,
         );
   };
-  material.customProgramCacheKey = () => `realistic-cloth-detail${cutByDetail ? "-cut" : ""}`;
+  material.customProgramCacheKey = () => `realistic-cloth-detail${cutByDetail ? "-cut" : ""}${frayed ? "-frayed" : ""}`;
 }
 
 /**
@@ -1224,7 +1262,12 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
           const up = kit.position[(mesh.start + p) * 3 + 1];
           at.copy(first);
           if (second) at.lerp(second, Math.min(1, Math.max(0, (kit.top - up) / (kit.top - kit.bottom || 1))));
-          if (mesh.part === "trim") at.multiplyScalar(TRIM_SHADE);
+          // (A frayed edge's band is the cloth itself, raw: not darker.)
+          if (
+            mesh.part === "trim" &&
+            !REALISTIC_GARMENTS.finishes[garment.variant?.finishes[edgeOf?.[p * 3 + 2]]]?.frays
+          )
+            at.multiplyScalar(TRIM_SHADE);
         }
         colours.set([at.r, at.g, at.b], p * 3);
       }
@@ -1255,7 +1298,7 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
         ...((sheer > 0 || cut) && !solid ? { transparent: true, opacity: 1 - sheer, depthWrite: false } : {}),
         ...(cut && !solid ? { alphaTest: CUT_AWAY } : {}),
       });
-      if (geometry.attributes.uv1 && garment.detail) withDetail(material, garment, Boolean(ownTrim));
+      if (geometry.attributes.uv1 && garment.detail) withDetail(material, garment, Boolean(ownTrim), kit.frayed);
       const drawn = new SkinnedMesh(geometry, material);
       drawn.name = `cloth-${garment.name}${mesh.part === "trim" ? "-trim" : ""}`;
       drawn.frustumCulled = false; // (its box is the rest pose's; an animation moves it out of it)

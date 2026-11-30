@@ -385,6 +385,13 @@
       "layers": 2,
       "width": 0.008,
       "says": "A pocket's flap, turned under and topstitched in two rows."
+    },
+    "frayed": {
+      "hugs": false,
+      "layers": 1,
+      "width": 0.008,
+      "frays": true,
+      "says": "A raw edge, cut ragged and frayed, loose threads hanging from it."
     }
   },
   "slots": [
@@ -2253,6 +2260,44 @@
             ]
           ]
         },
+        "pockets": {
+          "label": "Pockets",
+          "says": "Which pockets it has: in front and behind, only in front, only behind, or none.",
+          "onlyWith": {
+            "style": ["jeans"]
+          },
+          "values": [
+            ["both", "Front and back", {}],
+            [
+              "front",
+              "Front only",
+              {
+                "pieces": {
+                  "backPockets": false
+                }
+              }
+            ],
+            [
+              "back",
+              "Back only",
+              {
+                "pieces": {
+                  "pockets": false
+                }
+              }
+            ],
+            [
+              "none",
+              "None",
+              {
+                "pieces": {
+                  "pockets": false,
+                  "backPockets": false
+                }
+              }
+            ]
+          ]
+        },
         "split": {
           "label": "Split",
           "says": "A split up from the hem: none, a slit (a narrow cut, its edges nearly meeting) or a rounded arch, as dolphin shorts have.",
@@ -2742,6 +2787,44 @@
                   "loops": true,
                   "button": "button",
                   "zip": true
+                }
+              }
+            ]
+          ]
+        },
+        "pockets": {
+          "label": "Pockets",
+          "says": "Which pockets it has: in front and behind, only in front, only behind, or none.",
+          "onlyWith": {
+            "style": ["jeans", "trousers", "cargo"]
+          },
+          "values": [
+            ["both", "Front and back", {}],
+            [
+              "front",
+              "Front only",
+              {
+                "pieces": {
+                  "backPockets": false
+                }
+              }
+            ],
+            [
+              "back",
+              "Back only",
+              {
+                "pieces": {
+                  "pockets": false
+                }
+              }
+            ],
+            [
+              "none",
+              "None",
+              {
+                "pieces": {
+                  "pockets": false,
+                  "backPockets": false
                 }
               }
             ]
