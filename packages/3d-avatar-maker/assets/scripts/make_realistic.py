@@ -1536,8 +1536,9 @@ def to_gltf(v):
 # skin is (src/realistic.js), so one garment fits every shape. Places are the base shape's (metres; x across,
 # y back, z up).
 
-# How far each layer of clothes lies off the skin (metres): underwear, then what's fitted over it, then over that.
-LAYER_CLEAR = (0.0016, 0.0034, 0.006)
+# How far each layer of clothes lies off the skin (metres): underwear, then what's fitted over it, then over that,
+# then outerwear over all of them.
+LAYER_CLEAR = (0.0016, 0.0034, 0.006, 0.009)
 
 
 class Figure:
@@ -2098,6 +2099,33 @@ def bodice(F, P):
     return np.minimum.reduce([_neck(F, edges["neck"], P), _sleeve(F, edges["arm"], P), waist])
 
 
+def _opening(F, edge, P):
+    """How far inside a front opening each point is (metres; src/realistic-cut.js EDGES.front): `open` either side of
+    the middle in front, and on round the sides behind it; none (a pullover) with `open` 0."""
+    wide = edge.get("open", 0.0)
+    if wide <= 0:
+        return np.ones(len(P))
+    return np.abs(P[:, 0]) - wide + np.maximum(0.0, P[:, 1] - F.y_mid(P[:, 2]))
+
+
+OUTER_HUNG = 0.0  # metres over the waist outerwear is cut from the skin to; under that it hangs (outer)
+
+
+def outer(F, P):
+    """Outerwear at its fullest, which the maker cuts to the neckline, front, sleeves and length chosen (the spec's
+    `outer` family, built as its `built` edges say): a collar standing up round the neck (a `level` line on it, lower
+    in front), sleeves to the wrists and closed down the front, cut from the skin down to the waist. Under the waist
+    it hangs on down to its `built` hem as a skirt hangs from the hips, over the buttocks and on straight down from
+    them (tailor.carried_down, GARMENTS `hung`). No hems."""
+    family = SPEC["families"]["outer"]
+    built = family["built"]
+    edges = {name: _edge_with(family["edges"][name], built[name]) for name in built}
+    neck = edges["neck"]
+    collar = _level(F, neck, P) - P[:, 2] if neck.get("type") == "level" else _neck(F, neck, P)
+    waist = np.where(_on_arm(F, P), 1.0, P[:, 2] - (F.waist + OUTER_HUNG))
+    return np.minimum.reduce([collar, _sleeve(F, edges["arm"], P), waist, _opening(F, edges["front"], P)])
+
+
 def _seams(F, back=False, front=False, shoulders=False, inner_legs=False, sides=False, arms=False, socks=False):
     """A garment's seams, as lines through its cloth (tailor.seamed): the middle behind (`back`), in front
     (`front`), over the shoulders, down each side (from the crotch up; a height: from there up, a skirt's whole
@@ -2298,6 +2326,37 @@ def _details(F):
         # (Skirts' jeans style is built with its pockets, fly, loops and metal too, as pants' is: realistic-cut.js sewOn.)
         out[f"skirt-denim-{rise}"] = [seams, ("stitch", dict(line="seam", at=(0.003, 0.0095), where=lambda P, top=_height(F, edge): z(P) < top - band_width)),
                                       *_jeans(F, top_at, band_width, behind, infront, built=True)]
+    # Outerwear (the spec's family): seamed at the sides, over the shoulders, round the armholes and under the
+    # sleeves. Its seam down the middle in front is where it opens, and a pullover's front is one piece: no seam is
+    # drawn there. Plain: the seams. Pouch: a sweatshirt's kangaroo pocket across the front, its openings slanting
+    # in at its sides, its foot on the ribbed hem of one cut to the hips. Trucker: a denim jacket's pointed yoke
+    # across the chest and the back, a flapped pocket on each breast, two panel seams down each front and two
+    # behind, all topstitched in two rows.
+    middle_front = lambda P: infront(P) & (np.abs(P[..., 0]) < 0.008)
+    outer_seams = ("seam", dict(line="seam", where=lambda P: ~middle_front(P)))
+    out["outer-plain"] = [outer_seams]
+    outer = SPEC["families"]["outer"]
+    lengths = {value: patch for value, _label, patch in outer["options"]["length"]["values"]}
+    hip_hem = _height(F, _edge_with(outer["edges"]["hem"], lengths["hip"]["hem"]))
+    foot = hip_hem + SPEC["finishes"]["rib"]["width"] + 0.004
+    pouch = [(-0.085, foot + 0.17), (0.085, foot + 0.17), (0.135, foot + 0.065), (0.135, foot), (-0.135, foot), (-0.135, foot + 0.065)]
+    out["outer-pouch"] = [outer_seams, ("patch", dict(shape=detail.polyline(pouch, infront, closed=True, mirror=False), rows=(0.0025, 0.009)))]
+    yoke = F.armpit + 0.025
+    topstitched = ("stitch", dict(line="seam", at=(0.003, 0.0095), where=lambda P: ~middle_front(P)))
+    double = (0.003, 0.009)
+    flap = [(0.052, yoke - 0.03), (0.138, yoke - 0.012), (0.138, yoke - 0.048), (0.095, yoke - 0.068), (0.052, yoke - 0.052)]
+    chest = [(0.055, yoke - 0.045), (0.135, yoke - 0.03), (0.135, yoke - 0.125), (0.055, yoke - 0.135)]
+    out["outer-trucker"] = [
+        outer_seams,
+        topstitched,
+        ("line", dict(shape=detail.polyline([(0.012, yoke - 0.01), (0.05, yoke - 0.012), (0.095, yoke - 0.03), (0.2, yoke + 0.005)], infront), rows=double)),
+        ("line", dict(shape=detail.polyline([(0.0, yoke - 0.03), (0.07, yoke - 0.005), (0.2, yoke + 0.005)], behind), rows=double)),
+        ("patch", dict(shape=detail.polyline(chest, infront, closed=True), rows=(0.002, 0.008))),
+        ("patch", dict(shape=detail.polyline(flap, infront, closed=True), lift=0.0009, rows=(0.002, 0.008))),
+        ("line", dict(shape=detail.polyline([(0.05, yoke - 0.012), (0.05, 0.0)], infront), rows=double)),
+        ("line", dict(shape=detail.polyline([(0.142, yoke - 0.12), (0.135, 0.0)], infront), rows=double)),
+        ("line", dict(shape=detail.polyline([(0.085, yoke - 0.012), (0.07, F.waist), (0.07, 0.0)], behind), rows=double)),
+    ]
     return out
 
 
@@ -2353,6 +2412,12 @@ GARMENTS = {
     # (Dresses: one family, a top's bodice to the waist with a ring skirt sewn on for each of its `bases`, as skirts'.)
     "dress": dict(make="dress", layer=2, pulls=30, seams=dict(back=True, sides=True, shoulders=True, arms=True), trim=None, fall=0.35,
                   fits=lambda F, P: np.maximum(held_from_top(P), held_at_waist_seam(F, P))),
+    # (Outerwear: one family, cut from the trunk, the arms and the neck down to the hips and hanging on from there
+    # (`hung`); sewn as a top is, and down the middle in front, where it opens. Held at its shoulders as it settles:
+    # its top is its collar.)
+    "outer": dict(make=outer, layer=3, pulls=30, seams=dict(front=True, sides=0.0, shoulders=True, arms=True), trim=None, fall=0.15,
+                  parts=("torso", "arms", "legs", "head"), hung=True, back_fall=0.12, coarse=True, keep=1.0,
+                  fits=lambda F, P: 1 - smoothstep(FIT_HOLD, 2 * FIT_HOLD, F.shoulder - P[:, 2])),
 }
 SOCK_TOE = 0.045  # metres back from the toes' tip a sock's toe seam runs across them
 SHOE_TOP_FROM = 0.03  # metres over the floor a shoe's toe cap and laces start (its top, not its sides)
@@ -2362,6 +2427,7 @@ SHOE_LACES = 0.017  # metres either side of it a trainer's eyelets are…
 SHOE_EYELETS = (0.085, 0.145, 5)  # …from and to (metres back from the toes' tip), and how many each side
 SOCK_SOLE = 0.012  # metres over the floor a sock's sole is laid out apart from the rest of it
 SOCK_HEEL = 0.06  # metres forward from the back of the heel a sock's heel is knitted denser
+OUTER_FLARE = 0.06  # metres further out outerwear hangs for each metre under its hips (tailor.carried_down's `angle`)
 INSEAM_UP = 0.06  # metres over the crotch the seams down the legs run, to meet the one down the middle (the cloth spans the crotch above it)
 DETAIL_SIZE, DETAIL_QUALITY = 2048, 92  # a garment's detail picture (detail.py): pixels across, and WebP quality
 SMOOTH_ROUND = (0.015, 0.032)  # metres round the navel the skin is smoothed for cloth: all of it, then fading out
@@ -2739,12 +2805,17 @@ def make_clothes(C, joints, tails):
     parts = [part for _, part in skin]
     tents = {}
 
-    def tent(fall):
-        """The body with its front tented for a top that falls `fall` (tailor.tented), its hollows filled: made once a fall."""
-        if fall not in tents:
+    def tent(fall, back=None):
+        """The body with its front tented for a top that falls `fall` (tailor.tented), its hollows filled: made once a fall.
+        With `back`, its back tented too, falling that much from the shoulder blades (outerwear: GARMENTS `back_fall`):
+        tented as the front is, the body turned front to back."""
+        if (fall, back) not in tents:
             shape_tented = tailor.tented(smooth, faces, parts, F.y_mid, F.shoulder + 0.05, F.hips - 0.06, fall)
-            tents[fall] = tailor.Body(tailor.filled(shape_tented, faces, passes=BRIDGE_WIDE), faces, parts, finer=0)
-        return tents[fall]
+            if back is not None:
+                turned = np.array([1.0, -1.0, 1.0])
+                shape_tented = tailor.tented(shape_tented * turned, faces, parts, lambda z: -F.y_mid(z), F.shoulder + 0.05, F.hips - 0.06, back) * turned
+            tents[(fall, back)] = tailor.Body(tailor.filled(shape_tented, faces, passes=BRIDGE_WIDE), faces, parts, finer=0)
+        return tents[(fall, back)]
 
     recipes = _details(F)
 
@@ -2816,15 +2887,23 @@ def make_clothes(C, joints, tails):
                 write_garment(f"{name}-{base}", name, cloth, layer, trim, keep=1.0)
             continue
         else:
-            # (One piece, the largest, unless it's made in several: a sock on each foot.)
-            cloth = tailor.tidy(tailor.cut(body, made_by(F, shape), garment.get("parts", ("torso", "legs"))), keep_largest=not garment.get("apart"))
+            # (Outerwear is cut from the skin's own points, `coarse`, not split finer, and kept whole after
+            # (GARMENTS `keep`), as a dress is: lightened, the rows it hangs in were thinned to one in four where
+            # they run flat, and a top's front bulging over a waistband came through between them. One piece, the
+            # largest, unless it's made in several: a sock on each foot.)
+            skin_of = coarse if garment.get("coarse") else body
+            cloth = tailor.tidy(tailor.cut(skin_of, made_by(F, skin_of.original), garment.get("parts", ("torso", "legs"))),
+                                keep_largest=not garment.get("apart"))
             if garment.get("toe_room") is not None:
                 cloth = toe_box(cloth, F, garment["toe_room"])
-            bridge = tent(fall) if fall is not None else bridges[BRIDGE_WIDE if pulls >= 25 else BRIDGE_CLOSE]
+            bridge = tent(fall, garment.get("back_fall")) if fall is not None else bridges[BRIDGE_WIDE if pulls >= 25 else BRIDGE_CLOSE]
             made = cloth
             cloth = tailor.taut(copy.copy(cloth), body, clear, pulls, bridge=bridge)
             if garment.get("toe_room") is not None:
                 cloth = toe_box_kept(cloth, made, clear)
+            # (Outerwear: on down from its hem at the hips, hanging, to the family's `built` hem.)
+            if garment.get("hung"):
+                cloth = tailor.carried_down(cloth, body, _height(F, SPEC["families"][name]["built"]["hem"]), clear, angle=OUTER_FLARE)
             if trim is not None:
                 cloth = tailor.hem(cloth, trim)
         # (Its seams cut through it as clean lines, where its pieces are sewn: the fabric is laid out piece by piece.)

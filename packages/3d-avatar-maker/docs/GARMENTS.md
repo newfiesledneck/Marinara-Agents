@@ -102,6 +102,7 @@ A height is written `{"at": "navel", "by": -0.022}` (the navel's height, 2.2 cm 
 | `neckline` | below it                                                            | `shape`: `round`, a curve on the body unrolled over the shoulders (`front` and `back`: how far down from the ridge of the shoulders its middle is, in front and behind; `width`: how far out it meets the ridge; `square`: its power, 1 a V, 2 an oval, higher a squarer U); or `level`, level round the body and the upper arms at its height (strapless, off the shoulders) |
 | `topline`  | below it (round each foot)                                          | its height at the sides; `heel` (metres higher at the back of the heel, rising over its last 7 cm); `throat` (metres back from the toes' tip: in front of it the shoe closes over the foot, a flat's vamp or a trainer's tongue; none, level all round, a boot's) and `front` (metres higher where the opening ends in front) |
 | `sleeve`   | the body's side                                                     | `sleeve`: metres along the arm from the shoulder joint where a sleeve is cut straight across it; 0 for bare arms, with an armhole from the ridge of the shoulders, `strap` metres out past the neckline's width (the strap left over the shoulder), round the arm to `drop` under the armpit                                                                                  |
+| `front`    | the sides                                                           | `open`: metres either side of the middle in front its two edges are (a zip's or buttons' 0.8 mm, which the maker closes up as a seam; more, hanging open); none with `open` 0 (a pullover). Measured across, and on round behind the trunk's middle; taken in metres as it is (`metres`): it has no slope on the middle line itself                                           |
 
 A cut is a field: for every point of the garment, how far it is inside the edge (under 0, outside), worked out
 from the primitive and divided by how steeply it changes along the cloth. Edges that run at a slant are
@@ -131,6 +132,8 @@ apply to the whole garment:
 - `crease`: `true` for a pressed crease down the legs (pants);
 - `metal`: the colour of the garment's metal (`realistic-metal.js` `METAL_FINISHES`);
 - `knot`: `true` for a top's hem tied in a knot in front.
+- `fasten`: what closes a front opening (outerwear): `zip` (its pull at the top), `zip_low` (at the foot, unzipped),
+  `button` or `flat` (buttons down it, metal or horn).
 
 Patches are merged in the options' order, so a later option can override an earlier one. An option with `onlyWith`
 (`{ "style": ["jeans", "cargo"] }`) is shown only when those options have one of those values; with any other, the
@@ -391,9 +394,63 @@ Choices: **cups** (plunge, balconette, demi, full cup, triangle, bandeau, sports
 **straps** (regular, thin, wide, racerback, none) and **edges** (elastic, lace trim, bonded, binding). Ten presets;
 the plunge bra keeps its name.
 
+## Outerwear
+
+One family, `outer`, worn in a place of its own (the `outer` slot, Outerwear) on layer 3, over everything else: a
+top and what's worn below it, tucked in or not, and a dress. It lies 9 mm off the skin (`LAYER_CLEAR`), and is
+pushed out over what's under it as every garment is.
+
+It's built at its fullest (`make_realistic.py` `outer`): a collar standing up round the neck (a `level` line on the
+neck, the `head` part's skin, 4.5 cm lower at the middle in front), sleeves to the wrists and closed down the front.
+It's cut from the skin's own points, not split finer, and kept whole (`coarse`, `keep` 1): lightened, its rows were
+thinned where they run flat and a top bulging over a waistband came through between them.
+
+- **Down to the waist** it's cut from the skin, its front falling from the bust (`fall` 0.15) and its back from the
+  shoulder blades (`back_fall` 0.12: the body tented front to back, `tailor.tented` on it turned round), so it
+  spans the small of the back instead of following it.
+- **Under the waist** it hangs (`tailor.carried_down`): its hem at the waist is carried on down to mid-thigh row by
+  row, 1.2 cm apart, each point straight down, 9 mm off the trunk's outline (its convex hull: it spans between the
+  legs and over the seat) and never further in than the row above, 6 cm further out for each metre down
+  (`OUTER_FLARE`). One cloth with the rest, so no seam runs round the waist. It `hangs` from the hips on chains as a
+  skirt does.
+- **Seams:** at the sides from the hem up, over the shoulders, round the armholes, under the sleeves, and down the
+  middle in front, where it opens. A pullover's front is one piece: its style pictures draw no seam there.
+
+Its edges are `neck`, `arm`, `hem` and `front`, a new kind of edge for the opening down the middle in front
+(`realistic-cut.js` `EDGES.front`, `make_realistic.py` `_opening`). Zipped or buttoned, its two edges are 0.8 mm
+either side of the middle, and the maker closes them up as a seam (realistic-clothes.js `SEAM_CLOSE`), so nothing
+shows through between them; unzipped or open, they hang 8 or 9 cm apart.
+
+- **Edges:** ribbed cuffs and hem with a narrow rib at the neck (a sweatshirt), a ribbed collar too 4.5 cm wide (a
+  bomber), knitted bands (a cardigan: a button band down the front and round the neck), sewn-on bands topstitched
+  (a denim jacket: a placket 3.2 cm wide, a waistband 4.2 cm, cuffs 5 cm), or deep hems turned under (a leather
+  jacket).
+- **Front:** zipped (a zip 1.2 cm wide, its teeth along the edge and its pull 1.2 cm under the top), unzipped (its
+  pull 2 cm over the foot), metal buttons, horn buttons, open, or a pullover. Buttons are spaced about 9 cm apart from
+  1.8 cm under the opening's top to 2.2 cm over its foot, on the figure's left edge, over the middle
+  (`realistic-cut.js` `placeFasten`, the variant's `fasten`).
+- **Neckline:** crew, V, deep V (a cardigan's, down to the bust), or the stand-up collar (the neck edge made a
+  `level` one, its type changed by the value's patch).
+- **Length:** cropped at the waist, short over the hip bones (a denim jacket, a bomber), to the hips, long over the
+  seat, or to mid-thigh.
+- **Sleeves:** long, three-quarter, short, or none (a vest), its armholes cut deep.
+- **Seams and pockets:** plain; a kangaroo pocket across the front (placed for the hips' length, its foot on the
+  ribbed hem; a zip cuts it in two); or a denim jacket's pointed yoke front and back, a flapped pocket on each breast
+  and panel seams, topstitched in two rows (`trucker`).
+- **Metal** (zipped, unzipped and metal buttons): the pants' metal colours.
+
+Its ribbed bands that hug draw in to the skin only where nothing worn under it is near (`realistic-clothes.js`
+`wear`): drawn onto the skin, a sweatshirt's hem went in under a top's hem standing off the belly, further in than
+anything pushes it back out from. Over a top it hangs as made; at a bare wrist its cuff still draws in.
+
+Nine presets: a zip-up sweatshirt, a sweatshirt, an unzipped sweatshirt, a cardigan, a long open cardigan, a denim
+jacket, a bomber jacket, a leather jacket and a denim vest, in three kinds (Sweatshirt, Cardigan, Jacket). It has no
+hood: a hood is cloth that lies off the body, not cut from the skin, and lying down the back over the cloth under
+it, the maker's edges (fields of where a point is) couldn't tell it from the back to cut it away.
+
 ## Worn over and under
 
-- **Order:** garments are worn inner to outer by layer, then bra, panties, what's worn below, the top. A top and
+- **Order:** garments are worn inner to outer by layer, then bra, panties, what's worn below, the top, outerwear. A top and
   what's worn below it follow Tucked in: untucked, the top is worn over it, a skirt too (which is on a layer further
   out); tucked in, under it (`realistic-clothes.js` `wornOf`).
 - **Tucked in** (a look's realWear `top.tucked`, a top whose hem the maker cuts): the top's hem edge becomes the

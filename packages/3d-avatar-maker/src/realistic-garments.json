@@ -480,6 +480,43 @@
       "layers": 1,
       "width": 0.03,
       "says": "A thick moulded sole with a line round its side: a trainer's or a boot's."
+    },
+    "zip": {
+      "hugs": false,
+      "layers": 2.5,
+      "width": 0.012,
+      "says": "A zip sewn in down the front: its teeth along the edge, its tape stitched down beside them in one row."
+    },
+    "placket": {
+      "hugs": false,
+      "layers": 3,
+      "width": 0.032,
+      "says": "A front band, the cloth turned back on itself and topstitched along both edges: the buttons sit on it."
+    },
+    "button_band": {
+      "hugs": false,
+      "layers": 1.8,
+      "width": 0.028,
+      "says": "A ribbed knit band down the front, knitted on, lying flat: the buttons sit on it."
+    },
+    "collar_rib": {
+      "hugs": true,
+      "gathers": 0.002,
+      "layers": 1.6,
+      "width": 0.045,
+      "says": "A ribbed knit collar band, knitted on: no stitches."
+    },
+    "jacket_band": {
+      "hugs": false,
+      "layers": 2.5,
+      "width": 0.042,
+      "says": "A jacket's waistband, sewn on and topstitched along both edges."
+    },
+    "cuff": {
+      "hugs": false,
+      "layers": 2.5,
+      "width": 0.05,
+      "says": "A jacket's cuff, sewn on and topstitched along both edges."
     }
   },
   "slots": [
@@ -488,7 +525,8 @@
     ["top", "Top"],
     ["bottom", "Bottom"],
     ["socks", "Socks"],
-    ["shoes", "Shoes"]
+    ["shoes", "Shoes"],
+    ["outer", "Outerwear"]
   ],
   "families": {
     "bra": {
@@ -3543,6 +3581,449 @@
           ]
         }
       }
+    },
+    "outer": {
+      "fits": true,
+      "hangs": true,
+      "slot": "outer",
+      "layer": 3,
+      "built": {
+        "neck": {
+          "type": "level",
+          "at": "shoulder",
+          "by": 0.055,
+          "dip": 0.045,
+          "dipWide": 0.1
+        },
+        "arm": {
+          "sleeve": 0.475
+        },
+        "hem": {
+          "at": "crotch",
+          "by": -0.17
+        },
+        "front": {
+          "open": 0
+        }
+      },
+      "edges": {
+        "neck": {
+          "type": "neckline",
+          "label": "Neckline",
+          "shape": "round",
+          "front": 0.15,
+          "back": 0.04,
+          "width": 0.078,
+          "square": 2.2
+        },
+        "arm": {
+          "type": "sleeve",
+          "label": "Cuffs and armholes",
+          "sleeve": 0.46,
+          "strap": 0.05,
+          "drop": 0.04
+        },
+        "hem": {
+          "type": "level",
+          "label": "Hem",
+          "at": "hips",
+          "by": -0.02,
+          "keep": "above"
+        },
+        "front": {
+          "type": "front",
+          "label": "Front",
+          "open": 0.0008
+        }
+      },
+      "finish": {
+        "neck": "narrow_rib",
+        "arm": "rib",
+        "hem": "rib",
+        "front": "button_band"
+      },
+      "picture": "plain",
+      "options": {
+        "style": {
+          "label": "Edges",
+          "says": "How its edges are finished: ribbed cuffs and hem (a sweatshirt), a wide ribbed collar too (a bomber), knitted bands (a cardigan), sewn-on bands topstitched (a denim jacket), or deep hems turned under (a leather jacket).",
+          "values": [
+            [
+              "ribbed",
+              "Ribbed cuffs and hem",
+              {
+                "finish": {
+                  "neck": "narrow_rib",
+                  "arm": "rib",
+                  "hem": "rib",
+                  "front": "button_band"
+                }
+              }
+            ],
+            [
+              "bomber",
+              "Ribbed collar, cuffs and hem",
+              {
+                "finish": {
+                  "neck": "collar_rib",
+                  "arm": "rib",
+                  "hem": "rib",
+                  "front": "button_band"
+                }
+              }
+            ],
+            [
+              "knit",
+              "Knitted bands",
+              {
+                "finish": {
+                  "neck": "button_band",
+                  "arm": "rib",
+                  "hem": "rib",
+                  "front": "button_band"
+                }
+              }
+            ],
+            [
+              "tailored",
+              "Sewn-on bands",
+              {
+                "finish": {
+                  "neck": "placket",
+                  "arm": "cuff",
+                  "hem": "jacket_band",
+                  "front": "placket"
+                }
+              }
+            ],
+            [
+              "clean",
+              "Turned under",
+              {
+                "finish": {
+                  "neck": "blind_hem",
+                  "arm": "blind_hem",
+                  "hem": "blind_hem",
+                  "front": "blind_hem"
+                }
+              }
+            ]
+          ]
+        },
+        "front": {
+          "label": "Front",
+          "says": "How it closes down the front: pulled on over the head, zipped up, unzipped and hanging open, buttoned (metal or horn buttons), or open with nothing to close it.",
+          "values": [
+            [
+              "zip",
+              "Zipped",
+              {
+                "front": {
+                  "open": 0.0008
+                },
+                "finish": {
+                  "front": "zip"
+                },
+                "fasten": "zip"
+              }
+            ],
+            [
+              "unzipped",
+              "Unzipped, open",
+              {
+                "front": {
+                  "open": 0.04
+                },
+                "finish": {
+                  "front": "zip"
+                },
+                "fasten": "zip_low"
+              }
+            ],
+            [
+              "buttons",
+              "Metal buttons",
+              {
+                "front": {
+                  "open": 0.0008
+                },
+                "fasten": "button"
+              }
+            ],
+            [
+              "flat_buttons",
+              "Buttons",
+              {
+                "front": {
+                  "open": 0.0008
+                },
+                "fasten": "flat"
+              }
+            ],
+            [
+              "open",
+              "Open",
+              {
+                "front": {
+                  "open": 0.045
+                }
+              }
+            ],
+            [
+              "pullover",
+              "Pullover",
+              {
+                "front": {
+                  "open": 0
+                }
+              }
+            ]
+          ]
+        },
+        "neck": {
+          "label": "Neckline",
+          "says": "Its neckline: round, a V, a deep V (a cardigan's), or a collar standing up round the neck.",
+          "values": [
+            [
+              "crew",
+              "Crew",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.15,
+                  "back": 0.04,
+                  "width": 0.078,
+                  "square": 2.2
+                }
+              }
+            ],
+            [
+              "v",
+              "V",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.24,
+                  "back": 0.05,
+                  "width": 0.085,
+                  "square": 1.15
+                }
+              }
+            ],
+            [
+              "deep_v",
+              "Deep V",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.3,
+                  "back": 0.055,
+                  "width": 0.09,
+                  "square": 1.1
+                }
+              }
+            ],
+            [
+              "stand",
+              "Stand-up collar",
+              {
+                "neck": {
+                  "type": "level",
+                  "at": "shoulder",
+                  "by": 0.045,
+                  "dip": 0.045,
+                  "dipWide": 0.1
+                }
+              }
+            ]
+          ]
+        },
+        "length": {
+          "label": "Length",
+          "says": "Where the hem is. Under the hips it hangs straight down from them, over the thighs.",
+          "values": [
+            [
+              "cropped",
+              "Cropped at the waist",
+              {
+                "hem": {
+                  "at": "waist",
+                  "by": -0.01
+                }
+              }
+            ],
+            [
+              "short",
+              "Short, over the hip bones",
+              {
+                "hem": {
+                  "at": "navel",
+                  "by": -0.085
+                }
+              }
+            ],
+            [
+              "hip",
+              "To the hips",
+              {
+                "hem": {
+                  "at": "hips",
+                  "by": -0.02
+                }
+              }
+            ],
+            [
+              "long",
+              "Long, over the seat",
+              {
+                "hem": {
+                  "at": "crotch",
+                  "by": -0.06
+                }
+              }
+            ],
+            [
+              "thigh",
+              "To mid-thigh",
+              {
+                "hem": {
+                  "at": "crotch",
+                  "by": -0.16
+                }
+              }
+            ]
+          ]
+        },
+        "sleeves": {
+          "label": "Sleeves",
+          "says": "Sleeves of a length, or none (a vest), the armholes cut deep for what's worn under it.",
+          "values": [
+            [
+              "long",
+              "Long sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.46
+                }
+              }
+            ],
+            [
+              "three_quarter",
+              "Three-quarter sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.33
+                }
+              }
+            ],
+            [
+              "short",
+              "Short sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.16
+                }
+              }
+            ],
+            [
+              "sleeveless",
+              "Sleeveless",
+              {
+                "arm": {
+                  "sleeve": 0,
+                  "strap": 0.05,
+                  "drop": 0.04
+                }
+              }
+            ]
+          ]
+        },
+        "pockets": {
+          "label": "Seams and pockets",
+          "says": "What's sewn on it: plain seams, a kangaroo pocket across the front (shown to the hips' length), or a denim jacket's yoke, panel seams and flapped chest pockets, all topstitched.",
+          "values": [
+            [
+              "plain",
+              "Plain seams",
+              {
+                "picture": "plain"
+              }
+            ],
+            [
+              "pouch",
+              "Kangaroo pocket",
+              {
+                "picture": "pouch"
+              }
+            ],
+            [
+              "trucker",
+              "Yoke and chest pockets",
+              {
+                "picture": "trucker"
+              }
+            ]
+          ]
+        },
+        "metal": {
+          "label": "Metal",
+          "says": "The colour of its zip or its metal buttons. Horn buttons stay as they are.",
+          "onlyWith": {
+            "front": ["zip", "unzipped", "buttons"]
+          },
+          "values": [
+            [
+              "brass",
+              "Brass",
+              {
+                "metal": "brass"
+              }
+            ],
+            [
+              "silver",
+              "Silver",
+              {
+                "metal": "silver"
+              }
+            ],
+            [
+              "gold",
+              "Gold",
+              {
+                "metal": "gold"
+              }
+            ],
+            [
+              "antique",
+              "Antique brass",
+              {
+                "metal": "antique"
+              }
+            ],
+            [
+              "copper",
+              "Copper",
+              {
+                "metal": "copper"
+              }
+            ],
+            [
+              "gunmetal",
+              "Gunmetal",
+              {
+                "metal": "gunmetal"
+              }
+            ],
+            [
+              "black",
+              "Black",
+              {
+                "metal": "black"
+              }
+            ]
+          ]
+        }
+      }
     }
   },
   "kinds": [
@@ -3706,6 +4187,24 @@
         "brazilian",
         "hipster"
       ]
+    },
+    {
+      "name": "sweatshirt",
+      "label": "Sweatshirt",
+      "says": "A fleece sweatshirt worn over a top: pulled over the head or zipped up, with ribbed cuffs and hem.",
+      "presets": ["zip_sweatshirt", "sweatshirt", "unzipped_sweatshirt"]
+    },
+    {
+      "name": "cardigan",
+      "label": "Cardigan",
+      "says": "A knitted cardigan worn over a top: buttoned with a V neck, or long and open.",
+      "presets": ["cardigan", "long_cardigan"]
+    },
+    {
+      "name": "jacket",
+      "label": "Jacket",
+      "says": "A jacket worn over a top: a denim jacket, a bomber, a leather jacket or a denim vest.",
+      "presets": ["denim_jacket", "bomber_jacket", "leather_jacket", "denim_vest"]
     }
   ],
   "presets": [
@@ -4922,6 +5421,161 @@
       "trims": {
         "sole": "#141215"
       }
+    },
+    {
+      "name": "zip_sweatshirt",
+      "label": "Zip-up sweatshirt",
+      "family": "outer",
+      "options": {
+        "style": "ribbed",
+        "front": "zip",
+        "neck": "crew",
+        "length": "hip",
+        "sleeves": "long",
+        "pockets": "pouch",
+        "metal": "silver"
+      },
+      "fabric": "fleece",
+      "colour": "#77797e",
+      "says": "A grey fleece sweatshirt zipped up the front, with a kangaroo pocket and ribbed cuffs and hem."
+    },
+    {
+      "name": "sweatshirt",
+      "label": "Sweatshirt",
+      "family": "outer",
+      "options": {
+        "style": "ribbed",
+        "front": "pullover",
+        "neck": "crew",
+        "length": "hip",
+        "sleeves": "long",
+        "pockets": "plain"
+      },
+      "fabric": "fleece",
+      "colour": "#b9b0a2",
+      "says": "A crew-neck fleece sweatshirt pulled on over the head, with ribbed cuffs and hem."
+    },
+    {
+      "name": "unzipped_sweatshirt",
+      "label": "Unzipped sweatshirt",
+      "family": "outer",
+      "options": {
+        "style": "ribbed",
+        "front": "unzipped",
+        "neck": "crew",
+        "length": "hip",
+        "sleeves": "long",
+        "pockets": "pouch",
+        "metal": "silver"
+      },
+      "fabric": "fleece",
+      "colour": "#2b2d33",
+      "says": "A zip-up fleece sweatshirt worn unzipped and hanging open."
+    },
+    {
+      "name": "cardigan",
+      "label": "Cardigan",
+      "family": "outer",
+      "options": {
+        "style": "knit",
+        "front": "flat_buttons",
+        "neck": "v",
+        "length": "hip",
+        "sleeves": "long",
+        "pockets": "plain"
+      },
+      "fabric": "sweater",
+      "colour": "#c8b393",
+      "says": "A V-neck knitted cardigan buttoned down the front, with ribbed cuffs and hem."
+    },
+    {
+      "name": "long_cardigan",
+      "label": "Long open cardigan",
+      "family": "outer",
+      "options": {
+        "style": "knit",
+        "front": "open",
+        "neck": "deep_v",
+        "length": "thigh",
+        "sleeves": "long",
+        "pockets": "plain"
+      },
+      "fabric": "chunky_knit",
+      "colour": "#8b8780",
+      "says": "A long chunky-knit cardigan worn open, to mid-thigh."
+    },
+    {
+      "name": "denim_jacket",
+      "label": "Denim jacket",
+      "family": "outer",
+      "options": {
+        "style": "tailored",
+        "front": "buttons",
+        "neck": "stand",
+        "length": "short",
+        "sleeves": "long",
+        "pockets": "trucker",
+        "metal": "copper"
+      },
+      "fabric": "denim",
+      "colour": "#4d6d96",
+      "says": "A denim jacket with a yoke, panel seams and flapped chest pockets, topstitched in gold, buttoned with metal buttons."
+    },
+    {
+      "name": "bomber_jacket",
+      "label": "Bomber jacket",
+      "family": "outer",
+      "options": {
+        "style": "bomber",
+        "front": "zip",
+        "neck": "stand",
+        "length": "short",
+        "sleeves": "long",
+        "pockets": "plain",
+        "metal": "gunmetal"
+      },
+      "fabric": "satin",
+      "colour": "#454d38",
+      "trims": {
+        "neck": "#1e1f1d",
+        "arm": "#1e1f1d",
+        "hem": "#1e1f1d"
+      },
+      "says": "A zipped bomber jacket in shiny satin, with a ribbed collar, cuffs and hem."
+    },
+    {
+      "name": "leather_jacket",
+      "label": "Leather jacket",
+      "family": "outer",
+      "options": {
+        "style": "clean",
+        "front": "zip",
+        "neck": "stand",
+        "length": "short",
+        "sleeves": "long",
+        "pockets": "plain",
+        "metal": "silver"
+      },
+      "fabric": "leather_smooth",
+      "colour": "#1d1b1b",
+      "says": "A smooth leather jacket zipped up to its stand-up collar, its edges turned under."
+    },
+    {
+      "name": "denim_vest",
+      "label": "Denim vest",
+      "family": "outer",
+      "options": {
+        "style": "tailored",
+        "front": "buttons",
+        "neck": "crew",
+        "length": "short",
+        "sleeves": "sleeveless",
+        "pockets": "trucker",
+        "metal": "copper"
+      },
+      "fabric": "denim",
+      "colour": "#5a7aa3",
+      "says": "A sleeveless denim jacket, its armholes cut deep, buttoned with metal buttons."
     }
   ]
 }

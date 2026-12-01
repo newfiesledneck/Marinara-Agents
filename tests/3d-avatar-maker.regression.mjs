@@ -2750,6 +2750,136 @@ for (const figure of Object.values(made)) figure.dispose();
         `tops: a deeper neckline starts lower in front (${[crew, scoop, deep].map((z) => z.toFixed(3)).join(", ")})`,
       );
 
+      // Every cut of the outerwear family: each front, neckline and length (with long sleeves), and each sleeve,
+      // gives cloth and a trim, its hem at its length, hanging straight on under the hips. An open front leaves
+      // nothing within its opening of the middle in front, a pullover's front is whole, and what closes it is placed
+      // on its edge: a zip's pull at its top (zipped) or foot (unzipped), or buttons down it.
+      {
+        const { EDGES, METAL } = await import("../packages/3d-avatar-maker/src/realistic-cut.js");
+        const outer = (await load("realistic-cloth-outer.pack.png")).meshes.map((each) => ({
+          part: each.part,
+          geometry: geometryOf(each),
+        }));
+        const { options } = looks.REALISTIC_GARMENTS.families.outer;
+        const valuesOf = (option) => options[option].values.map(([value]) => value);
+        const every = [
+          ...valuesOf("front").flatMap((front) =>
+            valuesOf("neck").flatMap((neck) => valuesOf("length").map((length) => ({ front, neck, length }))),
+          ),
+          ...valuesOf("sleeves").map((sleeves) => ({ front: "zip", neck: "crew", length: "hip", sleeves })),
+        ];
+        for (const chosen of every) {
+          const variant = variantOf("outer", chosen);
+          const cut = cutMeshes(outer, variant, marks);
+          const named = Object.values(chosen).join(", ");
+          assert.deepEqual(
+            cut.map(({ part }) => part),
+            ["cloth", "trim"],
+            `outerwear (${named}): cut into cloth and its trim`,
+          );
+          const points = pointsOf(cut);
+          const trunk = points.filter((point) => !onArm(point) && Math.abs(point[0]) < 0.15);
+          const hem = heightOf(marks, variant.edges.hem);
+          const lowest = Math.min(...trunk.map(([, , z]) => z));
+          assert.ok(
+            Math.abs(lowest - hem) < 0.008,
+            `outerwear (${named}): its hem at its length (${lowest.toFixed(3)} m)`,
+          );
+          const open = variant.edges.front.open;
+          const inFront = points.filter(([x, y, z]) => y - middleY(z) < -0.03 && z > hem + 0.05 && z < 1.3);
+          if (open > 0)
+            assert.ok(
+              !inFront.some(([x]) => Math.abs(x) < open - 0.0007),
+              `outerwear (${named}): nothing within its opening`,
+            );
+          else
+            assert.ok(
+              inFront.some(([x]) => Math.abs(x) < 0.002),
+              `outerwear (${named}): a pullover's front is whole`,
+            );
+          const anchors = cut.flatMap(({ geometry }) =>
+            Array.from(geometry.attributes.anchor?.array ?? [])
+              .map((kind, v) => [kind, geometry.attributes.position.array[v * 3 + 1]])
+              .filter(([kind]) => kind > 0),
+          );
+          const kinds = new Set(anchors.map(([kind]) => METAL[kind - 1]));
+          const fasten = { zip: "zip", unzipped: "zip", buttons: "button", flat_buttons: "flat" }[chosen.front];
+          assert.deepEqual(
+            [...kinds],
+            fasten ? [fasten] : [],
+            `outerwear (${named}): closed by its ${fasten ?? "nothing"}`,
+          );
+          if (fasten === "zip") {
+            const z = anchors[0][1];
+            const near = chosen.front === "zip" ? Math.max(...inFront.map((p) => p[2])) : hem;
+            assert.ok(anchors.length === 1 && Math.abs(z - near) < 0.25, `outerwear (${named}): one zip pull`);
+          } else if (fasten) assert.ok(anchors.length >= 2, `outerwear (${named}): ${anchors.length} buttons down it`);
+        }
+        // (Zipped, its pull is up at the collar; unzipped, down by the hem.)
+        const pullAt = (front) =>
+          cutMeshes(outer, variantOf("outer", { front, length: "hip" }), marks)
+            .flatMap(({ geometry }) =>
+              Array.from(geometry.attributes.anchor?.array ?? []).flatMap((kind, v) =>
+                kind ? [geometry.attributes.position.array[v * 3 + 1]] : [],
+              ),
+            )
+            .at(0);
+        assert.ok(
+          pullAt("zip") > marks.heights.bust && pullAt("unzipped") < marks.heights.navel,
+          "a zip's pull up or down",
+        );
+        // (Under the hips it hangs: at mid-thigh its hem spans between the legs.)
+        const thigh = pointsOf(cutMeshes(outer, variantOf("outer", { front: "zip", length: "thigh" }), marks));
+        assert.ok(
+          thigh.some(([x, y, z]) => Math.abs(x) < 0.01 && y - middleY(z) < 0 && z < marks.heights.crotch - 0.1),
+          "outerwear to mid-thigh: its front hangs across between the legs",
+        );
+        // The front opening's edge (EDGES.front): its field is the distance across from the opening, going on
+        // smoothly round the sides behind; none for a pullover.
+        const front = EDGES.front(marks, { open: 0.03 });
+        const y = middleY(1.2);
+        assert.ok(Math.abs(front.inside(0, y - 0.1, 1.2) + 0.03) < 1e-9, "a front opening: inside it at the middle");
+        assert.ok(Math.abs(front.inside(0.05, y - 0.1, 1.2) - 0.02) < 1e-9, "a front opening: 2 cm past its edge");
+        assert.ok(front.inside(0.01, y + 0.05, 1.2) > 0, "a front opening: none behind");
+        assert.ok(EDGES.front(marks, { open: 0 }).inside(0, y - 0.1, 1.2) > 0, "no opening: a pullover");
+        assert.equal(variantOf("outer", { front: "pullover" }).fasten, null, "a pullover has nothing to close");
+        assert.equal(variantOf("outer", { front: "open" }).fasten, null, "an open front has nothing to close");
+      }
+      // Outerwear is worn on a layer of its own, over everything else (realistic-clothes.js wornOf): over a top and
+      // what's worn below it, tucked in or not, and over a dress; further off the skin than any.
+      {
+        const { LAYER_CLEAR, wornOf } = await import("../packages/3d-avatar-maker/src/realistic-clothes.js");
+        const slotsOf = (realWear) => wornOf(checkLook({ realWear })).map(({ slot }) => slot);
+        const jacket = { item: "denim_jacket" };
+        assert.deepEqual(
+          slotsOf({ outer: jacket, top: { item: "fitted_tee" }, bottom: { item: "skinny_jeans" } }),
+          ["bottom", "top", "outer"],
+          "a jacket over a tee over jeans",
+        );
+        assert.deepEqual(
+          slotsOf({ outer: jacket, top: { item: "fitted_tee", tucked: true }, bottom: { item: "miniskirt" } }),
+          ["top", "bottom", "outer"],
+          "a jacket over a skirt with a tee tucked in",
+        );
+        assert.deepEqual(
+          slotsOf({ outer: jacket, top: { item: "minidress" } }),
+          ["top", "outer"],
+          "a jacket over a dress",
+        );
+        assert.deepEqual(slotsOf({ outer: jacket }), ["outer"], "a jacket over nothing");
+        const layer = looks.REALISTIC_GARMENTS.families.outer.layer;
+        assert.ok(
+          Object.values(looks.REALISTIC_GARMENTS.families).every(
+            (family) => family === looks.REALISTIC_GARMENTS.families.outer || family.layer < layer,
+          ),
+          "outerwear's layer is outside every other",
+        );
+        assert.ok(
+          LAYER_CLEAR[layer] > Math.max(...LAYER_CLEAR.slice(0, layer)),
+          "outerwear lies furthest off the skin",
+        );
+      }
+
       // Every cut of the skirts family, each from its cut's own base: cloth and a trim, its waistband at its waist
       // and its hem at its length. An A-line is wider at the hem than a straight skirt, and a pleated one is pleated
       // there (its radius rises and falls round it).

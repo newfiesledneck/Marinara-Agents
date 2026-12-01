@@ -2090,6 +2090,35 @@ helper agent on a branch of its own.
 - The clothes' picture sheet frames shoes by both feet, as socks.
 - Left for later: heels (they tip the foot), laces in a colour of their own, and a toe spring.
 
+## Built: outerwear (sweatshirts, cardigans and jackets) (0.1.79)
+
+The user asked for outerwear next: hoodies, jackets and cardigans.
+
+- **A place and a layer of its own:** the Outerwear slot (`outer`), on layer 3, 9 mm off the skin, worn over the
+  top and what's worn below it, tucked in or not, and over a dress (`wornOf`, `WORN_ORDER`). It lists first on the
+  Outfit tab.
+- **One family, `outer`** (docs/GARMENTS.md, Outerwear): cut from the skin's own points down to the waist, its front
+  falling from the bust and its back from the shoulder blades, and hanging on from there to mid-thigh as a skirt
+  hangs (`tailor.carried_down`), one cloth with no seam round the waist. A stand-up collar is cut from the neck's
+  skin.
+- **A front opening,** a new kind of edge (`EDGES.front`, `_opening`): zipped or buttoned, its edges are closed up as
+  a seam; unzipped or open, they hang apart. A zip's pull or buttons down it (`placeFasten`, `fasten`), and three
+  new finishes for it: a zip, a placket and a knitted button band; and a ribbed collar, a jacket's waistband and
+  cuffs.
+- **Choices:** edges, front, neckline, length, sleeves, seams and pockets (plain, a kangaroo pocket, a denim jacket's
+  yoke and chest pockets) and metal. Nine presets in three kinds: a zip-up, a plain and an unzipped sweatshirt; a
+  cardigan and a long open cardigan; a denim jacket, a bomber, a leather jacket and a denim vest.
+- **Ribbed bands over what's under:** outerwear's hugging bands draw in to the skin only where nothing worn under
+  it is near; drawn onto the skin, a sweatshirt's hem went in under a top's hem standing off the belly.
+- **Fixed on the way:** an edge measured on a line where its field has no slope (the opening's own middle) was
+  placed a millimetre or two off, as the field there was divided by the least slope (`fieldOf`; an edge kind may
+  say `metres`).
+- **Left out: a hood.** It isn't cut from the skin, and lying down the back over the cloth under it, the maker's
+  edges couldn't tell it from the back to cut it away. The presets are sweatshirts, not hoodies.
+- **Rough edges:** sitting, the hem of a long one goes into the thighs, as a dress's skirt does. A close fit over
+  the bust shows its shape, as the tops do. A kangaroo pocket is placed for the hips' length: on a longer one it
+  sits high. The collar's sides take the shoulder seams' groove.
+
 ## Next, in order
 
 1. **New items** (the user's order: after more options): shoes (heels), outerwear (hoodies, jackets, cardigans; a helper
