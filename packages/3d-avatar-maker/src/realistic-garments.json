@@ -4042,6 +4042,468 @@
           ]
         }
       }
+    },
+    "onepiece": {
+      "fits": true,
+      "slot": "top",
+      "layer": 1,
+      "built": {
+        "neck": {
+          "shape": "round",
+          "front": 0.06,
+          "back": 0.022,
+          "width": 0.068,
+          "square": 2.2
+        },
+        "arm": {
+          "sleeve": 0.465
+        },
+        "legs": {
+          "at": "ankle",
+          "by": 0.025
+        }
+      },
+      "edges": {
+        "neck": {
+          "type": "neckline",
+          "label": "Neckline",
+          "shape": "round",
+          "front": 0.19,
+          "back": 0.08,
+          "width": 0.09,
+          "square": 3
+        },
+        "arm": {
+          "type": "sleeve",
+          "label": "Armholes or sleeves",
+          "sleeve": 0,
+          "strap": 0.037,
+          "drop": 0.025
+        },
+        "legs": {
+          "type": "opening",
+          "down": 0,
+          "string": false,
+          "gusset": 0.017,
+          "front": 0.35,
+          "back": 0.9,
+          "backGusset": 0.025,
+          "side": 0.1,
+          "drop": 0.04,
+          "label": "Leg openings"
+        }
+      },
+      "finish": {
+        "neck": "bonded",
+        "arm": "bonded",
+        "legs": "bonded"
+      },
+      "picture": "plain",
+      "base": "fitted",
+      "bases": {
+        "fitted": {},
+        "wide": {
+          "thigh": 0.105,
+          "knee": 0.105,
+          "hem": 0.115
+        }
+      },
+      "options": {
+        "style": {
+          "label": "Edges",
+          "says": "How its edges are finished: cut clean and bonded, as a swimsuit's; a soft elastic, as a bodysuit's; knit bands and turned hems, as a romper's; or a binding in the trim colour.",
+          "values": [
+            [
+              "swim",
+              "Bonded",
+              {
+                "finish": {
+                  "neck": "bonded",
+                  "arm": "bonded",
+                  "legs": "bonded"
+                }
+              }
+            ],
+            [
+              "elastic",
+              "Elastic",
+              {
+                "finish": {
+                  "neck": "elastic",
+                  "arm": "elastic",
+                  "legs": "elastic"
+                }
+              }
+            ],
+            [
+              "jersey",
+              "Bands and hems",
+              {
+                "finish": {
+                  "neck": "neckband",
+                  "arm": "hem",
+                  "legs": "hem"
+                }
+              }
+            ],
+            [
+              "bound",
+              "Binding",
+              {
+                "finish": {
+                  "neck": "binding",
+                  "arm": "binding",
+                  "legs": "binding"
+                }
+              }
+            ]
+          ]
+        },
+        "sleeves": {
+          "label": "Sleeves",
+          "says": "Straps of a width, or sleeves of a length. The straps are what's left over the shoulder between the neckline and the armhole.",
+          "values": [
+            [
+              "thin_straps",
+              "Thin straps",
+              {
+                "arm": {
+                  "sleeve": 0,
+                  "strap": 0.012,
+                  "drop": 0.03
+                }
+              }
+            ],
+            [
+              "straps",
+              "Straps",
+              {
+                "arm": {
+                  "sleeve": 0,
+                  "strap": 0.037,
+                  "drop": 0.025
+                }
+              }
+            ],
+            [
+              "wide_straps",
+              "Wide straps",
+              {
+                "arm": {
+                  "sleeve": 0,
+                  "strap": 0.05,
+                  "drop": 0.02
+                }
+              }
+            ],
+            [
+              "cap",
+              "Cap sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.085
+                }
+              }
+            ],
+            [
+              "short",
+              "Short sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.15
+                }
+              }
+            ],
+            [
+              "elbow",
+              "Elbow sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.23
+                }
+              }
+            ],
+            [
+              "three_quarter",
+              "Three-quarter sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.33
+                }
+              }
+            ],
+            [
+              "long",
+              "Long sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.45
+                }
+              }
+            ]
+          ]
+        },
+        "neck": {
+          "label": "Neckline",
+          "says": "Its shape and depth. Strapless leaves the shoulders and arms bare whatever the sleeves; off the shoulders runs level across the upper arms.",
+          "values": [
+            [
+              "crew",
+              "Crew",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.16,
+                  "back": 0.045,
+                  "width": 0.075,
+                  "square": 2.2
+                }
+              }
+            ],
+            [
+              "scoop",
+              "Scoop",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.19,
+                  "back": 0.08,
+                  "width": 0.09,
+                  "square": 3
+                }
+              }
+            ],
+            [
+              "v",
+              "V",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.23,
+                  "back": 0.06,
+                  "width": 0.08,
+                  "square": 1.15
+                }
+              }
+            ],
+            [
+              "deep_v",
+              "Deep V",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.28,
+                  "back": 0.07,
+                  "width": 0.085,
+                  "square": 1.1
+                }
+              }
+            ],
+            [
+              "square",
+              "Square",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.2,
+                  "back": 0.08,
+                  "width": 0.085,
+                  "square": 7
+                }
+              }
+            ],
+            [
+              "boat",
+              "Boat",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.16,
+                  "back": 0.055,
+                  "width": 0.12,
+                  "square": 3
+                }
+              }
+            ],
+            [
+              "strapless",
+              "Strapless",
+              {
+                "neck": {
+                  "shape": "level",
+                  "at": "bust",
+                  "by": 0.065
+                },
+                "arm": {
+                  "sleeve": 0,
+                  "strap": 0.037
+                }
+              }
+            ],
+            [
+              "off_shoulder",
+              "Off the shoulders",
+              {
+                "neck": {
+                  "shape": "level",
+                  "at": "armpit",
+                  "by": 0.045
+                }
+              }
+            ]
+          ]
+        },
+        "legs": {
+          "label": "Legs",
+          "says": "Where the legs end: cut high over the hips, as a swimsuit's; cheeky or brief, as a bodysuit's; boy shorts; or shorts, to the knee, three-quarter or full length, as a romper's or a jumpsuit's.",
+          "values": [
+            [
+              "high_cut",
+              "High-cut",
+              {
+                "legs": {
+                  "type": "opening",
+                  "down": 0,
+                  "string": false,
+                  "gusset": 0.017,
+                  "front": 0.35,
+                  "back": 0.9,
+                  "backGusset": 0.025,
+                  "side": 0.1,
+                  "drop": 0.04
+                }
+              }
+            ],
+            [
+              "cheeky",
+              "Cheeky",
+              {
+                "legs": {
+                  "type": "opening",
+                  "down": 0,
+                  "string": false,
+                  "gusset": 0.018,
+                  "front": 0.5,
+                  "back": 0.7,
+                  "backGusset": 0.03,
+                  "side": 0.065,
+                  "drop": 0.04
+                }
+              }
+            ],
+            [
+              "brief",
+              "Brief",
+              {
+                "legs": {
+                  "type": "opening",
+                  "down": 0,
+                  "string": false,
+                  "gusset": 0.02,
+                  "front": 0.6,
+                  "back": 1.8,
+                  "backGusset": 0.04,
+                  "side": 0.045,
+                  "drop": 0.04
+                }
+              }
+            ],
+            [
+              "boyshorts",
+              "Boy shorts",
+              {
+                "legs": {
+                  "type": "leg",
+                  "at": "crotch",
+                  "by": -0.045,
+                  "side": 0,
+                  "front": 0,
+                  "back": 0
+                }
+              }
+            ],
+            [
+              "shorts",
+              "Shorts",
+              {
+                "legs": {
+                  "type": "leg",
+                  "at": "crotch",
+                  "by": -0.11,
+                  "side": 0,
+                  "front": 0,
+                  "back": 0
+                }
+              }
+            ],
+            [
+              "knee",
+              "To the knee",
+              {
+                "legs": {
+                  "type": "leg",
+                  "at": "knee",
+                  "by": 0.045,
+                  "side": 0,
+                  "front": 0,
+                  "back": 0
+                }
+              }
+            ],
+            [
+              "capri",
+              "Three-quarter",
+              {
+                "legs": {
+                  "type": "leg",
+                  "between": ["knee", "ankle"],
+                  "share": 0.45,
+                  "side": 0,
+                  "front": 0,
+                  "back": 0
+                }
+              }
+            ],
+            [
+              "full",
+              "Full length",
+              {
+                "legs": {
+                  "type": "leg",
+                  "at": "ankle",
+                  "by": 0.035,
+                  "side": 0,
+                  "front": 0,
+                  "back": 0
+                }
+              }
+            ]
+          ]
+        },
+        "legShape": {
+          "label": "Leg shape",
+          "says": "Close all the way down, or wide from the thigh.",
+          "onlyWith": {
+            "legs": ["shorts", "knee", "capri", "full"]
+          },
+          "values": [
+            [
+              "fitted",
+              "Fitted",
+              {
+                "base": "fitted"
+              }
+            ],
+            [
+              "wide",
+              "Wide",
+              {
+                "base": "wide"
+              }
+            ]
+          ]
+        }
+      }
     }
   },
   "kinds": [
@@ -4067,6 +4529,18 @@
       "label": "Loose T-shirt",
       "says": "A loose T-shirt with natural folds, worn as it was made.",
       "presets": ["tshirt"]
+    },
+    {
+      "name": "onepiece",
+      "label": "Swimsuits and bodysuits",
+      "says": "One-pieces that lie on the body: a swimsuit, a leotard, a bodysuit and a lace bodysuit, with choices of neckline, sleeves and legs.",
+      "presets": ["swimsuit", "leotard", "bodysuit", "lace_bodysuit"]
+    },
+    {
+      "name": "jumpsuit",
+      "label": "Rompers and jumpsuits",
+      "says": "One-pieces with legs: a romper, a jumpsuit and a boiler suit, with choices of neckline, sleeves, leg length and shape.",
+      "presets": ["romper", "jumpsuit", "boiler_suit"]
     },
     {
       "name": "dress",
@@ -5594,6 +6068,114 @@
       "fabric": "denim",
       "colour": "#5a7aa3",
       "says": "A sleeveless denim jacket, its armholes cut deep, buttoned with metal buttons."
+    },
+    {
+      "name": "swimsuit",
+      "label": "Swimsuit",
+      "family": "onepiece",
+      "options": {
+        "style": "swim",
+        "sleeves": "straps",
+        "neck": "scoop",
+        "legs": "high_cut",
+        "legShape": "fitted"
+      },
+      "fabric": "sport",
+      "colour": "#1d3557",
+      "says": "A one-piece swimsuit, cut high over the hips."
+    },
+    {
+      "name": "leotard",
+      "label": "Leotard",
+      "family": "onepiece",
+      "options": {
+        "style": "swim",
+        "sleeves": "long",
+        "neck": "scoop",
+        "legs": "high_cut",
+        "legShape": "fitted"
+      },
+      "fabric": "stretch",
+      "colour": "#5b2a4a",
+      "says": "A long-sleeved leotard, cut high over the hips."
+    },
+    {
+      "name": "bodysuit",
+      "label": "Bodysuit",
+      "family": "onepiece",
+      "options": {
+        "style": "elastic",
+        "sleeves": "long",
+        "neck": "crew",
+        "legs": "cheeky",
+        "legShape": "fitted"
+      },
+      "fabric": "stretch",
+      "colour": "#141416",
+      "says": "A long-sleeved bodysuit with a cheeky cut."
+    },
+    {
+      "name": "lace_bodysuit",
+      "label": "Lace bodysuit",
+      "family": "onepiece",
+      "options": {
+        "style": "elastic",
+        "sleeves": "thin_straps",
+        "neck": "v",
+        "legs": "high_cut",
+        "legShape": "fitted"
+      },
+      "fabric": "lace",
+      "colour": "#1a1718",
+      "says": "A strappy lace bodysuit."
+    },
+    {
+      "name": "romper",
+      "label": "Romper",
+      "family": "onepiece",
+      "options": {
+        "style": "jersey",
+        "sleeves": "straps",
+        "neck": "square",
+        "legs": "shorts",
+        "legShape": "wide"
+      },
+      "fabric": "jersey",
+      "colour": "#e7d8b4",
+      "says": "A romper with wide shorts and straps.",
+      "fit": "relaxed"
+    },
+    {
+      "name": "jumpsuit",
+      "label": "Jumpsuit",
+      "family": "onepiece",
+      "options": {
+        "style": "jersey",
+        "sleeves": "straps",
+        "neck": "v",
+        "legs": "full",
+        "legShape": "wide"
+      },
+      "fabric": "satin",
+      "colour": "#2c2c34",
+      "says": "A V-neck jumpsuit with wide legs.",
+      "fit": "relaxed"
+    },
+    {
+      "name": "boiler_suit",
+      "label": "Boiler suit",
+      "family": "onepiece",
+      "options": {
+        "style": "jersey",
+        "sleeves": "long",
+        "neck": "crew",
+        "legs": "full",
+        "legShape": "fitted"
+      },
+      "fabric": "twill",
+      "colour": "#5b6b4a",
+      "says": "A long-sleeved boiler suit, close to the legs.",
+      "fit": "relaxed"
     }
   ]
 }

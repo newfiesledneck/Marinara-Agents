@@ -186,7 +186,7 @@ export function wornOf(look) {
       thickness: entry.thickness ?? 1,
       hemThickness: entry.hemThickness ?? 1,
       // (And how it fits: skin-tight, fitted (as made), relaxed or baggy, a family's that has fits.)
-      fit: family.fits ? (entry.fit ?? "fitted") : "fitted",
+      fit: family.fits ? (entry.fit ?? preset.fit ?? "fitted") : "fitted",
       // (And whether it's tucked in, a top: below; and whether the edges of what's worn under it show through it.)
       tucked: Boolean(entry.tucked),
       ragged: Boolean(entry.ragged),

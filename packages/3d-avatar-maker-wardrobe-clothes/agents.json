@@ -2,7 +2,7 @@
   {
     "id": "3d-avatar-maker-wardrobe-clothes",
     "name": "3D Avatar Maker: Clothes",
-    "description": "The rest of 3D Avatar Maker's clothes, beside the few it has itself: more tops, dresses, skirts, leggings, jeans, trousers and shorts, socks and stockings, shoes and boots, outerwear, and more fabrics, all made for its body (CC0, free to share). Needs 3D Avatar Maker 0.1.80 or later. Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Outfit.",
+    "description": "The rest of 3D Avatar Maker's clothes, beside the few it has itself: more tops, dresses, skirts, leggings, jeans, trousers and shorts, socks and stockings, shoes and boots, outerwear, and more fabrics, all made for its body (CC0, free to share). Needs 3D Avatar Maker 0.1.81 or later. Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Outfit.",
     "author": "ThatOneCan",
     "phase": "pre_generation",
     "enabledByDefault": false,

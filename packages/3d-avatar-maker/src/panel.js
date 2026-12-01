@@ -867,8 +867,8 @@ export function createPanel(actions) {
                       `${label} fit`,
                       select(
                         REALISTIC_FITS.map(([value, text]) => [value, text]),
-                        worn.fit ?? "fitted",
-                        (value) => put({ ...worn, fit: value === "fitted" ? undefined : value }),
+                        worn.fit ?? preset.fit ?? "fitted",
+                        (value) => put({ ...worn, fit: value === (preset.fit ?? "fitted") ? undefined : value }),
                         `${label} fit`,
                       ),
                       REALISTIC_FITS.map(([, text, says]) => `${text}: ${says}`).join(" "),
