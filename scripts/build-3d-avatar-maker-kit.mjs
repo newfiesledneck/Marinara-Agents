@@ -11,13 +11,14 @@
 //
 // Each part keeps its own joints' inverse bind matrices, and every part binds to one shared skeleton.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MeshoptSimplifier } from "three/examples/jsm/libs/meshopt_simplifier.module.js";
 import { MESH_KINDS, writePacked } from "./3d-avatar-maker-packed.mjs";
 // (The eye pictures' order is the maker's: realistic-eyes.webp is made in it.)
 import { EYE_PICTURES } from "../packages/3d-avatar-maker/src/looks.js";
+import { GARMENT_FILE, MAKER_FILES } from "../packages/3d-avatar-maker/src/wardrobe.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 await MeshoptSimplifier.ready;
@@ -38,6 +39,16 @@ function distantIndex(index, positions, share, Type = Uint32Array) {
   return far.length && far.length < index.length * 0.9 ? Type.from(far) : null;
 }
 const KIT = join(ROOT, "packages/3d-avatar-maker/kit");
+// The clothing pack's garments (src/wardrobe.js): every garment file but the maker's own few goes there, not into
+// the kit; scripts/build-3d-avatar-maker-clothes-pack.mjs packs it.
+const CLOTHES_PACK_GARMENTS = join(ROOT, "packages/3d-avatar-maker-wardrobe-clothes/garments");
+/** Where kit file `name` goes: the kit (`out`), or the clothing pack's garments; it's taken out of the other. */
+function placeOf(name, out) {
+  const pack = GARMENT_FILE.test(name) && !MAKER_FILES.has(name);
+  mkdirSync(CLOTHES_PACK_GARMENTS, { recursive: true });
+  rmSync(join(pack ? out : CLOTHES_PACK_GARMENTS, name), { force: true });
+  return join(pack ? CLOTHES_PACK_GARMENTS : out, name);
+}
 const FFMPEG = process.env.FFMPEG || "ffmpeg";
 
 // ── A small glTF reader: accessors, skins and images, nothing else ──
@@ -500,7 +511,7 @@ function realistic(dir, out) {
         Object.assign(mesh, { piece: primitives[i].nodeName, roots, ...(centreline ? { centreline } : {}) });
       });
     writePacked(
-      join(out, name.replace(/.glb$/u, ".pack.png")),
+      placeOf(name.replace(/.glb$/u, ".pack.png"), out),
       {
         source: parts
           ? "Made in Blender by ThatOneCan (CC0) for the Vitruvian body (packages/3d-avatar-maker/assets/scripts/make_realistic.py)"
@@ -517,7 +528,7 @@ function realistic(dir, out) {
         (file) => /^realistic-[a-z0-9_-]+\.webp$/u.test(file) && !file.startsWith("realistic-iris"),
       )
     : [];
-  for (const name of copied) writeFileSync(join(out, name), readFileSync(join(pictures, name)));
+  for (const name of copied) writeFileSync(placeOf(name, out), readFileSync(join(pictures, name)));
   // The irises: realistic-eyes.webp, 5 × 5 tiles of 256 pixels. The 24 eye pictures' irises in the order of
   // looks.js EYE_PICTURES (each MakeHuman eye picture has its iris close up in its top left quarter, the
   // iris's edge just inside the quarter's), then the model's own iris in grey, for a colour of one's own.

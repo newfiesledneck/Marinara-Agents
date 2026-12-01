@@ -12,9 +12,14 @@
 // what's left out under it (HIDES: "hair", the hair under a hood or helmet that covers it). `sided`: the side a piece
 // made for one side is on, "left" or "right" (the avatar's), so it can be worn on the other or both (looks.js SIDES).
 // Its bundle holds { joints, inverseBind, meshes: [{ piece, kind, roots, … }], pictures } (realistic-accessories.js).
-import { PACKAGE_ID } from "./kitfiles.js";
+//
+// The clothing pack (wardrobe.js CLOTHES_PACK) is storage for the maker's own garments: its index's `garments` names
+// kit files (wardrobe.js GARMENT_FILE), each an asset at `garments/<name>`, which the maker loads from it in place
+// of its own kit (kitfiles.js lendKit). What those garments are stays the maker's spec.
+import { lendKit, PACKAGE_ID } from "./kitfiles.js";
 import { ACCESSORY_SLOTS, PIECE_ID, wornAccessories } from "./looks.js";
 import { getJson } from "./util.js";
+import { CLOTHES_PACK, GARMENT_FILE, noteClothesPack } from "./wardrobe.js";
 
 /** The body the packs are fitted to: the Realistic body as made in 0.1.38. A pack for another is skipped. */
 export const BODY = "realistic-1";
@@ -22,6 +27,7 @@ const INDEX = "avatar-pack.json";
 const BUNDLE = /^(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.pack\.png$/u;
 const LICENCES = /^(?:CC0-1\.0|CC-BY-[34]\.0)$/u;
 const MOST_PIECES = 500;
+const MOST_GARMENTS = 400;
 /** What a piece may leave out under it: the hair (its strands and its painted scalp), under a hood or a helmet. */
 const HIDES = ["hair"];
 
@@ -102,12 +108,26 @@ export function readPack(installed, index, taken = new Set()) {
   return found;
 }
 
+/**
+ * The garment files the clothing pack holds: [[name, url]], each its index's `garments` that is a garment file's
+ * name and one of the pack's declared assets (`garments/<name>`). Nothing from any other pack.
+ */
+export function readGarments(installed, index) {
+  if (installed?.id !== CLOTHES_PACK || !isPack(installed) || !Array.isArray(index?.garments)) return [];
+  if (index.format !== 2 || index.for !== PACKAGE_ID || index.body !== BODY) return [];
+  const declared = installed.manifest.contributions.assets.paths;
+  return index.garments
+    .slice(0, MOST_GARMENTS)
+    .filter((name) => typeof name === "string" && GARMENT_FILE.test(name) && declared.includes(`garments/${name}`))
+    .map((name) => [name, assetUrl(installed, `garments/${name}`)]);
+}
+
 /** The pieces found in the installed packs, by id; filled by loadPacks. */
 export const ACCESSORIES = new Map();
 
 let found = null;
 /**
- * Finds the installed packs and adds their pieces to ACCESSORIES, once a page; resolves with the pieces added. Never
+ * Finds the installed packs and adds their pieces to ACCESSORIES (and lends the clothing pack's garments), once a page; resolves with the pieces added. Never
  * fails: with no Engine to ask (an older Engine, a failed fetch), there are no packs.
  */
 export function loadPacks() {
@@ -120,6 +140,10 @@ export function loadPacks() {
       const taken = new Set();
       const added = packs.flatMap((pack, at) => readPack(pack, indexes[at], taken));
       for (const piece of added) ACCESSORIES.set(piece.id, piece);
+      // (The clothing pack's garments, lent to the kit: wardrobe.js then offers every garment.)
+      const garments = packs.flatMap((pack, at) => readGarments(pack, indexes[at]));
+      for (const [name, url] of garments) lendKit(name, url);
+      if (garments.length) noteClothesPack();
       return added;
     } catch (error) {
       if (typeof console !== "undefined") console.warn(`[${PACKAGE_ID}] the accessory packs couldn't be read`, error);

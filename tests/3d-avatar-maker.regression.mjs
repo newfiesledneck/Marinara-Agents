@@ -14,14 +14,25 @@ import { Box3, Color, Vector3 } from "three";
 
 const kitRoot = join(dirname(fileURLToPath(import.meta.url)), "../packages/3d-avatar-maker/kit");
 const packagesRoot = join(dirname(fileURLToPath(import.meta.url)), "../packages");
-// (The accessory pack, as the Engine would list and serve it installed: packs.js.)
+// (The accessory and clothing packs, as the Engine would list and serve them installed: packs.js.)
 const PACK_ID = "3d-avatar-maker-wardrobe-accessories";
-const packManifest = async () => JSON.parse(await readFile(join(packagesRoot, PACK_ID, "manifest.json"), "utf8"));
+const CLOTHES_ID = "3d-avatar-maker-wardrobe-clothes";
+const packManifest = async (id = PACK_ID) =>
+  JSON.parse(await readFile(join(packagesRoot, id, "manifest.json"), "utf8"));
 globalThis.fetch = async (url) => {
   const path = String(url).split("?")[0];
   if (path === "/api/capability-packages/installed")
     return new Response(
-      JSON.stringify([{ id: PACK_ID, version: "test", status: "active", manifest: await packManifest() }]),
+      JSON.stringify(
+        await Promise.all(
+          [PACK_ID, CLOTHES_ID].map(async (id) => ({
+            id,
+            version: "test",
+            status: "active",
+            manifest: await packManifest(id),
+          })),
+        ),
+      ),
     );
   const asset = /^\/api\/capability-packages\/([a-z0-9-]+)\/assets\/(.+)$/u.exec(path);
   if (asset) {
@@ -69,6 +80,59 @@ const { HUMANOID_BONES, setKitBase } = await import("../packages/3d-avatar-maker
 const looks = await import("../packages/3d-avatar-maker/src/looks.js");
 const { checkLook, HAIR_COLOURS, NEUTRAL_LOOK, REALISTIC } = looks;
 setKitBase("http://kit.test/kit/");
+
+// ── The maker's own clothes and the clothing pack's (wardrobe.js): before the packs are read ──
+{
+  const wardrobe = await import("../packages/3d-avatar-maker/src/wardrobe.js");
+  const { wornOf } = await import("../packages/3d-avatar-maker/src/realistic-clothes.js");
+  const { readdirSync } = await import("node:fs");
+  const kitGarments = readdirSync(join(kitRoot, "avatar")).filter((name) => wardrobe.GARMENT_FILE.test(name));
+  const packGarments = readdirSync(join(packagesRoot, CLOTHES_ID, "garments"));
+  assert.deepEqual(
+    kitGarments.sort(),
+    [...wardrobe.MAKER_FILES].sort(),
+    "the kit has the maker's own garment files, no more",
+  );
+  assert.ok(
+    packGarments.every((name) => !wardrobe.MAKER_FILES.has(name)),
+    "the clothing pack holds none of the maker's own garment files",
+  );
+  const all = new Set([...kitGarments, ...packGarments]);
+  for (const preset of looks.REALISTIC_GARMENTS.presets) {
+    const files = wardrobe.garmentFiles(preset.family, looks.wornOptions(preset), preset.fabric);
+    assert.ok(
+      files.every((name) => all.has(name)),
+      `${preset.name}: its files are in the maker or the pack (${files.filter((name) => !all.has(name))})`,
+    );
+  }
+  // (Without the pack: only the maker's own, each in its own fabric and choices where the pack's are asked for.)
+  const slotsOf = (look) => wornOf(checkLook(look)).map(({ slot, name }) => `${slot}:${name}`);
+  assert.deepEqual(
+    slotsOf({ realWear: { top: { item: "fitted_tee" }, bottom: { item: "pleated_midi_skirt" } } }),
+    ["top:fitted_tee"],
+    "without the clothing pack, its skirt isn't worn",
+  );
+  const [tee] = wornOf(checkLook({ realWear: { top: { item: "fitted_tee", fabric: "lace" } } }));
+  assert.equal(tee.fabric[0], "jersey", "without the pack, a fabric of its is worn as the garment's own");
+  const [jeans] = wornOf(checkLook({ realWear: { bottom: { item: "skinny_jeans", options: { legs: "bootcut" } } } }));
+  assert.equal(jeans.variant.file, "pants-skinny", "without the pack, a leg shape of its is worn as the garment's own");
+  assert.ok(!wardrobe.presetOffered("pleated_midi_skirt") && wardrobe.presetOffered("leggings"));
+  // (With it: every garment, its files lent from the pack.)
+  const { loadPacks } = await import("../packages/3d-avatar-maker/src/packs.js");
+  await loadPacks();
+  const { urlOf } = await import("../packages/3d-avatar-maker/src/kitfiles.js");
+  assert.ok(wardrobe.presetOffered("pleated_midi_skirt"), "with the clothing pack, its garments are offered");
+  assert.equal(
+    urlOf("realistic-cloth-skirt-pleated.pack.png").split("?")[0],
+    `/api/capability-packages/${CLOTHES_ID}/assets/garments/realistic-cloth-skirt-pleated.pack.png`,
+    "a pack garment's file is loaded from the pack",
+  );
+  assert.deepEqual(
+    slotsOf({ realWear: { top: { item: "fitted_tee" }, bottom: { item: "pleated_midi_skirt" } } }),
+    ["top:fitted_tee", "bottom:pleated_midi_skirt"],
+    "with the clothing pack, its skirt is worn",
+  );
+}
 
 // The bones the Engine's avatar poses turn; it refuses a model without the first seven
 // (Marinara Engine, packages/shared/src/utils/avatar-humanoid-bones.ts, AVATAR_REQUIRED_HUMANOID_BONES).

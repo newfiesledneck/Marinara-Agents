@@ -59,6 +59,7 @@ import { TEAR_KINDS, TEAR_SHIFT, TEAR_SIZE, TEAR_SPOTS, tearOf } from "./realist
 import { lookIsOn } from "./look.js";
 import { thumbStyle } from "./thumbs.js";
 import { accessoriesIn } from "./packs.js";
+import { fabricHere, filesHere, presetOffered } from "./wardrobe.js";
 import { hexNumber, hexText } from "./util.js";
 
 /** The terms a VRM file carries (exporter.js vrmTerms), in the words Marinara Engine's 3D Avatars agent shows. */
@@ -548,6 +549,14 @@ export function createPanel(actions) {
     const preset = item ? garmentPreset(item[0]) : null;
     const family = preset ? REALISTIC_GARMENTS.families[preset.family] : null;
     const chosen = preset ? wornOptions(preset, worn.options) : {};
+    // (What can be worn: the maker's own garments, or with the clothing pack every one; its files at hand.)
+    const offered = (name) => {
+      const each = garmentPreset(name);
+      return presetOffered(name) && filesHere(each.family, wornOptions(each), each.fabric);
+    };
+    const stylesOf = (styles) => styles.filter(offered);
+    const fabric = worn?.fabric && fabricHere(worn.fabric) ? worn.fabric : preset?.fabric;
+    const first = kind ? (stylesOf(kind[3])[0] ?? "") : "";
     return {
       says: "Made for this body and fitted to its shape: each follows the sliders and moves with the body, and the skin under it isn't drawn, so it can't show through. One garment in each place: pick a kind of garment here, then its style and its choices (rise, length, edges) beside the avatar. Each has its own colour and fabric.",
       grid: {
@@ -555,306 +564,324 @@ export function createPanel(actions) {
           "clothes",
           [
             ["", "None", `Nothing worn as the ${label.toLowerCase()}.`],
-            // (A kind's tile is its first style's, and picks that style; the kind worn keeps its style.)
-            ...REALISTIC_KINDS.filter(([, , of]) => of === slot).map(([, text, , styles, says]) => [
-              styles[0],
-              text,
-              says,
-            ]),
+            // (A kind's tile is its first style's, and picks that style; the kind worn keeps its style. A kind
+            // with none to offer isn't listed.)
+            ...REALISTIC_KINDS.filter(([, , of]) => of === slot).flatMap(([, text, , styles, says]) => {
+              const here = stylesOf(styles);
+              return here.length ? [[here[0], text, says]] : [];
+            }),
           ],
-          kind?.[3][0] ?? "",
+          first,
           (value) => {
-            if (value && value === kind?.[3][0]) return;
+            if (value && value === first) return;
             put(value ? { item: value } : undefined);
           },
           label,
         ),
       },
-      controls: item
-        ? [
-            pickedLine(item[1], item[6]),
-            // (Its kind's styles, each a preset: picked, it starts afresh with that one's choices, fabric and colour.)
-            kind[3].length > 1
-              ? group(
-                  `${kind[1]} style`,
-                  "Ready-made styles of this garment. Picking one starts it afresh with that style's choices, fabric and colour; the choices below change it from there.",
+      controls:
+        item && !presetOffered(item[0])
+          ? [
+              pickedLine(item[1], item[6]),
+              h(
+                "p",
+                { class: "says" },
+                "This garment is in the 3D Avatar Maker: Clothes pack, which isn't installed, so it isn't worn. Install the pack beside the maker to wear it; the look keeps it until then. Or pick another garment.",
+              ),
+            ]
+          : item
+            ? [
+                pickedLine(item[1], item[6]),
+                // (Its kind's styles, each a preset: picked, it starts afresh with that one's choices, fabric and colour.)
+                stylesOf(kind[3]).length > 1
+                  ? group(
+                      `${kind[1]} style`,
+                      "Ready-made styles of this garment. Picking one starts it afresh with that style's choices, fabric and colour; the choices below change it from there.",
+                      grid(
+                        "clothes",
+                        stylesOf(kind[3]).map((name) => {
+                          const [, text, , , , , says] = REALISTIC_CLOTHES.find(([value]) => value === name);
+                          return [name, text, says];
+                        }),
+                        item[0],
+                        (value) => put({ item: value }),
+                        `${kind[1]} style`,
+                        true,
+                      ),
+                    )
+                  : null,
+                // (Its family's choices, each a list: realistic-garments.json, docs/GARMENTS.md.)
+                ...optionsOf(preset.family)
+                  .filter(([, { onlyWith }]) =>
+                    Object.entries(onlyWith ?? {}).every(([other, list]) => list.includes(chosen[other])),
+                  )
+                  .map(([option, { label: name, says, values }]) =>
+                    row(
+                      name,
+                      select(
+                        // (Each choice whose files are at hand: without the clothing pack, the maker's own garments'.)
+                        values
+                          .filter(
+                            ([value]) =>
+                              value === chosen[option] ||
+                              filesHere(preset.family, { ...chosen, [option]: value }, fabric),
+                          )
+                          .map(([value, text]) => [value, text]),
+                        chosen[option],
+                        (value) => put({ ...worn, options: { ...worn.options, [option]: value } }),
+                        `${label}: ${name}`,
+                      ),
+                      says,
+                    ),
+                  ),
+                // (How wide a split is at its foot, when it has one: realistic-cut.js splitOf `splitWidth`.)
+                chosen.split && chosen.split !== "none"
+                  ? slider({
+                      name: `${label}: split width`,
+                      says: "How wide the split is where it meets the hem. 0 is the split's own: a slit's edges nearly meeting, an arch as on dolphin shorts. 100 reaches a quarter of the way round, from a split at the sides to the middle in front and behind, so the hem rises from there to the split's height.",
+                      ends: ["Narrower", "Wider"],
+                      least: 0,
+                      most: 1,
+                      at: worn.splitWidth ?? 0,
+                      onInput: (value) =>
+                        put({ ...worn, splitWidth: Math.round(value * 100) / 100 || undefined }, false),
+                      onReset: () => put({ ...worn, splitWidth: undefined }),
+                    })
+                  : null,
+                colours(`${label} colour`, CLOTH_COLOURS, worn.colour ?? item[5], (hex, redraw) =>
+                  put({ ...worn, colour: hex }, redraw),
+                ),
+                row(
+                  `${label} colour blend`,
+                  select(
+                    REALISTIC_BLENDS,
+                    worn.blend ?? "solid",
+                    (value) => put({ ...worn, blend: value === "solid" ? undefined : value }),
+                    `${label} colour blend`,
+                  ),
+                  "One colour, or fading from it at the top to a second colour at the bottom.",
+                ),
+                worn.blend === "gradient"
+                  ? colours(`${label} second colour`, CLOTH_COLOURS, worn.colour2 ?? item[5], (hex, redraw) =>
+                      put({ ...worn, colour2: hex }, redraw),
+                    )
+                  : null,
+                // (Each edge's band its own colour, or the cloth's a little darker: a contrast waistband or binding.)
+                ...Object.entries(family?.edges ?? {}).flatMap(([edge, { label: band }]) => {
+                  // (The garment's own band colours once any is set, else its preset's; unticking one leaves it out.)
+                  const trims =
+                    worn.trims ??
+                    Object.fromEntries(
+                      Object.entries(preset.trims ?? {}).map(([e, hex]) => [e, Number.parseInt(hex.slice(1), 16)]),
+                    );
+                  const own = trims[edge] ?? null;
+                  const set = (hex, redraw = true) => {
+                    const next = { ...trims, [edge]: hex };
+                    if (hex === null) delete next[edge];
+                    put({ ...worn, trims: next }, redraw);
+                  };
+                  return [
+                    h(
+                      "label",
+                      { class: "check" },
+                      h("input", {
+                        type: "checkbox",
+                        checked: own !== null,
+                        onchange: (event) => set(event.target.checked ? (worn.colour ?? item[5]) : null),
+                      }),
+                      ` ${band} in a colour of its own (else the cloth's colour, a little darker)`,
+                    ),
+                    own !== null ? colours(`${label}: ${band} colour`, CLOTH_COLOURS, own, set) : null,
+                  ];
+                }),
+                group(
+                  `${label} fabric`,
+                  "What it's made of: its weave, how much it shines, and for a sheer one how much shows through it (the skin and underwear under a sheer garment are drawn).",
                   grid(
-                    "clothes",
-                    kind[3].map((name) => {
-                      const [, text, , , , , says] = REALISTIC_CLOTHES.find(([value]) => value === name);
-                      return [name, text, says];
-                    }),
-                    item[0],
-                    (value) => put({ item: value }),
-                    `${kind[1]} style`,
+                    "fabrics",
+                    REALISTIC_FABRICS.filter(([name]) => fabricHere(name)).map(([name, text]) => [name, text]),
+                    fabric,
+                    (value) => put({ ...worn, fabric: value }),
+                    `${label} fabric`,
                     true,
                   ),
-                )
-              : null,
-            // (Its family's choices, each a list: realistic-garments.json, docs/GARMENTS.md.)
-            ...optionsOf(preset.family)
-              .filter(([, { onlyWith }]) =>
-                Object.entries(onlyWith ?? {}).every(([other, list]) => list.includes(chosen[other])),
-              )
-              .map(([option, { label: name, says, values }]) =>
-                row(
-                  name,
-                  select(
-                    values.map(([value, text]) => [value, text]),
-                    chosen[option],
-                    (value) => put({ ...worn, options: { ...worn.options, [option]: value } }),
-                    `${label}: ${name}`,
-                  ),
-                  says,
                 ),
-              ),
-            // (How wide a split is at its foot, when it has one: realistic-cut.js splitOf `splitWidth`.)
-            chosen.split && chosen.split !== "none"
-              ? slider({
-                  name: `${label}: split width`,
-                  says: "How wide the split is where it meets the hem. 0 is the split's own: a slit's edges nearly meeting, an arch as on dolphin shorts. 100 reaches a quarter of the way round, from a split at the sides to the middle in front and behind, so the hem rises from there to the split's height.",
-                  ends: ["Narrower", "Wider"],
-                  least: 0,
-                  most: 1,
-                  at: worn.splitWidth ?? 0,
-                  onInput: (value) => put({ ...worn, splitWidth: Math.round(value * 100) / 100 || undefined }, false),
-                  onReset: () => put({ ...worn, splitWidth: undefined }),
-                })
-              : null,
-            colours(`${label} colour`, CLOTH_COLOURS, worn.colour ?? item[5], (hex, redraw) =>
-              put({ ...worn, colour: hex }, redraw),
-            ),
-            row(
-              `${label} colour blend`,
-              select(
-                REALISTIC_BLENDS,
-                worn.blend ?? "solid",
-                (value) => put({ ...worn, blend: value === "solid" ? undefined : value }),
-                `${label} colour blend`,
-              ),
-              "One colour, or fading from it at the top to a second colour at the bottom.",
-            ),
-            worn.blend === "gradient"
-              ? colours(`${label} second colour`, CLOTH_COLOURS, worn.colour2 ?? item[5], (hex, redraw) =>
-                  put({ ...worn, colour2: hex }, redraw),
-                )
-              : null,
-            // (Each edge's band its own colour, or the cloth's a little darker: a contrast waistband or binding.)
-            ...Object.entries(family?.edges ?? {}).flatMap(([edge, { label: band }]) => {
-              // (The garment's own band colours once any is set, else its preset's; unticking one leaves it out.)
-              const trims =
-                worn.trims ??
-                Object.fromEntries(
-                  Object.entries(preset.trims ?? {}).map(([e, hex]) => [e, Number.parseInt(hex.slice(1), 16)]),
-                );
-              const own = trims[edge] ?? null;
-              const set = (hex, redraw = true) => {
-                const next = { ...trims, [edge]: hex };
-                if (hex === null) delete next[edge];
-                put({ ...worn, trims: next }, redraw);
-              };
-              return [
-                h(
-                  "label",
-                  { class: "check" },
-                  h("input", {
-                    type: "checkbox",
-                    checked: own !== null,
-                    onchange: (event) => set(event.target.checked ? (worn.colour ?? item[5]) : null),
+                // (How thick its cloth is, and apart from it its hems, each a share of its fabric's own, shown as a
+                // percentage; the slider runs in powers of two, so as made is near its middle.)
+                ...[
+                  [
+                    "thickness",
+                    "Thickness",
+                    "How thick its cloth is: thicker stands further out from the skin, its edges as thick.",
+                  ],
+                  [
+                    "hemThickness",
+                    "Hem thickness",
+                    "How thick its hems and bands are, where the cloth is turned under or doubled, beside the rest of it.",
+                  ],
+                ].map(([field, name, says]) =>
+                  slider({
+                    name: `${label}: ${name.toLowerCase()}`,
+                    says: `${says} 100 is as its fabric is.`,
+                    ends: ["Thinner", "Thicker"],
+                    least: Math.log2(CLOTH_THICKNESS[0]),
+                    most: Math.log2(CLOTH_THICKNESS[1]),
+                    at: Math.log2(worn[field] ?? 1),
+                    toBox: (value) => Math.round(2 ** value * 100),
+                    fromBox: (typed) => Math.log2(Math.max(1, typed) / 100),
+                    onInput: (value) => put({ ...worn, [field]: Math.round(2 ** value * 100) / 100 }, false),
+                    onReset: () => put({ ...worn, [field]: undefined }),
                   }),
-                  ` ${band} in a colour of its own (else the cloth's colour, a little darker)`,
                 ),
-                own !== null ? colours(`${label}: ${band} colour`, CLOTH_COLOURS, own, set) : null,
-              ];
-            }),
-            group(
-              `${label} fabric`,
-              "What it's made of: its weave, how much it shines, and for a sheer one how much shows through it (the skin and underwear under a sheer garment are drawn).",
-              grid(
-                "fabrics",
-                REALISTIC_FABRICS.map(([name, text]) => [name, text]),
-                worn.fabric ?? item[4],
-                (value) => put({ ...worn, fabric: value }),
-                `${label} fabric`,
-                true,
-              ),
-            ),
-            // (How thick its cloth is, and apart from it its hems, each a share of its fabric's own, shown as a
-            // percentage; the slider runs in powers of two, so as made is near its middle.)
-            ...[
-              [
-                "thickness",
-                "Thickness",
-                "How thick its cloth is: thicker stands further out from the skin, its edges as thick.",
-              ],
-              [
-                "hemThickness",
-                "Hem thickness",
-                "How thick its hems and bands are, where the cloth is turned under or doubled, beside the rest of it.",
-              ],
-            ].map(([field, name, says]) =>
-              slider({
-                name: `${label}: ${name.toLowerCase()}`,
-                says: `${says} 100 is as its fabric is.`,
-                ends: ["Thinner", "Thicker"],
-                least: Math.log2(CLOTH_THICKNESS[0]),
-                most: Math.log2(CLOTH_THICKNESS[1]),
-                at: Math.log2(worn[field] ?? 1),
-                toBox: (value) => Math.round(2 ** value * 100),
-                fromBox: (typed) => Math.log2(Math.max(1, typed) / 100),
-                onInput: (value) => put({ ...worn, [field]: Math.round(2 ** value * 100) / 100 }, false),
-                onReset: () => put({ ...worn, [field]: undefined }),
-              }),
-            ),
-            // (How wide its hems and bands are, a cut garment's: realistic-cut.js variantOf `hemWidth`.)
-            family?.edges
-              ? slider({
-                  name: `${label}: hem width`,
-                  says: "How wide its hems, bands and trims are, from the edge in. 100 is as its edges are made; narrower keeps them out of small parts, a string's side.",
-                  ends: ["Narrower", "Wider"],
-                  least: HEM_WIDTH[0],
-                  most: HEM_WIDTH[1],
-                  at: worn.hemWidth ?? 1,
-                  onInput: (value) => put({ ...worn, hemWidth: Math.round(value * 100) / 100 }, false),
-                  onReset: () => put({ ...worn, hemWidth: undefined }),
-                })
-              : null,
-            // (Tucked in, a top with a hem the maker cuts: realistic-clothes.js wornOf.)
-            slot === "top" && family?.edges?.hem?.type === "level"
-              ? h(
-                  "label",
-                  { class: "check" },
-                  h("input", {
-                    type: "checkbox",
-                    checked: Boolean(worn.tucked),
-                    onchange: (event) => put({ ...worn, tucked: event.target.checked || undefined }),
-                  }),
-                  " Tucked in: cut along the waistband of the pants or skirt worn with it and worn under it (with nothing worn below, it hangs as it is)",
-                )
-              : null,
-            // (Distressed, what's worn below: ragged hems, and tears at the places picked. realistic-cut.js.)
-            slot === "bottom" && family?.edges
-              ? h(
-                  "label",
-                  { class: "check" },
-                  h("input", {
-                    type: "checkbox",
-                    checked: Boolean(worn.ragged),
-                    onchange: (event) => put({ ...worn, ragged: event.target.checked || undefined }),
-                  }),
-                  " Ragged hems: the legs' or the skirt's hem cut raw and uneven, frayed, loose threads hanging",
-                )
-              : null,
-            slot === "bottom" && Object.values(family?.edges ?? {}).some((edge) => edge.type === "leg")
-              ? group(
-                  `${label}: tears`,
-                  "Distressed tears at the places picked: holes with pale threads across them and frayed edges, the skin, or what's worn under, showing through.",
-                  ...TEAR_SPOTS.flatMap(([spot, name, where]) => {
-                    // (This place's tear, if it's torn there: its kind, size and where in its place.)
-                    const tears = (worn.tears ?? []).map(tearOf).filter(Boolean);
-                    const tear = tears.find((each) => each.spot === spot);
-                    const others = (worn.tears ?? []).filter((each) => tearOf(each)?.spot !== spot);
-                    const set = (changes, redraw = true) =>
-                      put({ ...worn, tears: [...others, { ...tear, ...changes }] }, redraw);
-                    const shiftSlider = (field, title, ends) =>
-                      slider({
-                        name: `${name}: ${title.toLowerCase()}`,
-                        says: `Where in its place the tear is, in millimetres, ${Math.round(TEAR_SHIFT * 1000)} either way at most.`,
-                        ends,
-                        least: -TEAR_SHIFT,
-                        most: TEAR_SHIFT,
-                        step: 0.001,
-                        at: tear[field],
-                        toBox: (value) => Math.round(value * 1000),
-                        fromBox: (typed) => typed / 1000,
-                        onInput: (value) => set({ [field]: value }, false),
-                        onReset: () => set({ [field]: 0 }),
-                      });
-                    const sizeSlider = (field, title, ends) =>
-                      slider({
-                        name: `${name}: ${title.toLowerCase()}`,
-                        says: "100 is as made for this place.",
-                        ends,
-                        least: TEAR_SIZE[0],
-                        most: TEAR_SIZE[1],
-                        at: tear[field],
-                        onInput: (value) => set({ [field]: Math.round(value * 100) / 100 }, false),
-                        onReset: () => set({ [field]: 1 }),
-                      });
-                    return [
-                      h(
-                        "label",
-                        { class: "check" },
-                        h("input", {
-                          type: "checkbox",
-                          checked: Boolean(tear),
-                          onchange: (event) => {
-                            const kept = event.target.checked ? [...others, spot] : others;
-                            put({ ...worn, tears: kept.length ? kept : undefined });
-                          },
-                        }),
-                        ` ${name}`,
+                // (How wide its hems and bands are, a cut garment's: realistic-cut.js variantOf `hemWidth`.)
+                family?.edges
+                  ? slider({
+                      name: `${label}: hem width`,
+                      says: "How wide its hems, bands and trims are, from the edge in. 100 is as its edges are made; narrower keeps them out of small parts, a string's side.",
+                      ends: ["Narrower", "Wider"],
+                      least: HEM_WIDTH[0],
+                      most: HEM_WIDTH[1],
+                      at: worn.hemWidth ?? 1,
+                      onInput: (value) => put({ ...worn, hemWidth: Math.round(value * 100) / 100 }, false),
+                      onReset: () => put({ ...worn, hemWidth: undefined }),
+                    })
+                  : null,
+                // (Tucked in, a top with a hem the maker cuts: realistic-clothes.js wornOf.)
+                slot === "top" && family?.edges?.hem?.type === "level"
+                  ? h(
+                      "label",
+                      { class: "check" },
+                      h("input", {
+                        type: "checkbox",
+                        checked: Boolean(worn.tucked),
+                        onchange: (event) => put({ ...worn, tucked: event.target.checked || undefined }),
+                      }),
+                      " Tucked in: cut along the waistband of the pants or skirt worn with it and worn under it (with nothing worn below, it hangs as it is)",
+                    )
+                  : null,
+                // (Distressed, what's worn below: ragged hems, and tears at the places picked. realistic-cut.js.)
+                slot === "bottom" && family?.edges
+                  ? h(
+                      "label",
+                      { class: "check" },
+                      h("input", {
+                        type: "checkbox",
+                        checked: Boolean(worn.ragged),
+                        onchange: (event) => put({ ...worn, ragged: event.target.checked || undefined }),
+                      }),
+                      " Ragged hems: the legs' or the skirt's hem cut raw and uneven, frayed, loose threads hanging",
+                    )
+                  : null,
+                slot === "bottom" && Object.values(family?.edges ?? {}).some((edge) => edge.type === "leg")
+                  ? group(
+                      `${label}: tears`,
+                      "Distressed tears at the places picked: holes with pale threads across them and frayed edges, the skin, or what's worn under, showing through.",
+                      ...TEAR_SPOTS.flatMap(([spot, name, where]) => {
+                        // (This place's tear, if it's torn there: its kind, size and where in its place.)
+                        const tears = (worn.tears ?? []).map(tearOf).filter(Boolean);
+                        const tear = tears.find((each) => each.spot === spot);
+                        const others = (worn.tears ?? []).filter((each) => tearOf(each)?.spot !== spot);
+                        const set = (changes, redraw = true) =>
+                          put({ ...worn, tears: [...others, { ...tear, ...changes }] }, redraw);
+                        const shiftSlider = (field, title, ends) =>
+                          slider({
+                            name: `${name}: ${title.toLowerCase()}`,
+                            says: `Where in its place the tear is, in millimetres, ${Math.round(TEAR_SHIFT * 1000)} either way at most.`,
+                            ends,
+                            least: -TEAR_SHIFT,
+                            most: TEAR_SHIFT,
+                            step: 0.001,
+                            at: tear[field],
+                            toBox: (value) => Math.round(value * 1000),
+                            fromBox: (typed) => typed / 1000,
+                            onInput: (value) => set({ [field]: value }, false),
+                            onReset: () => set({ [field]: 0 }),
+                          });
+                        const sizeSlider = (field, title, ends) =>
+                          slider({
+                            name: `${name}: ${title.toLowerCase()}`,
+                            says: "100 is as made for this place.",
+                            ends,
+                            least: TEAR_SIZE[0],
+                            most: TEAR_SIZE[1],
+                            at: tear[field],
+                            onInput: (value) => set({ [field]: Math.round(value * 100) / 100 }, false),
+                            onReset: () => set({ [field]: 1 }),
+                          });
+                        return [
+                          h(
+                            "label",
+                            { class: "check" },
+                            h("input", {
+                              type: "checkbox",
+                              checked: Boolean(tear),
+                              onchange: (event) => {
+                                const kept = event.target.checked ? [...others, spot] : others;
+                                put({ ...worn, tears: kept.length ? kept : undefined });
+                              },
+                            }),
+                            ` ${name}`,
+                          ),
+                          ...(tear
+                            ? [
+                                row(
+                                  `${name}: kind`,
+                                  select(
+                                    TEAR_KINDS.map(([value, text]) => [value, text]),
+                                    tear.kind,
+                                    (value) => set({ kind: value }),
+                                    `${name}: kind`,
+                                  ),
+                                  TEAR_KINDS.map(([, text, says]) => `${text}: ${says}`).join(" "),
+                                ),
+                                sizeSlider("wide", "Width", ["Narrower", "Wider"]),
+                                sizeSlider("high", "Length", ["Shorter", "Longer"]),
+                                shiftSlider("up", "Up or down", ["Down", "Up"]),
+                                shiftSlider(
+                                  "across",
+                                  "Across",
+                                  where.leg === "side" ? ["Forward", "Back"] : ["Inward", "Outward"],
+                                ),
+                              ]
+                            : []),
+                        ];
+                      }),
+                    )
+                  : null,
+                // (How much the edges of what's worn under it show through it, a snug cut garment: realistic-finish.js.)
+                family?.edges && !family.hangs
+                  ? slider({
+                      name: `${label}: show what's under it`,
+                      says: "When it's skin-tight or fitted, how strongly the edges of what's worn under it show through as lines: a pair of panties under leggings, a waistband under a fitted top, a bra under a tank top (a bra's at half). 100 is as made; at none it drapes over what's under it.",
+                      ends: ["None", "More"],
+                      least: UNDER_SHOWS[0],
+                      most: UNDER_SHOWS[1],
+                      at: worn.underShows ?? 1,
+                      onInput: (value) => put({ ...worn, underShows: Math.round(value * 100) / 100 }, false),
+                      onReset: () => put({ ...worn, underShows: undefined }),
+                    })
+                  : null,
+                // (How it fits, a family's that has fits: make_realistic.py tight_moves, settled_moves.)
+                family?.fits
+                  ? row(
+                      `${label} fit`,
+                      select(
+                        REALISTIC_FITS.map(([value, text]) => [value, text]),
+                        worn.fit ?? "fitted",
+                        (value) => put({ ...worn, fit: value === "fitted" ? undefined : value }),
+                        `${label} fit`,
                       ),
-                      ...(tear
-                        ? [
-                            row(
-                              `${name}: kind`,
-                              select(
-                                TEAR_KINDS.map(([value, text]) => [value, text]),
-                                tear.kind,
-                                (value) => set({ kind: value }),
-                                `${name}: kind`,
-                              ),
-                              TEAR_KINDS.map(([, text, says]) => `${text}: ${says}`).join(" "),
-                            ),
-                            sizeSlider("wide", "Width", ["Narrower", "Wider"]),
-                            sizeSlider("high", "Length", ["Shorter", "Longer"]),
-                            shiftSlider("up", "Up or down", ["Down", "Up"]),
-                            shiftSlider(
-                              "across",
-                              "Across",
-                              where.leg === "side" ? ["Forward", "Back"] : ["Inward", "Outward"],
-                            ),
-                          ]
-                        : []),
-                    ];
-                  }),
-                )
-              : null,
-            // (How much the edges of what's worn under it show through it, a snug cut garment: realistic-finish.js.)
-            family?.edges && !family.hangs
-              ? slider({
-                  name: `${label}: show what's under it`,
-                  says: "When it's skin-tight or fitted, how strongly the edges of what's worn under it show through as lines: a pair of panties under leggings, a waistband under a fitted top, a bra under a tank top (a bra's at half). 100 is as made; at none it drapes over what's under it.",
-                  ends: ["None", "More"],
-                  least: UNDER_SHOWS[0],
-                  most: UNDER_SHOWS[1],
-                  at: worn.underShows ?? 1,
-                  onInput: (value) => put({ ...worn, underShows: Math.round(value * 100) / 100 }, false),
-                  onReset: () => put({ ...worn, underShows: undefined }),
-                })
-              : null,
-            // (How it fits, a family's that has fits: make_realistic.py tight_moves, settled_moves.)
-            family?.fits
-              ? row(
-                  `${label} fit`,
-                  select(
-                    REALISTIC_FITS.map(([value, text]) => [value, text]),
-                    worn.fit ?? "fitted",
-                    (value) => put({ ...worn, fit: value === "fitted" ? undefined : value }),
-                    `${label} fit`,
-                  ),
-                  REALISTIC_FITS.map(([, text, says]) => `${text}: ${says}`).join(" "),
-                )
-              : null,
-          ]
-        : [
-            h(
-              "p",
-              { class: "says" },
-              `Nothing is worn as the ${label.toLowerCase()}. Pick a garment from the pictures.`,
-            ),
-          ],
+                      REALISTIC_FITS.map(([, text, says]) => `${text}: ${says}`).join(" "),
+                    )
+                  : null,
+              ]
+            : [
+                h(
+                  "p",
+                  { class: "says" },
+                  `Nothing is worn as the ${label.toLowerCase()}. Pick a garment from the pictures.`,
+                ),
+              ],
     };
   };
 

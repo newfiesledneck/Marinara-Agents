@@ -38,6 +38,7 @@ with every change.
 | ------------------------------------------------------- | -------------------------------------------------------------------------- | --------- |
 | `src/`                                                  | The client's source, bundled into `client.js`                              | yes       |
 | `kit/avatar/`                                           | The packed body, hair, beards, brows, clothes and pictures (generated)     | yes       |
+| `../3d-avatar-maker-wardrobe-clothes/garments/`         | The clothing pack's garment files, all but the maker's own (generated)     | yes       |
 | `assets/scripts/`                                       | The Blender (`bpy`) scripts the models are made by                         | yes       |
 | `assets/models/`                                        | The models as Blender exports them (`.glb`); `packs/`, the wardrobe packs' | yes       |
 | `assets/textures/`                                      | The pictures the body script writes, and the eye pictures                  | yes       |

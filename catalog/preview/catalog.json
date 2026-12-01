@@ -15,7 +15,7 @@
         },
         "id": "3d-avatar-maker",
         "name": "3D Avatar Maker",
-        "version": "0.1.79",
+        "version": "0.1.80",
         "description": "Build a realistic 3D avatar for a character or persona on its own Home tab: start from a ready-made face, shape the body and face, pick skin, eyes, hair and clothes, then save it as a VRM or GLB file and import it under the 3D Avatars agent. No other software is needed. Alpha: the avatar blinks, talks, shows feelings and swings its hair; more is coming. Install it, then open Home → 3D Avatar Maker.",
         "engine": {
           "min": "2.4.6",
@@ -74,111 +74,30 @@
               "kit/avatar/realistic-brows-14.pack.png",
               "kit/avatar/realistic-cloth-bra-plain-detail.webp",
               "kit/avatar/realistic-cloth-bra.pack.png",
-              "kit/avatar/realistic-cloth-dress-aline-plain-detail.webp",
-              "kit/avatar/realistic-cloth-dress-aline.pack.png",
-              "kit/avatar/realistic-cloth-dress-pleated-plain-detail.webp",
-              "kit/avatar/realistic-cloth-dress-pleated.pack.png",
               "kit/avatar/realistic-cloth-dress-straight-plain-detail.webp",
               "kit/avatar/realistic-cloth-dress-straight.pack.png",
               "kit/avatar/realistic-cloth-joggers.pack.png",
-              "kit/avatar/realistic-cloth-outer-plain-detail.webp",
-              "kit/avatar/realistic-cloth-outer-pouch-detail.webp",
-              "kit/avatar/realistic-cloth-outer-trucker-detail.webp",
-              "kit/avatar/realistic-cloth-outer.pack.png",
               "kit/avatar/realistic-cloth-panties-plain-detail.webp",
               "kit/avatar/realistic-cloth-panties.pack.png",
-              "kit/avatar/realistic-cloth-pants-bootcut-denim-high-detail.webp",
-              "kit/avatar/realistic-cloth-pants-bootcut-denim-low-detail.webp",
-              "kit/avatar/realistic-cloth-pants-bootcut-denim-regular-detail.webp",
-              "kit/avatar/realistic-cloth-pants-bootcut-plain-detail.webp",
-              "kit/avatar/realistic-cloth-pants-bootcut-seamless-detail.webp",
-              "kit/avatar/realistic-cloth-pants-bootcut.pack.png",
-              "kit/avatar/realistic-cloth-pants-flare-denim-high-detail.webp",
-              "kit/avatar/realistic-cloth-pants-flare-denim-low-detail.webp",
-              "kit/avatar/realistic-cloth-pants-flare-denim-regular-detail.webp",
-              "kit/avatar/realistic-cloth-pants-flare-plain-detail.webp",
-              "kit/avatar/realistic-cloth-pants-flare-seamless-detail.webp",
-              "kit/avatar/realistic-cloth-pants-flare.pack.png",
-              "kit/avatar/realistic-cloth-pants-skinny-denim-high-detail.webp",
-              "kit/avatar/realistic-cloth-pants-skinny-denim-low-detail.webp",
               "kit/avatar/realistic-cloth-pants-skinny-denim-regular-detail.webp",
               "kit/avatar/realistic-cloth-pants-skinny-plain-detail.webp",
-              "kit/avatar/realistic-cloth-pants-skinny-seamless-detail.webp",
               "kit/avatar/realistic-cloth-pants-skinny.pack.png",
-              "kit/avatar/realistic-cloth-pants-straight-denim-high-detail.webp",
-              "kit/avatar/realistic-cloth-pants-straight-denim-low-detail.webp",
-              "kit/avatar/realistic-cloth-pants-straight-denim-regular-detail.webp",
-              "kit/avatar/realistic-cloth-pants-straight-plain-detail.webp",
-              "kit/avatar/realistic-cloth-pants-straight-seamless-detail.webp",
-              "kit/avatar/realistic-cloth-pants-straight.pack.png",
-              "kit/avatar/realistic-cloth-pants-wide-denim-high-detail.webp",
-              "kit/avatar/realistic-cloth-pants-wide-denim-low-detail.webp",
-              "kit/avatar/realistic-cloth-pants-wide-denim-regular-detail.webp",
-              "kit/avatar/realistic-cloth-pants-wide-plain-detail.webp",
-              "kit/avatar/realistic-cloth-pants-wide-seamless-detail.webp",
-              "kit/avatar/realistic-cloth-pants-wide.pack.png",
-              "kit/avatar/realistic-cloth-shoes-thick-boot-detail.webp",
-              "kit/avatar/realistic-cloth-shoes-thick-plain-detail.webp",
               "kit/avatar/realistic-cloth-shoes-thick-sneaker-detail.webp",
               "kit/avatar/realistic-cloth-shoes-thick.pack.png",
-              "kit/avatar/realistic-cloth-shoes-thin-boot-detail.webp",
-              "kit/avatar/realistic-cloth-shoes-thin-plain-detail.webp",
-              "kit/avatar/realistic-cloth-shoes-thin-sneaker-detail.webp",
-              "kit/avatar/realistic-cloth-shoes-thin.pack.png",
-              "kit/avatar/realistic-cloth-skirt-aline-denim-high-detail.webp",
-              "kit/avatar/realistic-cloth-skirt-aline-denim-low-detail.webp",
-              "kit/avatar/realistic-cloth-skirt-aline-denim-mid-detail.webp",
-              "kit/avatar/realistic-cloth-skirt-aline-plain-detail.webp",
-              "kit/avatar/realistic-cloth-skirt-aline.pack.png",
-              "kit/avatar/realistic-cloth-skirt-pleated-denim-high-detail.webp",
-              "kit/avatar/realistic-cloth-skirt-pleated-denim-low-detail.webp",
-              "kit/avatar/realistic-cloth-skirt-pleated-denim-mid-detail.webp",
-              "kit/avatar/realistic-cloth-skirt-pleated-plain-detail.webp",
-              "kit/avatar/realistic-cloth-skirt-pleated.pack.png",
-              "kit/avatar/realistic-cloth-skirt-straight-denim-high-detail.webp",
-              "kit/avatar/realistic-cloth-skirt-straight-denim-low-detail.webp",
-              "kit/avatar/realistic-cloth-skirt-straight-denim-mid-detail.webp",
-              "kit/avatar/realistic-cloth-skirt-straight-plain-detail.webp",
-              "kit/avatar/realistic-cloth-skirt-straight.pack.png",
               "kit/avatar/realistic-cloth-socks-knit-detail.webp",
-              "kit/avatar/realistic-cloth-socks-seamed-detail.webp",
-              "kit/avatar/realistic-cloth-socks-sheer-detail.webp",
               "kit/avatar/realistic-cloth-socks.pack.png",
               "kit/avatar/realistic-cloth-top-plain-detail.webp",
               "kit/avatar/realistic-cloth-top.pack.png",
               "kit/avatar/realistic-cloth-tshirt.pack.png",
               "kit/avatar/realistic-eye.webp",
               "kit/avatar/realistic-eyes.webp",
-              "kit/avatar/realistic-fabric-check.webp",
-              "kit/avatar/realistic-fabric-chunky_knit.webp",
-              "kit/avatar/realistic-fabric-denim_raw.webp",
-              "kit/avatar/realistic-fabric-denim_twill.webp",
-              "kit/avatar/realistic-fabric-denim_washed.webp",
               "kit/avatar/realistic-fabric-denim.webp",
               "kit/avatar/realistic-fabric-fine_knit.webp",
-              "kit/avatar/realistic-fabric-fishnet.webp",
               "kit/avatar/realistic-fabric-fleece.webp",
-              "kit/avatar/realistic-fabric-georgette.webp",
               "kit/avatar/realistic-fabric-jersey.webp",
-              "kit/avatar/realistic-fabric-lace_sheer.webp",
-              "kit/avatar/realistic-fabric-lace.webp",
-              "kit/avatar/realistic-fabric-leather_pebbled.webp",
               "kit/avatar/realistic-fabric-leather_smooth.webp",
-              "kit/avatar/realistic-fabric-leather.webp",
-              "kit/avatar/realistic-fabric-net_lace.webp",
-              "kit/avatar/realistic-fabric-nylon.webp",
               "kit/avatar/realistic-fabric-satin.webp",
-              "kit/avatar/realistic-fabric-scuba.webp",
-              "kit/avatar/realistic-fabric-sport_mesh.webp",
-              "kit/avatar/realistic-fabric-sport.webp",
-              "kit/avatar/realistic-fabric-stretch_knit.webp",
               "kit/avatar/realistic-fabric-stretch.webp",
-              "kit/avatar/realistic-fabric-suiting_fine.webp",
-              "kit/avatar/realistic-fabric-suiting.webp",
-              "kit/avatar/realistic-fabric-sweater.webp",
-              "kit/avatar/realistic-fabric-tulle.webp",
-              "kit/avatar/realistic-fabric-twill.webp",
-              "kit/avatar/realistic-fabric-wool_loop.webp",
               "kit/avatar/realistic-hair-afro-scalp.webp",
               "kit/avatar/realistic-hair-afro.pack.png",
               "kit/avatar/realistic-hair-back-scalp.webp",
@@ -284,8 +203,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "f1dc810f21a80c48fde179c4778b6176be075717fe9ff71b03c1b84eb3ee2142",
-            "bytes": 1596230
+            "sha256": "efc10ff90dc2f6eb91690122c60cfa0b01f4331e6ecab271b204fd8b0a88038b",
+            "bytes": 1598459
           },
           {
             "path": "3d-avatar-maker-icon.webp",
@@ -458,26 +377,6 @@
             "bytes": 210658
           },
           {
-            "path": "kit/avatar/realistic-cloth-dress-aline-plain-detail.webp",
-            "sha256": "19a9ca1fd45daabdd7d0e0cadf7952a502de646bdde27e6e37e0be75a2afad7f",
-            "bytes": 42626
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-dress-aline.pack.png",
-            "sha256": "1ee543c49fd30c7f54510a187bee2788c87524118fe94b85c7fdfb736e91980f",
-            "bytes": 445427
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-dress-pleated-plain-detail.webp",
-            "sha256": "5ae87bb7fc77485e4958de62e8068706d9bee1142f94f638d1ef33e420d49e96",
-            "bytes": 41638
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-dress-pleated.pack.png",
-            "sha256": "210fd8261320ac5e0ab7103ad3b82e5dfb858793da2714d4e32d82c3f3163f30",
-            "bytes": 592767
-          },
-          {
             "path": "kit/avatar/realistic-cloth-dress-straight-plain-detail.webp",
             "sha256": "f654ffde73dbb07ed970c9d851ac59dc9a0fa15b35d89a57f687041118f17024",
             "bytes": 48466
@@ -493,26 +392,6 @@
             "bytes": 247337
           },
           {
-            "path": "kit/avatar/realistic-cloth-outer-plain-detail.webp",
-            "sha256": "78f00b7b0bdf59f20bb667774c31025fe89b5b97139d69c8ea1d44aacda69565",
-            "bytes": 44616
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-outer-pouch-detail.webp",
-            "sha256": "f73877eccbf64464a77e39caaaf64afc81e077c3936aa26f11e8c5ed6fe29c89",
-            "bytes": 55904
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-outer-trucker-detail.webp",
-            "sha256": "e3cfe12ad6a8f60e883ab233c16d868819f19c55def8bccba144a9bb338daed7",
-            "bytes": 228840
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-outer.pack.png",
-            "sha256": "6bd3a61071cb903de0c821ff55ff5ffa04ec9defe46a01b0e66c775789f9cae0",
-            "bytes": 315800
-          },
-          {
             "path": "kit/avatar/realistic-cloth-panties-plain-detail.webp",
             "sha256": "eb14d5b34244b9b24b74be43ee5077a908e0c85d6131681b9b76013801ac5245",
             "bytes": 26434
@@ -521,76 +400,6 @@
             "path": "kit/avatar/realistic-cloth-panties.pack.png",
             "sha256": "56a3c16f7521d1b7b012bdf3a7f7c8e30aacaec27400310d884dc12a283f69e3",
             "bytes": 89161
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-pants-bootcut-denim-high-detail.webp",
-            "sha256": "714e6cc10b050d2d71c42b853818a91f18466ae665cc9a3f96a3b5a6b596e920",
-            "bytes": 114066
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-pants-bootcut-denim-low-detail.webp",
-            "sha256": "de9ac0c02b9b92975c868e9ee759eb6b5cdf512102bf771191d61c681b50d090",
-            "bytes": 114294
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-pants-bootcut-denim-regular-detail.webp",
-            "sha256": "9c12302a106b44fb827d8682c4d372a748a34d5dd5db045694829184f0b94a97",
-            "bytes": 114048
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-pants-bootcut-plain-detail.webp",
-            "sha256": "aea37f90a588123f06d0eb93d7ab96b0249a1579fe96499b9699eef01d1420c6",
-            "bytes": 70164
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-pants-bootcut-seamless-detail.webp",
-            "sha256": "30c85e513ba9e0853b4f24151f7cdc19c0b6001b0a822312169e6db641506ed9",
-            "bytes": 85812
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-pants-bootcut.pack.png",
-            "sha256": "9728ab7f550b9a1a966af3b160bc1fc11df6ac68cf1591c14b8fc51ebd07e692",
-            "bytes": 256763
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-pants-flare-denim-high-detail.webp",
-            "sha256": "d231c942a26560d7009afaa45d0e01a727d55beda5cadbb82baab2d2a3d94770",
-            "bytes": 87238
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-pants-flare-denim-low-detail.webp",
-            "sha256": "b466d47c6d89961aa30a047eb87c537703a32d81739caacbcbd17fa9130a9163",
-            "bytes": 88896
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-pants-flare-denim-regular-detail.webp",
-            "sha256": "c54ff3d187d6ea4f97f24f73e2a045e20eb99e2579d463c6539dd692e5eae5d2",
-            "bytes": 87218
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-pants-flare-plain-detail.webp",
-            "sha256": "5b0f2576a3deff95a7cc5a395b7435e14371e9719edefbbc4bd108d9a185bb41",
-            "bytes": 53412
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-pants-flare-seamless-detail.webp",
-            "sha256": "7b3d4d4cf40aabb20e2f9ce8850d7d0b73ee33abf9cdab6d3c6ddc26967f7577",
-            "bytes": 60506
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-pants-flare.pack.png",
-            "sha256": "b0b3a14a2236068c29c7e7a0cccce8d3130eddb279284c6686e9a20fc1a942a9",
-            "bytes": 255824
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-pants-skinny-denim-high-detail.webp",
-            "sha256": "1b81c1f6b1743afaf3f7f801952eb5f96edeb49f289454ae09272c28faa2b515",
-            "bytes": 131656
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-pants-skinny-denim-low-detail.webp",
-            "sha256": "a068b34e74325d123ba6a60c1e893c484297974639737a6e3f007fafc6076f53",
-            "bytes": 131382
           },
           {
             "path": "kit/avatar/realistic-cloth-pants-skinny-denim-regular-detail.webp",
@@ -603,84 +412,9 @@
             "bytes": 80226
           },
           {
-            "path": "kit/avatar/realistic-cloth-pants-skinny-seamless-detail.webp",
-            "sha256": "8668557b09c3a2c0d67564120a2fbd15dd7c9ed8aa8b504ebc9192c314634d9e",
-            "bytes": 96992
-          },
-          {
             "path": "kit/avatar/realistic-cloth-pants-skinny.pack.png",
             "sha256": "65ca194a9b1a94d9c7452a004ce6c65f5b55a001946d7a35f66fc4b354584416",
             "bytes": 241238
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-pants-straight-denim-high-detail.webp",
-            "sha256": "e6a0bf8bac51def6c4d598c2e576bdcd0623bf0a41c4c40ce427202096ee8b3f",
-            "bytes": 121626
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-pants-straight-denim-low-detail.webp",
-            "sha256": "0e0de5c93d91d5b7d2d67198466570978f74a1e8b47b6d4da74d0176c71092c5",
-            "bytes": 121720
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-pants-straight-denim-regular-detail.webp",
-            "sha256": "af765aa257803444bea04b1fbfcd4791ef21e54efd3efa6e78bad09f08d2ac92",
-            "bytes": 121522
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-pants-straight-plain-detail.webp",
-            "sha256": "926bbf74be9c2e2379512a1a65deb4c3a7f169be3fd01ff82e7d9327494da9d8",
-            "bytes": 74856
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-pants-straight-seamless-detail.webp",
-            "sha256": "7881bc205e184cdb6818f1829e10c7e41298a362baa4f4b628d69df246ac6b7b",
-            "bytes": 95442
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-pants-straight.pack.png",
-            "sha256": "737c9f993eeac3e6f6d153233db4fc1f042eb0c9b2bb28ddf42a22711e7c201e",
-            "bytes": 257884
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-pants-wide-denim-high-detail.webp",
-            "sha256": "3af8a06bcaa65f79b42b16c03aa16c7ff2a5caa82653f821e9231e30423040d4",
-            "bytes": 89934
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-pants-wide-denim-low-detail.webp",
-            "sha256": "bc8d24a050129cff9b41f8439a9f6b89b95e19ec72e3d01898a524b82bdf5607",
-            "bytes": 89646
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-pants-wide-denim-regular-detail.webp",
-            "sha256": "616350da2bd7566e20d501e6666db642ee580e72a7e0de64fedd64cb65e94394",
-            "bytes": 89974
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-pants-wide-plain-detail.webp",
-            "sha256": "5eb2afcfc0e18cb441c65f508a3b1427b33c264724fc7a92683fa1e160687bd2",
-            "bytes": 53972
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-pants-wide-seamless-detail.webp",
-            "sha256": "be78d55772414dc9192b2aca0366956aac016cf37b05ad0b3d9a8405f0997feb",
-            "bytes": 75858
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-pants-wide.pack.png",
-            "sha256": "15674b59f58587b2a771881138f9ce026ccb56b49bb5889e944c537f9616b918",
-            "bytes": 265295
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-shoes-thick-boot-detail.webp",
-            "sha256": "dba1e8c374dc355c843e2961da8733a6a8fb85231709ba0e663f352524bbf44c",
-            "bytes": 37554
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-shoes-thick-plain-detail.webp",
-            "sha256": "eb3dd854907c255cbb6baafae6253491a9b6e554d9977834b5c469e71a52a419",
-            "bytes": 19842
           },
           {
             "path": "kit/avatar/realistic-cloth-shoes-thick-sneaker-detail.webp",
@@ -693,114 +427,9 @@
             "bytes": 152533
           },
           {
-            "path": "kit/avatar/realistic-cloth-shoes-thin-boot-detail.webp",
-            "sha256": "7469ede8cd3b934575035b594caffc06d7cfbff413f53ea31ff70f48b3ed547b",
-            "bytes": 36964
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-shoes-thin-plain-detail.webp",
-            "sha256": "9093119cabeb9079cfa01b83f1a67349c3528bdd9e3ee38fa1fafd05dfa3ec9a",
-            "bytes": 19590
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-shoes-thin-sneaker-detail.webp",
-            "sha256": "d0b545bb29ff45e90fb0fea787f314e4b45a8ee512bdfd9c342e4866a89ce741",
-            "bytes": 33032
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-shoes-thin.pack.png",
-            "sha256": "188b02fe28a41222e70d5404ccaa7554fc8c206aa31e810281941ed1371a96fc",
-            "bytes": 152504
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-skirt-aline-denim-high-detail.webp",
-            "sha256": "7520d5aa47eedeee8ba4629b49d74f0b7e6d43f7a7a44add0b754263dc64d606",
-            "bytes": 64006
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-skirt-aline-denim-low-detail.webp",
-            "sha256": "ec99f9957f373ca65ec863b40585f9ce62f1143c79aed470d32291e1ec6ec8d8",
-            "bytes": 60028
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-skirt-aline-denim-mid-detail.webp",
-            "sha256": "7079da889b0a40ec0c51fc3f29afe97d7f557682c5d5d7ce147230a5f84c0548",
-            "bytes": 62072
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-skirt-aline-plain-detail.webp",
-            "sha256": "51f46cbf717f2a8d7bd0a5809b86a7607d32dcb4a304a70c4fc408dff88d348d",
-            "bytes": 26504
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-skirt-aline.pack.png",
-            "sha256": "3210589f9d59eed268898ca935f65470b690612837e0514bb18d65d2777fc23c",
-            "bytes": 112328
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-skirt-pleated-denim-high-detail.webp",
-            "sha256": "6bbe607cfad6a14173c80663b79e2b4136136e35ddcab33ec6425e85cdf0f9c6",
-            "bytes": 61606
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-skirt-pleated-denim-low-detail.webp",
-            "sha256": "76857f9b79645b7b7463d74d2842978e6a8353c141d8e66e4c53ab56b88330ed",
-            "bytes": 58002
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-skirt-pleated-denim-mid-detail.webp",
-            "sha256": "daa1101c10a48126a5be64a1f59add1d79002df7903ef8ad7e04f48cce4ab310",
-            "bytes": 59796
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-skirt-pleated-plain-detail.webp",
-            "sha256": "7f81503d10853b656f08b7d8654dd862591b69afb99a8f05ec82536b861819bb",
-            "bytes": 26754
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-skirt-pleated.pack.png",
-            "sha256": "7c3546fb47adf5bdb0f488ef7ac19c8669e6d962ff9f6fb2585a293250149289",
-            "bytes": 171571
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-skirt-straight-denim-high-detail.webp",
-            "sha256": "cc159e70c8294e7587e1080bd13949394b0e4b89d1ada4f31da3cbd94ccb6792",
-            "bytes": 111886
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-skirt-straight-denim-low-detail.webp",
-            "sha256": "56910045e222142a1fe6fd1a5a6c77140b33bae0e4ba4a9f3bd7c02c8831864e",
-            "bytes": 103228
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-skirt-straight-denim-mid-detail.webp",
-            "sha256": "13513fac368c1cdb9039dee0a12a321b14bf33500c131bcae2d1cd98d73df2c7",
-            "bytes": 107606
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-skirt-straight-plain-detail.webp",
-            "sha256": "9c2d3239a07f9453a8c6f00eb3baf38ce7ec8a116fb8b59a71f2c3c5fde6b869",
-            "bytes": 33130
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-skirt-straight.pack.png",
-            "sha256": "c33677d2179ed1621813b0624b443b0a3296a0281364285bf1d1847c90e54561",
-            "bytes": 94166
-          },
-          {
             "path": "kit/avatar/realistic-cloth-socks-knit-detail.webp",
             "sha256": "0b7f5f3c8f42991bd54afaebb72b90cde4d7ed84d756a6d206cd883fa39ba446",
             "bytes": 63142
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-socks-seamed-detail.webp",
-            "sha256": "2556722f08fe5aa42beed922a18a2edf2c21aacf4f9d20b3e78df73ae56e8915",
-            "bytes": 56384
-          },
-          {
-            "path": "kit/avatar/realistic-cloth-socks-sheer-detail.webp",
-            "sha256": "df4d1822b208e99f4958fd487bcf3d20701e4f4586604221eeb1f23c515e822e",
-            "bytes": 21506
           },
           {
             "path": "kit/avatar/realistic-cloth-socks.pack.png",
@@ -833,31 +462,6 @@
             "bytes": 265258
           },
           {
-            "path": "kit/avatar/realistic-fabric-check.webp",
-            "sha256": "6f773c9b97384e8a3bc51c919beb1221dbcc4e084d6ec867e8491cd8bdc56296",
-            "bytes": 292722
-          },
-          {
-            "path": "kit/avatar/realistic-fabric-chunky_knit.webp",
-            "sha256": "5006867bfe39223d49739ae0b6b385c4c9faf2e800543aa6809ff75fccdc50d9",
-            "bytes": 250684
-          },
-          {
-            "path": "kit/avatar/realistic-fabric-denim_raw.webp",
-            "sha256": "27b29099dfa3c8f1babfb626ff3f676a7a76de02cd2fa7e85c8bf444104b4f68",
-            "bytes": 219092
-          },
-          {
-            "path": "kit/avatar/realistic-fabric-denim_twill.webp",
-            "sha256": "275a02e96a72fd2bd7fb70023dcb3cda2fc357e6cf8177959d063d60e5d95636",
-            "bytes": 292438
-          },
-          {
-            "path": "kit/avatar/realistic-fabric-denim_washed.webp",
-            "sha256": "d4a7f84196136de85681c2283862bfa4b2ce69d61409b353f4d8538e3731b90e",
-            "bytes": 297394
-          },
-          {
             "path": "kit/avatar/realistic-fabric-denim.webp",
             "sha256": "d4f5b3f8bd2159e01790868e690545c5e45f98fb8479b6b7652796efe4b00374",
             "bytes": 190410
@@ -868,19 +472,9 @@
             "bytes": 316676
           },
           {
-            "path": "kit/avatar/realistic-fabric-fishnet.webp",
-            "sha256": "49375ca91a70819575d27aa8d7bd50e1cd33966c6e48ae20ca0848770998bd9b",
-            "bytes": 196410
-          },
-          {
             "path": "kit/avatar/realistic-fabric-fleece.webp",
             "sha256": "44d46f5d4e5833cece965f5f2df5876fa3aa4034b72279b8c9c4c5af9c4e2f41",
             "bytes": 192246
-          },
-          {
-            "path": "kit/avatar/realistic-fabric-georgette.webp",
-            "sha256": "ff5fa5eeaded7cebe095e2453d6ae32b544a842969ea5bc04da028b12768c609",
-            "bytes": 113026
           },
           {
             "path": "kit/avatar/realistic-fabric-jersey.webp",
@@ -888,39 +482,9 @@
             "bytes": 152690
           },
           {
-            "path": "kit/avatar/realistic-fabric-lace_sheer.webp",
-            "sha256": "a4937b133324c84e886192d3a7a17e518d0a5c80b8a4ca87622b8179aa66825e",
-            "bytes": 324854
-          },
-          {
-            "path": "kit/avatar/realistic-fabric-lace.webp",
-            "sha256": "be2f40c0889e060ff0b394849c8af2a9bf1f2986a12a011d8157f4dc548c5fe6",
-            "bytes": 540198
-          },
-          {
-            "path": "kit/avatar/realistic-fabric-leather_pebbled.webp",
-            "sha256": "69f5efcd28454e76d40a0ecc3fc114c774f8cdc2e6e9d980eea42d912952c00c",
-            "bytes": 221438
-          },
-          {
             "path": "kit/avatar/realistic-fabric-leather_smooth.webp",
             "sha256": "b4c7e95c22d3fe3abdd0f4fb05d6494601141d75c5ff87fc02985e68f54c7168",
             "bytes": 145138
-          },
-          {
-            "path": "kit/avatar/realistic-fabric-leather.webp",
-            "sha256": "5a7467bc9d98c7ca770d11ddea0ffc59f18d0c79339108916c9f156a7bfedce6",
-            "bytes": 125790
-          },
-          {
-            "path": "kit/avatar/realistic-fabric-net_lace.webp",
-            "sha256": "73de68ecb71d3dfa59715ce1b10aafb8a4c02366f10fc2dbd98c3378c97e7497",
-            "bytes": 422106
-          },
-          {
-            "path": "kit/avatar/realistic-fabric-nylon.webp",
-            "sha256": "78e4e945ae79928731d607d7f2f9f919cd801464c585fdd7b5168b259e4ec97e",
-            "bytes": 296826
           },
           {
             "path": "kit/avatar/realistic-fabric-satin.webp",
@@ -928,59 +492,9 @@
             "bytes": 122210
           },
           {
-            "path": "kit/avatar/realistic-fabric-scuba.webp",
-            "sha256": "32706f9280e7f46d257781c1a7c922285b561bc05ebd77aae530b59b5030c73c",
-            "bytes": 209846
-          },
-          {
-            "path": "kit/avatar/realistic-fabric-sport_mesh.webp",
-            "sha256": "238866ea0a364e7fcfd29fc63424d6577081462356f7f9fbe09c4cff79d81e99",
-            "bytes": 227168
-          },
-          {
-            "path": "kit/avatar/realistic-fabric-sport.webp",
-            "sha256": "505c57027378337d4ae6713eb7f00e6ad2d03fbabcd0655c3645605c035fe735",
-            "bytes": 278890
-          },
-          {
-            "path": "kit/avatar/realistic-fabric-stretch_knit.webp",
-            "sha256": "9dbee756c8e22a97f173f134ed5a0377cfb3591a630e77b049c37d8277985d0a",
-            "bytes": 211952
-          },
-          {
             "path": "kit/avatar/realistic-fabric-stretch.webp",
             "sha256": "bb192278e165f03935ce93f7988606bd5a1c93d1a47052717410beae92ddfe3c",
             "bytes": 101096
-          },
-          {
-            "path": "kit/avatar/realistic-fabric-suiting_fine.webp",
-            "sha256": "0ea97a90a53a0e5cba6a03235345e0cf68997a9b3070c4b88b5c1d0987c05a51",
-            "bytes": 166682
-          },
-          {
-            "path": "kit/avatar/realistic-fabric-suiting.webp",
-            "sha256": "f166edda5576ea6f3039e9ee91471d8bab338b15b88e9aa65e1f9a43affc84cb",
-            "bytes": 240940
-          },
-          {
-            "path": "kit/avatar/realistic-fabric-sweater.webp",
-            "sha256": "52623fa2eeca0a88840f55f010641d74e07028cef3b328edb617fa69304dd0ec",
-            "bytes": 239188
-          },
-          {
-            "path": "kit/avatar/realistic-fabric-tulle.webp",
-            "sha256": "b1e6be4b41d1be483d228fa5f7fc7d9cc925f5d1761d5168cdcc0ff64bc7f636",
-            "bytes": 60818
-          },
-          {
-            "path": "kit/avatar/realistic-fabric-twill.webp",
-            "sha256": "db6fe3a22d7acba3e7e6312c442415a58ff80c0ac0f61e62c8a2e8d747e0b329",
-            "bytes": 169056
-          },
-          {
-            "path": "kit/avatar/realistic-fabric-wool_loop.webp",
-            "sha256": "40a58d0df93ffd8beb3107f301d5cd8eedb8f5f86b54438e325b082398ebc637",
-            "bytes": 239196
           },
           {
             "path": "kit/avatar/realistic-hair-afro-scalp.webp",
@@ -1461,9 +975,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/3d-avatar-maker.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/3d-avatar-maker-0.1.79.zip",
-        "sha256": "d5db9ea827c9cf2a62290846a4a6f054796be267c2e57843557a88f7dd22b275",
-        "bytes": 41137424
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/3d-avatar-maker-0.1.80.zip",
+        "sha256": "70f491708e5b9e1d08c9930e1d61d77ece345b0cd467a90d8f99fbcaea015f9e",
+        "bytes": 28964082
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/3d-avatar-maker/README.md"
     },
@@ -1660,6 +1174,548 @@
         "bytes": 10525811
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/3d-avatar-maker-wardrobe-accessories/README.md"
+    },
+    {
+      "manifest": {
+        "schemaVersion": 2,
+        "capabilityApi": {
+          "major": 1,
+          "minor": 66
+        },
+        "builtAgainst": {
+          "engineVersion": "2.5.2",
+          "engineCommit": "fc0333c3fe978cda5e0b919bd6faec985901704e"
+        },
+        "id": "3d-avatar-maker-wardrobe-clothes",
+        "name": "3D Avatar Maker: Clothes",
+        "version": "0.2.00",
+        "description": "The rest of 3D Avatar Maker's clothes, beside the few it has itself: more tops, dresses, skirts, leggings, jeans, trousers and shorts, socks and stockings, shoes and boots, outerwear, and more fabrics, all made for its body (CC0, free to share). Needs 3D Avatar Maker 0.1.80 or later. Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Outfit.",
+        "engine": {
+          "min": "2.4.6",
+          "maxExclusive": "4.0.0"
+        },
+        "kind": [
+          "agent"
+        ],
+        "entrypoints": {
+          "agents": "agents.json"
+        },
+        "contributions": {
+          "assets": {
+            "paths": [
+              "avatar-pack.json",
+              "garments/realistic-cloth-dress-aline-plain-detail.webp",
+              "garments/realistic-cloth-dress-aline.pack.png",
+              "garments/realistic-cloth-dress-pleated-plain-detail.webp",
+              "garments/realistic-cloth-dress-pleated.pack.png",
+              "garments/realistic-cloth-outer-plain-detail.webp",
+              "garments/realistic-cloth-outer-pouch-detail.webp",
+              "garments/realistic-cloth-outer-trucker-detail.webp",
+              "garments/realistic-cloth-outer.pack.png",
+              "garments/realistic-cloth-pants-bootcut-denim-high-detail.webp",
+              "garments/realistic-cloth-pants-bootcut-denim-low-detail.webp",
+              "garments/realistic-cloth-pants-bootcut-denim-regular-detail.webp",
+              "garments/realistic-cloth-pants-bootcut-plain-detail.webp",
+              "garments/realistic-cloth-pants-bootcut-seamless-detail.webp",
+              "garments/realistic-cloth-pants-bootcut.pack.png",
+              "garments/realistic-cloth-pants-flare-denim-high-detail.webp",
+              "garments/realistic-cloth-pants-flare-denim-low-detail.webp",
+              "garments/realistic-cloth-pants-flare-denim-regular-detail.webp",
+              "garments/realistic-cloth-pants-flare-plain-detail.webp",
+              "garments/realistic-cloth-pants-flare-seamless-detail.webp",
+              "garments/realistic-cloth-pants-flare.pack.png",
+              "garments/realistic-cloth-pants-skinny-denim-high-detail.webp",
+              "garments/realistic-cloth-pants-skinny-denim-low-detail.webp",
+              "garments/realistic-cloth-pants-skinny-seamless-detail.webp",
+              "garments/realistic-cloth-pants-straight-denim-high-detail.webp",
+              "garments/realistic-cloth-pants-straight-denim-low-detail.webp",
+              "garments/realistic-cloth-pants-straight-denim-regular-detail.webp",
+              "garments/realistic-cloth-pants-straight-plain-detail.webp",
+              "garments/realistic-cloth-pants-straight-seamless-detail.webp",
+              "garments/realistic-cloth-pants-straight.pack.png",
+              "garments/realistic-cloth-pants-wide-denim-high-detail.webp",
+              "garments/realistic-cloth-pants-wide-denim-low-detail.webp",
+              "garments/realistic-cloth-pants-wide-denim-regular-detail.webp",
+              "garments/realistic-cloth-pants-wide-plain-detail.webp",
+              "garments/realistic-cloth-pants-wide-seamless-detail.webp",
+              "garments/realistic-cloth-pants-wide.pack.png",
+              "garments/realistic-cloth-shoes-thick-boot-detail.webp",
+              "garments/realistic-cloth-shoes-thick-plain-detail.webp",
+              "garments/realistic-cloth-shoes-thin-boot-detail.webp",
+              "garments/realistic-cloth-shoes-thin-plain-detail.webp",
+              "garments/realistic-cloth-shoes-thin-sneaker-detail.webp",
+              "garments/realistic-cloth-shoes-thin.pack.png",
+              "garments/realistic-cloth-skirt-aline-denim-high-detail.webp",
+              "garments/realistic-cloth-skirt-aline-denim-low-detail.webp",
+              "garments/realistic-cloth-skirt-aline-denim-mid-detail.webp",
+              "garments/realistic-cloth-skirt-aline-plain-detail.webp",
+              "garments/realistic-cloth-skirt-aline.pack.png",
+              "garments/realistic-cloth-skirt-pleated-denim-high-detail.webp",
+              "garments/realistic-cloth-skirt-pleated-denim-low-detail.webp",
+              "garments/realistic-cloth-skirt-pleated-denim-mid-detail.webp",
+              "garments/realistic-cloth-skirt-pleated-plain-detail.webp",
+              "garments/realistic-cloth-skirt-pleated.pack.png",
+              "garments/realistic-cloth-skirt-straight-denim-high-detail.webp",
+              "garments/realistic-cloth-skirt-straight-denim-low-detail.webp",
+              "garments/realistic-cloth-skirt-straight-denim-mid-detail.webp",
+              "garments/realistic-cloth-skirt-straight-plain-detail.webp",
+              "garments/realistic-cloth-skirt-straight.pack.png",
+              "garments/realistic-cloth-socks-seamed-detail.webp",
+              "garments/realistic-cloth-socks-sheer-detail.webp",
+              "garments/realistic-fabric-check.webp",
+              "garments/realistic-fabric-chunky_knit.webp",
+              "garments/realistic-fabric-denim_raw.webp",
+              "garments/realistic-fabric-denim_twill.webp",
+              "garments/realistic-fabric-denim_washed.webp",
+              "garments/realistic-fabric-fishnet.webp",
+              "garments/realistic-fabric-georgette.webp",
+              "garments/realistic-fabric-lace.webp",
+              "garments/realistic-fabric-lace_sheer.webp",
+              "garments/realistic-fabric-leather.webp",
+              "garments/realistic-fabric-leather_pebbled.webp",
+              "garments/realistic-fabric-net_lace.webp",
+              "garments/realistic-fabric-nylon.webp",
+              "garments/realistic-fabric-scuba.webp",
+              "garments/realistic-fabric-sport.webp",
+              "garments/realistic-fabric-sport_mesh.webp",
+              "garments/realistic-fabric-stretch_knit.webp",
+              "garments/realistic-fabric-suiting.webp",
+              "garments/realistic-fabric-suiting_fine.webp",
+              "garments/realistic-fabric-sweater.webp",
+              "garments/realistic-fabric-tulle.webp",
+              "garments/realistic-fabric-twill.webp",
+              "garments/realistic-fabric-wool_loop.webp"
+            ]
+          }
+        },
+        "files": [
+          {
+            "path": "agents.json",
+            "sha256": "58a1a4e4c789e0b9f45bae6bd7323d8b5d7d5c5d9985694500c251d21ee77556",
+            "bytes": 851
+          },
+          {
+            "path": "avatar-pack.json",
+            "sha256": "52c23971a053bedf1614fd112ce9b73bbcecd72b84cbfb5d6a8ccdf83298cc1e",
+            "bytes": 3969
+          },
+          {
+            "path": "garments/realistic-cloth-dress-aline-plain-detail.webp",
+            "sha256": "19a9ca1fd45daabdd7d0e0cadf7952a502de646bdde27e6e37e0be75a2afad7f",
+            "bytes": 42626
+          },
+          {
+            "path": "garments/realistic-cloth-dress-aline.pack.png",
+            "sha256": "1ee543c49fd30c7f54510a187bee2788c87524118fe94b85c7fdfb736e91980f",
+            "bytes": 445427
+          },
+          {
+            "path": "garments/realistic-cloth-dress-pleated-plain-detail.webp",
+            "sha256": "5ae87bb7fc77485e4958de62e8068706d9bee1142f94f638d1ef33e420d49e96",
+            "bytes": 41638
+          },
+          {
+            "path": "garments/realistic-cloth-dress-pleated.pack.png",
+            "sha256": "210fd8261320ac5e0ab7103ad3b82e5dfb858793da2714d4e32d82c3f3163f30",
+            "bytes": 592767
+          },
+          {
+            "path": "garments/realistic-cloth-outer-plain-detail.webp",
+            "sha256": "78f00b7b0bdf59f20bb667774c31025fe89b5b97139d69c8ea1d44aacda69565",
+            "bytes": 44616
+          },
+          {
+            "path": "garments/realistic-cloth-outer-pouch-detail.webp",
+            "sha256": "f73877eccbf64464a77e39caaaf64afc81e077c3936aa26f11e8c5ed6fe29c89",
+            "bytes": 55904
+          },
+          {
+            "path": "garments/realistic-cloth-outer-trucker-detail.webp",
+            "sha256": "e3cfe12ad6a8f60e883ab233c16d868819f19c55def8bccba144a9bb338daed7",
+            "bytes": 228840
+          },
+          {
+            "path": "garments/realistic-cloth-outer.pack.png",
+            "sha256": "6bd3a61071cb903de0c821ff55ff5ffa04ec9defe46a01b0e66c775789f9cae0",
+            "bytes": 315800
+          },
+          {
+            "path": "garments/realistic-cloth-pants-bootcut-denim-high-detail.webp",
+            "sha256": "714e6cc10b050d2d71c42b853818a91f18466ae665cc9a3f96a3b5a6b596e920",
+            "bytes": 114066
+          },
+          {
+            "path": "garments/realistic-cloth-pants-bootcut-denim-low-detail.webp",
+            "sha256": "de9ac0c02b9b92975c868e9ee759eb6b5cdf512102bf771191d61c681b50d090",
+            "bytes": 114294
+          },
+          {
+            "path": "garments/realistic-cloth-pants-bootcut-denim-regular-detail.webp",
+            "sha256": "9c12302a106b44fb827d8682c4d372a748a34d5dd5db045694829184f0b94a97",
+            "bytes": 114048
+          },
+          {
+            "path": "garments/realistic-cloth-pants-bootcut-plain-detail.webp",
+            "sha256": "aea37f90a588123f06d0eb93d7ab96b0249a1579fe96499b9699eef01d1420c6",
+            "bytes": 70164
+          },
+          {
+            "path": "garments/realistic-cloth-pants-bootcut-seamless-detail.webp",
+            "sha256": "30c85e513ba9e0853b4f24151f7cdc19c0b6001b0a822312169e6db641506ed9",
+            "bytes": 85812
+          },
+          {
+            "path": "garments/realistic-cloth-pants-bootcut.pack.png",
+            "sha256": "9728ab7f550b9a1a966af3b160bc1fc11df6ac68cf1591c14b8fc51ebd07e692",
+            "bytes": 256763
+          },
+          {
+            "path": "garments/realistic-cloth-pants-flare-denim-high-detail.webp",
+            "sha256": "d231c942a26560d7009afaa45d0e01a727d55beda5cadbb82baab2d2a3d94770",
+            "bytes": 87238
+          },
+          {
+            "path": "garments/realistic-cloth-pants-flare-denim-low-detail.webp",
+            "sha256": "b466d47c6d89961aa30a047eb87c537703a32d81739caacbcbd17fa9130a9163",
+            "bytes": 88896
+          },
+          {
+            "path": "garments/realistic-cloth-pants-flare-denim-regular-detail.webp",
+            "sha256": "c54ff3d187d6ea4f97f24f73e2a045e20eb99e2579d463c6539dd692e5eae5d2",
+            "bytes": 87218
+          },
+          {
+            "path": "garments/realistic-cloth-pants-flare-plain-detail.webp",
+            "sha256": "5b0f2576a3deff95a7cc5a395b7435e14371e9719edefbbc4bd108d9a185bb41",
+            "bytes": 53412
+          },
+          {
+            "path": "garments/realistic-cloth-pants-flare-seamless-detail.webp",
+            "sha256": "7b3d4d4cf40aabb20e2f9ce8850d7d0b73ee33abf9cdab6d3c6ddc26967f7577",
+            "bytes": 60506
+          },
+          {
+            "path": "garments/realistic-cloth-pants-flare.pack.png",
+            "sha256": "b0b3a14a2236068c29c7e7a0cccce8d3130eddb279284c6686e9a20fc1a942a9",
+            "bytes": 255824
+          },
+          {
+            "path": "garments/realistic-cloth-pants-skinny-denim-high-detail.webp",
+            "sha256": "1b81c1f6b1743afaf3f7f801952eb5f96edeb49f289454ae09272c28faa2b515",
+            "bytes": 131656
+          },
+          {
+            "path": "garments/realistic-cloth-pants-skinny-denim-low-detail.webp",
+            "sha256": "a068b34e74325d123ba6a60c1e893c484297974639737a6e3f007fafc6076f53",
+            "bytes": 131382
+          },
+          {
+            "path": "garments/realistic-cloth-pants-skinny-seamless-detail.webp",
+            "sha256": "8668557b09c3a2c0d67564120a2fbd15dd7c9ed8aa8b504ebc9192c314634d9e",
+            "bytes": 96992
+          },
+          {
+            "path": "garments/realistic-cloth-pants-straight-denim-high-detail.webp",
+            "sha256": "e6a0bf8bac51def6c4d598c2e576bdcd0623bf0a41c4c40ce427202096ee8b3f",
+            "bytes": 121626
+          },
+          {
+            "path": "garments/realistic-cloth-pants-straight-denim-low-detail.webp",
+            "sha256": "0e0de5c93d91d5b7d2d67198466570978f74a1e8b47b6d4da74d0176c71092c5",
+            "bytes": 121720
+          },
+          {
+            "path": "garments/realistic-cloth-pants-straight-denim-regular-detail.webp",
+            "sha256": "af765aa257803444bea04b1fbfcd4791ef21e54efd3efa6e78bad09f08d2ac92",
+            "bytes": 121522
+          },
+          {
+            "path": "garments/realistic-cloth-pants-straight-plain-detail.webp",
+            "sha256": "926bbf74be9c2e2379512a1a65deb4c3a7f169be3fd01ff82e7d9327494da9d8",
+            "bytes": 74856
+          },
+          {
+            "path": "garments/realistic-cloth-pants-straight-seamless-detail.webp",
+            "sha256": "7881bc205e184cdb6818f1829e10c7e41298a362baa4f4b628d69df246ac6b7b",
+            "bytes": 95442
+          },
+          {
+            "path": "garments/realistic-cloth-pants-straight.pack.png",
+            "sha256": "737c9f993eeac3e6f6d153233db4fc1f042eb0c9b2bb28ddf42a22711e7c201e",
+            "bytes": 257884
+          },
+          {
+            "path": "garments/realistic-cloth-pants-wide-denim-high-detail.webp",
+            "sha256": "3af8a06bcaa65f79b42b16c03aa16c7ff2a5caa82653f821e9231e30423040d4",
+            "bytes": 89934
+          },
+          {
+            "path": "garments/realistic-cloth-pants-wide-denim-low-detail.webp",
+            "sha256": "bc8d24a050129cff9b41f8439a9f6b89b95e19ec72e3d01898a524b82bdf5607",
+            "bytes": 89646
+          },
+          {
+            "path": "garments/realistic-cloth-pants-wide-denim-regular-detail.webp",
+            "sha256": "616350da2bd7566e20d501e6666db642ee580e72a7e0de64fedd64cb65e94394",
+            "bytes": 89974
+          },
+          {
+            "path": "garments/realistic-cloth-pants-wide-plain-detail.webp",
+            "sha256": "5eb2afcfc0e18cb441c65f508a3b1427b33c264724fc7a92683fa1e160687bd2",
+            "bytes": 53972
+          },
+          {
+            "path": "garments/realistic-cloth-pants-wide-seamless-detail.webp",
+            "sha256": "be78d55772414dc9192b2aca0366956aac016cf37b05ad0b3d9a8405f0997feb",
+            "bytes": 75858
+          },
+          {
+            "path": "garments/realistic-cloth-pants-wide.pack.png",
+            "sha256": "15674b59f58587b2a771881138f9ce026ccb56b49bb5889e944c537f9616b918",
+            "bytes": 265295
+          },
+          {
+            "path": "garments/realistic-cloth-shoes-thick-boot-detail.webp",
+            "sha256": "dba1e8c374dc355c843e2961da8733a6a8fb85231709ba0e663f352524bbf44c",
+            "bytes": 37554
+          },
+          {
+            "path": "garments/realistic-cloth-shoes-thick-plain-detail.webp",
+            "sha256": "eb3dd854907c255cbb6baafae6253491a9b6e554d9977834b5c469e71a52a419",
+            "bytes": 19842
+          },
+          {
+            "path": "garments/realistic-cloth-shoes-thin-boot-detail.webp",
+            "sha256": "7469ede8cd3b934575035b594caffc06d7cfbff413f53ea31ff70f48b3ed547b",
+            "bytes": 36964
+          },
+          {
+            "path": "garments/realistic-cloth-shoes-thin-plain-detail.webp",
+            "sha256": "9093119cabeb9079cfa01b83f1a67349c3528bdd9e3ee38fa1fafd05dfa3ec9a",
+            "bytes": 19590
+          },
+          {
+            "path": "garments/realistic-cloth-shoes-thin-sneaker-detail.webp",
+            "sha256": "d0b545bb29ff45e90fb0fea787f314e4b45a8ee512bdfd9c342e4866a89ce741",
+            "bytes": 33032
+          },
+          {
+            "path": "garments/realistic-cloth-shoes-thin.pack.png",
+            "sha256": "188b02fe28a41222e70d5404ccaa7554fc8c206aa31e810281941ed1371a96fc",
+            "bytes": 152504
+          },
+          {
+            "path": "garments/realistic-cloth-skirt-aline-denim-high-detail.webp",
+            "sha256": "7520d5aa47eedeee8ba4629b49d74f0b7e6d43f7a7a44add0b754263dc64d606",
+            "bytes": 64006
+          },
+          {
+            "path": "garments/realistic-cloth-skirt-aline-denim-low-detail.webp",
+            "sha256": "ec99f9957f373ca65ec863b40585f9ce62f1143c79aed470d32291e1ec6ec8d8",
+            "bytes": 60028
+          },
+          {
+            "path": "garments/realistic-cloth-skirt-aline-denim-mid-detail.webp",
+            "sha256": "7079da889b0a40ec0c51fc3f29afe97d7f557682c5d5d7ce147230a5f84c0548",
+            "bytes": 62072
+          },
+          {
+            "path": "garments/realistic-cloth-skirt-aline-plain-detail.webp",
+            "sha256": "51f46cbf717f2a8d7bd0a5809b86a7607d32dcb4a304a70c4fc408dff88d348d",
+            "bytes": 26504
+          },
+          {
+            "path": "garments/realistic-cloth-skirt-aline.pack.png",
+            "sha256": "3210589f9d59eed268898ca935f65470b690612837e0514bb18d65d2777fc23c",
+            "bytes": 112328
+          },
+          {
+            "path": "garments/realistic-cloth-skirt-pleated-denim-high-detail.webp",
+            "sha256": "6bbe607cfad6a14173c80663b79e2b4136136e35ddcab33ec6425e85cdf0f9c6",
+            "bytes": 61606
+          },
+          {
+            "path": "garments/realistic-cloth-skirt-pleated-denim-low-detail.webp",
+            "sha256": "76857f9b79645b7b7463d74d2842978e6a8353c141d8e66e4c53ab56b88330ed",
+            "bytes": 58002
+          },
+          {
+            "path": "garments/realistic-cloth-skirt-pleated-denim-mid-detail.webp",
+            "sha256": "daa1101c10a48126a5be64a1f59add1d79002df7903ef8ad7e04f48cce4ab310",
+            "bytes": 59796
+          },
+          {
+            "path": "garments/realistic-cloth-skirt-pleated-plain-detail.webp",
+            "sha256": "7f81503d10853b656f08b7d8654dd862591b69afb99a8f05ec82536b861819bb",
+            "bytes": 26754
+          },
+          {
+            "path": "garments/realistic-cloth-skirt-pleated.pack.png",
+            "sha256": "7c3546fb47adf5bdb0f488ef7ac19c8669e6d962ff9f6fb2585a293250149289",
+            "bytes": 171571
+          },
+          {
+            "path": "garments/realistic-cloth-skirt-straight-denim-high-detail.webp",
+            "sha256": "cc159e70c8294e7587e1080bd13949394b0e4b89d1ada4f31da3cbd94ccb6792",
+            "bytes": 111886
+          },
+          {
+            "path": "garments/realistic-cloth-skirt-straight-denim-low-detail.webp",
+            "sha256": "56910045e222142a1fe6fd1a5a6c77140b33bae0e4ba4a9f3bd7c02c8831864e",
+            "bytes": 103228
+          },
+          {
+            "path": "garments/realistic-cloth-skirt-straight-denim-mid-detail.webp",
+            "sha256": "13513fac368c1cdb9039dee0a12a321b14bf33500c131bcae2d1cd98d73df2c7",
+            "bytes": 107606
+          },
+          {
+            "path": "garments/realistic-cloth-skirt-straight-plain-detail.webp",
+            "sha256": "9c2d3239a07f9453a8c6f00eb3baf38ce7ec8a116fb8b59a71f2c3c5fde6b869",
+            "bytes": 33130
+          },
+          {
+            "path": "garments/realistic-cloth-skirt-straight.pack.png",
+            "sha256": "c33677d2179ed1621813b0624b443b0a3296a0281364285bf1d1847c90e54561",
+            "bytes": 94166
+          },
+          {
+            "path": "garments/realistic-cloth-socks-seamed-detail.webp",
+            "sha256": "2556722f08fe5aa42beed922a18a2edf2c21aacf4f9d20b3e78df73ae56e8915",
+            "bytes": 56384
+          },
+          {
+            "path": "garments/realistic-cloth-socks-sheer-detail.webp",
+            "sha256": "df4d1822b208e99f4958fd487bcf3d20701e4f4586604221eeb1f23c515e822e",
+            "bytes": 21506
+          },
+          {
+            "path": "garments/realistic-fabric-check.webp",
+            "sha256": "6f773c9b97384e8a3bc51c919beb1221dbcc4e084d6ec867e8491cd8bdc56296",
+            "bytes": 292722
+          },
+          {
+            "path": "garments/realistic-fabric-chunky_knit.webp",
+            "sha256": "5006867bfe39223d49739ae0b6b385c4c9faf2e800543aa6809ff75fccdc50d9",
+            "bytes": 250684
+          },
+          {
+            "path": "garments/realistic-fabric-denim_raw.webp",
+            "sha256": "27b29099dfa3c8f1babfb626ff3f676a7a76de02cd2fa7e85c8bf444104b4f68",
+            "bytes": 219092
+          },
+          {
+            "path": "garments/realistic-fabric-denim_twill.webp",
+            "sha256": "275a02e96a72fd2bd7fb70023dcb3cda2fc357e6cf8177959d063d60e5d95636",
+            "bytes": 292438
+          },
+          {
+            "path": "garments/realistic-fabric-denim_washed.webp",
+            "sha256": "d4a7f84196136de85681c2283862bfa4b2ce69d61409b353f4d8538e3731b90e",
+            "bytes": 297394
+          },
+          {
+            "path": "garments/realistic-fabric-fishnet.webp",
+            "sha256": "49375ca91a70819575d27aa8d7bd50e1cd33966c6e48ae20ca0848770998bd9b",
+            "bytes": 196410
+          },
+          {
+            "path": "garments/realistic-fabric-georgette.webp",
+            "sha256": "ff5fa5eeaded7cebe095e2453d6ae32b544a842969ea5bc04da028b12768c609",
+            "bytes": 113026
+          },
+          {
+            "path": "garments/realistic-fabric-lace.webp",
+            "sha256": "be2f40c0889e060ff0b394849c8af2a9bf1f2986a12a011d8157f4dc548c5fe6",
+            "bytes": 540198
+          },
+          {
+            "path": "garments/realistic-fabric-lace_sheer.webp",
+            "sha256": "a4937b133324c84e886192d3a7a17e518d0a5c80b8a4ca87622b8179aa66825e",
+            "bytes": 324854
+          },
+          {
+            "path": "garments/realistic-fabric-leather.webp",
+            "sha256": "5a7467bc9d98c7ca770d11ddea0ffc59f18d0c79339108916c9f156a7bfedce6",
+            "bytes": 125790
+          },
+          {
+            "path": "garments/realistic-fabric-leather_pebbled.webp",
+            "sha256": "69f5efcd28454e76d40a0ecc3fc114c774f8cdc2e6e9d980eea42d912952c00c",
+            "bytes": 221438
+          },
+          {
+            "path": "garments/realistic-fabric-net_lace.webp",
+            "sha256": "73de68ecb71d3dfa59715ce1b10aafb8a4c02366f10fc2dbd98c3378c97e7497",
+            "bytes": 422106
+          },
+          {
+            "path": "garments/realistic-fabric-nylon.webp",
+            "sha256": "78e4e945ae79928731d607d7f2f9f919cd801464c585fdd7b5168b259e4ec97e",
+            "bytes": 296826
+          },
+          {
+            "path": "garments/realistic-fabric-scuba.webp",
+            "sha256": "32706f9280e7f46d257781c1a7c922285b561bc05ebd77aae530b59b5030c73c",
+            "bytes": 209846
+          },
+          {
+            "path": "garments/realistic-fabric-sport.webp",
+            "sha256": "505c57027378337d4ae6713eb7f00e6ad2d03fbabcd0655c3645605c035fe735",
+            "bytes": 278890
+          },
+          {
+            "path": "garments/realistic-fabric-sport_mesh.webp",
+            "sha256": "238866ea0a364e7fcfd29fc63424d6577081462356f7f9fbe09c4cff79d81e99",
+            "bytes": 227168
+          },
+          {
+            "path": "garments/realistic-fabric-stretch_knit.webp",
+            "sha256": "9dbee756c8e22a97f173f134ed5a0377cfb3591a630e77b049c37d8277985d0a",
+            "bytes": 211952
+          },
+          {
+            "path": "garments/realistic-fabric-suiting.webp",
+            "sha256": "f166edda5576ea6f3039e9ee91471d8bab338b15b88e9aa65e1f9a43affc84cb",
+            "bytes": 240940
+          },
+          {
+            "path": "garments/realistic-fabric-suiting_fine.webp",
+            "sha256": "0ea97a90a53a0e5cba6a03235345e0cf68997a9b3070c4b88b5c1d0987c05a51",
+            "bytes": 166682
+          },
+          {
+            "path": "garments/realistic-fabric-sweater.webp",
+            "sha256": "52623fa2eeca0a88840f55f010641d74e07028cef3b328edb617fa69304dd0ec",
+            "bytes": 239188
+          },
+          {
+            "path": "garments/realistic-fabric-tulle.webp",
+            "sha256": "b1e6be4b41d1be483d228fa5f7fc7d9cc925f5d1761d5168cdcc0ff64bc7f636",
+            "bytes": 60818
+          },
+          {
+            "path": "garments/realistic-fabric-twill.webp",
+            "sha256": "db6fe3a22d7acba3e7e6312c442415a58ff80c0ac0f61e62c8a2e8d747e0b329",
+            "bytes": 169056
+          },
+          {
+            "path": "garments/realistic-fabric-wool_loop.webp",
+            "sha256": "40a58d0df93ffd8beb3107f301d5cd8eedb8f5f86b54438e325b082398ebc637",
+            "bytes": 239196
+          }
+        ],
+        "permissions": [],
+        "restartRequired": false
+      },
+      "category": "misc",
+      "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/3d-avatar-maker-wardrobe-clothes.png",
+      "artifact": {
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/3d-avatar-maker-wardrobe-clothes-0.2.00.zip",
+        "sha256": "e460ef7f1c4da82d49b374312afc16d92034db82066e9b2be65a9ed2575868aa",
+        "bytes": 12181376
+      },
+      "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/3d-avatar-maker-wardrobe-clothes/README.md"
     },
     {
       "manifest": {

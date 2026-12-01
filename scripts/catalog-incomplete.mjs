@@ -38,10 +38,7 @@
 // into the normal lanes for a local build, so an unfiltered catalog can be
 // served to a development Engine through its MARINARA_AGENT_CATALOG_URL
 // override. Never commit a catalog generated that way — validation rejects it.
-// (The 3D Avatar Maker's clothes pack is fitted to the MakeHuman bodies the maker retired in its 0.1.38: it stays
-// here as the source for fitting its pieces to the Realistic body, listed nowhere until then. Its accessories pack
-// is fitted again from 0.3.00, and is listed beside the maker.)
-export const INCOMPLETE_PACKAGE_IDS = new Set(["pixelforge", "3d-avatar-maker-wardrobe-clothes"]);
+export const INCOMPLETE_PACKAGE_IDS = new Set(["pixelforge"]);
 
 // To graduate a package to stable users, follow "Packages that are not ready for
 // everyone" in CONTRIBUTING.md (Quartermaster and Relationship Tracker did so for
@@ -50,6 +47,7 @@ export const INCOMPLETE_PACKAGE_IDS = new Set(["pixelforge", "3d-avatar-maker-wa
 export const STAGING_ONLY_PACKAGE_IDS = new Set([
   "3d-avatar-maker",
   "3d-avatar-maker-wardrobe-accessories",
+  "3d-avatar-maker-wardrobe-clothes",
   "modern-life-sim",
   "ruleset-5e-2014",
   "wanderworld",

@@ -27,7 +27,13 @@ export function setKitBase(url, packageVersion = "") {
   base = url.endsWith("/") ? url : `${url}/`;
   version = packageVersion;
 }
-export const urlOf = (name) => `${base}avatar/${name}${version ? `?v=${encodeURIComponent(version)}` : ""}`;
+const lent = new Map();
+/** A kit file another package holds (the clothing pack's garments: packs.js, wardrobe.js), served from `url`. */
+export const lendKit = (name, url) => lent.set(name, url);
+/** Whether a kit file is another package's (lendKit). */
+export const isLent = (name) => lent.has(name);
+export const urlOf = (name) =>
+  lent.get(name) ?? `${base}avatar/${name}${version ? `?v=${encodeURIComponent(version)}` : ""}`;
 
 const files = new Map();
 const textures = new Map();

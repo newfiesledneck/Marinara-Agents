@@ -67,6 +67,21 @@ reuses what is already here. Read it before adding or changing a garment. `AGENT
   `contrast` keeps that share of the weave's own light and dark (1 unless it says): the cotton twill is Poly Haven's
   dark denim weave at 0.45, so its white and indigo yarns read as one colour, as a chino's do.
 
+## Where the files are
+
+The maker keeps a few garments of its own for each build, the spec's `maker.presets`, and the kit files they're made
+from at their own choices and fabric (`src/wardrobe.js` `MAKER_FILES`). Every other garment file (its cloth, its
+style pictures and its fabrics) is the clothing pack's, `3d-avatar-maker-wardrobe-clothes`: the kit build puts each
+file in one or the other, and `scripts/build-3d-avatar-maker-clothes-pack.mjs` packs the pack. The spec and all the
+code stay in the maker; the pack is storage.
+
+- With the pack installed, the maker lends its files to the kit (`packs.js` `readGarments`, `kitfiles.js`
+  `lendKit`) and offers every garment.
+- Without it, the Outfit tab offers the maker's own garments, and of their choices and fabrics only those whose
+  files it has. A look wearing one of the pack's garments keeps it, and it isn't worn until the pack is installed;
+  one of the maker's own in a fabric or a choice of the pack's is worn in its own (`realistic-clothes.js` `wornOf`).
+- A new garment is the pack's unless it's added to `maker.presets`. Rebuild the kit, then the pack.
+
 ## One spec file
 
 `src/realistic-garments.json` holds the fabrics, the families (edges, options, finishes, style pictures) and
