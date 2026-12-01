@@ -1,5 +1,9 @@
 # 3D Avatar Maker release notes
 
+## 0.1.79 — 2026-12-01
+
+- Outerwear has its own place on the Outfit tab, worn over a top or a dress: a zip-up sweatshirt, a sweatshirt, an unzipped sweatshirt, a cardigan, a long open cardigan, a denim jacket, a bomber jacket, a leather jacket and a denim vest. Each can be changed: its edges, its front (zipped, unzipped, buttoned, open or pulled on), neckline, length, sleeves, pockets and the colour of its metal.
+
 ## 0.1.78 — 2026-12-01
 
 - Shoes and boots have their own place on the Outfit tab: trainers, canvas trainers, high-tops, ballet flats, loafers, and ankle, mid-calf and knee-high boots. Each can be changed: its cut, a thin or thick sole in a colour of its own, and its style (a trainer with laces, plain, or a boot). The avatar stands on the soles.

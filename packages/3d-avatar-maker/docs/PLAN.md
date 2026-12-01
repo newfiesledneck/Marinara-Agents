@@ -2121,8 +2121,8 @@ The user asked for outerwear next: hoodies, jackets and cardigans.
 
 ## Next, in order
 
-1. **New items** (the user's order: after more options): shoes (heels), outerwear (hoodies, jackets, cardigans; a helper
-   agent's), one-pieces (swimsuits, bodysuits, rompers, overalls).
+1. **New items** (the user's order: after more options): one-pieces (swimsuits, bodysuits, rompers, overalls);
+   then a hood for the sweatshirts and heels for the shoes.
 2. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and
    the hair swinging.
 3. **Smaller saved files.** three's exporter writes each face key for every vertex of the body; sparse
