@@ -101,6 +101,9 @@ file you save, and you import that file yourself.
     change any of them.
   - The skirts are one garment with choices: waist (high, mid, low), length (micro, mini, above the knee, to the
     knee, midi, maxi), cut (straight, A-line, pleated) and style (tailored, jeans, or an elastic waist).
+  - One-pieces, worn as the top: a swimsuit, a leotard, a bodysuit and a lace bodysuit; a romper, a jumpsuit and a
+    boiler suit. They're one garment with choices: edges, the tops' sleeves and necklines, legs (high-cut, cheeky,
+    brief, boy shorts, shorts, to the knee, three-quarter, full length) and, with legs, fitted or wide.
   - Socks and stockings: no-show, ankle, crew, knee, over-the-knee and thigh-high socks, sheer stockings (plain,
     with a lace top, or seamed with a Cuban heel) and sheer knee-highs. They're one garment with choices: length,
     style (knitted, sheer, or sheer with a seam up the back) and top (a ribbed cuff, a welt or a band of lace).

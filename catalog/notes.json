@@ -26,6 +26,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.81",
+          "date": "2026-12-01",
+          "notes": "- One-pieces, worn as the top, with 3D Avatar Maker: Clothes 0.2.01: a swimsuit, a leotard, a bodysuit and a lace bodysuit, and a romper, a jumpsuit and a boiler suit. Each can be changed: its edges, sleeves, neckline, legs (from high-cut to full length) and, with legs, fitted or wide.\n- Rompers and jumpsuits hang relaxed as they come, and their fit can still be changed.",
+          "highlight": false
+        },
+        {
           "version": "0.1.80",
           "date": "2026-12-01",
           "notes": "- Most clothes have moved to the 3D Avatar Maker: Clothes pack (0.2.00), which keeps the maker small. The maker keeps a few of its own for each build: a plunge bra, cheeky panties, briefs and boxer briefs, a tank top, a fitted T-shirt and a loose one, leggings, skinny jeans, joggers, a minidress, crew socks and white trainers, in seven fabrics.\n- Install the Clothes pack beside the maker and the Outfit tab offers everything as before. Without it, a saved look that wears one of the pack's garments keeps it, and the garment comes back when the pack is installed.",
@@ -138,12 +144,6 @@
           "date": "2026-11-29",
           "notes": "- Denim skirts have real pockets, a fly, belt loops, rivets, a button and a zip, like the jeans, on every cut, waist and length.",
           "highlight": false
-        },
-        {
-          "version": "0.1.61",
-          "date": "2026-11-29",
-          "notes": "- Tops can be tucked in: cut along the waistband of the pants or skirt worn with them and worn under it. Untucked, a top lies over a skirt as it does over pants.\n- A top over a skirt no longer shows through it in patches: skirts and dresses were built facing inward.\n- Skin-tight and fitted clothes show the edges of what's under them: panty lines under leggings, a waistband under a fitted top, a bra under a tank top, softly. Each garment has a Show what's under it slider, from none to twice as strong.",
-          "highlight": false
         }
       ]
     },
@@ -225,6 +225,12 @@
     },
     "3d-avatar-maker-wardrobe-clothes": {
       "versions": [
+        {
+          "version": "0.2.01",
+          "date": "2026-12-01",
+          "notes": "- One-pieces: a swimsuit, a leotard, a bodysuit, a lace bodysuit, a romper, a jumpsuit and a boiler suit. Needs 3D Avatar Maker 0.1.81 or later.",
+          "highlight": false
+        },
         {
           "version": "0.2.00",
           "date": "2026-12-01",

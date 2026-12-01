@@ -10,8 +10,8 @@
   },
   "id": "3d-avatar-maker-wardrobe-clothes",
   "name": "3D Avatar Maker: Clothes",
-  "version": "0.2.00",
-  "description": "The rest of 3D Avatar Maker's clothes, beside the few it has itself: more tops, dresses, skirts, leggings, jeans, trousers and shorts, socks and stockings, shoes and boots, outerwear, and more fabrics, all made for its body (CC0, free to share). Needs 3D Avatar Maker 0.1.80 or later. Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Outfit.",
+  "version": "0.2.01",
+  "description": "The rest of 3D Avatar Maker's clothes, beside the few it has itself: more tops, dresses, skirts, leggings, jeans, trousers and shorts, socks and stockings, shoes and boots, outerwear, and more fabrics, all made for its body (CC0, free to share). Needs 3D Avatar Maker 0.1.81 or later. Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Outfit.",
   "engine": {
     "min": "2.4.6",
     "maxExclusive": "4.0.0"
@@ -30,6 +30,10 @@
         "garments/realistic-cloth-dress-aline.pack.png",
         "garments/realistic-cloth-dress-pleated-plain-detail.webp",
         "garments/realistic-cloth-dress-pleated.pack.png",
+        "garments/realistic-cloth-onepiece-fitted-plain-detail.webp",
+        "garments/realistic-cloth-onepiece-fitted.pack.png",
+        "garments/realistic-cloth-onepiece-wide-plain-detail.webp",
+        "garments/realistic-cloth-onepiece-wide.pack.png",
         "garments/realistic-cloth-outer-plain-detail.webp",
         "garments/realistic-cloth-outer-pouch-detail.webp",
         "garments/realistic-cloth-outer-trucker-detail.webp",
@@ -113,13 +117,13 @@
   "files": [
     {
       "path": "agents.json",
-      "sha256": "58a1a4e4c789e0b9f45bae6bd7323d8b5d7d5c5d9985694500c251d21ee77556",
+      "sha256": "a6b27c03b4e0e7d5d53f9fa99fab110caf5fb275d69634de5b67bf046845af30",
       "bytes": 851
     },
     {
       "path": "avatar-pack.json",
-      "sha256": "52c23971a053bedf1614fd112ce9b73bbcecd72b84cbfb5d6a8ccdf83298cc1e",
-      "bytes": 3969
+      "sha256": "9a50c1c679e708fe25aa9bee12296bb9df3804903981315ad3e9842f96c8cd4c",
+      "bytes": 4167
     },
     {
       "path": "garments/realistic-cloth-dress-aline-plain-detail.webp",
@@ -140,6 +144,26 @@
       "path": "garments/realistic-cloth-dress-pleated.pack.png",
       "sha256": "210fd8261320ac5e0ab7103ad3b82e5dfb858793da2714d4e32d82c3f3163f30",
       "bytes": 592767
+    },
+    {
+      "path": "garments/realistic-cloth-onepiece-fitted-plain-detail.webp",
+      "sha256": "62745d22f45e862fe7fd87a82d4461c08d869247e00d89829ff4d864e264ce69",
+      "bytes": 51234
+    },
+    {
+      "path": "garments/realistic-cloth-onepiece-fitted.pack.png",
+      "sha256": "425888f5fc1350bc9b61801794cfddfd0dcf00dfdf43a86406d255ee63b7325c",
+      "bytes": 486704
+    },
+    {
+      "path": "garments/realistic-cloth-onepiece-wide-plain-detail.webp",
+      "sha256": "4f206623722227cc693d4fad2236b3c5be823ecec80591e72032d35480fc818a",
+      "bytes": 41024
+    },
+    {
+      "path": "garments/realistic-cloth-onepiece-wide.pack.png",
+      "sha256": "58239fade45694e3c4caf8da2c2a0f71ea5ee3a31d79598f21aa00a409694b63",
+      "bytes": 513308
     },
     {
       "path": "garments/realistic-cloth-outer-plain-detail.webp",

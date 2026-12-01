@@ -2132,6 +2132,28 @@ The user asked for the clothes to move to the clothing pack, the maker keeping a
   garments for when it's installed.
 - The avatar build reads the packs before its clothes, accessories or not.
 
+## Cleared out: the unused MakeHuman material
+
+The user asked for the MakeHuman pieces and code nothing uses to go. Left: the eye pictures, and the accessory pack's
+97 community pieces with their source models (`make_accessories.py` refits them from the retired Female body, read
+from the git history). Removed: the clothing pack's 194 source models (`assets/models/packs/3d-avatar-maker-wardrobe-clothes`,
+651 MB) and the accessory pack's 14 card hair styles, which nothing read; and from `docs/MAKEHUMAN-PACKS.md`, the
+passes that built the retired bodies' clothes, skins, shapes, nails, brows and hair (its licence table and the
+excluded lists stay). The code had none left to remove: what mentions MakeHuman reads the eye pictures, or opens a
+look saved for the retired bodies.
+
+## Built: one-pieces (0.1.81, Clothes 0.2.01)
+
+- **A one-piece family** (`onepiece`, the top's place): a top's neck and sleeves and pants' legs in one cloth,
+  lying on the body, a base for fitted and for wide legs. Its legs edge is the panties' opening (high-cut, cheeky,
+  brief) or pants' leg (boy shorts to full length), the kind set by the choice.
+- Seven presets in two kinds; in the clothing pack. A preset may say its `fit`: the rompers and jumpsuits are
+  relaxed.
+- Overalls are being built beside it by a helper agent, on a branch of its own.
+- Rough edges: worn fitted, a romper or jumpsuit shows the crotch, as it lies on the body (relaxed, less so). The
+  painted underwear shows past a swimsuit's high cut while Censor is on, as it does past a small pair of panties.
+  Wide legs cut short stand out at the side seam in a flap (pants' wide legs too: found here, not fixed yet).
+
 ## Next, in order
 
 1. **New items** (the user's order: after more options): one-pieces (swimsuits, bodysuits, rompers, overalls);

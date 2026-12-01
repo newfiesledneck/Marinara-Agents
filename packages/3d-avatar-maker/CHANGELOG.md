@@ -1,5 +1,10 @@
 # 3D Avatar Maker release notes
 
+## 0.1.81 — 2026-12-01
+
+- One-pieces, worn as the top, with 3D Avatar Maker: Clothes 0.2.01: a swimsuit, a leotard, a bodysuit and a lace bodysuit, and a romper, a jumpsuit and a boiler suit. Each can be changed: its edges, sleeves, neckline, legs (from high-cut to full length) and, with legs, fitted or wide.
+- Rompers and jumpsuits hang relaxed as they come, and their fit can still be changed.
+
 ## 0.1.80 — 2026-12-01
 
 - Most clothes have moved to the 3D Avatar Maker: Clothes pack (0.2.00), which keeps the maker small. The maker keeps a few of its own for each build: a plunge bra, cheeky panties, briefs and boxer briefs, a tank top, a fitted T-shirt and a loose one, leggings, skinny jeans, joggers, a minidress, crew socks and white trainers, in seven fabrics.

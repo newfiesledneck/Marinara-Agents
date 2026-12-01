@@ -162,6 +162,8 @@ panel hides it and the garment is cut with its first value, whatever the look sa
   "fabric": "stretch", "colour": "#1d1d22", "says": "High-waisted shorts to mid-thigh." }
 ```
 
+A preset may also say its `fit` (`"relaxed"`), for a family with fits: it's worn so unless the look says another.
+
 ## Adding a garment
 
 1. **A new preset of an existing family:** add it to `presets`. That's all.
@@ -254,6 +256,26 @@ A point counts as arm when it's out past where the arm begins and within 15 cm o
 lies within 7 cm of it, a flared skirt 32 cm or more). The minidress is a preset under its old name, and so are
 the slip dress, T-shirt dress, sundress, maxi dress, long-sleeved dress, pleated midi dress, strapless dress and
 off-shoulder dress.
+
+## One-pieces
+
+One family, `onepiece`, worn as the top: a top's high round neck and sleeves to the wrists, and on down over the
+hips and round each leg to the ankles, spanning the crotch as pants do (`make_realistic.py` `onepiece`). It lies on
+the body, as a swimsuit does, and isn't tented from the bust as a top is. It's seamed as a top is above and as pants
+are below, with a seam down the middle behind, and built once for each leg shape (its `bases`, fitted and wide, as
+pants' are made: `leg_shaped`).
+
+- **Edges:** bonded (a swimsuit's), elastic (a bodysuit's), knit bands and turned hems (a romper's), or a binding.
+- **Sleeves and neckline:** the tops'.
+- **Legs:** its `legs` edge changes kind with the choice. High-cut, cheeky and brief are the panties' `opening`
+  (their cuts' own settings); boy shorts, shorts, to the knee, three-quarter and full length are pants' `leg`. Each
+  value sets every setting the kind reads (a `leg` edge reads `front`, `back` and `side` as rises), so none is left
+  over from the other kind.
+- **Leg shape** (legs to the shorts and longer): fitted or wide.
+
+Seven presets in two kinds: Swimsuits and bodysuits (a swimsuit, a leotard, a bodysuit, a lace bodysuit) and Rompers
+and jumpsuits (a romper, a jumpsuit, a boiler suit). The rompers and jumpsuits are relaxed as made: a preset may say
+its `fit`, worn so unless the look says another.
 
 ## Socks
 

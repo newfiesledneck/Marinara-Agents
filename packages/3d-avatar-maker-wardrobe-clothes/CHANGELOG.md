@@ -1,5 +1,9 @@
 # 3D Avatar Maker: Clothes release notes
 
+## 0.2.01 — 2026-12-01
+
+- One-pieces: a swimsuit, a leotard, a bodysuit, a lace bodysuit, a romper, a jumpsuit and a boiler suit. Needs 3D Avatar Maker 0.1.81 or later.
+
 ## 0.2.00 — 2026-12-01
 
 - The pack now holds 3D Avatar Maker's own clothes beyond the few it keeps: 83 garments with their choices and fabrics, all made for its body and CC0. Install it beside 3D Avatar Maker 0.1.80 or later, and the Outfit tab offers them in each place.

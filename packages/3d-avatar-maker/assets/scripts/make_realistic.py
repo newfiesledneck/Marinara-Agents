@@ -2088,6 +2088,16 @@ def top(F, P):
     return np.minimum.reduce([_neck(F, edges["neck"], P), _sleeve(F, edges["arm"], P), P[:, 2] - _level(F, edges["hem"], P)])
 
 
+def onepiece(F, P):
+    """A one-piece at its fullest, which the maker cuts to the neckline, sleeves and legs chosen (the spec's
+    `onepiece` family, built as its `built` edges say): a top's high round neck and sleeves to the wrists, and on
+    down over the hips and round each leg to the ankles, spanning the crotch, as pants do. No hems."""
+    family = SPEC["families"]["onepiece"]
+    built = family["built"]
+    edges = {name: _edge_with(family["edges"][name], built[name]) for name in ("neck", "arm")}
+    return np.minimum.reduce([_neck(F, edges["neck"], P), _sleeve(F, edges["arm"], P), P[:, 2] - _height(F, built["legs"])])
+
+
 def bodice(F, P):
     """A dress's top at its fullest (the spec's `dress` family, built as its `built` edges say): a top's high round
     neck and sleeves to the wrists, down to just under the waist, where its skirt is sewn on."""
@@ -2242,6 +2252,9 @@ def _details(F):
     # Tops (the spec's family): jersey seamed at the sides, over the shoulders, round the armholes and under the
     # sleeves, overlocked inside, so only a soft seam line shows; the maker draws its edges' bands.
     out["top-plain"] = [seams]
+    # One-pieces (the spec's family): seamed at the sides, over the shoulders, round the armholes and under the
+    # sleeves, down the middle behind and the inside of each leg, overlocked inside; the maker draws its edges' bands.
+    out["onepiece-plain"] = [seams]
     # Panties (the spec's family): seamed at the sides, overlocked inside; the maker draws the edges' finishes.
     out["panties-plain"] = [seams]
     # Dresses (the spec's family): a top's seams over the bodice, princess seams from the armholes over the bust to
@@ -2407,6 +2420,12 @@ GARMENTS = {
     "top": dict(make=top, layer=1, pulls=30, seams=dict(sides=True, shoulders=True, arms=True), trim=None, fall=0.35,
                 parts=("torso", "arms", "legs"),
                 fits=lambda F, P: held_from_top(P)),
+    # (One-pieces: one family, a top's neck and sleeves and pants' legs in one cloth, lying on the body as a swimsuit
+    # does, not hanging from the bust (a top's `fall`); seamed as a top is above and as pants are below, with a seam
+    # down the middle behind; a base for each leg shape, as pants have.)
+    "onepiece": dict(make=onepiece, layer=1, pulls=30, seams=dict(sides=True, shoulders=True, arms=True, inner_legs=True, back=True),
+                     trim=None, parts=("torso", "arms", "legs"), fits=lambda F, P: held_from_top(P),
+                     shaped=lambda cloth, F, shaped: leg_shaped(cloth, F, shaped)),
     # (Skirts: one family, a ring skirt for each of its `bases` (the spec's: its cuts), from the waist to the ankles.)
     "skirt": dict(make="skirt", layer=2, pulls=0, seams=dict(back=True, sides=0.0), trim=None),
     # (Dresses: one family, a top's bodice to the waist with a ring skirt sewn on for each of its `bases`, as skirts'.)

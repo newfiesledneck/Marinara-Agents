@@ -128,8 +128,8 @@ setKitBase("http://kit.test/kit/");
     "a pack garment's file is loaded from the pack",
   );
   assert.deepEqual(
-    slotsOf({ realWear: { top: { item: "fitted_tee" }, bottom: { item: "pleated_midi_skirt" } } }),
-    ["top:fitted_tee", "bottom:pleated_midi_skirt"],
+    slotsOf({ realWear: { top: { item: "fitted_tee" }, bottom: { item: "pleated_midi_skirt" } } }).sort(),
+    ["bottom:pleated_midi_skirt", "top:fitted_tee"],
     "with the clothing pack, its skirt is worn",
   );
 }
@@ -1904,8 +1904,11 @@ for (const figure of Object.values(made)) figure.dispose();
       // (Its family's file, or for a family built once for each cut, its cut's.)
       const preset = looks.garmentPreset(name);
       const file = variantOf(preset.family, preset.options)?.file ?? preset.family;
-      const kit = join(kitRoot, "avatar", `realistic-cloth-${file}.pack.png`);
-      assert.ok((await readFile(kit)).length > 1000, `the kit has the ${label}`);
+      // (In the maker's kit, or the clothing pack's: wardrobe.js.)
+      const kit = await readFile(join(kitRoot, "avatar", `realistic-cloth-${file}.pack.png`)).catch(() =>
+        readFile(join(packagesRoot, CLOTHES_ID, "garments", `realistic-cloth-${file}.pack.png`)),
+      );
+      assert.ok(kit.length > 1000, `the kit or the clothing pack has the ${label}`);
       const figure = await createAvatar(dressed({ [slot]: { item: name } }), "Test", "auto");
       const cloth = mesh(figure, `cloth-${name}`);
       assert.ok(cloth, `realistic: the ${label} is worn`);
@@ -2459,6 +2462,52 @@ for (const figure of Object.values(made)) figure.dispose();
           .filter(([, n]) => n === 1)
           .filter(([key]) => key.split("|").every((k) => welded.get(k)[1] < tip + 0.06 && welded.get(k)[2] > 0.02));
         assert.equal(atToes.length, 0, `socks: closed over the toes (${atToes.length} open edges there)`);
+        // One-pieces (the onepiece family): each choice of legs, a leg opening cut high over the hips (a swimsuit's)
+        // or legs ending at their length (a romper's, a jumpsuit's), and the wide legs from their own base; a preset
+        // may say its fit, worn so unless the look says otherwise.
+        {
+          const piecesOf = async (base) =>
+            (await load(`realistic-cloth-onepiece-${base}.pack.png`)).meshes.map((each) => ({
+              part: each.part,
+              geometry: geometryOf(each),
+            }));
+          const [fitted, wide] = [await piecesOf("fitted"), await piecesOf("wide")];
+          for (const [legs, , patch] of looks.REALISTIC_GARMENTS.families.onepiece.options.legs.values) {
+            const variant = variantOf("onepiece", { legs });
+            const zs = pointsOf(cutMeshes(fitted, variant, marks)).map(([, , z]) => z);
+            const low = Math.min(...zs);
+            if (patch.legs.type === "leg") {
+              const length = heightOf(marks, variant.edges.legs);
+              assert.ok(
+                Math.abs(low - length) < 0.006,
+                `${legs} one-piece: its legs end at their length (${low.toFixed(3)} m)`,
+              );
+            } else assert.ok(low > marks.heights.crotch - 0.01, `${legs} one-piece: no leg under the crotch`);
+            assert.ok(Math.max(...zs) > marks.heights.armpit, `${legs} one-piece: up over the chest`);
+          }
+          const variant = variantOf("onepiece", { legs: "full", legShape: "wide" });
+          assert.equal(variant.file, "onepiece-wide", "a wide-legged one-piece is cut from its wide base");
+          const ankleRound = (cut) => {
+            const near = pointsOf(cut).filter(([, , z]) => Math.abs(z - (marks.heights.ankle + 0.06)) < 0.01);
+            return Math.max(...near.map(([x]) => Math.abs(x))) - Math.min(...near.map(([x]) => Math.abs(x)));
+          };
+          assert.ok(
+            ankleRound(cutMeshes(wide, variant, marks)) >
+              ankleRound(cutMeshes(fitted, variantOf("onepiece", { legs: "full" }), marks)) + 0.02,
+            "a wide-legged one-piece is wider at the ankle",
+          );
+          const { wornOf } = await import("../packages/3d-avatar-maker/src/realistic-clothes.js");
+          assert.equal(
+            wornOf(checkLook({ realWear: { top: { item: "romper" } } }))[0].fit,
+            "relaxed",
+            "a romper is relaxed",
+          );
+          assert.equal(
+            wornOf(checkLook({ realWear: { top: { item: "romper", fit: "tight" } } }))[0].fit,
+            "tight",
+            "a romper worn skin-tight",
+          );
+        }
         // Shoes (the shoes family): each cut's top line, highest at the heel or the tongue (a boot's level all round); a
         // flat open over the top of the foot where a low shoe's tongue covers it; a sole band in its own colour.
         const shoes = (await load("realistic-cloth-shoes-thick.pack.png")).meshes.map((each) => ({
