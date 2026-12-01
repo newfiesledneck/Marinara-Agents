@@ -511,6 +511,12 @@
       "width": 0.032,
       "says": "A front band, the cloth turned back on itself and topstitched along both edges: the buttons sit on it."
     },
+    "faced": {
+      "hugs": false,
+      "layers": 2,
+      "width": 0.01,
+      "says": "Faced inside and topstitched in two rows near the edge: a bib's, its straps' and a side opening's edges."
+    },
     "button_band": {
       "hugs": false,
       "layers": 1.8,
@@ -3252,6 +3258,236 @@
         }
       }
     },
+    "overalls": {
+      "fits": true,
+      "overTop": true,
+      "slot": "bottom",
+      "layer": 1,
+      "built": {
+        "top": {
+          "margin": 0.008
+        },
+        "leg": {
+          "at": "ankle",
+          "by": 0.025
+        }
+      },
+      "edges": {
+        "top": {
+          "type": "bib",
+          "label": "Bib, straps and waist",
+          "bib": {
+            "at": "bust",
+            "by": 0.035
+          },
+          "bibTop": 0.118,
+          "bibFoot": 0.128,
+          "waistFront": {
+            "at": "waist",
+            "by": 0.02
+          },
+          "waistBack": {
+            "at": "waist",
+            "by": 0.045
+          },
+          "strap": 0.036,
+          "strapOver": 0.105,
+          "strapBack": 0.075,
+          "cross": true,
+          "slit": {
+            "at": "waist",
+            "by": -0.13
+          },
+          "slitWide": 0.006
+        },
+        "leg": {
+          "type": "leg",
+          "label": "Leg hems",
+          "at": "ankle",
+          "by": 0.035,
+          "side": 0,
+          "back": 0
+        }
+      },
+      "finish": {
+        "top": "faced",
+        "leg": "jeans_hem"
+      },
+      "picture": "denim",
+      "base": "straight",
+      "bases": {
+        "straight": {
+          "thigh": 0.08,
+          "knee": 0.072,
+          "hem": 0.07
+        }
+      },
+      "options": {
+        "length": {
+          "label": "Length",
+          "says": "Where the legs end: full length, cropped above the ankle, to the knee, or short (shortalls).",
+          "values": [
+            [
+              "full",
+              "Full length",
+              {
+                "leg": {
+                  "at": "ankle",
+                  "by": 0.035,
+                  "side": 0,
+                  "back": 0
+                }
+              }
+            ],
+            [
+              "cropped",
+              "Cropped, above the ankle",
+              {
+                "leg": {
+                  "at": "ankle",
+                  "by": 0.1,
+                  "side": 0,
+                  "back": 0
+                }
+              }
+            ],
+            [
+              "knee",
+              "To the knee",
+              {
+                "leg": {
+                  "at": "knee",
+                  "by": 0.02,
+                  "side": 0,
+                  "back": 0
+                }
+              }
+            ],
+            [
+              "shorts",
+              "Shorts (shortalls)",
+              {
+                "leg": {
+                  "at": "crotch",
+                  "by": -0.08,
+                  "side": 0,
+                  "back": 0
+                }
+              }
+            ]
+          ]
+        },
+        "straps": {
+          "label": "Straps",
+          "says": "How the straps run down the back from the shoulders to the back waistband: crossed between the shoulder blades, or straight down.",
+          "values": [
+            [
+              "crossed",
+              "Crossed behind",
+              {
+                "top": {
+                  "cross": true
+                }
+              }
+            ],
+            [
+              "straight",
+              "Straight down",
+              {
+                "top": {
+                  "cross": false
+                }
+              }
+            ]
+          ]
+        },
+        "style": {
+          "label": "Style",
+          "says": "How it's made: denim (seams topstitched in two rows, a bib pocket, scoop pockets with rivets in front, patch pockets behind) or plain (single topstitching, a bib pocket, slant pockets in front, patch pockets behind, deep blind hems).",
+          "values": [
+            [
+              "denim",
+              "Denim",
+              {
+                "finish": {
+                  "top": "faced",
+                  "leg": "jeans_hem"
+                },
+                "picture": "denim",
+                "rivets": true
+              }
+            ],
+            [
+              "plain",
+              "Plain",
+              {
+                "finish": {
+                  "top": "faced",
+                  "leg": "blind_hem"
+                },
+                "picture": "plain",
+                "rivets": false
+              }
+            ]
+          ]
+        },
+        "metal": {
+          "label": "Metal",
+          "says": "The colour of its metal: the buttons at the bib's corners, where the straps fasten, and at the side openings, and a denim pair's rivets.",
+          "values": [
+            [
+              "brass",
+              "Brass and copper",
+              {
+                "metal": "brass"
+              }
+            ],
+            [
+              "silver",
+              "Silver",
+              {
+                "metal": "silver"
+              }
+            ],
+            [
+              "gold",
+              "Gold",
+              {
+                "metal": "gold"
+              }
+            ],
+            [
+              "antique",
+              "Antique brass",
+              {
+                "metal": "antique"
+              }
+            ],
+            [
+              "copper",
+              "Copper",
+              {
+                "metal": "copper"
+              }
+            ],
+            [
+              "gunmetal",
+              "Gunmetal",
+              {
+                "metal": "gunmetal"
+              }
+            ],
+            [
+              "black",
+              "Black",
+              {
+                "metal": "black"
+              }
+            ]
+          ]
+        }
+      }
+    },
     "socks": {
       "slot": "socks",
       "layer": 0,
@@ -4116,6 +4352,12 @@
       "label": "Cargo pants",
       "says": "Cargo pants and shorts: bellows pockets with flaps on the thighs.",
       "presets": ["cargo_pants", "cargo_shorts"]
+    },
+    {
+      "name": "overalls",
+      "label": "Overalls",
+      "says": "Bib overalls (dungarees) and shortalls, worn over a top: a bib and straps, buttoned side openings, full length to shorts.",
+      "presets": ["denim_overalls", "shortalls", "black_overalls"]
     },
     {
       "name": "skirt",
@@ -5075,6 +5317,48 @@
       "fabric": "twill",
       "colour": "#a08c63",
       "says": "Knee-length cargo shorts with bellows pockets on the thighs."
+    },
+    {
+      "name": "denim_overalls",
+      "label": "Denim overalls",
+      "family": "overalls",
+      "options": {
+        "length": "full",
+        "straps": "crossed",
+        "style": "denim",
+        "metal": "silver"
+      },
+      "fabric": "denim_washed",
+      "colour": "#4a6a94",
+      "says": "Classic denim dungarees: a bib with a pocket, straps crossed behind and buttoned at the bib's corners, buttoned side openings, straight legs to the ankles."
+    },
+    {
+      "name": "shortalls",
+      "label": "Shortalls",
+      "family": "overalls",
+      "options": {
+        "length": "shorts",
+        "straps": "straight",
+        "style": "denim",
+        "metal": "brass"
+      },
+      "fabric": "denim",
+      "colour": "#6f8db6",
+      "says": "Denim overalls cut as shorts, the straps running straight down the back."
+    },
+    {
+      "name": "black_overalls",
+      "label": "Black overalls",
+      "family": "overalls",
+      "options": {
+        "length": "cropped",
+        "straps": "straight",
+        "style": "plain",
+        "metal": "gunmetal"
+      },
+      "fabric": "twill",
+      "colour": "#222226",
+      "says": "Black cotton twill overalls cropped above the ankle, single topstitching and gunmetal buttons."
     },
     {
       "name": "miniskirt",

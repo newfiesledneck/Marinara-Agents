@@ -29,6 +29,7 @@ wears one of the pack's garments keeps it: the garment comes back when the pack 
   shorts.
 - **Jeans, trousers and cargo:** leather pants, denim shorts, straight-leg, bootcut and wide-leg jeans, tailored and
   plaid trousers, cargo pants and cargo shorts.
+- **Overalls:** denim overalls, shortalls and black overalls.
 - **Skirts:** a miniskirt, a micro skirt, a pleated miniskirt, a pencil skirt, an A-line skirt, a pleated midi skirt
   and a maxi skirt.
 - **Socks and stockings:** no-show, ankle, knee, over-the-knee and thigh-high socks, stockings, lace-top and seamed

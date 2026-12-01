@@ -2943,6 +2943,122 @@ for (const figure of Object.values(made)) figure.dispose();
           "outerwear lies furthest off the skin",
         );
       }
+      // Overalls (the overalls family, docs/GARMENTS.md): worn over a top, tucked in or not, the top's hem left as it is;
+      // a dress still over them. Every length, straps and style gives cloth and a trim, its legs ending at their length,
+      // a bib up to its top over the middle of the chest and nothing beside it, straps over the shoulders, crossed
+      // between the shoulder blades or running straight down, open down each side seam, and its metal in place: a
+      // button on each of the bib's corners and each side opening, and a denim pair's rivets.
+      {
+        const { METAL } = await import("../packages/3d-avatar-maker/src/realistic-cut.js");
+        const { wornOf } = await import("../packages/3d-avatar-maker/src/realistic-clothes.js");
+        const slotsOf = (realWear) => wornOf(checkLook({ realWear })).map(({ slot }) => slot);
+        const overalls = { item: "denim_overalls" };
+        assert.deepEqual(
+          slotsOf({ top: { item: "fitted_tee" }, bottom: overalls }),
+          ["top", "bottom"],
+          "a tee under overalls",
+        );
+        assert.deepEqual(
+          slotsOf({ top: { item: "tank_top" }, bottom: overalls }),
+          ["top", "bottom"],
+          "a tank under overalls",
+        );
+        const [tucked] = wornOf(
+          checkLook({ realWear: { top: { item: "fitted_tee", tucked: true }, bottom: overalls } }),
+        );
+        const [untucked] = wornOf(checkLook({ realWear: { top: { item: "fitted_tee" }, bottom: overalls } }));
+        assert.equal(tucked.tucked, false, "a tee tucked into overalls isn't cut along their waist");
+        assert.equal(tucked.variant.key, untucked.variant.key, "a tee under overalls keeps its hem as it is");
+        assert.equal(
+          tucked.variant.key,
+          wornOf(checkLook({ realWear: { top: { item: "fitted_tee" } } }))[0].variant.key,
+          "a tee's hem under overalls is the one it has on its own",
+        );
+        assert.deepEqual(
+          slotsOf({ top: { item: "minidress" }, bottom: overalls }),
+          ["bottom", "top"],
+          "a dress over overalls",
+        );
+        const cloth = (await load("realistic-cloth-overalls-straight.pack.png")).meshes.map((each) => ({
+          part: each.part,
+          geometry: geometryOf(each),
+        }));
+        const { options } = looks.REALISTIC_GARMENTS.families.overalls;
+        const valuesOf = (option) => options[option].values.map(([value]) => value);
+        const { shoulder } = marks.heights;
+        for (const length of valuesOf("length"))
+          for (const straps of valuesOf("straps"))
+            for (const style of valuesOf("style")) {
+              const named = `overalls (${length}, ${straps}, ${style})`;
+              const variant = variantOf("overalls", { length, straps, style });
+              assert.equal(variant.file, "overalls-straight", `${named}: cut from the straight base`);
+              const cut = cutMeshes(cloth, variant, marks);
+              assert.deepEqual(
+                cut.map(({ part }) => part),
+                ["cloth", "trim"],
+                `${named}: cut into cloth and its trim`,
+              );
+              const points = pointsOf(cut);
+              const hem = heightOf(marks, variant.edges.leg);
+              const low = Math.min(...points.map(([, , z]) => z));
+              assert.ok(
+                low > hem - 0.002 && low < hem + 0.003,
+                `${named}: its legs end at their length (${low.toFixed(3)} m)`,
+              );
+              const edge = variant.edges.top;
+              const [bibTop, waistTop] = [heightOf(marks, edge.bib), heightOf(marks, edge.waistFront)];
+              const front = points.filter(([, y, z]) => y - middleY(z) < -0.03);
+              const bib = front.filter(([x, , z]) => Math.abs(x) < 0.05 && z > waistTop + 0.02);
+              const bibHigh = Math.max(...bib.map(([, , z]) => z));
+              assert.ok(Math.abs(bibHigh - bibTop) < 0.006, `${named}: a bib up to its top (${bibHigh.toFixed(3)} m)`);
+              assert.ok(
+                bib.some(([, , z]) => Math.abs(z - (waistTop + bibTop) / 2) < 0.01),
+                `${named}: the bib covers the middle of the chest`,
+              );
+              assert.ok(
+                !front.some(([x, , z]) => Math.abs(x) > 0.15 && z > waistTop + 0.03 && z < marks.heights.armpit - 0.02),
+                `${named}: nothing beside the bib`,
+              );
+              // (Over each shoulder; behind, at the height the crossed straps cross, cloth at the middle only if crossed.)
+              for (const side of [1, -1])
+                assert.ok(
+                  points.some(([x, , z]) => side * x > 0.09 && side * x < 0.12 && z > shoulder - 0.02),
+                  `${named}: a strap over each shoulder`,
+                );
+              const back = points.filter(([, y, z]) => y - middleY(z) > 0.03 && Math.abs(z - 1.29) < 0.01);
+              const middle = back.some(([x]) => Math.abs(x) < 0.01);
+              assert.equal(middle, straps === "crossed", `${named}: its straps ${straps} behind`);
+              assert.ok(
+                back.some(([x]) => Math.abs(x) > 0.02),
+                `${named}: straps down the back`,
+              );
+              // (Open down each side seam, under the waist's top.)
+              const sideOpen = points.filter(
+                ([x, y, z]) =>
+                  Math.abs(x) > 0.1 &&
+                  Math.abs(y - middleY(z)) < 0.002 &&
+                  z > heightOf(marks, edge.slit) + 0.05 &&
+                  z < waistTop - 0.01,
+              );
+              assert.equal(
+                sideOpen.length,
+                0,
+                `${named}: open down each side (${sideOpen.length} points in the openings)`,
+              );
+              const anchors = cut.flatMap(({ geometry }) =>
+                Array.from(geometry.attributes.anchor?.array ?? [])
+                  .filter((kind) => kind > 0)
+                  .map((kind) => METAL[kind - 1]),
+              );
+              const count = (kind) => anchors.filter((each) => each === kind).length;
+              assert.deepEqual(
+                [count("button"), count("rivet")],
+                [4, style === "denim" ? 4 : 0],
+                `${named}: buttons on the bib and the side openings${style === "denim" ? ", and rivets" : ""}`,
+              );
+            }
+        assert.equal(variantOf("overalls", { metal: "black" }).metal, "black", "overalls: their metal's colour");
+      }
 
       // Every cut of the skirts family, each from its cut's own base: cloth and a trim, its waistband at its waist
       // and its hem at its length. An A-line is wider at the hem than a straight skirt, and a pleated one is pleated

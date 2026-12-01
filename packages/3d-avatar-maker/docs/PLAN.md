@@ -2142,6 +2142,24 @@ passes that built the retired bodies' clothes, skins, shapes, nails, brows and h
 excluded lists stay). The code had none left to remove: what mentions MakeHuman reads the eye pictures, or opens a
 look saved for the retired bodies.
 
+## Built: overalls
+
+The user asked for overalls (dungarees, and shortalls) in the bottom place, worn over the top.
+
+- **One family, `overalls`** (docs/GARMENTS.md, Overalls): pants with straight legs, a bib to over the bust and two
+  straps over the shoulders to the back's waist, crossed or straight, all cut from the skin; buttoned openings down
+  the sides. Its top is one edge of a new kind, `bib` (`EDGES.bib`, `_bib`), built a little past its lines and cut
+  by the maker, so its straps can be crossed or straight and its edges finished.
+- **Worn over the top:** a family's `overTop` keeps a top under it, tucked in or not, its hem as it is, hanging inside
+  (`wornOf`); a dress still goes over.
+- **Choices:** length (full, cropped, knee, shorts), straps, style (denim with rivets and two rows of topstitching, or
+  plain) and metal. Modelled buttons on the bib's corners and the side openings, rivets at a denim pair's front
+  pockets (`placeBib`). A new finish, `faced`.
+- **Three presets** in the clothing pack, kind Overalls: denim overalls, shortalls and black overalls.
+- **Rough edges:** the straps run on over the bib's buttons, with no slider buckle. The side openings show what's
+  under them as a narrow gap, as they would unbuttoned below the button. Baggy, the legs stack at the ankles as the
+  pants' do.
+
 ## Next, in order
 
 1. **New items** (the user's order: after more options): one-pieces (swimsuits, bodysuits, rompers, overalls);

@@ -92,8 +92,8 @@ file you save, and you import that file yourself.
     bands, ribbed bands, a binding in its own colour, or clean-cut) and, when it's short, a knot in front.
   - Bottoms: leggings (regular, high-waisted, seamless, capri and flared), bike shorts, booty shorts, dolphin
     shorts, jeans (skinny, straight-leg, bootcut and wide-leg), leather pants, denim shorts, tailored and plaid
-    trousers, cargo pants and shorts, joggers, and skirts: a miniskirt, a micro skirt, a pleated miniskirt, a
-    pencil skirt, an A-line skirt, a pleated midi skirt and a maxi skirt.
+    trousers, cargo pants and shorts, joggers, overalls (denim, shortalls and black), and skirts: a miniskirt, a
+    micro skirt, a pleated miniskirt, a pencil skirt, an A-line skirt, a pleated midi skirt and a maxi skirt.
   - The pants are one garment with choices: rise (high, regular, low), length (full, 7/8, capri, knee, bike, short
     shorts, micro, cheeky), leg shape (skinny, straight, bootcut, flared, wide), a pressed crease, style
     (panelled, seamless knit, jeans, sporty with binding, trousers or cargo), pockets, the colour of its metal
@@ -101,6 +101,10 @@ file you save, and you import that file yourself.
     change any of them.
   - The skirts are one garment with choices: waist (high, mid, low), length (micro, mini, above the knee, to the
     knee, midi, maxi), cut (straight, A-line, pleated) and style (tailored, jeans, or an elastic waist).
+  - Overalls (dungarees) are worn over a top, its hem left inside them: a bib with a pocket, two straps buttoned at
+    the bib's corners, buttoned openings at the sides and straight legs. They're one garment with choices: length
+    (full, cropped, to the knee, shorts), straps (crossed behind or straight down), style (denim, with rivets and
+    two rows of topstitching, or plain) and the colour of its metal.
   - Socks and stockings: no-show, ankle, crew, knee, over-the-knee and thigh-high socks, sheer stockings (plain,
     with a lace top, or seamed with a Cuban heel) and sheer knee-highs. They're one garment with choices: length,
     style (knitted, sheer, or sheer with a seam up the back) and top (a ribbed cuff, a welt or a band of lace).
