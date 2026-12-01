@@ -1613,98 +1613,6 @@
         "schemaVersion": 2,
         "capabilityApi": {
           "major": 1,
-          "minor": 66
-        },
-        "builtAgainst": {
-          "engineVersion": "2.5.2",
-          "engineCommit": "fc0333c3fe978cda5e0b919bd6faec985901704e"
-        },
-        "id": "3d-avatar-maker-wardrobe-clothes",
-        "name": "3D Avatar Maker: Clothes",
-        "version": "0.1.03",
-        "description": "194 more pieces of clothing for 3D Avatar Maker's Clothes tab, from the MakeHuman community and free to share with credit to their makers (CC BY; a saved avatar carries the credits). Needs 3D Avatar Maker 0.1.11 or later. Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Clothes.",
-        "engine": {
-          "min": "2.4.6",
-          "maxExclusive": "4.0.0"
-        },
-        "kind": [
-          "agent"
-        ],
-        "entrypoints": {
-          "agents": "agents.json"
-        },
-        "contributions": {
-          "assets": {
-            "paths": [
-              "avatar-pack.json",
-              "wardrobe/accessories.pack.png",
-              "wardrobe/body.pack.png",
-              "wardrobe/feet.pack.png",
-              "wardrobe/legs.pack.png",
-              "wardrobe/tops.pack.png",
-              "wardrobe/underwear.pack.png"
-            ]
-          }
-        },
-        "files": [
-          {
-            "path": "agents.json",
-            "sha256": "f910020dc30e08d8343a0581264c3c2b3177671cb07fa4e1f2a8a7efbc7df73b",
-            "bytes": 789
-          },
-          {
-            "path": "avatar-pack.json",
-            "sha256": "db13395c0f1acdf7ec4223042767550ba33adbc593e51e2c5d043f6906e99955",
-            "bytes": 121438
-          },
-          {
-            "path": "wardrobe/accessories.pack.png",
-            "sha256": "b6e8d1ceb67b7abb7e2c8953f0ed7c88b34ee2083a0a2b41de034a608705914c",
-            "bytes": 307915
-          },
-          {
-            "path": "wardrobe/body.pack.png",
-            "sha256": "b451c21fa420c248569bbac168ef4d7bbfcc292b00ee72f683d4532535cbab91",
-            "bytes": 30650012
-          },
-          {
-            "path": "wardrobe/feet.pack.png",
-            "sha256": "ceca5383c9562d69fd743057ecbbb9fd656e4a6cff7bc3fab718fae8e359ecc6",
-            "bytes": 7999709
-          },
-          {
-            "path": "wardrobe/legs.pack.png",
-            "sha256": "33ca62b4324ec8f1f1e4922d43a0fe9afc887c79a4d8c42d09e069ee5acebae1",
-            "bytes": 14929778
-          },
-          {
-            "path": "wardrobe/tops.pack.png",
-            "sha256": "78c90112ae7375ca2f61f22ab94be41ee2fe4df3f697c25f81a3d689c5030026",
-            "bytes": 10034606
-          },
-          {
-            "path": "wardrobe/underwear.pack.png",
-            "sha256": "0bb089a80e4a3ab6eee383582dcf20bc3d7d2bc50c9863dc44b5e5862c4ca985",
-            "bytes": 6688213
-          }
-        ],
-        "permissions": [],
-        "restartRequired": false
-      },
-      "category": "misc",
-      "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/3d-avatar-maker-wardrobe-clothes.png",
-      "artifact": {
-        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/3d-avatar-maker-wardrobe-clothes-0.1.03.zip",
-        "sha256": "d1af3a06b7ea47cde4e70bbbf10d23a3255639e2dee871be6c02ced67c17d2bd",
-        "bytes": 70735967
-      },
-      "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/3d-avatar-maker-wardrobe-clothes/README.md"
-    },
-    {
-      "manifest": {
-        "schemaVersion": 2,
-        "capabilityApi": {
-          "major": 1,
           "minor": 73
         },
         "builtAgainst": {
@@ -2137,7 +2045,7 @@
         },
         "id": "blackjack",
         "name": "Blackjack",
-        "version": "1.0.1",
+        "version": "1.0.2",
         "description": "Play Blackjack against the house with Conversation characters. Install to use /blackjack manually in any Conversation chat, or type a message like \"let's play blackjack\" to open the table setup. Where Chat Settings → Agents → Commands lists Blackjack, characters can start a game while its switch is on.",
         "engine": {
           "min": "2.3.0",
@@ -2179,8 +2087,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "5af460588bb33c9cb9e21ea35c01e1aa71789a02504aefca7414d7821dc5b628",
-            "bytes": 162828
+            "sha256": "4d39848e652bb2a86dc7dcfd5bfa2a8a5a657034098db2143f64c4d1974f4bbc",
+            "bytes": 36454
           }
         ],
         "permissions": [
@@ -2195,9 +2103,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/blackjack.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/blackjack-1.0.1.zip",
-        "sha256": "aa2a0cadeaff9410251ac35699923a64a0f334bcd43a9129e1ce5fd40cbdb203",
-        "bytes": 183085
+        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/blackjack-1.0.2.zip",
+        "sha256": "75b093f67c8f441a8ab5e46771ec27c97fa70bf39bc967748209d35da2bda875",
+        "bytes": 56710
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#blackjack"
     },
@@ -3462,8 +3370,8 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "196d9c1870ee0d7996ae31d86d1f79c73f3f960e3e5c049ece7dfcfecb57e678",
-            "bytes": 1039673
+            "sha256": "4af4e04f5cee8d1466cd8896a37611b9445e2682eff363e2254c15b158f6d7f0",
+            "bytes": 1040637
           },
           {
             "path": "skill-aoe_damage-dark.webp",
@@ -4316,8 +4224,8 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/gacha-forge.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/gacha-forge-1.27.7.zip",
-        "sha256": "f278ae4c44a899b943c9ae16176fa99cd9c879043172137949e7b0b340caee7e",
-        "bytes": 9194215
+        "sha256": "082507153e894529721e663813fe4dc885495fae79f64e530134159d70b30b2f",
+        "bytes": 9195179
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/gacha-forge/README.md"
     },
@@ -4586,7 +4494,7 @@
         },
         "id": "long-term-memory",
         "name": "Long-Term Memory",
-        "version": "1.6.3",
+        "version": "1.6.13",
         "description": "Remembers important things from your chats, characters, and lorebooks, and brings them back when they matter. Enable it per chat from Chat Settings → Agents → Long-Term Memory. In Roleplay and Game, you can also add it from Chat Settings → Agents → Misc Agents.",
         "engine": {
           "min": "2.5.2",
@@ -4653,13 +4561,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "1cdba8e406420daab8be9b15fc3d158a82ca0bf4c21f12e2eb8ef14a7db3ec11",
-            "bytes": 562095
+            "sha256": "181785ec79d6c3bf3fc0e9d2923638c4b4b4b5ec04881efd398131da14ce7043",
+            "bytes": 594464
           },
           {
             "path": "client.js",
-            "sha256": "d652ea83de8fcfc4addbd96aa981fa30d032b65809e52377d0033165528d01d4",
-            "bytes": 1071083
+            "sha256": "7b362bf33ec4c97a1a4196fa00957f14309449ae1b8f14cba1664cf1493684fd",
+            "bytes": 1106398
           },
           {
             "path": "assets/onboarding/activity-log-small.webp",
@@ -4815,9 +4723,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/long-term-memory.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/long-term-memory-1.6.3.zip",
-        "sha256": "a1e42513e49749d0e7bbb200b14add3bc1ec3f1d80c17c1da97e53e540581d6e",
-        "bytes": 3520417
+        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/long-term-memory-1.6.13.zip",
+        "sha256": "e27189ca13fa212b6de147bf5be6173540e34b008c730f0a9be53ec8c8e794a5",
+        "bytes": 3588102
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#long-term-memory"
     },
@@ -5237,7 +5145,7 @@
         },
         "id": "otome-forge",
         "name": "Otome Hearth",
-        "version": "0.36.2",
+        "version": "0.52.2",
         "description": "An otome game in its own Home tab, made from your own characters: love interests who remember what you chose, their messages to you, dates and mini-games, and wishes for outfits and memories paid for only with Starlight you earn. Install it, restart Marinara Engine when prompted, then open Home → Otome Hearth.",
         "engine": {
           "min": "2.5.1",
@@ -5295,13 +5203,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "939a38b5c11bc53f12d189494ccccd04fe0417c6ece56d4b8490cb8b9e54a272",
-            "bytes": 751492
+            "sha256": "57eb064b445ca64d5e68f51312e9b305b4bcb2cdb0df6639f59703ec74903ced",
+            "bytes": 887174
           },
           {
             "path": "client.js",
-            "sha256": "4d0c70afdf0a6e1763bea62b6a0a6e680d10621a6c2eda8e1eb5d1b6211fae76",
-            "bytes": 1477986
+            "sha256": "84e7f250da4e6beade9f14abea5413da8d5592473471cb86514062fa19908fb5",
+            "bytes": 1624975
           },
           {
             "path": "otome-hearth-icon.png",
@@ -5430,9 +5338,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/otome-forge.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/otome-forge-0.36.2.zip",
-        "sha256": "e4fa01ce05cc1167c0329fe4de9401d66e5376dcbf958574f4a1a035ed273549",
-        "bytes": 3301726
+        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/otome-forge-0.52.2.zip",
+        "sha256": "4adf8c07e37b11fa3e37d33a89ea4f2f40b059c2b5fc1274c906178c0cc825a9",
+        "bytes": 3584397
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/otome-forge/README.md"
     },
@@ -6409,15 +6317,15 @@
         "schemaVersion": 2,
         "capabilityApi": {
           "major": 1,
-          "minor": 830
+          "minor": 832
         },
         "builtAgainst": {
           "engineVersion": "2.5.2",
-          "engineCommit": "611557bc28a57e63dc634742f59f1769cc1c261c"
+          "engineCommit": "5c5cfedf6d31a09c5712422765cad3424fcaa31b"
         },
         "id": "slurp2",
         "name": "Slurp",
-        "version": "0.4.27",
+        "version": "0.4.30",
         "description": "A private social app for your characters. Turn characters and personas into Creators, post public or locked photos, and watch a simulated audience follow, subscribe, unlock, comment, and message them. By default, it is tuned for an adult experience. Install it, restart Marinara Engine when prompted, then open Home → Slurp.",
         "localizations": {
           "de": {
@@ -6486,13 +6394,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "dc21938eb041caf555d46e662c171152b6e3d8c8c58a447d17722d8774124717",
-            "bytes": 2163180
+            "sha256": "10acdb5589391c9373186674d25da32e67bd159d4bba2f28490939c059c650e4",
+            "bytes": 2168404
           },
           {
             "path": "client.js",
-            "sha256": "9d6384a84244de07f96c44f3fb3d455e0bdfd9d3ee93040cd7700a5b57be623e",
-            "bytes": 2920581
+            "sha256": "a600b930581c884a460730d5373a0fc730bc019fe301d157d0c758e9168d62b9",
+            "bytes": 2921292
           },
           {
             "path": "slurp2-logo.png",
@@ -6516,18 +6424,18 @@
           },
           {
             "path": "src/engine/packages/client/src/slp/locales/de.json",
-            "sha256": "fd1e46cedc64ee2194140c35a66cfc0c05e829e8fbc17faf3da02bfc149b6490",
-            "bytes": 247119
+            "sha256": "c2cfa116ba723fab16244507958590a5781aeede4682b033d7926c388f113198",
+            "bytes": 247626
           },
           {
             "path": "src/engine/packages/client/src/slp/locales/ko.json",
-            "sha256": "59bf6207a623f2eeff40f5f5304501b5303b09e87499d64ca2ef7e8e62c0029d",
-            "bytes": 344807
+            "sha256": "84e3dc1900cff95e8a8d5202a417607aedca7915b9f42646eb98263b65f99845",
+            "bytes": 345385
           },
           {
             "path": "src/engine/packages/client/src/slp/locales/pl.json",
-            "sha256": "bafc238a0079bc8aee56d2a13a91b41b42205eaf7d25956feaee565cbe9933c3",
-            "bytes": 249403
+            "sha256": "54fb019644eb8afab842b398aa34843686436211a3c1343c4b0d405ddb48fcbf",
+            "bytes": 249892
           }
         ],
         "permissions": [
@@ -6546,9 +6454,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/slurp2.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/slurp2-0.4.27.zip",
-        "sha256": "e4a5a192c98783b69359f9b9d5e0538dc64db643e055b4ce795a819a9289bc85",
-        "bytes": 6157125
+        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/slurp2-0.4.30.zip",
+        "sha256": "42b8e5664be81cb9174dfd84fe1989a120c78be033e20d64864a7873d7e04827",
+        "bytes": 6164634
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/slurp2/README.md"
     },
@@ -6565,7 +6473,7 @@
         },
         "id": "story-writer",
         "name": "Story Writer",
-        "version": "0.4.0",
+        "version": "0.7.0",
         "description": "A co-writing book. Pick a connection, your characters, personas and lorebooks, describe the story, and the model writes it chapter by chapter while you guide it with an author's note and edit anything on the page. Install it, restart Marinara Engine when prompted, then open Home → Story Writer.",
         "engine": {
           "min": "2.5.1",
@@ -6607,13 +6515,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "b8df69c5523aa01bcccb70e9f9c47a5734d05ec35cad362f11b86b68c8a3afd9",
-            "bytes": 14140
+            "sha256": "76dd70a5af49a54cc15b6454374030bbfd35c1bf41f3e23034f4f533a994a43d",
+            "bytes": 25030
           },
           {
             "path": "client.js",
-            "sha256": "17d72288934a66b2909e7b07eb9d8ba81352ec710caca7aa0ab4880d043bb4ee",
-            "bytes": 241913
+            "sha256": "b8bd269620968e2fd7035b0f205b6ce6cac927f80966d0fd2761292402d0f7ed",
+            "bytes": 269428
           },
           {
             "path": "story-writer-icon.png",
@@ -6651,9 +6559,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/story-writer.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/story-writer-0.4.0.zip",
-        "sha256": "1c17b22f5a8165532e4e950b9d676bef43011a04777784c35f78804d109d4efc",
-        "bytes": 646377
+        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/story-writer-0.7.0.zip",
+        "sha256": "2af1455a1a89d7f0974884b7ddea7029c79f46c48973285c29ac409eee53be6e",
+        "bytes": 684782
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/story-writer/README.md"
     },
@@ -7980,7 +7888,7 @@
         },
         "id": "wordle",
         "name": "Wordle",
-        "version": "1.1.0",
+        "version": "1.1.1",
         "description": "A daily Wordle race with Conversation characters. Install to use /wordle manually in any Conversation chat, or type a message like \"let's play wordle\" to open today's game. Where Chat Settings → Agents → Commands lists Wordle, characters can start today's game while its switch is on.",
         "engine": {
           "min": "2.5.1",
@@ -8022,8 +7930,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "f160804de32769bc71fd29e258820a1075dfc99840c55991b7eae03274d09336",
-            "bytes": 160427
+            "sha256": "f1a543b20f3fe660731db8aa1c38022bc7e694140f709a8d281002d48ee3dffc",
+            "bytes": 34104
           }
         ],
         "permissions": [
@@ -8039,9 +7947,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/wordle.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/wordle-1.1.0.zip",
-        "sha256": "744a03705a5abf23f4d13e96a8e14ea8c8de9be9cb59e8d06b20f866bbfa6404",
-        "bytes": 228813
+        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/wordle-1.1.1.zip",
+        "sha256": "5c59c8122abc6a015516c801f043d300767e3b958bfb928deb36601e60dbd2b7",
+        "bytes": 102489
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#wordle"
     },

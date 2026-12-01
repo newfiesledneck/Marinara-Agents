@@ -1,4 +1,5 @@
 // Inspect actual loopback requests: selected-card full_neutral, then its current avatar, then retained Otome art.
+// Scene art (0.36.5) sends each person's worn outfit instead, and their avatar only while it has no picture.
 // Metadata URLs and invalid sprite filenames never become fetch targets.
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -31,6 +32,7 @@ import type {
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
 import { artWorld, beat, KEY, PNG, saveBeat, seedChapter } from "./fixtures/otome-forge-art.ts";
 import { KAI } from "./fixtures/otome-forge-story.ts";
+import { cgWriterCalls } from "./fixtures/otome-forge-fakes.ts";
 
 const data = (value: string) => `data:image/png;base64,${Buffer.from(value).toString("base64")}`;
 const portrait = "/api/global-gallery/file/otome-neutral.png";
@@ -87,7 +89,7 @@ function engine({
       assert.fail(`unexpected fetch ${path}`);
     }) as typeof globalThis.fetch,
   });
-  return { client, reads, generations, warnings };
+  return { client, reads, generations, warnings, missing };
 }
 
 test("a portrait sends the card's full body AND its avatar; a scene sends one per subject", async () => {
@@ -184,13 +186,33 @@ test("Otome's reference opt-in preserves persona identity, scene outfit ordering
   );
 });
 
+/**
+ * The free cleanup as the Engine runs it, reading the picture from `host`: a file that is gone is never cut (0.36.5).
+ * `cut` lists what it was asked to cut; `refuse` fails a cut whose file is there.
+ */
+function fileCutter(host: ReturnType<typeof engine>, { refuse = [] as string[] } = {}) {
+  const cut: string[] = [];
+  return {
+    cut,
+    client: {
+      cutOut: async (url: string) => {
+        cut.push(url);
+        if (host.missing.includes(url) || refuse.includes(url)) throw new Error("missing");
+        return { url: `${url}.cut.png`, id: `cut-${url}` };
+      },
+      deleteGalleryImage: async () => true,
+    },
+  };
+}
+
 const hisLook = "/api/global-gallery/file/his-pair-look.png";
 const herLook = "/api/global-gallery/file/her-pair-look.png";
 
 /** A run whose couple set (his look, her look) is owned and painted, painted through `host`'s real client. */
-async function pairWorld(runKey: string, host: ReturnType<typeof engine>, cardId?: string) {
+async function pairWorld(runKey: string, host: ReturnType<typeof engine>, cardId?: string, cutter = fileCutter(host)) {
   const t = await artWorld({ runKey });
   t.deps.images = host.client;
+  t.deps.cutouts = cutter.client;
   await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({
     ...unit,
     source: cardId ? "card" : "archetype",
@@ -228,14 +250,40 @@ test("a real couple-portrait paint sends each of them once, as their pair look, 
     const t = await pairWorld(`r-pairrefs${i}-aaaaaa`, host, scenario === "no-card" ? undefined : "card-dottore");
     assert.equal((await t.paint()).state, "ready");
     assert.equal(host.generations.length, 1);
-    // His card's full body beside his look was two standing pictures of him: the model merged bodies.
-    assert.deepEqual(host.generations[0]!.referenceImages, [data(hisLook), data(herLook)], scenario);
+    // His card's full body beside his look was two standing pictures of him: the model merged bodies. Each look goes
+    // cut out of its backdrop (0.36.7).
+    assert.deepEqual(
+      host.generations[0]!.referenceImages,
+      [data(`${hisLook}.cut.png`), data(`${herLook}.cut.png`)],
+      scenario,
+    );
+    // Each picture is the pair look they wear, so it dresses them both (0.36.5).
+    assert.match(
+      (host.generations[0] as { promptOverrides: Array<{ prompt: string }> }).promptOverrides[0]!.prompt,
+      /Use them only for each person's face, hair, build and clothing, never/,
+      scenario,
+    );
     assert.ok(
       !host.reads.some((path) => path.startsWith("/api/characters/personas/")),
       "the persona keeps its painted pair-look reference",
     );
     assert.equal(t.calls.length, 0);
   }
+});
+
+test("a pair look that cannot be cut, or whose cut-out file is gone, is sent as painted (0.36.7)", async () => {
+  // Her look's cut fails; his cut-out was saved, but its file is gone since.
+  const host = engine({ missing: [`${hisLook}.cut.png`] });
+  const cutter = fileCutter(host, { refuse: [herLook] });
+  const t = await pairWorld("r-pairuncut-aaaaaa", host, "card-dottore", cutter);
+  await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({
+    ...unit,
+    cutouts: { [hisLook]: { state: "ready", at: "2026-11-18T00:00:00.000Z", url: `${hisLook}.cut.png` } },
+  }));
+  assert.equal((await t.paint()).state, "ready", "neither stops the paint");
+  // The look is what the portrait shows, so it is sent as painted, never swapped for an avatar.
+  assert.deepEqual(host.generations[0]!.referenceImages, [data(hisLook), data(herLook)]);
+  assert.deepEqual(cutter.cut, [herLook], "his saved cut-out is not cut again");
 });
 
 test("a pair look whose file is gone fails the pair portrait before anything is paid for (#2145)", async () => {
@@ -261,9 +309,10 @@ const setup = {
 };
 
 /** A run with his and her everyday portraits and a painted Lamp Room, photographed through `host`'s real client. */
-async function photoWorld(runKey: string, host: ReturnType<typeof engine>) {
+async function photoWorld(runKey: string, host: ReturnType<typeof engine>, cutter = fileCutter(host)) {
   const t = await artWorld({ runKey });
   t.deps.images = host.client;
+  t.deps.cutouts = cutter.client;
   await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({
     ...unit,
     cardId: "card-dottore",
@@ -288,10 +337,25 @@ test("a real Photo Shoot paint sends his look, her look and the place to the Eng
   const photo = await takePhoto(t.deps, t.runId, setup, { debugMode: true });
   assert.equal(photo.art.state, "ready");
   assert.equal(host.generations.length, 1);
-  // generateImage is not the kit's wrapped scene paint: no card sprite or avatar is put in front of the looks.
-  assert.deepEqual(host.generations[0]!.referenceImages, [data(his), data(hers), data(place)]);
+  // generateImage is not the kit's wrapped scene paint: no card sprite or avatar is put in front of the looks. Each look
+  // goes cut out of its backdrop (0.36.7); the place keeps its picture.
+  assert.deepEqual(host.generations[0]!.referenceImages, [
+    data(`${his}.cut.png`),
+    data(`${hers}.cut.png`),
+    data(place),
+  ]);
   assert.ok(!host.reads.some((path) => path.startsWith("/api/sprites/")), "his card's sprites are not read");
   assert.equal(t.calls.length, 0);
+});
+
+test("a Photo Shoot look that cannot be cut is sent as painted, and the place is never cut (0.36.7)", async () => {
+  const host = engine();
+  const cutter = fileCutter(host, { refuse: [his] });
+  const t = await photoWorld("r-photouncut-aaaaaa", host, cutter);
+  const photo = await takePhoto(t.deps, t.runId, setup, { debugMode: true });
+  assert.equal(photo.art.state, "ready", "a failed cut never stops the photo");
+  assert.deepEqual(host.generations[0]!.referenceImages, [data(his), data(`${hers}.cut.png`), data(place)]);
+  assert.deepEqual(cutter.cut.sort(), [hers, his].sort(), "only the looks are cut");
 });
 
 test("a Photo Shoot whose picture of him is gone fails before paying; its prompt can still be reviewed (#2145)", async () => {
@@ -317,6 +381,8 @@ async function keyImage(
 ) {
   const t = await artWorld({ runKey });
   t.deps.images = host.client;
+  // The free cleanup reads the look as the Engine serves it: a file that is gone is never cut (0.36.5).
+  t.deps.cutouts = fileCutter(host).client;
   await seedChapter(t.store, t.runId);
   await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({ ...unit, ...kai }));
   await t.store.updateDoc(runDocTarget("player", playerId(t.runId)), normalizePlayer, (player) => ({
@@ -327,28 +393,50 @@ async function keyImage(
   return { ...t, paint: () => paintCgNow(t.deps, t.runId, KEY, 1, { debugMode: false }) };
 }
 
-test("a group key image sends each person's own picture, never the looks they wear (#2145)", async () => {
+test("a group key image sends each person's worn outfit, and their avatar only while the outfit has no picture (0.36.5)", async () => {
   const wearing = {
     kai: { cardId: "card-dottore", outfits: [look("winter", outfit)], wornOutfit: "winter" },
     her: { outfits: [look("gown", gown)], wornOutfit: "gown" },
   };
-  // His card's full body and her persona's avatar; with no neutral art and both looks gone, his card's avatar.
-  for (const [i, options, expected] of [
-    [0, {}, data("/api/sprites/card-dottore/file/full_neutral.png")],
-    [1, { sprites: [], missing: [outfit, gown] }, data("/api/avatars/file/card.png")],
-  ] as const) {
-    const host = engine({ ...options, missing: [...(options.missing ?? [])] });
-    const t = await keyImage(`r-groupref${i}-aaaaaa`, host, ["Kai", "Ines"], wearing.kai, wearing.her);
+  // The maintainer's call: each person is the outfit they wear, one picture each; no card sprite or avatar is read.
+  {
+    const host = engine();
+    const t = await keyImage("r-groupref0-aaaaaa", host, ["Kai", "Ines"], wearing.kai, wearing.her);
     assert.equal((await t.paint())?.state, "ready");
     assert.equal(host.generations.length, 1);
     const body = host.generations[0] as { referenceImages?: string[]; promptOverrides: Array<{ prompt: string }> };
-    assert.deepEqual(body.referenceImages, [expected, data("/api/avatars/file/persona.png")]);
-    assert.ok(!host.reads.includes(outfit) && !host.reads.includes(gown), "no look picture is read or sent");
+    // Each look cut out of its backdrop before it is sent.
+    assert.deepEqual(body.referenceImages, [data(`${outfit}.cut.png`), data(`${gown}.cut.png`)]);
+    assert.ok(!host.reads.some((path) => path.startsWith("/api/sprites/")), "no card sprite is read");
+    assert.match(
+      body.promptOverrides[0]!.prompt,
+      /Reference images, in order: Kai; Ines\. Use them only for each person's face, hair, build and clothing,/,
+    );
+    // 0.50.0: the outfit line names it too, to the prompt's writer, which draws each person from their look.
+    assert.match(cgWriterCalls(t.calls).at(-1)!.user, /^Kai: [^\n]*winter outfit$/m, "the outfit line names it too");
+  }
+  // His base look an Engine sprite and her portrait her persona's avatar: no outfit has a picture, so each sends their
+  // avatar (his card's, never its full-body sprite) and the outfit lines dress them.
+  {
+    const host = engine();
+    const t = await keyImage(
+      "r-groupref1-aaaaaa",
+      host,
+      ["Kai", "Ines"],
+      {
+        cardId: "card-dottore",
+        portrait: "/api/sprites/card-dottore/file/full_neutral.png",
+      },
+      { portrait: "/api/avatars/file/persona.png" },
+    );
+    assert.equal((await t.paint())?.state, "ready");
+    const body = host.generations[0] as { referenceImages?: string[]; promptOverrides: Array<{ prompt: string }> };
+    assert.deepEqual(body.referenceImages, [data("/api/avatars/file/card.png"), data("/api/avatars/file/persona.png")]);
+    assert.ok(!host.reads.some((path) => path.startsWith("/api/sprites/")), "the sprite is never read");
     assert.match(
       body.promptOverrides[0]!.prompt,
       /Reference images, in order: Kai; Ines\. Use them only for each person's face, hair and build,/,
     );
-    assert.match(body.promptOverrides[0]!.prompt, /Kai: [^.]*winter outfit\./, "the outfit line dresses him");
   }
 });
 
@@ -360,9 +448,57 @@ test("beside others, someone whose only picture is the look they wear sends that
   });
   assert.equal((await t.paint())?.state, "ready");
   const body = host.generations[0] as { referenceImages?: string[]; promptOverrides: Array<{ prompt: string }> };
-  assert.deepEqual(body.referenceImages, [data(outfit), data("/api/avatars/file/persona.png")]);
-  assert.equal(host.reads.filter((path) => path === outfit).length, 1, "the look is read once");
+  assert.deepEqual(body.referenceImages, [data(`${outfit}.cut.png`), data("/api/avatars/file/persona.png")]);
+  assert.ok(!host.reads.includes(outfit), "the uncut look is never sent");
   assert.match(body.promptOverrides[0]!.prompt, /Reference images, in order: Kai; Ines\./);
+});
+
+test("a cut-out saved as ready whose file is gone sends the avatar, and the outfit line dresses them (0.36.5)", async () => {
+  const cutout = `${outfit}.cut.png`;
+  const host = engine({ missing: [cutout] });
+  const t = await keyImage(
+    "r-cutgone0-aaaaaa",
+    host,
+    ["Kai", "Ines"],
+    {
+      cardId: "card-dottore",
+      outfits: [look("winter", outfit)],
+      wornOutfit: "winter",
+      cutouts: { [outfit]: { state: "ready", at: "2026-11-18T00:00:00.000Z", url: cutout } },
+    },
+    { outfits: [look("gown", gown)], wornOutfit: "gown" },
+  );
+  assert.equal((await t.paint())?.state, "ready", "a missing cut-out never stops the paint");
+  const body = host.generations[0] as { referenceImages?: string[]; promptOverrides: Array<{ prompt: string }> };
+  assert.deepEqual(body.referenceImages, [data("/api/avatars/file/card.png"), data(`${gown}.cut.png`)]);
+  assert.ok(!host.reads.includes(outfit), "the uncut look is never sent");
+  assert.match(
+    body.promptOverrides[0]!.prompt,
+    /Use them only for each person's face, hair and build, and for the clothing of Ines, never/,
+  );
+  assert.match(cgWriterCalls(t.calls).at(-1)!.user, /^Kai: [^\n]*winter outfit$/m, "his outfit line dresses him");
+});
+
+test("a key image cuts out only the outfits of the people it draws (0.36.5)", async () => {
+  const cut: string[] = [];
+  const host = engine();
+  const t = await keyImage(
+    "r-cutonly0-aaaaaa",
+    host,
+    ["Kai"],
+    { outfits: [look("winter", outfit)], wornOutfit: "winter" },
+    {
+      outfits: [look("gown", gown)],
+      wornOutfit: "gown",
+    },
+  );
+  const cutter = t.deps.cutouts!;
+  t.deps.cutouts = { ...cutter, cutOut: (url) => (cut.push(url), cutter.cutOut(url)) };
+  assert.equal((await t.paint())?.state, "ready");
+  assert.deepEqual(host.generations[0]!.referenceImages, [data(`${outfit}.cut.png`)]);
+  assert.deepEqual(cut, [outfit], "her gown, not in the picture, is not cut");
+  const her = await t.store.readDoc(playerId(t.runId), normalizePlayer);
+  assert.equal(her?.cutouts?.[gown], undefined, "nor queued for later");
 });
 
 test("a group key image fails before paying when one person's only picture is gone (#2145)", async () => {
@@ -393,7 +529,7 @@ test("names the story writes another way still send that person: a surname, a ti
     assert.equal((await t.paint())?.state, "ready");
     assert.deepEqual(
       host.generations[0]!.referenceImages,
-      [data("/api/global-gallery/file/kai.png"), data("/api/avatars/file/persona.png")],
+      [data("/api/global-gallery/file/kai.png.cut.png"), data("/api/avatars/file/persona.png")],
       cast.join(", "),
     );
   }
@@ -426,12 +562,12 @@ test("someone with no picture at all is painted from the description, as before 
   );
 });
 
-test("an adopted Engine sprite portrait, which the kit never reads, stops no key image while his card has a likeness (#2147)", async () => {
+test("an adopted Engine sprite portrait, which the kit never reads, stops no key image while his card has an avatar (#2147)", async () => {
   const kai = { cardId: "card-dottore", portrait: "/api/sprites/card-dottore/file/full_neutral.png" };
-  // His card's full body, else (no sprites to read) his card's avatar.
-  for (const [i, options, expected] of [
-    [0, {}, data("/api/sprites/card-dottore/file/full_neutral.png")],
-    [1, { missing: ["/api/sprites/card-dottore"] }, data("/api/avatars/file/card.png")],
+  // 0.36.5: an Engine base look is no outfit picture, so he sends his card's avatar, never its full-body sprite.
+  for (const [i, options] of [
+    [0, {}],
+    [1, { missing: ["/api/sprites/card-dottore"] }],
   ] as const) {
     const host = engine({ missing: [...(options.missing ?? [])] });
     const t = await keyImage(`r-engineref${i}-aaaaaa`, host, ["Kai", "Ines"], kai, {
@@ -439,6 +575,9 @@ test("an adopted Engine sprite portrait, which the kit never reads, stops no key
     });
     assert.equal((await t.paint())?.state, "ready");
     assert.equal(host.generations.length, 1);
-    assert.deepEqual(host.generations[0]!.referenceImages, [expected, data("/api/avatars/file/persona.png")]);
+    assert.deepEqual(host.generations[0]!.referenceImages, [
+      data("/api/avatars/file/card.png"),
+      data("/api/avatars/file/persona.png"),
+    ]);
   }
 });

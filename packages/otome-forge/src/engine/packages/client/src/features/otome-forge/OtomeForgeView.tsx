@@ -6,6 +6,8 @@
 // claims each scene's cue; the screens of a story play the home cue, and the others are silent.
 // M4: Wish, the Wardrobe and the Album open an item's Character Story, Moment or first-wear beat in the reader, and the
 // reader's Back returns to the screen that opened it.
+// #2542: Home's door opens the Hearth (screens/hearth/Hearth.tsx), whose Back leads Home; a home scene opens in the
+// reader from it, and the reader's Back returns to it.
 // A failed summary shows on every screen of the open story (components/MemoryBanner.tsx), never on the story list:
 // the index carries no memory status, and a request for each story is not worth it, so a story's banner shows once
 // it is opened.
@@ -28,9 +30,10 @@ import { accentOf } from "./lib/accent";
 import { dropStaleCareNotes } from "./lib/cycle-storage";
 import { localDay } from "./lib/tap-mood";
 import { OtomePropsContext, readOtomeProps } from "./props";
-import { BibleView } from "./screens/BibleView";
+import { BibleView, FriendBibleView } from "./screens/BibleView";
 import { ClawMachine } from "./screens/dates/ClawMachine";
 import { DateNight, type DateOpen } from "./screens/dates/DateNight";
+import type { HangoutInvite } from "./screens/album/Hangouts";
 import { DatesHub, type DateActivity } from "./screens/dates/DatesHub";
 import { KittyCards } from "./screens/dates/KittyCards";
 import { PhotoShoot } from "./screens/dates/PhotoShoot";
@@ -38,7 +41,9 @@ import { ReadHim } from "./screens/dates/ReadHim";
 import { ReadMe } from "./screens/dates/ReadMe";
 import { TarotNight } from "./screens/dates/TarotNight";
 import { ForgeProgress } from "./screens/ForgeProgress";
+import { Hearth } from "./screens/hearth/Hearth";
 import { HomeScreen, useHomeLi } from "./screens/home/HomeScreen";
+import { ClosesLanding } from "./screens/phone/CloseAndRemember";
 import { PhoneScreen, useDailyMessages, type PhoneOpen } from "./screens/phone/PhoneScreen";
 import { StickerNotice } from "./screens/phone/StickerPicker";
 import { Placeholder } from "./screens/Placeholder";
@@ -63,6 +68,57 @@ import type { OtomeIndex, RunView } from "./shared/api-types";
 import type { WardrobeOwner } from "./shared/wardrobe";
 
 const DOCKED: ReadonlySet<ScreenId> = new Set<ScreenId>(["home", ...DOCK_SCREENS]);
+/** No input in Otome Hearth for this long, and its ambient loops hold still (theme/styles.ts). */
+const REST_AFTER_MS = 30_000;
+/** `input` and `focusin` count too: dictation, a predictive-text pick or a screen reader moves no pointer or key. */
+const WAKE_EVENTS = [
+  "pointerdown",
+  "pointermove",
+  "keydown",
+  "wheel",
+  "touchstart",
+  "scroll",
+  "input",
+  "focusin",
+] as const;
+
+/**
+ * Marks the root `data-resting` once nothing has been touched for REST_AFTER_MS, and clears it on the next input, so
+ * a phone left on a screen stops drawing its drifting glows, motes and his breathing (each frame also redrew the
+ * frosted glass over them). Listens on the root itself: Otome Hearth renders in a shadow root, which a scroll does
+ * not leave. Sets the attribute directly, so resting re-renders nothing.
+ */
+function useRest() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    let last = Date.now();
+    let timer = 0;
+    const check = () => {
+      const left = last + REST_AFTER_MS - Date.now();
+      if (left > 0) {
+        timer = window.setTimeout(check, left);
+        return;
+      }
+      timer = 0;
+      root.dataset.resting = "true";
+    };
+    const wake = () => {
+      last = Date.now();
+      if (root.dataset.resting) delete root.dataset.resting;
+      if (!timer) timer = window.setTimeout(check, REST_AFTER_MS);
+    };
+    for (const type of WAKE_EVENTS) root.addEventListener(type, wake, { capture: true, passive: true });
+    timer = window.setTimeout(check, REST_AFTER_MS);
+    return () => {
+      window.clearTimeout(timer);
+      for (const type of WAKE_EVENTS) root.removeEventListener(type, wake, { capture: true });
+      delete root.dataset.resting;
+    };
+  }, []);
+  return ref;
+}
 /** The Dates activities this build opens (M5), each a screen taking ActivityScreenProps. */
 const ACTIVITIES: ReadonlySet<DateActivity> = new Set<DateActivity>([
   "read-him",
@@ -72,6 +128,15 @@ const ACTIVITIES: ReadonlySet<DateActivity> = new Set<DateActivity>([
   "claw",
   "kitty",
 ]);
+
+/**
+ * 0.51.0: whether the story keeps `screen` locked for now (RunView `locked`): Wish, or Games and the games in it. A
+ * date is none of them: it opens from Messages, Wish, the Album or Story.
+ */
+const lockedScreen = (screen: ScreenId, locked: RunView["locked"]) =>
+  screen === "wish"
+    ? !!locked?.wish
+    : !!locked?.games && (screen === "dates" || ACTIVITIES.has(screen as DateActivity));
 
 interface ScreensProps {
   lookPreference: LookPreference;
@@ -110,6 +175,9 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
   const [dateAt, setDateAt] = useState<DateOpen | null>(null);
   // The Album's tab when it opens again after a date or a story it opened (#2303), else its own first.
   const [albumTab, setAlbumTab] = useState<AlbumTab | undefined>();
+  /** #2458: a friend's invitation to hang out, accepted in Messages, waiting in Album → Hangouts. */
+  // #2458: a friend's invitation accepted in Messages, kept with its story so another story never opens it.
+  const [hangoutInvite, setHangoutInvite] = useState<(HangoutInvite & { runKey: string }) | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
   const [openError, setOpenError] = useState<string | null>(null);
   const screenRef = useRef<HTMLDivElement>(null);
@@ -122,8 +190,10 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
   // The top bar's chip shows whoever Home is about (the player's pick, else the first love interest).
   const homeLi = useHomeLi(activeRun, view);
   // With no choice made, the active story opens where it is: forging, or Home once it is ready.
-  const screen: ScreenId =
+  const wanted: ScreenId =
     chosen ?? (!activeRun || run.isError ? "picker" : view?.forge.phase === "ready" ? "home" : "forge");
+  // 0.51.0: a screen the story keeps locked (one remembered from another story, say) is Home instead.
+  const screen: ScreenId = lockedScreen(wanted, view?.locked) ? "home" : wanted;
   const waiting = index.isPending || (chosen === null && !!activeRun && run.isPending);
   // A failed background refetch keeps the screen it already loaded; only a first load that failed shows the error.
   const failed = index.isError && index.data === undefined;
@@ -235,7 +305,7 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
     try {
       await activate(made.runKey);
     } catch (failure) {
-      console.warn("Otome Forge could not open the new story", failure);
+      console.warn("Otome Hearth could not open the new story", failure);
       void queryClient.invalidateQueries({ queryKey: INDEX_QUERY_KEY });
     }
     go("forge");
@@ -254,7 +324,7 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
     setReaderReturn(from);
     setChosen("reader");
   };
-  /** #2303: the date screen, for a won date or an earlier date, from Wish or the Album. */
+  /** #2303: the date screen, for a won date or an earlier date, from Wish or the Album (0.51.0: or Story). */
   const openDate = (from: ScreenId) => (open: DateOpen) => {
     setDateOpen(open);
     setDateAt(null);
@@ -269,6 +339,8 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
     openReader("home")("prologue");
   };
   const bibleOf = view?.lis.find((li) => li.id === bibleLi) ?? null;
+  // #2475: Your cast opens a friend's bible too.
+  const friendBibleOf = bibleOf ? null : (view?.friends?.find((friend) => friend.id === bibleLi) ?? null);
   const datesOf = view?.lis.find((li) => li.id === (datesLi ?? homeLi?.id)) ?? view?.lis[0] ?? null;
 
   // Where Back leads. The opening screen and the dock's screens have none.
@@ -280,6 +352,7 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
     reader: readerReturn,
     phone: "home",
     remind: "home",
+    hearth: "home",
     "read-him": "dates",
     "read-me": "dates",
     tarot: "dates",
@@ -314,6 +387,8 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
       />
     ) : screen === "bible" && activeRun && bibleOf && view ? (
       <BibleView runKey={activeRun} li={bibleOf} lis={view.lis} />
+    ) : screen === "bible" && activeRun && friendBibleOf && view ? (
+      <FriendBibleView runKey={activeRun} friend={friendBibleOf} lis={view.lis} friends={view.friends ?? []} />
     ) : screen === "settings" ? (
       <Settings
         run={view}
@@ -325,7 +400,12 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
         onOpenStories={settingsReturn === "picker" ? undefined : () => go("picker")}
       />
     ) : screen === "story" && activeRun && view ? (
-      <StoryHome runKey={activeRun} view={view} onOpenChapter={openReader("story")} />
+      <StoryHome
+        runKey={activeRun}
+        view={view}
+        onOpenChapter={openReader("story")}
+        onOpenDate={(key) => openDate("story")({ key })}
+      />
     ) : screen === "reader" && activeRun && view && chapterKey ? (
       <Reader
         runKey={activeRun}
@@ -361,6 +441,8 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
         onOpenDate={openDate("album")}
         initialTab={albumTab}
         onTabChange={setAlbumTab}
+        hangoutInvite={hangoutInvite?.runKey === activeRun ? hangoutInvite : null}
+        onHangoutInviteDone={() => setHangoutInvite(null)}
       />
     ) : screen === "home" && activeRun && view ? (
       <HomeScreen
@@ -371,7 +453,10 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
           go("phone");
         }}
         onOpenRemind={() => go("remind")}
+        onOpenHearth={() => go("hearth")}
       />
+    ) : screen === "hearth" && activeRun && view ? (
+      <Hearth runKey={activeRun} view={view} onOpenScene={openReader("hearth")} />
     ) : screen === "phone" && activeRun && view ? (
       <PhoneScreen
         runKey={activeRun}
@@ -379,6 +464,12 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
         open={phoneOpen}
         onOpenChange={setPhoneOpen}
         onOpenScene={openReader("phone")}
+        onOpenDate={openDate("phone")}
+        onOpenHangout={(invite) => {
+          setHangoutInvite({ ...invite, runKey: activeRun });
+          setAlbumTab("hangouts");
+          go("album");
+        }}
       />
     ) : screen === "remind" && activeRun && view ? (
       <RemindMe
@@ -481,9 +572,21 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
         </div>
         {/* "You unlocked a new sticker" (#2044), over whichever screen is open. */}
         {view && activeRun ? <StickerNotice view={view} /> : null}
+        {/* 0.47.1: a close remembered while the player is away from Messages reads the run view again as it lands. */}
+        {activeRun ? (
+          <ClosesLanding key={`closes:${activeRun}`} runKey={activeRun} listShown={screen === "phone" && !phoneOpen} />
+        ) : null}
         {/* 0.34.0: Stop the toys, over whichever screen is open while they play. */}
         <HapticsStop />
-        {DOCKED.has(screen) ? <Dock active={screen} onSelect={selectDockScreen} unseen={view?.unseen} /> : null}
+        {DOCKED.has(screen) ? (
+          <Dock
+            active={screen}
+            onSelect={selectDockScreen}
+            unseen={view?.unseen}
+            ended={!!view?.ended}
+            locked={view?.locked}
+          />
+        ) : null}
       </OtomeHapticsProvider>
     </OtomeAudioProvider>
   );
@@ -501,8 +604,16 @@ export function OtomeForgeView({ capabilityProps }: { capabilityProps: Record<st
   // it sees the day change). ponytail: nothing can run while the page is closed, or at midnight on another screen, so
   // until the next open (or Home) yesterday's note stays in this browser. Upgrade path: a day timer here.
   useEffect(() => dropStaleCareNotes(localDay(props.timeZone, new Date())), [props.timeZone]);
+  const restRef = useRest();
   return (
-    <div className="of-root" data-look={look} dir={i18n.dir(language)} lang={language} data-otome-forge-root="">
+    <div
+      ref={restRef}
+      className="of-root"
+      data-look={look}
+      dir={i18n.dir(language)}
+      lang={language}
+      data-otome-forge-root=""
+    >
       <OtomePropsContext.Provider value={props}>
         <Stage>
           <OtomeForgeScreens lookPreference={preference} onLookPreference={setPreference} />

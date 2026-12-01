@@ -14,11 +14,17 @@ import {
   ENGINE_MUSIC_CUE,
   lineSpeaker,
   lineVoice,
+  lineVoiceRequest,
   runIdOf,
+  VoicePrep,
   wouldVoice,
+  type PrepLine,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/lib/audio.ts";
 import { playsHomeCue } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/screens/screens.ts";
-import type { RunLiView } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
+import type {
+  RunFriendView,
+  RunLiView,
+} from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
 import {
   MUSIC_MEDIUM,
   MUSIC_SCENES,
@@ -180,6 +186,41 @@ test("0.34.0: Emotion cues start off, are on only when saved as true, and surviv
   assert.equal(next.body.audio.emotionCues, true);
   assert.equal((await t.world()).audio.emotionCues, true);
   assert.equal(t.calls.length, 0, "the switch alone calls no model");
+});
+
+test("0.44.0: Home plays the Soundtrack row chosen for it, a mood or a chapter's own theme, and keeps it", async () => {
+  const theme = { cue: "chapter-main-2", connectionId: "c1", tag: "music:contexts:otome-forge:theme", path: "m/t.mp3" };
+  assert.deepEqual(
+    [normalizeOtomeAudio(undefined).homeCue, normalizeOtomeAudio(undefined).homeTrack],
+    ["", null],
+    "a story saved before 0.44.0 plays Home's own music",
+  );
+  assert.equal(normalizeOtomeAudio({ homeCue: "tender", homeTrack: theme }).homeTrack, null, "a mood needs no track");
+  for (const [homeCue, homeTrack] of [
+    ["chapter-main-2", null],
+    ["chapter-main-2", { ...theme, cue: "chapter-main-3" }],
+    ["chapter-main-2", { ...theme, tag: "sfx:ui:click" }],
+    ["chapter-main-2", { ...theme, path: "m/line\nfeed.mp3" }],
+    ["sad", null],
+    [7, null],
+  ]) {
+    assert.deepEqual(
+      normalizeOtomeAudio({ homeCue, homeTrack }),
+      { ...normalizeOtomeAudio({}), homeCue: "", homeTrack: null },
+      JSON.stringify(homeCue),
+    );
+  }
+  const t = await audioWorld("r-homemusic-ffffff");
+  const saved = await t.call("POST", "/runs/:run/audio/settings", {
+    audio: { homeCue: theme.cue, homeTrack: { ...theme, extra: "dropped" } },
+  });
+  assert.equal(saved.status, 200);
+  assert.deepEqual([saved.body.audio.homeCue, saved.body.audio.homeTrack], [theme.cue, theme]);
+  const next = await t.call("POST", "/runs/:run/audio/settings", { audio: { muted: true } });
+  assert.deepEqual([next.body.audio.homeCue, next.body.audio.homeTrack], [theme.cue, theme], "other saves keep it");
+  const back = await t.call("POST", "/runs/:run/audio/settings", { audio: { homeCue: "", homeTrack: null } });
+  assert.deepEqual([back.body.audio.homeCue, (await t.world()).audio.homeTrack], ["", null]);
+  assert.equal(t.calls.length, 0, "choosing Home's music calls no model");
 });
 
 test("an uploaded music folder is saved without generation and survives unrelated audio saves", async () => {
@@ -366,4 +407,187 @@ test("voices: a card's own Engine voice, the pool for an archetype love interest
   assert.equal(await voice("Kai", "...don't leave again.", { thought: true }), null, "nor a thought");
   settings.tts = false;
   assert.equal(await voice("Kai"), null, "voices off: nothing is spoken");
+});
+
+test("#2458: friends are voiced as love interests are, whenever voices are on, keeping a voice assigned to their name", async () => {
+  const config = {
+    connectionId: "tts-1",
+    connectionProfiles: {
+      "tts-1": {
+        voiceAssignments: [
+          { characterId: "card-nahida", voice: "nahida-voice" },
+          { characterId: "card-kaveh-npc", characterName: "Kaveh", voice: "kaveh-voice" },
+        ],
+        npcDefaultMaleVoices: ["m1", "m2", "m3"],
+        npcDefaultFemaleVoices: ["f1", "f2"],
+      },
+    },
+  };
+  const friend = (name: string, changes: Partial<RunFriendView> = {}): RunFriendView => ({
+    id: `li-${name.toLowerCase()}-ab12`,
+    name,
+    pronouns: HE,
+    source: "archetype",
+    voiceGender: "",
+    accent: "#E7A6B8",
+    level: 1,
+    affectionProgress: { current: 0, required: 200 },
+    arc: 0,
+    ...changes,
+  });
+  const friends = [
+    friend("Kaveh"),
+    friend("Nahida", { pronouns: SHE, source: "card", cardId: "card-nahida" }),
+    friend("Tighnari"),
+  ];
+  const player = { name: "Ines", personaId: "persona-ines" };
+  const settings = { tts: true, otherVoices: false, muted: false, dialogueVolume: 1 } as Parameters<
+    typeof wouldVoice
+  >[0];
+  const voice = async (speaker: string, list = friends) => {
+    const who = lineSpeaker({ speaker, text: "A line." }, [], player, list);
+    if (!wouldVoice(settings, who)) return null;
+    return lineVoice(config, who, who.cast || settings.otherVoices, async () => ["any-1"]);
+  };
+  assert.equal(await voice("Nahida"), "nahida-voice", "a card friend's own Engine voice, with Voice everyone else off");
+  assert.equal(await voice("Kaveh"), "kaveh-voice", "a friend without a card keeps the voice assigned to their name");
+  const tighnari = await voice("Tighnari");
+  assert.ok(["m1", "m2", "m3"].includes(tighnari!), "and anyone else of them the pool for their pronouns");
+  assert.equal(await voice("Tighnari"), tighnari, "always the same one");
+  assert.equal(await voice("Tighnari", []), null, "the same name as a side character waits for Voice everyone else");
+});
+
+test("a line made ahead is sent as it is played: same text, voice, speaker and cache key", () => {
+  const segment = { speaker: "Kai", text: "Stay.", voiced: "[softly] Stay." };
+  const kai = { name: "Kai", characterId: "card-kai", cast: true };
+  assert.deepEqual(lineVoiceRequest("run-1", "ch1/0r0/2", segment, kai, "kai-voice", { emotionCues: false }), {
+    text: "Stay.",
+    speaker: "Kai",
+    voice: "kai-voice",
+    characterId: "card-kai",
+    cacheKey: "otome-forge:run-1:ch1/0r0/2",
+  });
+  assert.deepEqual(
+    lineVoiceRequest("run-1", "ch1/0r0/2", segment, kai, "kai-voice", { emotionCues: true }),
+    {
+      text: "[softly] Stay.",
+      speaker: "Kai",
+      voice: "kai-voice",
+      characterId: "card-kai",
+      cacheKey: "otome-forge:run-1:ch1/0r0/2~cues",
+    },
+    "with Emotion cues, the line as written under a key of its own",
+  );
+  assert.equal(
+    lineVoiceRequest("run-1", "ch1/0r0/2", segment, kai, "kai-voice", { emotionCues: false }, false).cacheKey,
+    undefined,
+    "a comfort line has no cache key",
+  );
+});
+
+test("#2448: hesitation and rhythm cues never reach the voice, which would say the words twice", () => {
+  const kai = { name: "Kai", characterId: "card-kai", cast: true };
+  const said = (voiced: string) =>
+    lineVoiceRequest("run-1", "ch1/0r0/3", { speaker: "Kai", text: "I— I can't.", voiced }, kai, "kai-voice", {
+      emotionCues: true,
+    });
+  assert.deepEqual(
+    said("[nervous, stammering] I— I can't. [stutters] [sighs]"),
+    { ...said("[nervous] I— I can't. [sighs]"), cacheKey: "otome-forge:run-1:ch1/0r0/3~cues2" },
+    "the rest of a cue stays, a cue of nothing else goes, and the line gets a key of its own",
+  );
+  assert.equal(said("[nervous] I— I can't. [sighs]").cacheKey, "otome-forge:run-1:ch1/0r0/3~cues", "others as before");
+  assert.equal(said("[hesitantly and softly] I— I can't.").text, "[softly] I— I can't.");
+  assert.equal(said("[Repeating himself] I— [stammers] I can't.").text, "I— I can't.");
+  assert.equal(said("[stammering]").text, "I— I can't.", "nothing left: the line as shown");
+  assert.equal(said("[repetition, low] I— I can't. [repetitive]").text, "[low] I— I can't.");
+});
+
+test("a scene's voices are made ahead one at a time, in order; a newer list replaces the rest, and a failure stops it", async () => {
+  const line = (ref: string): PrepLine => ({ segment: { speaker: "Kai", text: ref }, ref });
+  // Each line's request waits until the test settles it, so the order and "one at a time" are checked at every step.
+  const calls: Array<{ ref: string; resolve: () => void; reject: (error: Error) => void }> = [];
+  let pending = 0;
+  let most = 0;
+  const prep = new VoicePrep(
+    ({ ref }) =>
+      new Promise<void>((resolve, reject) => {
+        pending += 1;
+        most = Math.max(most, pending);
+        const done = (settle: () => void) => () => {
+          pending -= 1;
+          settle();
+        };
+        calls.push({ ref, resolve: done(resolve), reject: (error) => done(() => reject(error))() });
+      }),
+    ({ ref }) => ref,
+  );
+  const flush = () => new Promise((resolve) => setImmediate(resolve));
+  const asked = () => calls.map((call) => call.ref);
+  const finish = async (error?: Error) => {
+    const call = calls.find((item, index) => index === calls.length - 1)!;
+    if (error) call.reject(error);
+    else call.resolve();
+    await flush();
+  };
+
+  prep.set(["a", "b", "c"].map(line));
+  await flush();
+  assert.deepEqual(asked(), ["a"], "one at a time");
+  await finish();
+  await finish();
+  await finish();
+  assert.deepEqual(asked(), ["a", "b", "c"], "in order");
+
+  prep.set(["b", "c", "d"].map(line));
+  await flush();
+  assert.deepEqual(asked().slice(3), ["d"], "a line is asked for once");
+  // A newer list while d is being made: nothing else starts, and the lines still waiting are replaced.
+  prep.set(["e", "f"].map(line));
+  prep.set(["f", "g"].map(line));
+  await flush();
+  assert.deepEqual(asked().slice(3), ["d"], "a list set while a line is made starts no second request");
+  await finish();
+  await finish();
+  await finish();
+  assert.deepEqual(asked().slice(3), ["d", "f", "g"], "the newest list replaces the lines still waiting");
+
+  prep.set(["i", "j"].map(line));
+  await flush();
+  await finish(new DOMException("stopped", "AbortError"));
+  assert.equal(asked().at(-1), "j", "a stopped wait is no failure");
+  await finish();
+
+  const warn = console.warn;
+  console.warn = () => undefined;
+  try {
+    // A line asked for before the voice settings changed cannot stop the lines asked for after.
+    prep.set(["k", "l"].map(line));
+    await flush();
+    prep.reset();
+    prep.set(["l", "m"].map(line));
+    await finish(new Error("rate limited"));
+    assert.equal(asked().at(-1), "l", "a failure from before the settings changed is no failure");
+    await finish();
+    await finish();
+    assert.equal(asked().at(-1), "m");
+
+    prep.set(["n", "o"].map(line));
+    await flush();
+    await finish(new Error("rate limited"));
+    prep.set(["p"].map(line));
+    await flush();
+    assert.equal(asked().at(-1), "n", "after a failure nothing more is made ahead");
+  } finally {
+    console.warn = warn;
+  }
+
+  prep.reset();
+  prep.set(["a", "p"].map(line));
+  await flush();
+  await finish();
+  assert.deepEqual(asked().slice(-2), ["a", "p"], "until the settings change, which forgets the lines asked for");
+  await finish();
+  assert.equal(most, 1, "never two requests at once");
+  assert.equal(pending, 0);
 });

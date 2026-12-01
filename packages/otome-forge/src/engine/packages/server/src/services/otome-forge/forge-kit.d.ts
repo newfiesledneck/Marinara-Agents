@@ -11,6 +11,8 @@ declare module "@forge-kit/time-zone-server.mjs" {
    * as now: pass Date.parse(iso). The same holds for forgeWallDate and forgeWeekday.
    */
   export function forgeDayKey(value?: number | Date): string;
+  /** The local week's Monday, "YYYY-MM-DD", in the request's time zone (as forgeDayKey reads its value). */
+  export function forgeWeekKey(value?: number | Date): string;
   /** The instant's wall-clock time in the request's zone, as a Date whose UTC fields read that local time. */
   export function forgeWallDate(value?: number | Date, timeZone?: string): Date;
   /** Monday 0 … Sunday 6, in the request's time zone. */
@@ -41,6 +43,7 @@ declare module "@forge-kit/character-card-context.mjs" {
     units: U[],
     readCard: (cardId: string) => Promise<unknown>,
     logger?: { warn?(message: string, ...args: unknown[]): void },
+    options?: { logPrefix?: string },
   ): Promise<Array<U & { forgeCardCanon?: ForgeCardCanon }>>;
   /** "CANONICAL CHARACTER CARD — …" with the card's authored fields, or "" without a card. */
   export function forgeFormatCharacterCardReference(card: unknown, name?: string): string;
@@ -476,7 +479,14 @@ declare module "@forge-kit/story-expressions-server.mjs" {
       prompts?: Record<string, unknown>,
     ): Promise<{ state: "ready" | "failed" | "stopped"; at: string; error?: string } | undefined> | null;
     /** Called with the cast a scene is served or written with; queues the faces in the background, returns the cast. */
-    queue<C extends { name?: string; prota?: boolean }>(runId: string, run: unknown, cast: C[], beat: unknown): C[];
+    queue<C extends { name?: string; prota?: boolean }>(
+      runId: string,
+      run: unknown,
+      cast: C[],
+      beat: unknown,
+      /** Otome Hearth #2509: unit document id → the look a scene stands it in, painted instead of its current base. */
+      sceneBases?: Record<string, string>,
+    ): C[];
     /** Package teardown: queued faces of this instance stop before their paid call. */
     dispose(): void;
   }

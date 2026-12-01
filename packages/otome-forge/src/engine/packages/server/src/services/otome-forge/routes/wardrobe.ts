@@ -165,7 +165,7 @@ export async function wardrobeView(deps: FigurineDeps, runId: string): Promise<W
   // Asked before the reads: a line that lands while they run then answers "on its way", never "none and done".
   const noticingNow = noticingLooks(runId);
   const run = await readRun(deps.store, runId);
-  if (!run) throw notFound("Otome Forge run");
+  if (!run) throw notFound("Otome Hearth story");
   const allItems = await readItems(deps.store, runId);
   const looks = ownedItems(run, allItems).filter((item) => isLookKind(item.kind));
   const owned = new Set(run.state.owned.items);
@@ -369,6 +369,14 @@ function noticeLook(deps: RouteDeps, runId: string, look: string, li: string | u
     .finally(() => noticing.delete(key));
 }
 
+/**
+ * #2509: makes the protagonist's `look` wearable (owned, hers and painted, else a 4xx) without wearing it at home: a date
+ * or a hangout dresses her in it for that story only (S/story/scene-looks.ts). The everyday look always is.
+ */
+export async function herLookFor(deps: RouteDeps, runId: string, look: string): Promise<void> {
+  if (look !== BASE_LOOK) await wearableItem(deps, runId, look, "player");
+}
+
 /** POST .../wardrobe/wear: see the header. */
 export async function wearLook(
   deps: RouteDeps,
@@ -377,7 +385,7 @@ export async function wearLook(
   { debugMode }: { debugMode: boolean },
 ): Promise<void> {
   const run = await readRun(deps.store, runId);
-  if (!run) throw notFound("Otome Forge run");
+  if (!run) throw notFound("Otome Hearth story");
   const who = ownerOf(owner, run);
   const wearer = who.kind === "me" ? "player" : (`li:${who.unit.id}` as const);
   if (look !== BASE_LOOK) await wearableItem(deps, runId, look, wearer);
@@ -388,7 +396,7 @@ export async function wearLook(
       normalizePlayer,
       (current) => wearing(current, look),
     );
-    if (!saved) throw notFound("Otome Forge run");
+    if (!saved) throw notFound("Otome Hearth story");
     if (look !== BASE_LOOK && saved.value.noticed?.look !== look) noticeLook(deps, runId, look, li, debugMode);
     return;
   }
@@ -461,7 +469,7 @@ export async function showLook(
     const his = next.lis[li]!;
     return { ...next, lis: { ...next.lis, [li]: { ...his, firsts: { ...his.firsts, [showFirst(look)]: at } } } };
   });
-  if (!saved) throw notFound("Otome Forge run");
+  if (!saved) throw notFound("Otome Hearth story");
   return { line: line.text, ...(line.face ? { face: line.face } : {}), grants };
 }
 

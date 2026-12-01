@@ -22,6 +22,9 @@
 // interest], so only that love interest recalls it (S/memory/sources.ts).
 // The view shows a look's art, and a wardrobe banner's, as its wearer's saved cut-out once ready (`cut` says so) and
 // queues the missing ones, free, as Home does (S/art/cutout.ts viewCutouts); the client cleans the rest meanwhile.
+// #2542: a banner's plan also writes one piece for her home, kept on the banner as `home` (a wallpaper on Memories, a
+// furniture piece on every other): sold in the Shop once the Hearth is unlocked (S/routes/shop.ts), never pulled, and
+// absent from a banner written before or whose plan gave none that reads.
 import type { ForgeMemorySource } from "@forge-kit/story-memory.mjs";
 import { forgeDayKey } from "@forge-kit/time-zone-server.mjs";
 import type {
@@ -31,6 +34,7 @@ import type {
   Unit,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { levelOf, MAX_LEVEL } from "../../../../../client/src/features/otome-forge/shared/economy.js";
+import { hearthPieceId } from "../../../../../client/src/features/otome-forge/shared/hearth.js";
 import {
   BANNER_ITEM_KINDS,
   BANNER_KINDS,
@@ -53,7 +57,7 @@ import {
   type WishOpenResult,
   type WishView,
 } from "../../../../../client/src/features/otome-forge/shared/wish.js";
-import { cgReferences, cgSubjects, warnUnmatched } from "../art/cg.js";
+import { cgReferences, cgSubjects, outfitCutouts, warnUnmatched } from "../art/cg.js";
 import { viewCutouts } from "../art/cutout.js";
 import { worldStyle, type ImageSubject, type PaintedImage } from "../art/image-client.js";
 import { addOutfit, bannerArtOwner, itemArtOwner, lookWearer } from "../art/outfits.js";
@@ -77,7 +81,6 @@ import {
   SCENE_SIZE,
   bannerPlanMessages,
   cgPrompt,
-  explicitMemoryArt,
   lookPrompt,
   memoryArtBrief,
   momentBriefs,
@@ -102,7 +105,7 @@ export type WishDeps = Pick<RouteDeps, "runtime" | "store" | "images" | "memory"
 
 export { bannerArtOwner };
 
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Forge run.", "not-found");
+const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 const bannerNotFound = () => new OtomeForgeError(404, "No such banner.", "not-found");
 
 // ── Reading ──
@@ -470,7 +473,6 @@ async function createBanner(
     featured,
     playerName: run.player.name,
     moments: momentBriefs(kind, run.world),
-    explicitArt: explicitMemoryArt(kind, run.world),
   };
   const { value, connectionId, model } = await generateJson(deps, {
     runId,
@@ -514,6 +516,7 @@ async function createBanner(
     featuredLi: featured.id,
     items: { five: [five.id], four: four.map((item) => item.id), three: three.map((item) => item.id) },
     art: imageConnection ? { state: wait ? "waiting-consent" : "pending", at } : null,
+    ...(plan.home ? { home: { ...plan.home, id: hearthPieceId(key), banner: key } } : {}),
     createdAt: at,
     connectionId,
     model,
@@ -631,18 +634,17 @@ async function buildBannerArt(deps: WishDeps, runId: string, banner: Banner, edi
     };
   }
   if (banner.kind === "memories") {
-    const subjects = cgSubjects(five.cg?.cast ?? [], run.units, run.player);
-    // Banner art stays clothed (at most Suggestive) unless its brief is marked explicit and the world allows that now;
-    // a lowered world paints the clothed brief written beside it.
-    const { brief, explicit } = memoryArtBrief(five.cg, five.title, run.world);
+    // 0.36.5: each person's outfit goes cut out first (free, art/cg.ts), for the paint and its prompt review alike.
+    const subjects = await outfitCutouts(deps, runId, cgSubjects(five.cg?.cast ?? [], run.units, run.player));
+    // Banner art stays clothed (at most Suggestive), a Memory's cover too (#2467).
+    const brief = memoryArtBrief(five.cg, five.title);
     const prompt = cgPrompt(
       {
         brief,
         people: subjects.map((subject) => subject.person),
         world: run.world,
         style,
-        use: explicit ? "cg" : "clothed",
-        explicit,
+        use: "clothed",
         references: cgReferences(subjects).labels,
       },
       edited,
