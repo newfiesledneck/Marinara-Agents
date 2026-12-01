@@ -292,6 +292,12 @@ def _knit(f, h, d, t, spacing=0.004, depth=0.00025):
     d += 0.12 * np.clip(dimple, 0, 1)
 
 
+def _shade(f, h, d, t, shape, by=0.35, soft=0.004):
+    """A patch of the cloth knitted denser, so darker (a stocking's reinforced toe and heel): `by` darker inside
+    `shape` (each pixel's signed distance from its edge, under 0 inside), easing in over `soft` at its edge."""
+    d += by * np.clip(0.5 - shape(f["pos"]) / soft, 0, 1)
+
+
 def polyline(points, side, closed=False, mirror=True):
     """A shape for _patch or _line: the pixels' distance from a line through `points` ((x, z) each, seen from in
     front or behind as `side` says), signed for a `closed` outline (under 0 inside). `mirror`: on both sides of the
@@ -328,6 +334,7 @@ DETAIL = {
     "rivet": _rivet,
     "ripple": _ripple,
     "knit": _knit,
+    "shade": _shade,
 }
 
 

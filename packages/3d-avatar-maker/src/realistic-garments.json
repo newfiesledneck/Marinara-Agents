@@ -206,6 +206,16 @@
       "from": ["ambientCG", "Leather031"]
     },
     {
+      "name": "nylon",
+      "label": "Nylon (sheer)",
+      "thickness": 0.0002,
+      "tile": 0.08,
+      "shine": true,
+      "sheer": 0.55,
+      "contrast": 0.4,
+      "from": ["TextureCan", "fabric_0019"]
+    },
+    {
       "name": "georgette",
       "label": "Georgette (sheer)",
       "thickness": 0.0003,
@@ -420,13 +430,34 @@
       "width": 0.008,
       "frays": true,
       "says": "A raw edge, cut ragged and frayed, loose threads hanging from it."
+    },
+    "sock_cuff": {
+      "hugs": true,
+      "gathers": 0.0015,
+      "layers": 1.6,
+      "width": 0.025,
+      "says": "A ribbed cuff knitted on: no stitches."
+    },
+    "stocking_welt": {
+      "hugs": true,
+      "layers": 2,
+      "width": 0.045,
+      "says": "A stocking's welt: the knit doubled into a deeper band, denser than the leg."
+    },
+    "lace_band": {
+      "hugs": true,
+      "layers": 1,
+      "width": 0.065,
+      "fabric": "lace",
+      "says": "A deep band of lace with a scalloped edge, as stay-up stockings have, held up by a silicone grip inside."
     }
   },
   "slots": [
     ["bra", "Bra"],
     ["panties", "Panties"],
     ["top", "Top"],
-    ["bottom", "Bottom"]
+    ["bottom", "Bottom"],
+    ["socks", "Socks"]
   ],
   "families": {
     "bra": {
@@ -3133,6 +3164,156 @@
           ]
         }
       }
+    },
+    "socks": {
+      "slot": "socks",
+      "layer": 0,
+      "built": {
+        "top": {
+          "between": ["knee", "crotch"],
+          "share": 0.55
+        }
+      },
+      "edges": {
+        "top": {
+          "type": "level",
+          "label": "Cuffs",
+          "at": "ankle",
+          "by": 0.025
+        }
+      },
+      "finish": {
+        "top": "sock_cuff"
+      },
+      "picture": "knit",
+      "options": {
+        "length": {
+          "label": "Length",
+          "says": "Where the socks end: low under the ankle bone, at the ankle, mid-calf, under the knee, over the knee or up the thigh.",
+          "values": [
+            [
+              "no_show",
+              "Low, under the ankle",
+              {
+                "top": {
+                  "at": "ankle",
+                  "by": -0.035
+                }
+              }
+            ],
+            [
+              "ankle",
+              "Ankle",
+              {
+                "top": {
+                  "at": "ankle",
+                  "by": 0.025
+                }
+              }
+            ],
+            [
+              "crew",
+              "Crew, mid-calf",
+              {
+                "top": {
+                  "between": ["ankle", "knee"],
+                  "share": 0.4
+                }
+              }
+            ],
+            [
+              "knee",
+              "Knee-high",
+              {
+                "top": {
+                  "at": "knee",
+                  "by": -0.05
+                }
+              }
+            ],
+            [
+              "over_knee",
+              "Over the knee",
+              {
+                "top": {
+                  "at": "knee",
+                  "by": 0.08
+                }
+              }
+            ],
+            [
+              "thigh",
+              "Thigh-high",
+              {
+                "top": {
+                  "between": ["knee", "crotch"],
+                  "share": 0.55
+                }
+              }
+            ]
+          ]
+        },
+        "style": {
+          "label": "Style",
+          "says": "How they're knitted: thick, with a denser heel and toe; sheer, the toe and heel reinforced; or sheer with a seam up the back of each leg from a Cuban heel.",
+          "values": [
+            [
+              "knit",
+              "Knitted",
+              {
+                "picture": "knit"
+              }
+            ],
+            [
+              "sheer",
+              "Sheer",
+              {
+                "picture": "sheer"
+              }
+            ],
+            [
+              "seamed",
+              "Seamed",
+              {
+                "picture": "seamed"
+              }
+            ]
+          ]
+        },
+        "cuff": {
+          "label": "Top",
+          "says": "How the top is finished: a ribbed cuff, a stocking's welt (the knit doubled), or a deep band of lace.",
+          "values": [
+            [
+              "ribbed",
+              "Ribbed cuff",
+              {
+                "finish": {
+                  "top": "sock_cuff"
+                }
+              }
+            ],
+            [
+              "welt",
+              "Welt",
+              {
+                "finish": {
+                  "top": "stocking_welt"
+                }
+              }
+            ],
+            [
+              "lace",
+              "Lace band",
+              {
+                "finish": {
+                  "top": "lace_band"
+                }
+              }
+            ]
+          ]
+        }
+      }
     }
   },
   "kinds": [
@@ -3227,6 +3408,23 @@
       "label": "Joggers",
       "says": "Loose joggers with natural folds, worn as they were made.",
       "presets": ["joggers"]
+    },
+    {
+      "name": "socks",
+      "label": "Socks and stockings",
+      "says": "Socks from no-show to thigh-high, and sheer stockings: plain, with a lace top, or seamed.",
+      "presets": [
+        "no_show_socks",
+        "ankle_socks",
+        "crew_socks",
+        "knee_socks",
+        "over_knee_socks",
+        "thigh_highs",
+        "stockings",
+        "lace_top_stockings",
+        "seamed_stockings",
+        "knee_highs"
+      ]
     },
     {
       "name": "bra",
@@ -4222,6 +4420,136 @@
       "fabric": "fleece",
       "colour": "#8a8a8e",
       "says": "Relaxed joggers with cuffed ankles."
+    },
+    {
+      "name": "no_show_socks",
+      "label": "No-show socks",
+      "family": "socks",
+      "options": {
+        "length": "no_show",
+        "style": "knit",
+        "cuff": "ribbed"
+      },
+      "fabric": "fine_knit",
+      "colour": "#f2f0ea",
+      "says": "Low socks that hide inside a shoe."
+    },
+    {
+      "name": "ankle_socks",
+      "label": "Ankle socks",
+      "family": "socks",
+      "options": {
+        "length": "ankle",
+        "style": "knit",
+        "cuff": "ribbed"
+      },
+      "fabric": "fine_knit",
+      "colour": "#f4f3ef",
+      "says": "Sports socks to just over the ankle."
+    },
+    {
+      "name": "crew_socks",
+      "label": "Crew socks",
+      "family": "socks",
+      "options": {
+        "length": "crew",
+        "style": "knit",
+        "cuff": "ribbed"
+      },
+      "fabric": "fine_knit",
+      "colour": "#26262b",
+      "says": "Everyday socks to mid-calf."
+    },
+    {
+      "name": "knee_socks",
+      "label": "Knee socks",
+      "family": "socks",
+      "options": {
+        "length": "knee",
+        "style": "knit",
+        "cuff": "ribbed"
+      },
+      "fabric": "fine_knit",
+      "colour": "#1d1d22",
+      "says": "Socks to just under the knee."
+    },
+    {
+      "name": "over_knee_socks",
+      "label": "Over-the-knee socks",
+      "family": "socks",
+      "options": {
+        "length": "over_knee",
+        "style": "knit",
+        "cuff": "ribbed"
+      },
+      "fabric": "stretch_knit",
+      "colour": "#e9e6e0",
+      "says": "Long knitted socks to over the knee."
+    },
+    {
+      "name": "thigh_highs",
+      "label": "Thigh-highs",
+      "family": "socks",
+      "options": {
+        "length": "thigh",
+        "style": "knit",
+        "cuff": "ribbed"
+      },
+      "fabric": "stretch_knit",
+      "colour": "#1b1b20",
+      "says": "Knitted socks up the thigh."
+    },
+    {
+      "name": "stockings",
+      "label": "Stockings",
+      "family": "socks",
+      "options": {
+        "length": "thigh",
+        "style": "sheer",
+        "cuff": "welt"
+      },
+      "fabric": "nylon",
+      "colour": "#2a2422",
+      "says": "Sheer stockings to the thigh with a welt at the top."
+    },
+    {
+      "name": "lace_top_stockings",
+      "label": "Lace-top stockings",
+      "family": "socks",
+      "options": {
+        "length": "thigh",
+        "style": "sheer",
+        "cuff": "lace"
+      },
+      "fabric": "nylon",
+      "colour": "#1a1718",
+      "says": "Sheer stay-ups with a deep lace band."
+    },
+    {
+      "name": "seamed_stockings",
+      "label": "Seamed stockings",
+      "family": "socks",
+      "options": {
+        "length": "thigh",
+        "style": "seamed",
+        "cuff": "welt"
+      },
+      "fabric": "nylon",
+      "colour": "#2b2220",
+      "says": "Sheer stockings with a seam up the back and a Cuban heel."
+    },
+    {
+      "name": "knee_highs",
+      "label": "Sheer knee-highs",
+      "family": "socks",
+      "options": {
+        "length": "knee",
+        "style": "sheer",
+        "cuff": "welt"
+      },
+      "fabric": "nylon",
+      "colour": "#6b5546",
+      "says": "Sheer nylon to under the knee."
     }
   ]
 }

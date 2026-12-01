@@ -2339,6 +2339,63 @@ for (const figure of Object.values(made)) figure.dispose();
           );
         }
       }
+      // Socks (the socks family): a sock on each foot, cut at each length to its cuff and reaching the floor; each a
+      // closed toe box, so the cuff is its only opening (its panels welded where they meet); worn under what's below.
+      {
+        const socks = (await load("realistic-cloth-socks.pack.png")).meshes.map((each) => ({
+          part: each.part,
+          geometry: geometryOf(each),
+        }));
+        for (const [length] of looks.REALISTIC_GARMENTS.families.socks.options.length.values) {
+          const variant = variantOf("socks", { length });
+          const points = pointsOf(cutMeshes(socks, variant, marks));
+          const zs = points.map(([, , z]) => z);
+          const cuff = heightOf(marks, variant.edges.top);
+          assert.ok(Math.abs(Math.max(...zs) - cuff) < 0.004, `${length} socks: cut at their cuff`);
+          assert.ok(Math.min(...zs) < 0.01, `${length} socks: down to the floor`);
+          assert.ok(
+            points.some(([x]) => x > 0.05) && points.some(([x]) => x < -0.05),
+            `${length} socks: one on each foot`,
+          );
+        }
+        // (Open edges at the toes, over the sole's seam: none, the toe box closed. The panels' seams elsewhere are
+        // lightened each on its own side, so their points don't meet.)
+        const welded = new Map();
+        const keyOf = (geometry, i) => {
+          const { position } = geometry.attributes;
+          const key = [position.getX(i), position.getY(i), position.getZ(i)].map((v) => Math.round(v * 2e3)).join();
+          if (!welded.has(key)) welded.set(key, [position.getX(i), -position.getZ(i), position.getY(i)]);
+          return key;
+        };
+        const edges = new Map();
+        for (const { geometry } of cutMeshes(socks, variantOf("socks", { length: "crew" }), marks)) {
+          const index = geometry.index.array;
+          for (let t = 0; t < index.length; t += 3)
+            for (const [a, b] of [
+              [index[t], index[t + 1]],
+              [index[t + 1], index[t + 2]],
+              [index[t + 2], index[t]],
+            ]) {
+              const [ka, kb] = [keyOf(geometry, a), keyOf(geometry, b)];
+              if (ka === kb) continue;
+              const key = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+              edges.set(key, (edges.get(key) ?? 0) + 1);
+            }
+        }
+        const tip = Math.min(...[...welded.values()].map(([, y]) => y));
+        const atToes = [...edges]
+          .filter(([, n]) => n === 1)
+          .filter(([key]) => key.split("|").every((k) => welded.get(k)[1] < tip + 0.06 && welded.get(k)[2] > 0.02));
+        assert.equal(atToes.length, 0, `socks: closed over the toes (${atToes.length} open edges there)`);
+        const { wornOf } = await import("../packages/3d-avatar-maker/src/realistic-clothes.js");
+        assert.deepEqual(
+          wornOf(checkLook({ realWear: { bottom: { item: "skinny_jeans" }, socks: { item: "crew_socks" } } })).map(
+            ({ slot }) => slot,
+          ),
+          ["socks", "bottom"],
+          "socks are worn under jeans",
+        );
+      }
       // Skirts face out, away from the body, as every garment does (built facing in, what was worn over one wasn't
       // kept outside it). A top tucked in is cut along the waistband of what's worn below, under its top, and worn
       // under it; untucked, it's worn over it, a skirt too.

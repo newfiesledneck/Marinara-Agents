@@ -119,6 +119,22 @@ export const FINISHES = {
     o.h += 0.0003 * gauss(d - w, 0.0015);
     return o;
   },
+  // A sock's ribbed cuff, knitted on.
+  sock_cuff(d, a, w) {
+    return FINISHES.rib(d, a, w);
+  },
+  // A stocking's welt: the knit doubled, so denser and darker than the sheer leg, a faint ridge where it ends.
+  stocking_welt(d, a, w) {
+    const o = made();
+    fold(o, d, w, 0.0002);
+    if (d < w) o.k += 0.22;
+    o.h += 0.00025 * gauss(d - w, 0.0012);
+    return o;
+  },
+  // A stay-up's deep band of lace, scalloped at its edge as a lace trim is.
+  lace_band(d, a, w) {
+    return FINISHES.lace_trim(d, a, w);
+  },
   // Cut clean and bonded inside: a faint ridge where the bonding tape ends.
   bonded(d, a, w) {
     const o = made();

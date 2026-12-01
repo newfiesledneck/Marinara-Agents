@@ -1,5 +1,11 @@
 # 3D Avatar Maker release notes
 
+## 0.1.77 — 2026-12-01
+
+- Socks and stockings have their own place on the Outfit tab: no-show, ankle, crew, knee, over-the-knee and thigh-high socks, sheer stockings (plain, with a lace top, or seamed), and sheer knee-highs. Each can be changed: its length, how it's knitted, and its top (a ribbed cuff, a welt or a band of lace).
+- A sheer nylon fabric, for stockings.
+- The accessory packs' socks page is now called Socks from the packs, so it isn't mistaken for the Socks place.
+
 ## 0.1.76 — 2026-11-30
 
 - Tops can be knotted in front. A short top's hem is drawn up to a knot at the middle, its two ends hang under it, and the cloth is gathered round it. A knotted top joins the ready-made tops.

@@ -10,7 +10,7 @@
   },
   "id": "3d-avatar-maker",
   "name": "3D Avatar Maker",
-  "version": "0.1.76",
+  "version": "0.1.77",
   "description": "Build a realistic 3D avatar for a character or persona on its own Home tab: start from a ready-made face, shape the body and face, pick skin, eyes, hair and clothes, then save it as a VRM or GLB file and import it under the 3D Avatars agent. No other software is needed. Alpha: the avatar blinks, talks, shows feelings and swings its hair; more is coming. Install it, then open Home → 3D Avatar Maker.",
   "engine": {
     "min": "2.4.6",
@@ -123,6 +123,10 @@
         "kit/avatar/realistic-cloth-skirt-straight-denim-mid-detail.webp",
         "kit/avatar/realistic-cloth-skirt-straight-plain-detail.webp",
         "kit/avatar/realistic-cloth-skirt-straight.pack.png",
+        "kit/avatar/realistic-cloth-socks-knit-detail.webp",
+        "kit/avatar/realistic-cloth-socks-seamed-detail.webp",
+        "kit/avatar/realistic-cloth-socks-sheer-detail.webp",
+        "kit/avatar/realistic-cloth-socks.pack.png",
         "kit/avatar/realistic-cloth-top-plain-detail.webp",
         "kit/avatar/realistic-cloth-top.pack.png",
         "kit/avatar/realistic-cloth-tshirt.pack.png",
@@ -145,6 +149,7 @@
         "kit/avatar/realistic-fabric-leather_smooth.webp",
         "kit/avatar/realistic-fabric-leather.webp",
         "kit/avatar/realistic-fabric-net_lace.webp",
+        "kit/avatar/realistic-fabric-nylon.webp",
         "kit/avatar/realistic-fabric-satin.webp",
         "kit/avatar/realistic-fabric-scuba.webp",
         "kit/avatar/realistic-fabric-sport_mesh.webp",
@@ -262,8 +267,8 @@
     },
     {
       "path": "client.js",
-      "sha256": "e2b31c065454460609d1360eb75e1f8a7d2c539e593de406ba9207e263f22029",
-      "bytes": 1577250
+      "sha256": "c7c3258a2c9f5bee86034986714b1636e6af7db4403881e22856b64d58b49ce0",
+      "bytes": 1581594
     },
     {
       "path": "3d-avatar-maker-icon.webp",
@@ -706,6 +711,26 @@
       "bytes": 94166
     },
     {
+      "path": "kit/avatar/realistic-cloth-socks-knit-detail.webp",
+      "sha256": "b64e713a30d56912909de29410aa334d82bc4eff12ac2e522a15f198a55c7507",
+      "bytes": 59554
+    },
+    {
+      "path": "kit/avatar/realistic-cloth-socks-seamed-detail.webp",
+      "sha256": "a4f723745deb8fbdf7cba721e4dfeb6d61d384faa57706dc34e0ff5d7cc9e189",
+      "bytes": 55010
+    },
+    {
+      "path": "kit/avatar/realistic-cloth-socks-sheer-detail.webp",
+      "sha256": "c0e909941e4870b805c10d33a5c9e4a1e0d2c2fd9b9c5e352f036a664b7dec54",
+      "bytes": 21178
+    },
+    {
+      "path": "kit/avatar/realistic-cloth-socks.pack.png",
+      "sha256": "4024a8f22e4efaddc9cdda885f10852f58cc7fd54b6c5669c3f911009b610eb8",
+      "bytes": 187742
+    },
+    {
       "path": "kit/avatar/realistic-cloth-top-plain-detail.webp",
       "sha256": "ec22760b34ae6dded013ebd495660016b8d201f7d744f8f6e8da49d5b845e885",
       "bytes": 36284
@@ -814,6 +839,11 @@
       "path": "kit/avatar/realistic-fabric-net_lace.webp",
       "sha256": "73de68ecb71d3dfa59715ce1b10aafb8a4c02366f10fc2dbd98c3378c97e7497",
       "bytes": 422106
+    },
+    {
+      "path": "kit/avatar/realistic-fabric-nylon.webp",
+      "sha256": "78e4e945ae79928731d607d7f2f9f919cd801464c585fdd7b5168b259e4ec97e",
+      "bytes": 296826
     },
     {
       "path": "kit/avatar/realistic-fabric-satin.webp",
@@ -1307,13 +1337,13 @@
     },
     {
       "path": "kit/avatar/realistic-thumbs-clothes.webp",
-      "sha256": "85cf3c233601b53ad4fd7bbd8c91a72f981a2668de6210851e72830fb3f63d21",
-      "bytes": 188682
+      "sha256": "6ce4cdaadc204d0c11ac29ffa9e80eb73f8786a36febc5b133087fd8259d0809",
+      "bytes": 209702
     },
     {
       "path": "kit/avatar/realistic-thumbs-fabrics.webp",
-      "sha256": "1581911c940d44d9d6245faca9df53fa43ef916ce96df70d0dc66b66a5cfa63e",
-      "bytes": 194762
+      "sha256": "680bfdb1e2631e02cacc5f932d0b373c8b1884669a04a4933f1ff5c8ba58be10",
+      "bytes": 203110
     },
     {
       "path": "kit/avatar/realistic-thumbs-hair.webp",

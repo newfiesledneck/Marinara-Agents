@@ -220,7 +220,7 @@ export function wornOf(look) {
   }
   return out;
 }
-const WORN_ORDER = ["bra", "panties", "bottom", "top"];
+const WORN_ORDER = ["socks", "bra", "panties", "bottom", "top"];
 
 const skins = new WeakMap();
 /**
