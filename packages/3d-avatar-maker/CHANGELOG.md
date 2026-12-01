@@ -1,5 +1,14 @@
 # 3D Avatar Maker release notes
 
+## 0.1.79 — 2026-12-01
+
+- Outerwear has its own place on the Outfit tab, worn over a top or a dress: a zip-up sweatshirt, a sweatshirt, an unzipped sweatshirt, a cardigan, a long open cardigan, a denim jacket, a bomber jacket, a leather jacket and a denim vest. Each can be changed: its edges, its front (zipped, unzipped, buttoned, open or pulled on), neckline, length, sleeves, pockets and the colour of its metal.
+
+## 0.1.78 — 2026-12-01
+
+- Shoes and boots have their own place on the Outfit tab: trainers, canvas trainers, high-tops, ballet flats, loafers, and ankle, mid-calf and knee-high boots. Each can be changed: its cut, a thin or thick sole in a colour of its own, and its style (a trainer with laces, plain, or a boot). The avatar stands on the soles.
+- Fixed: socks had a slit up the outside of each foot, behind the little toe.
+
 ## 0.1.77 — 2026-12-01
 
 - Socks and stockings have their own place on the Outfit tab: no-show, ankle, crew, knee, over-the-knee and thigh-high socks, sheer stockings (plain, with a lace top, or seamed), and sheer knee-highs. Each can be changed: its length, how it's knitted, and its top (a ribbed cuff, a welt or a band of lace).

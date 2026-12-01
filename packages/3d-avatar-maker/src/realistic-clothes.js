@@ -36,7 +36,7 @@ import { CLOTH_JOINT } from "./springs.js";
 
 const clothFile = (name) => `realistic-cloth-${name}.pack.png`;
 /** Metres each layer lies off the skin (looks.js REALISTIC_CLOTHES' layer; make_realistic.py LAYER_CLEAR). */
-export const LAYER_CLEAR = [0.0016, 0.0034, 0.006];
+export const LAYER_CLEAR = [0.0016, 0.0034, 0.006, 0.009];
 const OVER_CLOTH = 0.0022; // metres a garment is kept off one worn under it…
 const OVER_SNUG = 0.0035; // …a skin-tight or fitted one a little more, standing out over it so its shape shows (FIT_EVEN)
 // Metres from a garment worn under another within which it pushes that one out: a skirt's rings bridge the hollow of
@@ -220,7 +220,7 @@ export function wornOf(look) {
   }
   return out;
 }
-const WORN_ORDER = ["socks", "bra", "panties", "bottom", "top"];
+const WORN_ORDER = ["socks", "shoes", "bra", "panties", "bottom", "top", "outer"];
 
 const skins = new WeakMap();
 /**
@@ -1109,7 +1109,18 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
     // (Its hugging bands drawn onto the skin, drawn or hidden, where the garment was made to bridge a hollow.)
     if (kit.hug.some((share) => share > 0)) {
       allSkin ??= skinCloud(skin.meshes.map((mesh) => ({ ...shaped.get(mesh), keep: () => true })));
-      if (allSkin) hugSkin(position, allSkin, LAYER_CLEAR[garment.layer], kit.hug);
+      // (Outerwear's bands hug the skin only where nothing worn under it is near: drawn onto the skin, a sweatshirt's
+      // ribbed hem went in under a top's hem standing off the belly, further in than anything pushes it back out from.
+      // Over a top it hangs as made; at a bare wrist its cuff still draws in.)
+      const shares =
+        garment.slot === "outer" && under.length
+          ? kit.hug.map((share, p) =>
+              share > 0 && under.some((cloud) => keepClear(position.slice(p * 3, p * 3 + 3), cloud, 1, UNDER_REACH))
+                ? 0
+                : share,
+            )
+          : kit.hug;
+      if (allSkin) hugSkin(position, allSkin, LAYER_CLEAR[garment.layer], shares);
     }
     // (Any skin under the garment counts here: there's no hole in what's hidden for a point to be misjudged by. The
     // push evened over the cloth round it, as for a garment under it below: a nipple or the navel's rim pushed
@@ -1124,10 +1135,10 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
     // much as its fit lets it (FIT_EVEN; a hanging garment drapes, as a relaxed one), and then out once more where
     // that left a point under: pushed point by point, a hem over a waistband zigzagged.)
     if (under.length) {
-      const before = position.slice();
       // (Not if what's under it is set not to show through it: then it drapes over it as a relaxed one does.)
       const snug = garment.underShows > 0 && !garment.hangs && FIT_EVEN[garment.fit] < PUSH_EVEN;
       const over = snug ? OVER_SNUG : OVER_CLOTH;
+      const before = position.slice();
       for (const cloud of under) keepClear(position, cloud, over, UNDER_REACH);
       evenPush(kit, before, position, snug ? FIT_EVEN[garment.fit] : Math.max(PUSH_EVEN, FIT_EVEN[garment.fit] ?? 0));
       for (const cloud of under) keepClear(position, cloud, over, UNDER_REACH);

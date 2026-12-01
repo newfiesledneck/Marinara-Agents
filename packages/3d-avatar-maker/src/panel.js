@@ -314,7 +314,7 @@ const LOOK_SWATCHES = [
 ];
 
 /** The order the outfit's places are listed in: the outer garments first. */
-const OUTFIT_ORDER = ["top", "bottom", "socks", "bra", "panties"];
+const OUTFIT_ORDER = ["outer", "top", "bottom", "shoes", "socks", "bra", "panties"];
 
 /**
  * The panel: { tabs, side, element, render(info), setStatus(text, bad) }: the tab bar, the left column (the

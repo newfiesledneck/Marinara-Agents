@@ -26,6 +26,18 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.79",
+          "date": "2026-12-01",
+          "notes": "- Outerwear has its own place on the Outfit tab, worn over a top or a dress: a zip-up sweatshirt, a sweatshirt, an unzipped sweatshirt, a cardigan, a long open cardigan, a denim jacket, a bomber jacket, a leather jacket and a denim vest. Each can be changed: its edges, its front (zipped, unzipped, buttoned, open or pulled on), neckline, length, sleeves, pockets and the colour of its metal.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.78",
+          "date": "2026-12-01",
+          "notes": "- Shoes and boots have their own place on the Outfit tab: trainers, canvas trainers, high-tops, ballet flats, loafers, and ankle, mid-calf and knee-high boots. Each can be changed: its cut, a thin or thick sole in a colour of its own, and its style (a trainer with laces, plain, or a boot). The avatar stands on the soles.\n- Fixed: socks had a slit up the outside of each foot, behind the little toe.",
+          "highlight": false
+        },
+        {
           "version": "0.1.77",
           "date": "2026-12-01",
           "notes": "- Socks and stockings have their own place on the Outfit tab: no-show, ankle, crew, knee, over-the-knee and thigh-high socks, sheer stockings (plain, with a lace top, or seamed), and sheer knee-highs. Each can be changed: its length, how it's knitted, and its top (a ribbed cuff, a welt or a band of lace).\n- A sheer nylon fabric, for stockings.\n- The accessory packs' socks page is now called Socks from the packs, so it isn't mistaken for the Socks place.",
@@ -131,18 +143,6 @@
           "version": "0.1.60",
           "date": "2026-11-29",
           "notes": "- Stitching along waistbands, hems, pocket openings, patch pockets, flaps and belt loops runs straight and even, parallel to its edge, instead of wavering.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.59",
-          "date": "2026-11-29",
-          "notes": "- Trousers: slant front pockets, welt pockets behind and a flat button. Tailored and plaid trousers are ready-made.\n- Cargo pants and cargo shorts: bulky bellows pockets on the thighs with snapped flaps, and flapped back pockets.\n- Pants is now Jeans in the Outfit tab, with Trousers and Cargo pants beside it.\n- Back pockets sit the same distance under the waistband at every rise, so high-waisted pants no longer have them far down.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.58",
-          "date": "2026-11-29",
-          "notes": "- Pants and leggings have a Leg shape: skinny, straight, bootcut, flared or wide.\n- New ready-made pants: straight-leg, bootcut and wide-leg jeans, and flared leggings.",
           "highlight": false
         }
       ]

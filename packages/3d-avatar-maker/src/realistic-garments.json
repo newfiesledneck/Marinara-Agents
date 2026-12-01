@@ -450,6 +450,73 @@
       "width": 0.065,
       "fabric": "lace",
       "says": "A deep band of lace with a scalloped edge, as stay-up stockings have, held up by a silicone grip inside."
+    },
+    "shoe_edge": {
+      "hugs": false,
+      "layers": 2,
+      "width": 0.006,
+      "says": "The upper's edge turned in and stitched close to it."
+    },
+    "padded_collar": {
+      "hugs": false,
+      "layers": 3,
+      "width": 0.016,
+      "says": "A padded collar round the opening, as a trainer's, stitched where it's sewn on."
+    },
+    "boot_top": {
+      "hugs": false,
+      "layers": 2,
+      "width": 0.012,
+      "says": "A boot's top edge turned in and stitched in a row."
+    },
+    "sole_thin": {
+      "hugs": false,
+      "layers": 1,
+      "width": 0.016,
+      "says": "A thin sole, its edge stitched to the upper: a flat's or a dress shoe's."
+    },
+    "sole_thick": {
+      "hugs": false,
+      "layers": 1,
+      "width": 0.03,
+      "says": "A thick moulded sole with a line round its side: a trainer's or a boot's."
+    },
+    "zip": {
+      "hugs": false,
+      "layers": 2.5,
+      "width": 0.012,
+      "says": "A zip sewn in down the front: its teeth along the edge, its tape stitched down beside them in one row."
+    },
+    "placket": {
+      "hugs": false,
+      "layers": 3,
+      "width": 0.032,
+      "says": "A front band, the cloth turned back on itself and topstitched along both edges: the buttons sit on it."
+    },
+    "button_band": {
+      "hugs": false,
+      "layers": 1.8,
+      "width": 0.028,
+      "says": "A ribbed knit band down the front, knitted on, lying flat: the buttons sit on it."
+    },
+    "collar_rib": {
+      "hugs": true,
+      "gathers": 0.002,
+      "layers": 1.6,
+      "width": 0.045,
+      "says": "A ribbed knit collar band, knitted on: no stitches."
+    },
+    "jacket_band": {
+      "hugs": false,
+      "layers": 2.5,
+      "width": 0.042,
+      "says": "A jacket's waistband, sewn on and topstitched along both edges."
+    },
+    "cuff": {
+      "hugs": false,
+      "layers": 2.5,
+      "width": 0.05,
+      "says": "A jacket's cuff, sewn on and topstitched along both edges."
     }
   },
   "slots": [
@@ -457,7 +524,9 @@
     ["panties", "Panties"],
     ["top", "Top"],
     ["bottom", "Bottom"],
-    ["socks", "Socks"]
+    ["socks", "Socks"],
+    ["shoes", "Shoes"],
+    ["outer", "Outerwear"]
   ],
   "families": {
     "bra": {
@@ -3314,6 +3383,647 @@
           ]
         }
       }
+    },
+    "shoes": {
+      "slot": "shoes",
+      "layer": 0,
+      "built": {
+        "top": {
+          "at": "knee",
+          "by": -0.04
+        }
+      },
+      "edges": {
+        "top": {
+          "type": "topline",
+          "label": "Top line",
+          "at": "floor",
+          "by": 0.055,
+          "heel": 0.015,
+          "front": 0.025,
+          "throat": 0.13
+        },
+        "sole": {
+          "type": "level",
+          "label": "Sole",
+          "keep": "above",
+          "at": "floor",
+          "by": -0.023
+        }
+      },
+      "finish": {
+        "top": "padded_collar",
+        "sole": "sole_thick"
+      },
+      "picture": "sneaker",
+      "base": "thick",
+      "bases": {
+        "thin": {
+          "sole": 0.009
+        },
+        "thick": {
+          "sole": 0.022
+        }
+      },
+      "options": {
+        "cut": {
+          "label": "Cut",
+          "says": "How high the shoe comes: a flat open over the top of the foot, a low shoe under the ankle bones, a high-top over them, or a boot to the ankle, mid-calf or the knee.",
+          "values": [
+            [
+              "flat",
+              "Flat",
+              {
+                "top": {
+                  "at": "floor",
+                  "by": 0.032,
+                  "heel": 0.018,
+                  "front": 0,
+                  "throat": 0.075
+                }
+              }
+            ],
+            [
+              "low",
+              "Low",
+              {
+                "top": {
+                  "at": "floor",
+                  "by": 0.055,
+                  "heel": 0.015,
+                  "front": 0.025,
+                  "throat": 0.13
+                }
+              }
+            ],
+            [
+              "high_top",
+              "High-top",
+              {
+                "top": {
+                  "at": "ankle",
+                  "by": 0.035,
+                  "heel": 0,
+                  "front": 0,
+                  "throat": null
+                }
+              }
+            ],
+            [
+              "ankle_boot",
+              "Ankle boot",
+              {
+                "top": {
+                  "at": "ankle",
+                  "by": 0.065,
+                  "heel": 0,
+                  "front": 0,
+                  "throat": null
+                }
+              }
+            ],
+            [
+              "mid_calf",
+              "Mid-calf boot",
+              {
+                "top": {
+                  "between": ["ankle", "knee"],
+                  "share": 0.45,
+                  "heel": 0,
+                  "front": 0,
+                  "throat": null
+                }
+              }
+            ],
+            [
+              "knee",
+              "Knee-high boot",
+              {
+                "top": {
+                  "at": "knee",
+                  "by": -0.05,
+                  "heel": 0,
+                  "front": 0,
+                  "throat": null
+                }
+              }
+            ]
+          ]
+        },
+        "sole": {
+          "label": "Sole",
+          "says": "How thick the sole is: thin, as a flat's or a dress shoe's, or thick, as a trainer's or a boot's.",
+          "values": [
+            [
+              "thick",
+              "Thick",
+              {
+                "base": "thick",
+                "finish": {
+                  "sole": "sole_thick"
+                },
+                "sole": {
+                  "at": "floor",
+                  "by": -0.023
+                }
+              }
+            ],
+            [
+              "thin",
+              "Thin",
+              {
+                "base": "thin",
+                "finish": {
+                  "sole": "sole_thin"
+                },
+                "sole": {
+                  "at": "floor",
+                  "by": -0.01
+                }
+              }
+            ]
+          ]
+        },
+        "style": {
+          "label": "Style",
+          "says": "How it's made: plain, stitched round over the sole; a trainer, with a toe cap, laces up the instep and a padded collar; or a boot, with a toe cap and a seam up the back.",
+          "values": [
+            [
+              "sneaker",
+              "Trainer",
+              {
+                "picture": "sneaker",
+                "finish": {
+                  "top": "padded_collar"
+                }
+              }
+            ],
+            [
+              "plain",
+              "Plain",
+              {
+                "picture": "plain",
+                "finish": {
+                  "top": "shoe_edge"
+                }
+              }
+            ],
+            [
+              "boot",
+              "Boot",
+              {
+                "picture": "boot",
+                "finish": {
+                  "top": "boot_top"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "outer": {
+      "fits": true,
+      "hangs": true,
+      "slot": "outer",
+      "layer": 3,
+      "built": {
+        "neck": {
+          "type": "level",
+          "at": "shoulder",
+          "by": 0.055,
+          "dip": 0.045,
+          "dipWide": 0.1
+        },
+        "arm": {
+          "sleeve": 0.475
+        },
+        "hem": {
+          "at": "crotch",
+          "by": -0.17
+        },
+        "front": {
+          "open": 0
+        }
+      },
+      "edges": {
+        "neck": {
+          "type": "neckline",
+          "label": "Neckline",
+          "shape": "round",
+          "front": 0.15,
+          "back": 0.04,
+          "width": 0.078,
+          "square": 2.2
+        },
+        "arm": {
+          "type": "sleeve",
+          "label": "Cuffs and armholes",
+          "sleeve": 0.46,
+          "strap": 0.05,
+          "drop": 0.04
+        },
+        "hem": {
+          "type": "level",
+          "label": "Hem",
+          "at": "hips",
+          "by": -0.02,
+          "keep": "above"
+        },
+        "front": {
+          "type": "front",
+          "label": "Front",
+          "open": 0.0008
+        }
+      },
+      "finish": {
+        "neck": "narrow_rib",
+        "arm": "rib",
+        "hem": "rib",
+        "front": "button_band"
+      },
+      "picture": "plain",
+      "options": {
+        "style": {
+          "label": "Edges",
+          "says": "How its edges are finished: ribbed cuffs and hem (a sweatshirt), a wide ribbed collar too (a bomber), knitted bands (a cardigan), sewn-on bands topstitched (a denim jacket), or deep hems turned under (a leather jacket).",
+          "values": [
+            [
+              "ribbed",
+              "Ribbed cuffs and hem",
+              {
+                "finish": {
+                  "neck": "narrow_rib",
+                  "arm": "rib",
+                  "hem": "rib",
+                  "front": "button_band"
+                }
+              }
+            ],
+            [
+              "bomber",
+              "Ribbed collar, cuffs and hem",
+              {
+                "finish": {
+                  "neck": "collar_rib",
+                  "arm": "rib",
+                  "hem": "rib",
+                  "front": "button_band"
+                }
+              }
+            ],
+            [
+              "knit",
+              "Knitted bands",
+              {
+                "finish": {
+                  "neck": "button_band",
+                  "arm": "rib",
+                  "hem": "rib",
+                  "front": "button_band"
+                }
+              }
+            ],
+            [
+              "tailored",
+              "Sewn-on bands",
+              {
+                "finish": {
+                  "neck": "placket",
+                  "arm": "cuff",
+                  "hem": "jacket_band",
+                  "front": "placket"
+                }
+              }
+            ],
+            [
+              "clean",
+              "Turned under",
+              {
+                "finish": {
+                  "neck": "blind_hem",
+                  "arm": "blind_hem",
+                  "hem": "blind_hem",
+                  "front": "blind_hem"
+                }
+              }
+            ]
+          ]
+        },
+        "front": {
+          "label": "Front",
+          "says": "How it closes down the front: pulled on over the head, zipped up, unzipped and hanging open, buttoned (metal or horn buttons), or open with nothing to close it.",
+          "values": [
+            [
+              "zip",
+              "Zipped",
+              {
+                "front": {
+                  "open": 0.0008
+                },
+                "finish": {
+                  "front": "zip"
+                },
+                "fasten": "zip"
+              }
+            ],
+            [
+              "unzipped",
+              "Unzipped, open",
+              {
+                "front": {
+                  "open": 0.04
+                },
+                "finish": {
+                  "front": "zip"
+                },
+                "fasten": "zip_low"
+              }
+            ],
+            [
+              "buttons",
+              "Metal buttons",
+              {
+                "front": {
+                  "open": 0.0008
+                },
+                "fasten": "button"
+              }
+            ],
+            [
+              "flat_buttons",
+              "Buttons",
+              {
+                "front": {
+                  "open": 0.0008
+                },
+                "fasten": "flat"
+              }
+            ],
+            [
+              "open",
+              "Open",
+              {
+                "front": {
+                  "open": 0.045
+                }
+              }
+            ],
+            [
+              "pullover",
+              "Pullover",
+              {
+                "front": {
+                  "open": 0
+                }
+              }
+            ]
+          ]
+        },
+        "neck": {
+          "label": "Neckline",
+          "says": "Its neckline: round, a V, a deep V (a cardigan's), or a collar standing up round the neck.",
+          "values": [
+            [
+              "crew",
+              "Crew",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.15,
+                  "back": 0.04,
+                  "width": 0.078,
+                  "square": 2.2
+                }
+              }
+            ],
+            [
+              "v",
+              "V",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.24,
+                  "back": 0.05,
+                  "width": 0.085,
+                  "square": 1.15
+                }
+              }
+            ],
+            [
+              "deep_v",
+              "Deep V",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.3,
+                  "back": 0.055,
+                  "width": 0.09,
+                  "square": 1.1
+                }
+              }
+            ],
+            [
+              "stand",
+              "Stand-up collar",
+              {
+                "neck": {
+                  "type": "level",
+                  "at": "shoulder",
+                  "by": 0.045,
+                  "dip": 0.045,
+                  "dipWide": 0.1
+                }
+              }
+            ]
+          ]
+        },
+        "length": {
+          "label": "Length",
+          "says": "Where the hem is. Under the hips it hangs straight down from them, over the thighs.",
+          "values": [
+            [
+              "cropped",
+              "Cropped at the waist",
+              {
+                "hem": {
+                  "at": "waist",
+                  "by": -0.01
+                }
+              }
+            ],
+            [
+              "short",
+              "Short, over the hip bones",
+              {
+                "hem": {
+                  "at": "navel",
+                  "by": -0.085
+                }
+              }
+            ],
+            [
+              "hip",
+              "To the hips",
+              {
+                "hem": {
+                  "at": "hips",
+                  "by": -0.02
+                }
+              }
+            ],
+            [
+              "long",
+              "Long, over the seat",
+              {
+                "hem": {
+                  "at": "crotch",
+                  "by": -0.06
+                }
+              }
+            ],
+            [
+              "thigh",
+              "To mid-thigh",
+              {
+                "hem": {
+                  "at": "crotch",
+                  "by": -0.16
+                }
+              }
+            ]
+          ]
+        },
+        "sleeves": {
+          "label": "Sleeves",
+          "says": "Sleeves of a length, or none (a vest), the armholes cut deep for what's worn under it.",
+          "values": [
+            [
+              "long",
+              "Long sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.46
+                }
+              }
+            ],
+            [
+              "three_quarter",
+              "Three-quarter sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.33
+                }
+              }
+            ],
+            [
+              "short",
+              "Short sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.16
+                }
+              }
+            ],
+            [
+              "sleeveless",
+              "Sleeveless",
+              {
+                "arm": {
+                  "sleeve": 0,
+                  "strap": 0.05,
+                  "drop": 0.04
+                }
+              }
+            ]
+          ]
+        },
+        "pockets": {
+          "label": "Seams and pockets",
+          "says": "What's sewn on it: plain seams, a kangaroo pocket across the front (shown to the hips' length), or a denim jacket's yoke, panel seams and flapped chest pockets, all topstitched.",
+          "values": [
+            [
+              "plain",
+              "Plain seams",
+              {
+                "picture": "plain"
+              }
+            ],
+            [
+              "pouch",
+              "Kangaroo pocket",
+              {
+                "picture": "pouch"
+              }
+            ],
+            [
+              "trucker",
+              "Yoke and chest pockets",
+              {
+                "picture": "trucker"
+              }
+            ]
+          ]
+        },
+        "metal": {
+          "label": "Metal",
+          "says": "The colour of its zip or its metal buttons. Horn buttons stay as they are.",
+          "onlyWith": {
+            "front": ["zip", "unzipped", "buttons"]
+          },
+          "values": [
+            [
+              "brass",
+              "Brass",
+              {
+                "metal": "brass"
+              }
+            ],
+            [
+              "silver",
+              "Silver",
+              {
+                "metal": "silver"
+              }
+            ],
+            [
+              "gold",
+              "Gold",
+              {
+                "metal": "gold"
+              }
+            ],
+            [
+              "antique",
+              "Antique brass",
+              {
+                "metal": "antique"
+              }
+            ],
+            [
+              "copper",
+              "Copper",
+              {
+                "metal": "copper"
+              }
+            ],
+            [
+              "gunmetal",
+              "Gunmetal",
+              {
+                "metal": "gunmetal"
+              }
+            ],
+            [
+              "black",
+              "Black",
+              {
+                "metal": "black"
+              }
+            ]
+          ]
+        }
+      }
     }
   },
   "kinds": [
@@ -3427,6 +4137,21 @@
       ]
     },
     {
+      "name": "shoes",
+      "label": "Shoes and boots",
+      "says": "Trainers, high-tops, flats, loafers, and boots to the ankle, mid-calf or the knee.",
+      "presets": [
+        "trainers",
+        "canvas_trainers",
+        "high_tops",
+        "ballet_flats",
+        "loafers",
+        "ankle_boots",
+        "mid_calf_boots",
+        "knee_boots"
+      ]
+    },
+    {
       "name": "bra",
       "label": "Bra",
       "says": "Bras from plunge to sports, with choices of cups, band, straps and edges.",
@@ -3462,6 +4187,24 @@
         "brazilian",
         "hipster"
       ]
+    },
+    {
+      "name": "sweatshirt",
+      "label": "Sweatshirt",
+      "says": "A fleece sweatshirt worn over a top: pulled over the head or zipped up, with ribbed cuffs and hem.",
+      "presets": ["zip_sweatshirt", "sweatshirt", "unzipped_sweatshirt"]
+    },
+    {
+      "name": "cardigan",
+      "label": "Cardigan",
+      "says": "A knitted cardigan worn over a top: buttoned with a V neck, or long and open.",
+      "presets": ["cardigan", "long_cardigan"]
+    },
+    {
+      "name": "jacket",
+      "label": "Jacket",
+      "says": "A jacket worn over a top: a denim jacket, a bomber, a leather jacket or a denim vest.",
+      "presets": ["denim_jacket", "bomber_jacket", "leather_jacket", "denim_vest"]
     }
   ],
   "presets": [
@@ -4550,6 +5293,289 @@
       "fabric": "nylon",
       "colour": "#6b5546",
       "says": "Sheer nylon to under the knee."
+    },
+    {
+      "name": "trainers",
+      "label": "Trainers",
+      "family": "shoes",
+      "options": {
+        "cut": "low",
+        "sole": "thick",
+        "style": "sneaker"
+      },
+      "fabric": "leather_smooth",
+      "colour": "#f1f0ec",
+      "says": "White leather trainers on a white sole.",
+      "trims": {
+        "sole": "#f6f5f1"
+      }
+    },
+    {
+      "name": "canvas_trainers",
+      "label": "Canvas trainers",
+      "family": "shoes",
+      "options": {
+        "cut": "low",
+        "sole": "thick",
+        "style": "sneaker"
+      },
+      "fabric": "twill",
+      "colour": "#22283a",
+      "says": "Navy canvas trainers on a white sole.",
+      "trims": {
+        "sole": "#f3f1ea"
+      }
+    },
+    {
+      "name": "high_tops",
+      "label": "High-tops",
+      "family": "shoes",
+      "options": {
+        "cut": "high_top",
+        "sole": "thick",
+        "style": "sneaker"
+      },
+      "fabric": "twill",
+      "colour": "#a3262c",
+      "says": "Canvas trainers over the ankle.",
+      "trims": {
+        "sole": "#f3f1ea"
+      }
+    },
+    {
+      "name": "ballet_flats",
+      "label": "Ballet flats",
+      "family": "shoes",
+      "options": {
+        "cut": "flat",
+        "sole": "thin",
+        "style": "plain"
+      },
+      "fabric": "leather_smooth",
+      "colour": "#1c1a1e",
+      "says": "Flats open over the top of the foot.",
+      "trims": {
+        "sole": "#231f1d"
+      }
+    },
+    {
+      "name": "loafers",
+      "label": "Loafers",
+      "family": "shoes",
+      "options": {
+        "cut": "low",
+        "sole": "thin",
+        "style": "plain"
+      },
+      "fabric": "leather_smooth",
+      "colour": "#5b3523",
+      "says": "Brown leather loafers.",
+      "trims": {
+        "sole": "#2a1d16"
+      }
+    },
+    {
+      "name": "ankle_boots",
+      "label": "Ankle boots",
+      "family": "shoes",
+      "options": {
+        "cut": "ankle_boot",
+        "sole": "thick",
+        "style": "boot"
+      },
+      "fabric": "leather_smooth",
+      "colour": "#2a211c",
+      "says": "Leather boots to over the ankle.",
+      "trims": {
+        "sole": "#17120f"
+      }
+    },
+    {
+      "name": "mid_calf_boots",
+      "label": "Mid-calf boots",
+      "family": "shoes",
+      "options": {
+        "cut": "mid_calf",
+        "sole": "thick",
+        "style": "boot"
+      },
+      "fabric": "leather_pebbled",
+      "colour": "#4a3123",
+      "says": "Pebbled leather boots to mid-calf.",
+      "trims": {
+        "sole": "#1c1511"
+      }
+    },
+    {
+      "name": "knee_boots",
+      "label": "Knee-high boots",
+      "family": "shoes",
+      "options": {
+        "cut": "knee",
+        "sole": "thin",
+        "style": "boot"
+      },
+      "fabric": "leather_smooth",
+      "colour": "#151317",
+      "says": "Smooth leather boots to the knee.",
+      "trims": {
+        "sole": "#141215"
+      }
+    },
+    {
+      "name": "zip_sweatshirt",
+      "label": "Zip-up sweatshirt",
+      "family": "outer",
+      "options": {
+        "style": "ribbed",
+        "front": "zip",
+        "neck": "crew",
+        "length": "hip",
+        "sleeves": "long",
+        "pockets": "pouch",
+        "metal": "silver"
+      },
+      "fabric": "fleece",
+      "colour": "#77797e",
+      "says": "A grey fleece sweatshirt zipped up the front, with a kangaroo pocket and ribbed cuffs and hem."
+    },
+    {
+      "name": "sweatshirt",
+      "label": "Sweatshirt",
+      "family": "outer",
+      "options": {
+        "style": "ribbed",
+        "front": "pullover",
+        "neck": "crew",
+        "length": "hip",
+        "sleeves": "long",
+        "pockets": "plain"
+      },
+      "fabric": "fleece",
+      "colour": "#b9b0a2",
+      "says": "A crew-neck fleece sweatshirt pulled on over the head, with ribbed cuffs and hem."
+    },
+    {
+      "name": "unzipped_sweatshirt",
+      "label": "Unzipped sweatshirt",
+      "family": "outer",
+      "options": {
+        "style": "ribbed",
+        "front": "unzipped",
+        "neck": "crew",
+        "length": "hip",
+        "sleeves": "long",
+        "pockets": "pouch",
+        "metal": "silver"
+      },
+      "fabric": "fleece",
+      "colour": "#2b2d33",
+      "says": "A zip-up fleece sweatshirt worn unzipped and hanging open."
+    },
+    {
+      "name": "cardigan",
+      "label": "Cardigan",
+      "family": "outer",
+      "options": {
+        "style": "knit",
+        "front": "flat_buttons",
+        "neck": "v",
+        "length": "hip",
+        "sleeves": "long",
+        "pockets": "plain"
+      },
+      "fabric": "sweater",
+      "colour": "#c8b393",
+      "says": "A V-neck knitted cardigan buttoned down the front, with ribbed cuffs and hem."
+    },
+    {
+      "name": "long_cardigan",
+      "label": "Long open cardigan",
+      "family": "outer",
+      "options": {
+        "style": "knit",
+        "front": "open",
+        "neck": "deep_v",
+        "length": "thigh",
+        "sleeves": "long",
+        "pockets": "plain"
+      },
+      "fabric": "chunky_knit",
+      "colour": "#8b8780",
+      "says": "A long chunky-knit cardigan worn open, to mid-thigh."
+    },
+    {
+      "name": "denim_jacket",
+      "label": "Denim jacket",
+      "family": "outer",
+      "options": {
+        "style": "tailored",
+        "front": "buttons",
+        "neck": "stand",
+        "length": "short",
+        "sleeves": "long",
+        "pockets": "trucker",
+        "metal": "copper"
+      },
+      "fabric": "denim",
+      "colour": "#4d6d96",
+      "says": "A denim jacket with a yoke, panel seams and flapped chest pockets, topstitched in gold, buttoned with metal buttons."
+    },
+    {
+      "name": "bomber_jacket",
+      "label": "Bomber jacket",
+      "family": "outer",
+      "options": {
+        "style": "bomber",
+        "front": "zip",
+        "neck": "stand",
+        "length": "short",
+        "sleeves": "long",
+        "pockets": "plain",
+        "metal": "gunmetal"
+      },
+      "fabric": "satin",
+      "colour": "#454d38",
+      "trims": {
+        "neck": "#1e1f1d",
+        "arm": "#1e1f1d",
+        "hem": "#1e1f1d"
+      },
+      "says": "A zipped bomber jacket in shiny satin, with a ribbed collar, cuffs and hem."
+    },
+    {
+      "name": "leather_jacket",
+      "label": "Leather jacket",
+      "family": "outer",
+      "options": {
+        "style": "clean",
+        "front": "zip",
+        "neck": "stand",
+        "length": "short",
+        "sleeves": "long",
+        "pockets": "plain",
+        "metal": "silver"
+      },
+      "fabric": "leather_smooth",
+      "colour": "#1d1b1b",
+      "says": "A smooth leather jacket zipped up to its stand-up collar, its edges turned under."
+    },
+    {
+      "name": "denim_vest",
+      "label": "Denim vest",
+      "family": "outer",
+      "options": {
+        "style": "tailored",
+        "front": "buttons",
+        "neck": "crew",
+        "length": "short",
+        "sleeves": "sleeveless",
+        "pockets": "trucker",
+        "metal": "copper"
+      },
+      "fabric": "denim",
+      "colour": "#5a7aa3",
+      "says": "A sleeveless denim jacket, its armholes cut deep, buttoned with metal buttons."
     }
   ]
 }

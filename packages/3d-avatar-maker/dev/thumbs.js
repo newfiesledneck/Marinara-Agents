@@ -179,8 +179,8 @@ const MAKERS = {
       });
       const hips = boneAt(figure, "hips");
       if (box.isEmpty()) return aim({ low: hips.y - 0.4, high: hips.y + 0.4, x: hips.x, z: hips.z });
-      // (A small garment gets a little of the body round it; a pair of low socks, both feet.)
-      const span = Math.max(box.max.y - box.min.y, slot === "socks" ? box.max.x - box.min.x : 0, 0.3);
+      // (A small garment gets a little of the body round it; a pair of low socks or shoes, both feet.)
+      const span = Math.max(box.max.y - box.min.y, slot === "socks" || slot === "shoes" ? box.max.x - box.min.x : 0, 0.3);
       const middle = (box.max.y + box.min.y) / 2;
       aim({ low: middle - span / 2, high: middle + span / 2, x: hips.x, z: hips.z, turn: 0.35, margin: 1.15 });
     });
