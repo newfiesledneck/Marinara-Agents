@@ -1892,6 +1892,40 @@ for (const figure of Object.values(made)) figure.dispose();
   }
   // Clothes on this body: each garment worn and weighted, the skin under it not drawn, and over a heavy build
   // still outside the skin.
+  // A wide leg's hem hangs round, as made: its band isn't drawn in to the skin (realistic-clothes.js HUG_MADE). Drawn
+  // in from further than the skin cloud surely reaches, some of it was and some wasn't, a flap at each side seam.
+  {
+    const figure = await createAvatar(
+      start({
+        realHair: "none",
+        realWear: { bottom: { item: "leggings", options: { legs: "wide", length: "bike" } } },
+      }),
+      "Test",
+      "auto",
+    );
+    const { position } = mesh(figure, "cloth-leggings").geometry.attributes;
+    let hem = Infinity;
+    for (let i = 0; i < position.count; i++) hem = Math.min(hem, position.getY(i));
+    const ring = [];
+    for (let i = 0; i < position.count; i++)
+      if (position.getX(i) > 0.03 && position.getY(i) < hem + 0.012) ring.push([position.getX(i), position.getZ(i)]);
+    const [cx, cz] = [0, 1].map((c) => ring.reduce((sum, point) => sum + point[c], 0) / ring.length);
+    // (How far each point stands out past the cloth round it, within 15° either side: a flap is a spike.)
+    const round = ring.map(([x, z]) => [Math.atan2(z - cz, x - cx), Math.hypot(x - cx, z - cz)]);
+    let spike = 0;
+    for (const [angle, reach] of round) {
+      const beside = round
+        .filter(([other]) => Math.abs(Math.atan2(Math.sin(other - angle), Math.cos(other - angle))) < 0.26)
+        .map(([, other]) => other)
+        .sort((a, b) => a - b);
+      spike = Math.max(spike, reach - beside[Math.floor(beside.length / 2)]);
+    }
+    assert.ok(
+      spike < 0.006,
+      `a wide leg's hem hangs round, no flap at its seams (${(spike * 1000).toFixed(1)} mm out past the cloth beside it)`,
+    );
+    figure.dispose?.();
+  }
   {
     const { BufferGeometry, Color, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, SRGBColorSpace } =
       await import("three");

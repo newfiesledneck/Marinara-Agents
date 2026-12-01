@@ -94,6 +94,12 @@ const SWINGS = 0.035;
 const SWING_EVEN = 8; // times each point's share on the chains is evened out with the cloth round it
 // Metres past a hugging finish's band over which the cloth goes from hugging the skin to lying as made (hugSkin).
 const HUG_EASE = 0.03;
+// Metres off the skin, as made, within which a hugging band draws in all of it, easing to none at the second: a band
+// made close to the body hugs it (a cheeky leg across the fold under the buttocks, a cuff); one made to stand off it,
+// a wide leg's hem, hangs as made. The second is as far as the skin cloud's search is sure to reach (drape.js CELL,
+// a cell either side): drawn in from further, some of a wide leg's hem found the skin and some didn't, and it stood
+// out at the side seams in a flap.
+const HUG_MADE = [0.014, 0.02];
 const HEM_EASE = 0.003; // metres past a hem its doubled cloth eases back to one layer over
 const THICK_MOST = 0.008;
 const SOLID_SPAN = 0.011; // metres across a garment narrower than which a cut-out band (lace) is drawn solid (withDetail)…
@@ -611,7 +617,9 @@ function garmentKit(body, family, variant) {
               blouse[mesh.start + p] = finish.gathers * Math.sin(Math.PI * past);
             if (!finish.hugs) continue;
             const t = Math.min(1, Math.max(0, (hem[p * 3] - width) / HUG_EASE));
-            hug[mesh.start + p] = 1 - t * t * (3 - 2 * t);
+            const off = Math.min(1, Math.max(0, (above[mesh.start + p] - HUG_MADE[0]) / (HUG_MADE[1] - HUG_MADE[0])));
+            const made = 1 - off * off * (3 - 2 * off);
+            hug[mesh.start + p] = (1 - t * t * (3 - 2 * t)) * made;
           }
         }
       }
