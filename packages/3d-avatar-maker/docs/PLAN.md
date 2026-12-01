@@ -2132,6 +2132,16 @@ The user asked for the clothes to move to the clothing pack, the maker keeping a
   garments for when it's installed.
 - The avatar build reads the packs before its clothes, accessories or not.
 
+## Cleared out: the unused MakeHuman material
+
+The user asked for the MakeHuman pieces and code nothing uses to go. Left: the eye pictures, and the accessory pack's
+97 community pieces with their source models (`make_accessories.py` refits them from the retired Female body, read
+from the git history). Removed: the clothing pack's 194 source models (`assets/models/packs/3d-avatar-maker-wardrobe-clothes`,
+651 MB) and the accessory pack's 14 card hair styles, which nothing read; and from `docs/MAKEHUMAN-PACKS.md`, the
+passes that built the retired bodies' clothes, skins, shapes, nails, brows and hair (its licence table and the
+excluded lists stay). The code had none left to remove: what mentions MakeHuman reads the eye pictures, or opens a
+look saved for the retired bodies.
+
 ## Next, in order
 
 1. **New items** (the user's order: after more options): one-pieces (swimsuits, bodysuits, rompers, overalls);
