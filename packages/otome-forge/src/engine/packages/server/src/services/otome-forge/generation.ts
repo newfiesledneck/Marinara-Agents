@@ -124,9 +124,17 @@ export interface GenerateJsonResult<T> {
   model: string;
 }
 
-/** The connection a job uses: its own, else narration's; null when the world names none. */
+/**
+ * The connection a job uses: its own, else narration's (image prompts: Messages', then narration's); null when the world
+ * names none.
+ */
 export function resolveConnectionId(world: Pick<World, "connections"> | null, job: GenerationJob): string | null {
-  return world?.connections[job] || world?.connections.narration || null;
+  return (
+    world?.connections[job] ||
+    (job === "imagePrompts" ? world?.connections.chat : "") ||
+    world?.connections.narration ||
+    null
+  );
 }
 
 const REFUSAL =
@@ -216,7 +224,7 @@ async function resolveModel(deps: GenerationDeps, connectionId: string): Promise
     return await deps.runtime.languageModels.resolveForRequest({ connectionId });
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    throw new OtomeForgeError(503, `Otome Forge could not use connection ${connectionId}: ${reason}`, "no-connection");
+    throw new OtomeForgeError(503, `Otome Hearth could not use connection ${connectionId}: ${reason}`, "no-connection");
   }
 }
 

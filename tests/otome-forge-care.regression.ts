@@ -570,7 +570,7 @@ test("an unexpected failure of a care request is a plain 500 that is never logge
   const call = careRoutes({ ...t.deps, store: broken }, "r-care13-aaaaaa");
   const result = await call("POST", "/runs/:run/care-note", { body: { li: KAI, careLine: DAY_TWO } });
   assert.equal(result.status, 500);
-  assert.deepEqual(result.body, { error: "Otome Forge could not complete the request." });
+  assert.deepEqual(result.body, { error: "Otome Hearth could not complete the request." });
   assert.equal(result.headers["cache-control"], "no-store");
   assert.deepEqual(t.logs, [], "createHandle would log the care-note path; the route keeps it out of the log");
   assert.deepEqual(writtenAtDefault(t.logs), []);
@@ -597,12 +597,16 @@ test("the client's speak request for a caring message carries no cacheKey, so th
   assert.deepEqual(careSpeakOptions(), { cache: false });
 });
 
-test("P27's checks keep the note to comfort: short, no question, nothing about absence, nothing medical", () => {
+test("P27's checks keep the note to comfort: short, no question, nothing medical", () => {
   assert.deepEqual(checkCareNote({ note: `  “${WARM}”  ` }), { note: WARM });
   assert.match(String(checkCareNote({ note: "word ".repeat(41) })), /40 words or fewer/);
   assert.match(String(checkCareNote({ note: "One. Two. Three. Four." })), /3 sentences/);
   assert.match(String(checkCareNote({ note: "Do you want tea?" })), /question/);
-  assert.match(String(checkCareNote({ note: "Welcome back. Rest here." })), /away/);
+  assert.deepEqual(
+    checkCareNote({ note: "Welcome back. Rest here." }),
+    { note: "Welcome back. Rest here." },
+    "a note about the protagonist being away is kept",
+  );
   for (const note of [
     "Take two ibuprofen and rest.",
     "I brought painkillers and tea.",

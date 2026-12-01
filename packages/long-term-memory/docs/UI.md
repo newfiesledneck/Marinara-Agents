@@ -210,6 +210,12 @@ open until toggled. Back up downloads
 current and incoming counts, then Replace with this backup asks the host "Replace Long-Term Memory data?". A restore
 replaces the whole vault and the settings, so it drops the open draft and the selection and refetches everything
 (Memory Settings refills its forms when it opens). Their results are toasts; the Restore preview stays in the panel.
+The same menu holds Tidy with AI, Link memories, People and Find story dates (`onboarding/FindStoryDates.tsx`,
+`data-ltm-vault-story-dates`). Find story dates opens a dialog like Tidy with AI's. It shows the connection it will use
+and how many chat pieces are not checked yet (a chat summary counts and is listed as a piece). Start reads one batch. Each row names its piece, then
+`date · where from · "quote"`, and each time jump reads `"quote" → +3 weeks → Day 23 · Friday`, with "(implied)" for a
+new morning the text implies. Leave out drops a row from the save, and a folded list shows what the checks dropped, with
+the reason. Save writes the kept rows, a toast gives the counts, and Check the next batch reads the next batch.
 When the integrity check finds a problem, a warning bar above the memory list reads "N memories need fixing · Fix"
 (`vault/useVaultFix.tsx`; N counts the memories the issues name, and a problem with no memory, such as a stale index,
 reads "Recall data needs fixing"). Fix opens the Vault Maintenance panel under the header: the integrity state, each
@@ -243,6 +249,10 @@ The memory's side panel is called Memory info wherever it opens: the toggle in t
 memory header (`aria-pressed`, no `aria-label`, so its accessible name is its visible
 label) and the narrow-layout pane tab. Its first section is named for what it holds,
 Keywords and links.
+Record info has a Story date row (`vault/StoryDateLine.tsx`, `data-ltm-record-story-date`): the date, then where it
+came from (World State, Game clock, message date, found in the text with its quote, counted, typed by you, or not worked
+out yet). Edit takes free text and saves it at once as the user's own date, apart from the editor's Save; Clear shows
+only when the user typed the date.
 The workbench distinguishes read-only
 source notes from editable memories and keeps validation, evidence, freshness,
 confidence, subjects, links, keywords, and availability visible as applicable.
@@ -318,7 +328,8 @@ if any is blocked, nothing is added and the preflight lines stay on screen above
 a batch button reading "Add selected (N)" for the ready ones. The identity-lock
 reason is one visible line at the top of the queue, and the Review tab badge
 counts the memories still waiting (`mutations` from the pending-count route),
-not the suggestion sources. Accept and skip use preflight and report applied, skipped,
+including those a read could not save (placeholder drops excluded), not the
+suggestion sources. Accept and skip use preflight and report applied, skipped,
 blocked, failed, and index-rebuild results separately. Re-extraction and
 rejected-suggestion cleanup preserve access to relevant diagnostics. A source row's rejected
 suggestions sit behind one small "N rejected" chip (at least 2.75rem tall, no box of its own) that opens a plain list with
@@ -345,7 +356,8 @@ Sources is one column inside its card: the filters, then the list. Choosing a ro
 preview inline, right under it, as a region the row's button owns (`aria-expanded`,
 `aria-controls`); choosing the row again or pressing Esc closes it and focus returns to the row. An
 imported row's region also holds what the old Details pane held (Open source memory, Review related
-drafts, Re-extract, Manage source). A lorebook opens the same way, with its entries under it. Search,
+drafts, Re-extract, Manage source). A chat piece's region also lists the time jumps Find story dates stored for it
+(`sources/StoryJumps.tsx`), each with Remove. A lorebook opens the same way, with its entries under it. Search,
 chat type with Reload, the Ready / Imported status tabs and Find sources in wrap in one row above the
 list. Find sources in carries its hint under the picker ("Limit imports to this chat and its related scope." or
 "Search every available character, lorebook, and chat."), read with the picker, no (i). Import detail (Standard or Detailed, with a one-line hint for Detailed) closes the card.
@@ -371,6 +383,10 @@ also shows an avatar (initials of the chat's first character, else of the chat o
 line, "{who} · {n} messages · Imports as {mode}". Each part comes from what the preview and scope targets already
 carry, so a part the client does not have is left out: who needs exactly one chat with that name, the count (the span of
 message numbers) needs a message range, and the mode shows only on chat and message rows. A row with no part keeps its summary.
+A branch's summary is covered when a source memory of a related chat (one whose messages up to the
+fork the branch shares) already holds every message it summarises. A covered row sits under Imported with the
+Current chip and no checkbox, Import all new and Select all skip it, and its region shows "Already saved from
+{memory}", which opens that memory. Its Import button still imports it on request.
 Every source list (the lorebook browser and the flat lists) uses one navigator bar
 (`SourceNavigatorBar`): title and count, the Select toggle, search, Mode, Reload and the
 Ready / Imported status tabs, with each list's own parts (the messages summary note,
@@ -388,6 +404,10 @@ never imported uses its chat's size. When the selected chat also has summaries,
 it says that importing both can repeat memories in review. A chat with branches
 adds a Branch menu (this branch, each other branch, All branches); it filters
 the list to a branch's history, and the destination stays the whole chat.
+A branch's history includes a parent's imported piece whose copies are recorded as hidden in that branch, since the
+branch makes no piece of its own for them. The row keeps the parent's name and actions. Background import lists only
+the branch's own pieces. A piece that skips messages is titled by the runs it holds ("messages 1-4, 9-12"); its row
+still shows the first and last number.
 A branch recalls the memories saved from the messages it copied, and its parent
 recalls the branch's memories of those messages; a memory from a piece crossing
 the fork stays with its own chat.
@@ -458,7 +478,7 @@ has one. Background import brings in each chat's new or changed finished message
 pieces a couple of seconds after the chat's latest generation starts and never
 the piece still being written, and each run is an "Imported automatically" row
 in Activity. While background import is on, "Newest messages to leave for later" (0 by default) keeps back a finished
-piece until that many newer messages follow it. A chat whose Read from is Summaries reads its finished summaries instead (a fixed range, a Game previous session, a
+piece until that many newer messages follow it. A chat whose Read from is Summaries (its own choice, else the global one) reads its finished summaries instead (a fixed range, a Game previous session, a
 Conversation day or week that has ended), never both; a summary that keeps changing is imported by hand from Sources. A selection whose import failed is not retried
 until a source or the extraction connection changes.
 When background import is on and has no extraction connection, Extraction shows a warning
@@ -480,7 +500,9 @@ button clears it. The Engine passes only the recall keys to Chat Settings, so th
 the chat's choice from `GET /chat-memories/:chatId` and writes it through the host's chat
 settings change. Memories from this chat is the first field. Under it, except for I add them myself, Read from (Messages by default, or
 Summaries; stored as `longTermMemoryChatReadFrom` and returned as `readFrom` by the same route) picks what background
-import reads in the chat. Below these fields the drawer keeps one status line only for I add them myself
+import reads in the chat. A chat with no stored choice follows the global Read from (`autoImportReadFrom`, Memory
+Settings → Extraction, under Memories from chats, hidden for I add them myself) and shows the Default chip; a chat with its own
+choice shows "Use the default for all chats", which clears it (`readFromOverride` in the route's response is that stored choice or `null`). Below these fields the drawer keeps one status line only for I add them myself
 (`ChatMemoriesStatusLine` in `chat-memories.tsx`, shared with the "After a reply" sample): "Nothing is added on its own"
 with an Import button that opens Sources. For Save them for me and Collect them, I'll review the counts moved onto the
 Long-Term Memory card (part 3, below), so the drawer repeats nothing. Review and Import leave a short-lived open

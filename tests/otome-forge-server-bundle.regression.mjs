@@ -66,7 +66,11 @@ test("the bundle registers its routes under /api/otome-forge, keeps the id prefi
     "GET /api/otome-forge/runs/:run/calendar",
     "GET /api/otome-forge/runs/:run/chapters/:key",
     "GET /api/otome-forge/runs/:run/dates",
+    "GET /api/otome-forge/runs/:run/friends/:li/bible",
+    "GET /api/otome-forge/runs/:run/friends/met",
+    "GET /api/otome-forge/runs/:run/hangouts",
     "GET /api/otome-forge/runs/:run/haptics",
+    "GET /api/otome-forge/runs/:run/hearth",
     "GET /api/otome-forge/runs/:run/home",
     "GET /api/otome-forge/runs/:run/lis/:li/bible",
     "GET /api/otome-forge/runs/:run/lis/:li/lines",
@@ -118,6 +122,7 @@ test("the bundle registers its routes under /api/otome-forge, keeps the id prefi
     "POST /api/otome-forge/runs/:run/bond/:li",
     "POST /api/otome-forge/runs/:run/cancel",
     "POST /api/otome-forge/runs/:run/care-note",
+    "POST /api/otome-forge/runs/:run/chapters/:key/answers",
     "POST /api/otome-forge/runs/:run/chapters/:key/beats/:i",
     "POST /api/otome-forge/runs/:run/chapters/:key/beats/:i/choose",
     "POST /api/otome-forge/runs/:run/chapters/:key/beats/:i/ease-off",
@@ -126,16 +131,34 @@ test("the bundle registers its routes under /api/otome-forge, keeps the id prefi
     "POST /api/otome-forge/runs/:run/chapters/next",
     "POST /api/otome-forge/runs/:run/claw/finish",
     "POST /api/otome-forge/runs/:run/dates/:key/finish",
+    "POST /api/otome-forge/runs/:run/dates/invited",
     "POST /api/otome-forge/runs/:run/dates/pulled",
     "POST /api/otome-forge/runs/:run/delete",
+    "POST /api/otome-forge/runs/:run/ending",
     "POST /api/otome-forge/runs/:run/favorites",
     "POST /api/otome-forge/runs/:run/forge/consent",
     "POST /api/otome-forge/runs/:run/forge/retry",
+    "POST /api/otome-forge/runs/:run/friends",
+    "POST /api/otome-forge/runs/:run/friends/:li/bible",
+    "POST /api/otome-forge/runs/:run/friends/:li/mend",
+    "POST /api/otome-forge/runs/:run/friends/:li/rank",
+    "POST /api/otome-forge/runs/:run/friends/:li/wingman",
+    "POST /api/otome-forge/runs/:run/hangouts",
+    "POST /api/otome-forge/runs/:run/hangouts/:key/memento",
+    "POST /api/otome-forge/runs/:run/hangouts/:key/memento/prompt",
     "POST /api/otome-forge/runs/:run/haptics/connect",
     "POST /api/otome-forge/runs/:run/haptics/keep",
     "POST /api/otome-forge/runs/:run/haptics/play",
     "POST /api/otome-forge/runs/:run/haptics/stop",
     "POST /api/otome-forge/runs/:run/haptics/test",
+    "POST /api/otome-forge/runs/:run/hearth/art",
+    "POST /api/otome-forge/runs/:run/hearth/art/prompt",
+    "POST /api/otome-forge/runs/:run/hearth/cook",
+    "POST /api/otome-forge/runs/:run/hearth/design",
+    "POST /api/otome-forge/runs/:run/hearth/letters/:id/drawing",
+    "POST /api/otome-forge/runs/:run/hearth/letters/:id/drawing/prompt",
+    "POST /api/otome-forge/runs/:run/hearth/letters/open",
+    "POST /api/otome-forge/runs/:run/hearth/visit",
     "POST /api/otome-forge/runs/:run/home/birthday",
     "POST /api/otome-forge/runs/:run/home/note",
     "POST /api/otome-forge/runs/:run/home/set",
@@ -155,6 +178,8 @@ test("the bundle registers its routes under /api/otome-forge, keeps the id prefi
     "POST /api/otome-forge/runs/:run/memory/retry",
     "POST /api/otome-forge/runs/:run/phone/:li/close",
     "POST /api/otome-forge/runs/:run/phone/:li/invite",
+    "POST /api/otome-forge/runs/:run/phone/:li/messages/:id/selfie",
+    "POST /api/otome-forge/runs/:run/phone/:li/messages/:id/selfie/prompt",
     "POST /api/otome-forge/runs/:run/phone/:li/seen",
     "POST /api/otome-forge/runs/:run/phone/:li/send",
     "POST /api/otome-forge/runs/:run/phone/due",
@@ -182,6 +207,7 @@ test("the bundle registers its routes under /api/otome-forge, keeps the id prefi
     "POST /api/otome-forge/runs/:run/shop/figurines/:li/art",
     "POST /api/otome-forge/runs/:run/shop/figurines/:li/art/prompt",
     "POST /api/otome-forge/runs/:run/shop/gifts",
+    "POST /api/otome-forge/runs/:run/shop/home",
     "POST /api/otome-forge/runs/:run/sides/:li",
     "POST /api/otome-forge/runs/:run/stickers",
     "POST /api/otome-forge/runs/:run/tarot",
@@ -234,6 +260,12 @@ test("the bundle answers conflicts, bad bodies and storage failures with the agr
   const conflict = await host.call("POST", "/api/otome-forge/index/opened", {});
   assert.equal(conflict.status, 409);
   assert.equal(conflict.body.code, "conflict");
+  // Players read these messages, so they name the package as it is called now (#2388).
+  assert.match(conflict.body.error, /^Otome Hearth data changed while saving .+\. Try again\.$/);
+  assert.deepEqual(await host.call("GET", "/api/otome-forge/runs/:run"), {
+    status: 404,
+    body: { error: "No such Otome Hearth story.", code: "not-found" },
+  });
 
   const badBody = await host.call("POST", "/api/otome-forge/index/opened", "nope");
   assert.equal(badBody.status, 400);
@@ -244,7 +276,7 @@ test("the bundle answers conflicts, bad bodies and storage failures with the agr
     throw new Error("disk on fire");
   };
   const failure = await host.call("GET", "/api/otome-forge/index");
-  assert.deepEqual(failure, { status: 500, body: { error: "Otome Forge could not complete the request." } });
+  assert.deepEqual(failure, { status: 500, body: { error: "Otome Hearth could not complete the request." } });
   assert.equal(host.logs.length, 1);
   assert.equal(host.logs[0].level, "error");
   assert.match(String(host.logs[0].error), /disk on fire/);

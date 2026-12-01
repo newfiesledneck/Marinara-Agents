@@ -4,13 +4,18 @@
 // GET  /runs/:run/dates                                         → DatesView
 // POST /runs/:run/dates/pulled {item, cast, herLook, gift?}     → {chapter: ChapterView, date: DateEntry, resumed}:
 //                                                               #2303, a date won from Wish with whoever she takes;
-//                                                               her look is BASE_LOOK or one she owns, worn as Wear at
-//                                                               home does before the date is planned; `gift` (#2128)
+//                                                               her look is BASE_LOOK or one she owns, worn for the
+//                                                               date only (#2509, never at home); `gift` (#2128)
 //                                                               one she owns from the Shop
+// POST /runs/:run/dates/invited {li, message, herLook, gift?}  → {chapter: ChapterView, date: DateEntry, resumed}:
+//                                                               #2424, the date he asked her on in Messages (his
+//                                                               message's id), its invitation still waiting; her look
+//                                                               as for a pulled date (S/phone/invite.ts)
 // POST /runs/:run/dates/:key/finish                             → DateFinishResult
 // POST /runs/:run/art/keepsake/prompt {key}                     → {prompt, negativePrompt}
 // POST /runs/:run/art/keepsake {key, prompt?, negativePrompt?}  → {paint}
-// POST /runs/:run/photos/prompt {li, place, hisLook, herLook, his, her} → {prompt, negativePrompt} (#2087: no write)
+// POST /runs/:run/photos/prompt {li, place, hisLook, herLook, his, her} → {prompt, negativePrompt} (#2087: no paint;
+//   it saves only the looks' free cut-outs, 0.36.7)
 // POST /runs/:run/photos {id, ...setup, prompt?, negativePrompt?} → {photo: PhotoView}: one image, on the tap
 // POST /runs/:run/photos/:id/delete                             → {deleted: true}
 // A date's scenes are written and read through the story routes (chapter `date-<n>`). Date Night is no longer started
@@ -34,7 +39,7 @@ import { z } from "zod";
 import { GIFT_IDS } from "../../../../../client/src/features/otome-forge/shared/shop.js";
 import { OtomeForgeError, debugModeOf, parseBody, runParam, type OtomeRequest, type RegisterRoutes } from "../http.js";
 import { isLiId } from "../ids.js";
-import { wearLook } from "./wardrobe.js";
+import { herLookFor } from "./wardrobe.js";
 import {
   assertFreeToDate,
   checkPulledDate,
@@ -46,6 +51,8 @@ import {
   startPulledDate,
 } from "../minigames/date-night.js";
 import { PhotoSetupSchema, deletePhoto, photoPromptFor, takePhoto } from "../minigames/photo-shoot.js";
+import { MESSAGE_ID } from "../phone/chat.js";
+import { checkInvitedDate, startInvitedDate } from "../phone/invite.js";
 import { PHOTO_ID, isPhotoId } from "../../../../../client/src/features/otome-forge/shared/photos.js";
 import { toChapterView } from "../schemas/story.js";
 import { cancellable } from "../story/beats.js";
@@ -55,6 +62,13 @@ const LOOK_ID = z.string().min(1).max(80);
 const PulledBody = z.object({
   item: z.string().min(1).max(80),
   cast: z.array(z.string().min(1).max(80)).min(1).max(20),
+  herLook: LOOK_ID,
+  gift: z.enum(GIFT_IDS).optional(),
+});
+// #2424: the date he asked her on in Messages.
+const InvitedBody = z.object({
+  li: z.string().min(1).max(80),
+  message: z.string().regex(MESSAGE_ID),
   herLook: LOOK_ID,
   gift: z.enum(GIFT_IDS).optional(),
 });
@@ -106,11 +120,28 @@ export const registerDateRoutes: RegisterRoutes = (router, deps) => {
       // Refused before anything is worn, given or planned: a date she has not won, a company it cannot have (a
       // grievance of theirs with her included), one where everyone has been on it, or a gift she cannot give.
       await checkPulledDate(deps, runId, input);
-      // Her look is worn as Wear at home wears it (owned and painted, or a 4xx), so the date's plan, scenes, key image
-      // and keepsake dress her in it; the love interests come as they are dressed. It stays worn afterwards.
-      await wearLook(deps, runId, { owner: "me", look: input.herLook }, { debugMode });
+      // Her look must be one she may wear (owned and painted, or a 4xx); the date's plan, scenes, key image and keepsake
+      // dress her in it (#2509: for the date only, never at home). Its love interests choose their own in its first scene.
+      await herLookFor(deps, runId, input.herLook);
       const { chapter, date, resumed } = await cancellable(deps, runId, (signal) =>
         startPulledDate(deps, runId, input, { debugMode, signal }),
+      );
+      return { chapter: toChapterView(chapter), date, resumed };
+    }),
+  );
+
+  router.post(
+    "/runs/:run/dates/invited",
+    handle(async (request) => {
+      const input = parseBody(InvitedBody, request.body);
+      const { runId } = runParam(request);
+      if (!isLiId(input.li)) throw new OtomeForgeError(404, "No such love interest.", "not-found");
+      const debugMode = debugModeOf(request);
+      // Refused before anything is worn, given or planned, as a pulled date is (his grievance with her included).
+      await checkInvitedDate(deps.store, runId, input);
+      await herLookFor(deps, runId, input.herLook);
+      const { chapter, date, resumed } = await cancellable(deps, runId, (signal) =>
+        startInvitedDate(deps, runId, input, { debugMode, signal }),
       );
       return { chapter: toChapterView(chapter), date, resumed };
     }),
