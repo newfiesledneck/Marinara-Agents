@@ -2173,8 +2173,7 @@ The user asked for overalls (dungarees, and shortalls) in the bottom place, worn
 
 ## Next, in order
 
-1. **New items** (the user's order: after more options): one-pieces (swimsuits, bodysuits, rompers, overalls);
-   then a hood for the sweatshirts and heels for the shoes.
+1. **New items:** a hood for the sweatshirts, and heels for the shoes.
 2. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and
    the hair swinging.
 3. **Smaller saved files.** three's exporter writes each face key for every vertex of the body; sparse

@@ -2,12 +2,12 @@
 
 The rest of [3D Avatar Maker](../3d-avatar-maker/README.md)'s clothes. The maker has a few garments of its own for
 each build: a plunge bra, cheeky panties, briefs and boxer briefs, a tank top, a fitted T-shirt and a loose one,
-leggings, skinny jeans, joggers, a minidress, crew socks and white trainers. This pack adds 90 more, and the fabrics
+leggings, skinny jeans, joggers, a minidress, crew socks and white trainers. This pack adds 93 more, and the fabrics
 and choices that go with them. Everything in it was made for the maker's body, by ThatOneCan in Blender, and is CC0:
 a saved avatar wearing it is free to share.
 
 This package holds data only. It has no Home tab, no code and no permissions. It needs **3D Avatar Maker
-0.1.81 or later**. The maker finds it when both are installed.
+0.1.82 or later**. The maker finds it when both are installed.
 
 ## Use it
 

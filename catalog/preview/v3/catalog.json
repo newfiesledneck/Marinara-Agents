@@ -15,7 +15,7 @@
         },
         "id": "3d-avatar-maker",
         "name": "3D Avatar Maker",
-        "version": "0.1.81",
+        "version": "0.1.82",
         "description": "Build a realistic 3D avatar for a character or persona on its own Home tab: start from a ready-made face, shape the body and face, pick skin, eyes, hair and clothes, then save it as a VRM or GLB file and import it under the 3D Avatars agent. No other software is needed. Alpha: the avatar blinks, talks, shows feelings and swings its hair; more is coming. Install it, then open Home → 3D Avatar Maker.",
         "engine": {
           "min": "2.4.6",
@@ -203,8 +203,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "bbb99e74af34d490a5c3525945b4a2927865a4fa50fe6870fb1883ebe53d9c9c",
-            "bytes": 1604311
+            "sha256": "30b776aa32c4e3034a29ea2c31a44b73e3e3f7a238fd0074462911a40aef2289",
+            "bytes": 1609724
           },
           {
             "path": "3d-avatar-maker-icon.webp",
@@ -928,8 +928,8 @@
           },
           {
             "path": "kit/avatar/realistic-thumbs-clothes.webp",
-            "sha256": "c955be0173212f8d257e3fba65b04cd9db3b39dda87777506afb8e01ccad3e70",
-            "bytes": 279662
+            "sha256": "589352790179637b230268d7ed98633e73ffc2ef77438db9402d12c9e42bbaba",
+            "bytes": 283096
           },
           {
             "path": "kit/avatar/realistic-thumbs-fabrics.webp",
@@ -975,9 +975,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/3d-avatar-maker.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/3d-avatar-maker-0.1.81.zip",
-        "sha256": "620ac606ddb83a84afe99a4d0d409f79dcdd910f43ba6a5e7d944666688c9e3d",
-        "bytes": 28996544
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/3d-avatar-maker-0.1.82.zip",
+        "sha256": "32c9258c900c7969fabab6cd2f777797d5620d9f6bc7eb6db74cc20f453e582a",
+        "bytes": 29005391
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/3d-avatar-maker/README.md"
     },
@@ -1188,8 +1188,8 @@
         },
         "id": "3d-avatar-maker-wardrobe-clothes",
         "name": "3D Avatar Maker: Clothes",
-        "version": "0.2.01",
-        "description": "The rest of 3D Avatar Maker's clothes, beside the few it has itself: more tops, dresses, skirts, leggings, jeans, trousers and shorts, socks and stockings, shoes and boots, outerwear, and more fabrics, all made for its body (CC0, free to share). Needs 3D Avatar Maker 0.1.81 or later. Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Outfit.",
+        "version": "0.2.02",
+        "description": "The rest of 3D Avatar Maker's clothes, beside the few it has itself: more tops, dresses, skirts, leggings, jeans, trousers and shorts, socks and stockings, shoes and boots, outerwear, and more fabrics, all made for its body (CC0, free to share). Needs 3D Avatar Maker 0.1.82 or later. Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Outfit.",
         "engine": {
           "min": "2.4.6",
           "maxExclusive": "4.0.0"
@@ -1216,6 +1216,9 @@
               "garments/realistic-cloth-outer-pouch-detail.webp",
               "garments/realistic-cloth-outer-trucker-detail.webp",
               "garments/realistic-cloth-outer.pack.png",
+              "garments/realistic-cloth-overalls-straight-denim-detail.webp",
+              "garments/realistic-cloth-overalls-straight-plain-detail.webp",
+              "garments/realistic-cloth-overalls-straight.pack.png",
               "garments/realistic-cloth-pants-bootcut-denim-high-detail.webp",
               "garments/realistic-cloth-pants-bootcut-denim-low-detail.webp",
               "garments/realistic-cloth-pants-bootcut-denim-regular-detail.webp",
@@ -1295,13 +1298,13 @@
         "files": [
           {
             "path": "agents.json",
-            "sha256": "a6b27c03b4e0e7d5d53f9fa99fab110caf5fb275d69634de5b67bf046845af30",
+            "sha256": "eab3699578a3819a70f070ef7970e991d82f36b738d0e42be125e98ea3996be7",
             "bytes": 851
           },
           {
             "path": "avatar-pack.json",
-            "sha256": "9a50c1c679e708fe25aa9bee12296bb9df3804903981315ad3e9842f96c8cd4c",
-            "bytes": 4167
+            "sha256": "f0e12ed0e945833101fbfc25324a31589d2fce10b1053808ef60a9f1e055a8cf",
+            "bytes": 4329
           },
           {
             "path": "garments/realistic-cloth-dress-aline-plain-detail.webp",
@@ -1362,6 +1365,21 @@
             "path": "garments/realistic-cloth-outer.pack.png",
             "sha256": "6bd3a61071cb903de0c821ff55ff5ffa04ec9defe46a01b0e66c775789f9cae0",
             "bytes": 315800
+          },
+          {
+            "path": "garments/realistic-cloth-overalls-straight-denim-detail.webp",
+            "sha256": "64c6c9b4de37c9f990d1f1324188dd8c4da47617c899802675feeec5465ba464",
+            "bytes": 140832
+          },
+          {
+            "path": "garments/realistic-cloth-overalls-straight-plain-detail.webp",
+            "sha256": "79e7641cde6043b59ed437c33ef3947691255e755f29e092737067512e833518",
+            "bytes": 91156
+          },
+          {
+            "path": "garments/realistic-cloth-overalls-straight.pack.png",
+            "sha256": "3789adacb91d5c184ce7035afb9a67176f570e7b525cac6fa9e005a20f9e223c",
+            "bytes": 355554
           },
           {
             "path": "garments/realistic-cloth-pants-bootcut-denim-high-detail.webp",
@@ -1735,9 +1753,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/3d-avatar-maker-wardrobe-clothes.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/3d-avatar-maker-wardrobe-clothes-0.2.01.zip",
-        "sha256": "76729848c03329ae369541c0db1b81977945e9508128ab61e94b9e715aa89dee",
-        "bytes": 13275582
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/3d-avatar-maker-wardrobe-clothes-0.2.02.zip",
+        "sha256": "38b2681281213378ae0e19e9a4d3fa50fdb164ea82c6c3bb7638946558ddb4a0",
+        "bytes": 13864644
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/3d-avatar-maker-wardrobe-clothes/README.md"
     },
