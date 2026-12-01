@@ -72,7 +72,7 @@ file you save, and you import that file yourself.
   moustache, a walrus moustache, a chin curtain and mutton chops), in the hair's colour or their own; and stubble
   painted on the skin, alone or under a beard. Under a beard the skin is painted towards its colour, so no pale gaps
   show.
-- **Outfit:** one garment each for top, bottom, bra and panties, each picked from pictures.
+- **Outfit:** one garment each for outerwear, top, bottom, bra and panties, each picked from pictures.
   - Bra and panties: a plunge bra, and panties with choices: waist, waistband shape, cut (thong, tanga,
     Brazilian, cheeky, bikini, high-cut, hipster, brief, boyshorts, boxer briefs), band or string sides, and
     edges (elastic, a lace trim, bonded, binding). Thirteen ready-made pairs.
@@ -96,6 +96,13 @@ file you save, and you import that file yourself.
     change any of them.
   - The skirts are one garment with choices: waist (high, mid, low), length (micro, mini, above the knee, to the
     knee, midi, maxi), cut (straight, A-line, pleated) and style (tailored, jeans, or an elastic waist).
+  - Outerwear, worn over a top or a dress: a zip-up sweatshirt, a sweatshirt, an unzipped sweatshirt, a cardigan, a
+    long open cardigan, a denim jacket, a bomber jacket, a leather jacket and a denim vest. It's one garment with
+    choices: edges (ribbed cuffs and hem, a ribbed collar too, knitted bands, sewn-on bands or turned under), front
+    (zipped, unzipped, metal buttons, buttons, open, or pulled on over the head), neckline (crew, V, deep V, a
+    stand-up collar), length (cropped, short, to the hips, over the seat, to mid-thigh), sleeves (long,
+    three-quarter, short, none), seams and pockets (plain, a kangaroo pocket, or a denim jacket's yoke and chest
+    pockets) and the colour of its metal.
   - Colours: one, or fading from one at the top to another at the bottom; a waistband or binding can have a colour
     of its own.
   - Fabrics: 29 of them. Cotton jersey, stretch, satin, smooth sportswear, scuba and fleece. Four denims and a
@@ -230,9 +237,9 @@ however you like, with no credit required:
   adapted in Blender by ThatOneCan, used as data. Its eyelashes and its hip and thigh weights are from the
   [Vitruvian Project](https://withinamnesia.itch.io/vitruvian-project-cc0) (CC0), the same character rigged for
   Blender.
-- Its beards, sixteen of its hair styles and seven of its garments (the pants in all their cuts among them), with
-  their hems, seams, stitching and finishes, were made by ThatOneCan (CC0); its T-shirt and joggers are the
-  character's own (by Hope, CC0).
+- Its beards, sixteen of its hair styles and eight of its garments (the pants in all their cuts and the outerwear
+  among them), with their hems, seams, stitching and finishes, were made by ThatOneCan (CC0); its T-shirt and
+  joggers are the character's own (by Hope, CC0).
 - Its horns, tusks and tail were made in Blender by ThatOneCan (CC0).
 - The 24 eye pictures are [MakeHuman](http://www.makehumancommunity.org/)'s (CC0) and from its community packs
   (CC0), by bobby_03, Mindfront, Nyloseth, Hatshj and spamrakuen, used as data.

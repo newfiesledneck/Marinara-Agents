@@ -2671,7 +2671,10 @@ for (const figure of Object.values(made)) figure.dispose();
           const trunk = points.filter((point) => !onArm(point) && Math.abs(point[0]) < 0.15);
           const hem = heightOf(marks, variant.edges.hem);
           const lowest = Math.min(...trunk.map(([, , z]) => z));
-          assert.ok(Math.abs(lowest - hem) < 0.008, `outerwear (${named}): its hem at its length (${lowest.toFixed(3)} m)`);
+          assert.ok(
+            Math.abs(lowest - hem) < 0.008,
+            `outerwear (${named}): its hem at its length (${lowest.toFixed(3)} m)`,
+          );
           const open = variant.edges.front.open;
           const inFront = points.filter(([x, y, z]) => y - middleY(z) < -0.03 && z > hem + 0.05 && z < 1.3);
           if (open > 0)
@@ -2679,7 +2682,11 @@ for (const figure of Object.values(made)) figure.dispose();
               !inFront.some(([x]) => Math.abs(x) < open - 0.0007),
               `outerwear (${named}): nothing within its opening`,
             );
-          else assert.ok(inFront.some(([x]) => Math.abs(x) < 0.002), `outerwear (${named}): a pullover's front is whole`);
+          else
+            assert.ok(
+              inFront.some(([x]) => Math.abs(x) < 0.002),
+              `outerwear (${named}): a pullover's front is whole`,
+            );
           const anchors = cut.flatMap(({ geometry }) =>
             Array.from(geometry.attributes.anchor?.array ?? [])
               .map((kind, v) => [kind, geometry.attributes.position.array[v * 3 + 1]])
@@ -2687,7 +2694,11 @@ for (const figure of Object.values(made)) figure.dispose();
           );
           const kinds = new Set(anchors.map(([kind]) => METAL[kind - 1]));
           const fasten = { zip: "zip", unzipped: "zip", buttons: "button", flat_buttons: "flat" }[chosen.front];
-          assert.deepEqual([...kinds], fasten ? [fasten] : [], `outerwear (${named}): closed by its ${fasten ?? "nothing"}`);
+          assert.deepEqual(
+            [...kinds],
+            fasten ? [fasten] : [],
+            `outerwear (${named}): closed by its ${fasten ?? "nothing"}`,
+          );
           if (fasten === "zip") {
             const z = anchors[0][1];
             const near = chosen.front === "zip" ? Math.max(...inFront.map((p) => p[2])) : hem;
@@ -2703,7 +2714,10 @@ for (const figure of Object.values(made)) figure.dispose();
               ),
             )
             .at(0);
-        assert.ok(pullAt("zip") > marks.heights.bust && pullAt("unzipped") < marks.heights.navel, "a zip's pull up or down");
+        assert.ok(
+          pullAt("zip") > marks.heights.bust && pullAt("unzipped") < marks.heights.navel,
+          "a zip's pull up or down",
+        );
         // (Under the hips it hangs: at mid-thigh its hem spans between the legs.)
         const thigh = pointsOf(cutMeshes(outer, variantOf("outer", { front: "zip", length: "thigh" }), marks));
         assert.ok(
@@ -2737,14 +2751,23 @@ for (const figure of Object.values(made)) figure.dispose();
           ["top", "bottom", "outer"],
           "a jacket over a skirt with a tee tucked in",
         );
-        assert.deepEqual(slotsOf({ outer: jacket, top: { item: "minidress" } }), ["top", "outer"], "a jacket over a dress");
+        assert.deepEqual(
+          slotsOf({ outer: jacket, top: { item: "minidress" } }),
+          ["top", "outer"],
+          "a jacket over a dress",
+        );
         assert.deepEqual(slotsOf({ outer: jacket }), ["outer"], "a jacket over nothing");
         const layer = looks.REALISTIC_GARMENTS.families.outer.layer;
         assert.ok(
-          Object.values(looks.REALISTIC_GARMENTS.families).every((family) => family === looks.REALISTIC_GARMENTS.families.outer || family.layer < layer),
+          Object.values(looks.REALISTIC_GARMENTS.families).every(
+            (family) => family === looks.REALISTIC_GARMENTS.families.outer || family.layer < layer,
+          ),
           "outerwear's layer is outside every other",
         );
-        assert.ok(LAYER_CLEAR[layer] > Math.max(...LAYER_CLEAR.slice(0, layer)), "outerwear lies furthest off the skin");
+        assert.ok(
+          LAYER_CLEAR[layer] > Math.max(...LAYER_CLEAR.slice(0, layer)),
+          "outerwear lies furthest off the skin",
+        );
       }
 
       // Every cut of the skirts family, each from its cut's own base: cloth and a trim, its waistband at its waist
