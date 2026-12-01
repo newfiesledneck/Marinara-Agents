@@ -26,6 +26,9 @@ import {
   emptyDraft,
   isBlankDraft,
   readDraft,
+  savedConnections,
+  setupAudioOf,
+  stepProblem,
   toSetupInput,
   type DraftLi,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/screens/setup/draft.ts";
@@ -38,7 +41,10 @@ import type {
   PortraitRequest,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/image-client.ts";
 import { createImageClient } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/image-client.ts";
-import { paintView } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/paint.ts";
+import {
+  paintSettled,
+  paintView,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/paint.ts";
 import {
   bannedPhrasesRule,
   lookPrompt,
@@ -263,9 +269,12 @@ async function setup({
     lis: Object.fromEntries(cast.map((li) => [li.id, { points: 0, stage: 1 }])),
   }));
 
+  // #2448: the forge asks for the high lane, so a love interest's faces paint right after his portrait.
   const art = {
-    queueExpressions: (_runId: string, beat: ExpressionBeat) =>
-      void faces?.push(...beat.segments.map((segment) => (segment as { speaker: string }).speaker)),
+    queueExpressions: (_runId: string, beat: ExpressionBeat, options: { lane?: string }) =>
+      void faces?.push(
+        ...beat.segments.map((segment) => `${(segment as { speaker: string }).speaker} (${options.lane ?? "low"})`),
+      ),
   } as Pick<OtomeArt, "queueExpressions"> as OtomeArt;
   const deps = { runtime, store, handle: createHandle(runtime.logger), images, art };
   const call = routeHarness(deps);
@@ -624,7 +633,10 @@ test("paint steps wait for consent, paint once, and a failed paint is repainted 
     prompt: "oil painting, red hair, ball gown",
     negativePrompt: "blurry",
   });
-  assert.equal((edited.body.paint as Paint).state, "ready");
+  // 0.47.1: answered once its record is pending; the paint goes on in the background.
+  assert.equal((edited.body.paint as Paint).state, "pending");
+  await paintSettled(t.runId, `li:${MIR}`);
+  assert.equal((await t.unit(MIR)).art?.state, "ready");
   assert.equal(t.paid[3].prompt, "oil painting, red hair, ball gown, safe for work, fully clothed, adult woman");
   assert.equal(
     t.paid[3].negativePrompt,
@@ -634,7 +646,9 @@ test("paint steps wait for consent, paint once, and a failed paint is repainted 
 
   // A repaint keeps the old look until the new one is saved, then deletes the old gallery image.
   const repaint = await t.post("/runs/:run/art/paint", { target: { kind: "look", owner: `li:${KAI}` } });
-  assert.equal((repaint.body.paint as Paint).ref, "global-gallery:img5");
+  assert.equal((repaint.body.paint as Paint).state, "pending");
+  await paintSettled(t.runId, `li:${KAI}`);
+  assert.equal((await t.unit(KAI)).art?.ref, "global-gallery:img5");
   assert.deepEqual(t.deleted, ["img3"]);
   assert.equal((await t.post("/runs/:run/art/paint", { target: { kind: "look", owner: "li:bad id" } })).status, 400);
 });
@@ -669,7 +683,11 @@ test("with neither Ask before painting nor prompt review, each look paints by it
     ],
   );
   assert.equal(t.paid.length, 3, "each look once; his failed one waits for Retry");
-  assert.deepEqual(faces, ["Mireille"], "faces for a love interest's painted look only, never the protagonist's");
+  assert.deepEqual(
+    faces,
+    ["Mireille (high)"],
+    "faces for a love interest's painted look only, never the protagonist's, right after it (#2448)",
+  );
   await settleForge(t.deps, t.runId);
   assert.equal(t.paid.length, 3);
 });
@@ -682,7 +700,7 @@ test("someone new mid-story gets his steps on the next read: painting by itself,
     ),
   };
   for (const [why, runKey, images, review, expected] of [
-    ["by itself", "r-newauto-aaaaaa", { connectionId: "conn-image", ask: false }, false, ["done", 1, ["Sol"]]],
+    ["by itself", "r-newauto-aaaaaa", { connectionId: "conn-image", ask: false }, false, ["done", 1, ["Sol (high)"]]],
     [
       "Ask before painting",
       "r-newask-aaaaaa",
@@ -1020,7 +1038,10 @@ test("POST /runs takes 2–5 love interests, enforces the 18+ gate, keeps the pl
   // The world plan and every bible avoid them, beside the built-in list.
   assert.equal(calls.length, 4);
   for (const forged of calls) assert.ok(text(forged.messages).includes(bannedPhrasesRule(banned)));
-  assert.match(bannedPhrasesRule(banned), /; "wet heat"; "slick folds"\.$/);
+  assert.match(
+    bannedPhrasesRule(banned),
+    /; "wet heat"; "slick folds"\. In narration, never use these sentence patterns/,
+  );
 
   // With the gate confirmed, the same NSFW setup is accepted.
   assert.equal((await call("POST", "/age-gate", { confirm: true })).status, 200);
@@ -1033,6 +1054,27 @@ test("POST /runs takes 2–5 love interests, enforces the 18+ gate, keeps the pl
   assert.equal((nsfw.body.view as RunView).world.content.heat, "explicit");
   assert.equal(await stored(String(nsfw.body.run)), undefined, "none given, none stored");
   await forgeSettled(runIdOf(String(nsfw.body.run))).catch(() => undefined);
+
+  // #2448: the voices and music chosen at setup are the story's before its prologue is written.
+  const chosen = {
+    ...setupAudioOf(undefined),
+    tts: true,
+    emotionCues: true,
+    generate: true,
+    audioConnectionId: "conn-music",
+  };
+  const voiced = await call("POST", "/runs", setupInput({ audio: chosen }));
+  assert.equal(voiced.status, 200);
+  const audioOf = async (key: string) => (await store.readDoc(worldId(runIdOf(key)), normalizeWorld))!.audio;
+  const audio = await audioOf(String(voiced.body.run));
+  assert.deepEqual(setupAudioOf(audio), chosen);
+  assert.deepEqual(
+    [audio.dialogueVolume, audio.haptics, audio.tracks],
+    [1, false, []],
+    "the rest as Settings → Audio starts it",
+  );
+  assert.deepEqual(setupAudioOf(await audioOf(runKey)), setupAudioOf(undefined), "none given: all off, as before");
+  await forgeSettled(runIdOf(String(voiced.body.run))).catch(() => undefined);
 });
 
 test("the world plan keeps the world document's limits, so an over-long field gets the repair turn", () => {
@@ -1199,6 +1241,46 @@ test("a kept draft drops a persona or card the Engine no longer has, and keeps e
   assert.equal(kept, draft, "nothing missing returns the same draft, so the wizard does not re-render");
 });
 
+test("#2448: a job keeps the connection picked for it, even the story's own, when the story connection changes", () => {
+  const form = { narration: "conn-a", structured: "conn-b", chat: "conn-b", compress: "" };
+  const shown = (saved: ReturnType<typeof savedConnections>) => ({
+    narration: saved.narration,
+    structured: saved.structured ?? "",
+    chat: saved.chat ?? "",
+    compress: saved.compress ?? "",
+  });
+  // The story moves to the connection Planning and Messages use, then on to a third: they keep theirs throughout.
+  const moved = savedConnections({ ...form, narration: "conn-b" });
+  assert.deepEqual(moved, { narration: "conn-b", structured: "conn-b", chat: "conn-b" });
+  assert.deepEqual(savedConnections({ ...shown(moved), narration: "conn-c" }), {
+    narration: "conn-c",
+    structured: "conn-b",
+    chat: "conn-b",
+  });
+  assert.equal(savedConnections(form, "conn-embed").embeddings, "conn-embed");
+  const draft = { ...emptyDraft(), connections: { ...form, narration: "conn-b" } };
+  assert.deepEqual(toSetupInput(draft).connections, moved, "setup saves them the same way");
+});
+
+test("#2448: setup asks for the voices and music, all off by default, and sends them with the story", () => {
+  const draft = emptyDraft();
+  assert.deepEqual(draft.audio, {
+    tts: false,
+    otherVoices: false,
+    emotionCues: false,
+    generate: false,
+    chapterThemes: false,
+    musicFolder: "",
+    audioConnectionId: "",
+  });
+  const chosen = { ...draft, audio: { ...draft.audio, tts: true, emotionCues: true } };
+  assert.deepEqual(toSetupInput(chosen).audio, chosen.audio);
+  assert.equal(isBlankDraft(chosen), false, "a voice choice is the player's work, so the draft is kept");
+  assert.deepEqual(readDraft(JSON.parse(JSON.stringify(chosen))).audio, chosen.audio);
+  const { audio: _audio, ...older } = chosen;
+  assert.deepEqual(readDraft(older).audio, draft.audio, "a draft saved before #2448 starts with everything off");
+});
+
 test("a draft keeps the player's banned phrases on this device and sends them trimmed; none sends nothing", () => {
   const draft = { ...emptyDraft(), bannedPhrases: "  wet heat, slick folds  " };
   assert.equal(isBlankDraft(draft), false, "typed phrases are the player's work, so the draft is kept");
@@ -1207,4 +1289,31 @@ test("a draft keeps the player's banned phrases on this device and sends them tr
   assert.equal(readDraft({ ...draft, bannedPhrases: "x".repeat(3000) }).bannedPhrases.length, OWN_BANNED_PHRASES_MAX);
   assert.equal(toSetupInput(draft).bannedPhrases, "wet heat, slick folds");
   assert.ok(!("bannedPhrases" in toSetupInput({ ...draft, bannedPhrases: "   " })));
+});
+
+test("a draft asks how often they write: three numbers, 0 by default, checked on the connections step (#2424)", () => {
+  const draft = { ...emptyDraft(), connections: { ...emptyDraft().connections, narration: "conn-a" } };
+  assert.deepEqual(draft.messages, { daily: "0", squabbles: "0", invites: "0" });
+  assert.deepEqual(
+    [toSetupInput(draft).dailyMessages, toSetupInput(draft).groupSquabbles, toSetupInput(draft).dateInvites],
+    [0, 0, 0],
+  );
+  const typed = { ...draft, messages: { daily: "3", squabbles: "24", invites: "7" } };
+  assert.equal(stepProblem(typed, "connections", 1), null);
+  assert.deepEqual(
+    [toSetupInput(typed).dailyMessages, toSetupInput(typed).groupSquabbles, toSetupInput(typed).dateInvites],
+    [3, 24, 7],
+  );
+  for (const messages of [
+    { daily: "", squabbles: "0", invites: "0" },
+    { daily: "25", squabbles: "0", invites: "0" },
+    { daily: "0", squabbles: "1.5", invites: "0" },
+    { daily: "0", squabbles: "0", invites: "8" },
+  ]) {
+    assert.equal(stepProblem({ ...draft, messages }, "connections", 1), "ui.otomeForge.setup.needMessageNumbers");
+  }
+  // A draft saved before #2424 starts at 0, as a story then did.
+  const { messages: _messages, ...older } = typed;
+  assert.deepEqual(readDraft(older).messages, { daily: "0", squabbles: "0", invites: "0" });
+  assert.deepEqual(readDraft(JSON.parse(JSON.stringify(typed))).messages, typed.messages);
 });

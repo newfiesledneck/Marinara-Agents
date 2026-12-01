@@ -52,7 +52,14 @@ const divergedChatB = { ...divergedChatA, id: "chat-diverged-b", name: "Draft B"
 async function main() {
   const [
     { configurePackageRuntime },
-    { previewPackageInterop, sourcePackageDetails, importPackageInterop, transcriptPieces },
+    {
+      previewPackageInterop,
+      sourcePackageDetails,
+      importPackageInterop,
+      transcriptPieces,
+      loadChatStoryTimeSources,
+      stampPieceStoryTime,
+    },
     { ltmImportSourceNotesResponseSchema, ltmInteropPreviewRequestSchema, ltmInteropPreviewResponseSchema },
     { LongTermMemoryStorage },
     { getLtmExtractionConfig, ltmExtractionConfigPath, updateLtmExtractionConfig },
@@ -214,6 +221,19 @@ async function main() {
       };
     },
   };
+  // World State snapshots per chat, in message order, on swipe 0 unless set. An Engine without listGameStates offers
+  // only the newest.
+  const gameStates = new Map<
+    string,
+    Array<{ messageId: string; swipeIndex?: number; date: string | null; time: string | null }>
+  >();
+  const onSwipe = (chatId: string) => (gameStates.get(chatId) ?? []).map((row) => ({ swipeIndex: 0, ...row }));
+  let hostListsGameStates = true;
+  let gameStatesFail = false;
+  // A chat whose messages cannot be read.
+  let messagesFailFor: string | undefined;
+  // Runs while an import reads World State, after it listed the vault's notes and before it writes them.
+  let duringImport: (() => Promise<void>) | undefined;
   let releaseRuntime: (() => void) | undefined;
   let messageReads = 0;
   // Each extraction prompt, and the units the fixture model answers it with.
@@ -260,8 +280,23 @@ async function main() {
             return chats;
           },
           async listMessages(chatId: string) {
+            if (chatId === messagesFailFor) throw new Error("Message table is locked");
             messageReads += 1;
             return messages.get(chatId) ?? [];
+          },
+          async getGameState(chatId: string) {
+            if (gameStatesFail) throw new Error("World State table is locked");
+            await duringImport?.();
+            return onSwipe(chatId).at(-1) ?? null;
+          },
+          get listGameStates() {
+            return hostListsGameStates
+              ? async (chatId: string) => {
+                  if (gameStatesFail) throw new Error("World State table is locked");
+                  await duringImport?.();
+                  return onSwipe(chatId);
+                }
+              : undefined;
           },
           ...advancedMemoryHost,
         },
@@ -1260,6 +1295,30 @@ async function main() {
       await updateLtmExtractionConfig({ connectionId: null }, autoRoot);
       respond = () => [];
 
+      // A permanent failure stops the batch (#2497). The piece it never started is not held back with the failed one.
+      const stoppedChat = { ...roleplayChat, id: "chat-auto-stopped", name: "Stopped" };
+      chats.push(stoppedChat);
+      messages.set(stoppedChat.id, [
+        message(stoppedChat.id, "s1", "user", "x".repeat(23_990)),
+        message(stoppedChat.id, "s2", "assistant", "y".repeat(23_990)),
+        message(stoppedChat.id, "s3", "user", "The tail."),
+      ]);
+      respond = () => {
+        throw Object.assign(new Error("fixture model is not served"), { code: "model_not_found" });
+      };
+      prompts.length = 0;
+      await autoImport(stoppedChat.id);
+      assert.equal(prompts.length, 1, "no further piece starts after the model is unavailable");
+      const stoppedNoteId = prompts[0].sourceNote.id;
+      respond = () => [];
+      prompts.length = 0;
+      await autoImport(stoppedChat.id);
+      assert.deepEqual(
+        [prompts.length, prompts.some((prompt) => prompt.sourceNote.id === stoppedNoteId)],
+        [1, false],
+        "the next reply reads the piece that never started, and the failed piece still rests",
+      );
+
       // A branch imports its own message pieces, not the ones its siblings wrote after the split, and no summaries.
       const autoEvents = async (chatId: string) =>
         (await readLtmDebugLog({}, autoRoot)).filter(
@@ -1435,6 +1494,43 @@ async function main() {
       };
       await autoImport(summariesChat.id);
       assert.equal(prompts.length, 4, "switched back to Messages, the chat reads its two closed pieces as before");
+
+      // The global "Read from" applies to a chat with no choice of its own; a stored choice still wins.
+      const globalReadChat = (id: string, choice?: string) => {
+        const chat = {
+          ...roleplayChat,
+          id,
+          name: id,
+          metadata: {
+            ...(choice ? { longTermMemoryChatReadFrom: choice } : {}),
+            summaryEntries: [{ id: "sum-g", content: "The vault opened.", rangeStartIndex: 1, rangeEndIndex: 1 }],
+          },
+        };
+        chats.push(chat);
+        messages.set(id, [message(id, `${id}-1`, "user", "x".repeat(23_990)), message(id, `${id}-2`, "user", "Tail.")]);
+        return chat;
+      };
+      const readStatuses = async (chatId: string, source: "chats" | "messages") =>
+        (await previewPackageInterop({ source, chatId, limit: 100 }, autoRoot)).samples
+          .filter(({ sourceId }) => sourceId.startsWith(`${chatId}:`))
+          .map(({ status }) => status);
+      await updateLtmExtractionConfig({ autoImportReadFrom: "summaries" }, autoRoot);
+      const followsGlobal = globalReadChat("chat-read-global");
+      const ownMessages = globalReadChat("chat-read-own-messages", "messages");
+      prompts.length = 0;
+      await autoImport(followsGlobal.id);
+      assert.equal(prompts.length, 1, "no chat choice: the global Summaries reads the finished summary");
+      assert.deepEqual(await readStatuses(followsGlobal.id, "chats"), ["imported"]);
+      assert.deepEqual(
+        await readStatuses(followsGlobal.id, "messages"),
+        ["pending", "pending"],
+        "its messages stay unread",
+      );
+      await autoImport(ownMessages.id);
+      assert.equal(prompts.length, 2, "a chat set to Messages reads its closed piece under the global Summaries");
+      assert.deepEqual(await readStatuses(ownMessages.id, "chats"), ["pending"], "and leaves its summary unread");
+      await updateLtmExtractionConfig({ autoImportReadFrom: "messages" }, autoRoot);
+      prompts.length = 0;
 
       // "Memories from this chat": the chat's choice beats the global one for the run's re-check and its accept step.
       const memoriesChat = (id: string, choice?: string) => {
@@ -1712,11 +1808,345 @@ async function main() {
         await new Promise((resolveWait) => setTimeout(resolveWait, 10));
       assert.equal(prompts.length, 0, "a run armed before the setting was turned off makes no model call");
       assert.equal((await autoEvents(failingChat.id)).length, failingEvents, "and logs nothing");
+
+      // Story dates from what the Engine saved for each piece's own messages, with no model call.
+      const storyRoot = join(dataDir, "story-dates", "long-term-memory");
+      const storyStore = new LongTermMemoryStorage(storyRoot);
+      const storyChat = (
+        chatId: string,
+        mode: string,
+        ids: string[],
+        metadata: Record<string, unknown> | string = {},
+      ) => {
+        chats.push({ ...roleplayChat, id: chatId, name: chatId, mode, metadata });
+        // The long first message closes its piece, so each chat has a one-message piece and then the rest.
+        messages.set(
+          chatId,
+          ids.map((id, index) =>
+            message(chatId, id, index % 2 ? "assistant" : "user", index ? `Line ${index}.` : "x".repeat(23_990)),
+          ),
+        );
+        return importPackageInterop(
+          {
+            source: "messages",
+            chatId,
+            sourceIds: [`${chatId}:messages:${ids[0]}`, `${chatId}:messages:${ids[1]}`],
+            extract: false,
+            limit: 100,
+          },
+          storyRoot,
+          new AbortController().signal,
+        );
+      };
+      const datesOf = async (chatId: string) =>
+        (await storyStore.listNotes({ type: "source" }))
+          .filter((note) => note.provenance?.sourceId === chatId)
+          .sort((left, right) => left.title.localeCompare(right.title))
+          .map((note) => {
+            if (!note.storyTime || note.storyTime.origin === "manual") return note.storyTime;
+            const { sourceHash, ...date } = note.storyTime;
+            assert.match(sourceHash ?? "", /^[a-f0-9]{64}$/, "an Engine date records the piece text it was read for");
+            return date;
+          });
+      // Roleplay: the first and last World State date or time on the piece's messages; a snapshot of a message that
+      // is not in any piece (another swipe or branch) dates nothing.
+      gameStates.set("chat-story-rp", [
+        { messageId: "sr1", date: " 14 Frostmonth ", time: "dusk\nfalling" },
+        { messageId: "sr2", date: "14 Frostmonth", time: "midnight" },
+        { messageId: "sr3", date: null, time: null },
+        // A malformed row from the host is skipped.
+        { messageId: "sr3", date: 42 as never, time: "dawn" },
+        { messageId: "sr4", date: "15 Frostmonth", time: "morning" },
+        { messageId: "sr-swiped-away", date: "1 Thawmonth", time: null },
+      ]);
+      await storyChat("chat-story-rp", "roleplay", ["sr1", "sr2", "sr3", "sr4"]);
+      const rpDates = [
+        { start: { date: "14 Frostmonth", time: "dusk falling" }, origin: "world_state" },
+        {
+          start: { date: "14 Frostmonth", time: "midnight" },
+          end: { date: "15 Frostmonth", time: "morning" },
+          origin: "world_state",
+        },
+      ];
+      assert.deepEqual(await datesOf("chat-story-rp"), rpDates, "Roleplay pieces carry the tracker's dates");
+      // A re-import never replaces a date the user typed.
+      const [rpFirst] = (await storyStore.listNotes({ type: "source" })).filter(
+        (note) => note.provenance?.sourceId === "chat-story-rp" && note.title.endsWith("message 1"),
+      );
+      const typed = { start: { date: "Midsummer" }, origin: "manual" as const };
+      await storyStore.updateNote(rpFirst!.id, { storyTime: typed });
+      gameStates.get("chat-story-rp")![0]!.date = "20 Frostmonth";
+      await importPackageInterop(
+        {
+          source: "messages",
+          chatId: "chat-story-rp",
+          sourceIds: ["chat-story-rp:messages:sr1"],
+          extract: false,
+          limit: 100,
+        },
+        storyRoot,
+        new AbortController().signal,
+      );
+      assert.deepEqual(await datesOf("chat-story-rp"), [typed, rpDates[1]], "a re-import keeps the typed date");
+      // A date typed while an import waits on the vault lock is read under it, so the import does not replace it.
+      await storyStore.updateNote(rpFirst!.id, { storyTime: rpFirst!.storyTime });
+      const { withLtmVaultLock } =
+        await import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/vault-lock.ts");
+      duringImport = async () => {
+        duringImport = undefined;
+        void withLtmVaultLock(storyRoot, async () => {
+          await new Promise((resolve) => setTimeout(resolve, 150));
+          await storyStore.updateNote(rpFirst!.id, { storyTime: typed });
+        });
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      };
+      await importPackageInterop(
+        {
+          source: "messages",
+          chatId: "chat-story-rp",
+          sourceIds: ["chat-story-rp:messages:sr1"],
+          extract: false,
+          limit: 100,
+        },
+        storyRoot,
+        new AbortController().signal,
+      );
+      assert.deepEqual(
+        await datesOf("chat-story-rp"),
+        [typed, rpDates[1]],
+        "a re-import keeps a date typed while it waited for the lock",
+      );
+      // Without listGameStates, the newest snapshot dates only the piece that holds its message.
+      hostListsGameStates = false;
+      gameStates.set("chat-story-fallback", [
+        { messageId: "sf1", date: "2 Thawmonth", time: null },
+        { messageId: "sf2", date: "3 Thawmonth", time: "noon" },
+      ]);
+      await storyChat("chat-story-fallback", "roleplay", ["sf1", "sf2"]);
+      assert.deepEqual(
+        await datesOf("chat-story-fallback"),
+        [undefined, { start: { date: "3 Thawmonth", time: "noon" }, origin: "world_state" }],
+        "the newest snapshot dates its own piece and no other",
+      );
+      // The newest snapshot can belong to a swipe the user moved away from; it dates nothing.
+      gameStates.set("chat-story-swipe", [{ messageId: "sw2", swipeIndex: 1, date: "5 Thawmonth", time: null }]);
+      await storyChat("chat-story-swipe", "roleplay", ["sw1", "sw2"]);
+      assert.deepEqual(
+        await datesOf("chat-story-swipe"),
+        [undefined, undefined],
+        "a snapshot of a swiped-away reply dates nothing",
+      );
+      // A newest snapshot outside every piece dates nothing, and a Roleplay chat ignores a game clock.
+      gameStates.set("chat-story-outside", [{ messageId: "so-swiped-away", date: "9 Thawmonth", time: null }]);
+      await storyChat("chat-story-outside", "roleplay", ["so1", "so2"], { gameTime: { day: 4, hour: 9, minute: 0 } });
+      assert.deepEqual(
+        await datesOf("chat-story-outside"),
+        [undefined, undefined],
+        "a piece with no Engine date stays undated",
+      );
+      hostListsGameStates = true;
+      // A World State the host fails to read leaves the pieces undated but imported; a later read dates an undated one.
+      gameStatesFail = true;
+      const failedRead = await storyChat("chat-story-later", "roleplay", ["sl1", "sl2"]);
+      gameStatesFail = false;
+      assert.deepEqual(
+        [failedRead.writeFailures.length, await datesOf("chat-story-later")],
+        [0, [undefined, undefined]],
+        "a failed World State read still imports the pieces",
+      );
+      gameStates.set("chat-story-later", [{ messageId: "sl2", date: "6 Thawmonth", time: null }]);
+      await storyChat("chat-story-later", "roleplay", ["sl1", "sl2"]);
+      assert.deepEqual(
+        await datesOf("chat-story-later"),
+        [undefined, { start: { date: "6 Thawmonth" }, origin: "world_state" }],
+        "a re-import dates a piece imported undated",
+      );
+      // Game: the clock dates only the piece holding the chat's newest message.
+      await storyChat(
+        "chat-story-game",
+        "game",
+        ["sg1", "sg2"],
+        JSON.stringify({ gameTime: { day: 3, hour: 14, minute: 5 } }),
+      );
+      assert.deepEqual(
+        await datesOf("chat-story-game"),
+        [undefined, { start: { date: "Day 3", time: "14:05" }, origin: "game_clock" }],
+        "the game clock dates the newest piece only",
+      );
+      const gameSources = await loadChatStoryTimeSources(
+        chats.find((chat) => chat.id === "chat-story-game")!,
+        messages.get("chat-story-game")!,
+      );
+      assert.equal(
+        stampPieceStoryTime(
+          { messageIds: ["sg2"], sourceText: "Line 1." },
+          { ...gameSources, gameStates: [{ messageId: "sg2", date: "Harvest Eve", time: null }] },
+        )?.origin,
+        "world_state",
+        "a World State date wins over the game clock",
+      );
+      // Conversation: the real date of the first message, and of the last when the day differs, in the server's zone.
+      const zone = process.env.TZ;
+      process.env.TZ = "Pacific/Auckland";
+      try {
+        const talkId = "chat-story-talk";
+        chats.push({ ...roleplayChat, id: talkId, name: talkId, mode: "conversation" });
+        messages.set(talkId, [
+          { ...message(talkId, "st1", "user", "x".repeat(23_990)), createdAt: "2026-10-27T20:30:00.000Z" },
+          { ...message(talkId, "st2", "assistant", "Line 1."), createdAt: "2026-10-28T01:00:00.000Z" },
+          { ...message(talkId, "st3", "user", "Line 2."), createdAt: "2026-10-28T12:15:00.000Z" },
+        ]);
+        await importPackageInterop(
+          {
+            source: "messages",
+            chatId: talkId,
+            sourceIds: [`${talkId}:messages:st1`, `${talkId}:messages:st2`],
+            extract: false,
+            limit: 100,
+          },
+          storyRoot,
+          new AbortController().signal,
+        );
+      } finally {
+        if (zone === undefined) delete process.env.TZ;
+        else process.env.TZ = zone;
+      }
+      assert.deepEqual(
+        await datesOf("chat-story-talk"),
+        [
+          { start: { date: "2026-10-28", time: "09:30" }, origin: "message_time" },
+          {
+            start: { date: "2026-10-28", time: "14:00" },
+            end: { date: "2026-10-29", time: "01:15" },
+            origin: "message_time",
+          },
+        ],
+        "Conversation pieces carry the real date",
+      );
+
+      // A chat summary takes the date its messages carry, by the rules of a message piece, when it says which messages
+      // it covers; a summary with no range, or a range the chat no longer has, imports undated.
+      const summaryChat = async (
+        chatId: string,
+        mode: string,
+        metadata: Record<string, unknown>,
+        entries: string[],
+      ) => {
+        chats.push({ ...roleplayChat, id: chatId, name: chatId, mode, metadata });
+        return importPackageInterop(
+          {
+            source: "chats",
+            chatId,
+            sourceIds: entries.map((entry) => `${chatId}:${entry}`),
+            extract: false,
+            limit: 100,
+          },
+          storyRoot,
+          new AbortController().signal,
+        );
+      };
+      const summaryEntries = [
+        { id: "sum-a", content: "The vault opened.", rangeStartIndex: 1, rangeEndIndex: 2 },
+        { id: "sum-b", content: "The tide turned.", rangeStartIndex: 3, rangeEndIndex: 4 },
+        { id: "sum-gone", content: "A range the chat lost.", rangeStartIndex: 5, rangeEndIndex: 9 },
+        { id: "sum-last", content: "A last-N summary.", messageCount: 20 },
+      ];
+      messages.set(
+        "chat-story-sum",
+        ["ss1", "ss2", "ss3", "ss4"].map((id, index) => message("chat-story-sum", id, "user", `Line ${index}.`)),
+      );
+      gameStates.set("chat-story-sum", [
+        { messageId: "ss1", date: "14 Frostmonth", time: null },
+        { messageId: "ss2", date: "15 Frostmonth", time: null },
+        { messageId: "ss4", date: "20 Frostmonth", time: null },
+      ]);
+      const summaryResult = await summaryChat(
+        "chat-story-sum",
+        "roleplay",
+        { summaryEntries },
+        summaryEntries.map((entry) => entry.id),
+      );
+      assert.equal(summaryResult.writeFailures.length, 0);
+      assert.deepEqual(
+        await datesOf("chat-story-sum"),
+        [
+          { start: { date: "14 Frostmonth" }, end: { date: "15 Frostmonth" }, origin: "world_state" },
+          { start: { date: "20 Frostmonth" }, origin: "world_state" },
+          undefined,
+          undefined,
+        ],
+        "a numbered summary takes the World State dates of its messages; one without a usable range stays undated",
+      );
+      // A World State that cannot be read leaves a summary undated but imported, and a later import dates it.
+      gameStatesFail = true;
+      messages.set("chat-story-sum-late", messages.get("chat-story-sum")!);
+      gameStates.set("chat-story-sum-late", gameStates.get("chat-story-sum")!);
+      const lateResult = await summaryChat(
+        "chat-story-sum-late",
+        "roleplay",
+        { summaryEntries: summaryEntries.slice(0, 1) },
+        ["sum-a"],
+      );
+      gameStatesFail = false;
+      assert.deepEqual(
+        [lateResult.writeFailures.length, await datesOf("chat-story-sum-late")],
+        [0, [undefined]],
+        "a failed read still imports the summary",
+      );
+      await importPackageInterop(
+        {
+          source: "chats",
+          chatId: "chat-story-sum-late",
+          sourceIds: ["chat-story-sum-late:sum-a"],
+          extract: false,
+          limit: 100,
+        },
+        storyRoot,
+        new AbortController().signal,
+      );
+      assert.deepEqual(
+        await datesOf("chat-story-sum-late"),
+        [{ start: { date: "14 Frostmonth" }, end: { date: "15 Frostmonth" }, origin: "world_state" }],
+        "a re-import dates a summary imported undated",
+      );
+      // A chat whose messages cannot be read imports its summary undated, without a write failure.
+      messages.set("chat-story-sum-nomsg", messages.get("chat-story-sum")!);
+      messagesFailFor = "chat-story-sum-nomsg";
+      const noMessagesResult = await summaryChat(
+        "chat-story-sum-nomsg",
+        "roleplay",
+        { summaryEntries: summaryEntries.slice(0, 1) },
+        ["sum-a"],
+      );
+      messagesFailFor = undefined;
+      assert.deepEqual(
+        [noMessagesResult.writeFailures.length, await datesOf("chat-story-sum-nomsg")],
+        [0, [undefined]],
+        "an unreadable chat still imports its summary",
+      );
+      // Conversation: a day summary takes its day, a week summary the seven days from the Monday in its key.
+      await summaryChat(
+        "chat-story-days",
+        "conversation",
+        {
+          daySummaries: { "28.10.2026": { summary: "Tea in the kitchen." } },
+          weekSummaries: { "26.10.2026": "A week of tea." },
+        },
+        ["day:28.10.2026", "week:26.10.2026"],
+      );
+      assert.deepEqual(
+        await datesOf("chat-story-days"),
+        [
+          { start: { date: "2026-10-26" }, end: { date: "2026-11-01" }, origin: "message_time" },
+          { start: { date: "2026-10-28" }, origin: "message_time" },
+        ],
+        "Conversation day and week summaries carry their own days",
+      );
     },
     [() => releaseRuntime?.(), () => rm(dataDir, { recursive: true, force: true })],
   );
   process.stdout.write(
-    "Long-Term Memory chat transcript import regression: pieces, speakers, scope, mode, branches, append freshness, kept piece cuts, previous-piece context, and chat import detail ok\n",
+    "Long-Term Memory chat transcript import regression: pieces, speakers, scope, mode, branches, append freshness, kept piece cuts, previous-piece context, chat import detail, and Engine story dates ok\n",
   );
 }
 

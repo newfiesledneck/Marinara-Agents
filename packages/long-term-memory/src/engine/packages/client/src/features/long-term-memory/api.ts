@@ -20,6 +20,8 @@ export type LtmChatMemoriesResponse = {
   chatMemories: LtmChatMemoriesMode | null;
   /** What background import reads in this chat; absent on a server older than the option. */
   readFrom?: LtmChatReadFrom;
+  /** This chat's own choice, null when it follows the global default; absent on a server older than the global default. */
+  readFromOverride?: LtmChatReadFrom | null;
   /** A background read of this chat's messages is running. */
   reading?: boolean;
   /** The latest messages an import hid in this chat: 1-based first and last position, and when. */
@@ -32,7 +34,7 @@ export function mergeSourcePreviewPages(pages: LtmInteropPreviewResponse[] | und
   const samples = [
     ...new Map(pages!.flatMap((page) => page.samples).map((sample) => [sample.sourceId, sample])).values(),
   ];
-  const importedCount = samples.filter((sample) => sample.status === "imported").length;
+  const importedCount = samples.filter((sample) => sample.status !== "pending").length;
   // Only an unfiltered first page reports outdated notes.
   return {
     ...last,
@@ -126,6 +128,8 @@ export const queryKeys = {
   branchMemories: (chatId: string | null | undefined) =>
     ["long-term-memory", "notes", "branch-memories", chatId] as const,
   branchHiddenTail: (chatId: string | null | undefined) => ["long-term-memory", "branch-hidden-tail", chatId] as const,
+  // Under `notes`, so every memory change (a save, a Find story dates apply) refreshes the date a memory shows.
+  storyDate: (noteId: string) => ["long-term-memory", "notes", "story-date", noteId] as const,
 } as const;
 
 /** The memories a chat recalls from the other branches of its conversation, grouped by the branch they are saved to. */

@@ -9,6 +9,11 @@
 // may be genuinely evil, that taming them is the point, that they keep whatever red lines they have, and that love does
 // not make a monster good at once; Angst no longer sanitizes cruelty.
 // 0.6.25 (#2061): the maintainer's own edit of the shared writing rules.
+// 0.36.3: the shared writing rules no longer ask for what the protagonist feels in their body.
+// 0.36.4 (#2384): the shared writing rules drop the dialogue rule (fragments, dodged questions).
+// 0.36.9: the writing rules ask not to fall into patterns, so every prompt that carries them moved.
+// 0.38.2: the writing rules and the pacing line are reworded for plainer speech, narration and plot, so every prompt
+// that carries them moved.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test, { mock } from "node:test";
@@ -162,11 +167,23 @@ const digest = (messages: Array<{ role: string; content: string }>) =>
 // 0.33.3: the writing rules add the maintainer's lines on narration, spoken dialogue and echoing, so these moved.
 // 2026-11-14 (#2303): the wardrobe banners ask for three 3★ looks and three Snapshots, so theirs moved; Memories is
 // unchanged, and the Dates banner's is new.
+// 2026-11-23: the affection line asks for tension, then smaller intimate scenes past level 10, so these moved.
+// 2026-11-23 (dialogue): spoken lines run like real conversation, narration goes in whole sentences in order, the
+// protagonist may be silly or wrong, faces contradict words only now and then, and the built-in sentence patterns are
+// banned in narration only, so every prompt with them moved.
+// 2026-11-27 (#2513): whole sentences are narration's alone, speech is said on the spot, two stiff patterns are banned
+// everywhere and flourishes of speech join the tells, so every prompt with the writing rules or the spoken-line rule moved.
+// 2026-11-28 (#2521): the writing rules' voice line is the maintainer's paragraph on distinct, natural voices, and the
+// spoken-line rule loses the clause it covers, so every prompt with the writing rules or the spoken-line rule moved.
+// 2026-11-29 (0.49.4): the voice line is back to how people's lives make them speak, with a sentence on clever people,
+// and the spoken-line rule gets its clause back, so the same prompts moved again.
+// #2542: every banner's plan also writes one piece for her home (the `home` field and its rule: a wallpaper on
+// Memories, a furniture piece on the others), so all four moved.
 const BEFORE_SEASONS: Record<wish.BannerKind, string> = {
-  memories: "76ae68aa00073f3a",
-  "his-wardrobe": "62fdfe444aa77aaf",
-  "my-wardrobe": "189509db8b8aaded",
-  dates: "e9101f27986ef692",
+  memories: "730cc34e8e4c2f4b",
+  "his-wardrobe": "c9cd4d685ae93a9e",
+  "my-wardrobe": "0947d9168c2a0189",
+  dates: "a1b2e03912dfce68",
 };
 
 test("a rotation that is not seasonal sends the P20 prompt it sent before seasons", () => {

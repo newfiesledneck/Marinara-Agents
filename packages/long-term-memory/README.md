@@ -19,10 +19,10 @@ scoped context during pre-generation.
 Memories from chats (Memory Settings → Extraction) turns on background import:
 Collect them, I'll review imports new message pieces into the Review, and Save
 them for me also accepts the low-risk suggestions. Chat summaries are not read
-in the background unless a chat sets Read from to Summaries in its Chat Settings;
-then it reads its finished summaries instead of its messages, never both. A chat can choose
-differently in its Chat Settings, and Mari's setup asks the same question in its
-How step.
+in the background unless Read from is Summaries, in Memory Settings for every
+chat or in one chat's Chat Settings; then a chat reads its finished summaries
+instead of its messages, never both. A chat's own choice wins over the global
+one, and Mari's setup asks about Memories from chats in its How step.
 
 ## Setup and Tour
 
@@ -40,6 +40,11 @@ and the memories linked with it, two steps out, with "Whole Vault" for everythin
 (People, Story, Threads, World), importance, sources and archived memories, and a "Used in the last reply" filter that rings what
 the last reply in the open chat used. It works at phone width, in both themes and in Korean. See
 [`docs/UI.md`](docs/UI.md) for the details.
+
+Each memory shows its story date (where it sits in the story's timeline) and where that date came from, and you can
+type your own. Find story dates, in the Vault's ⋯ menu, dates the chat pieces and chat summaries that have no date
+yet: it reads what the Engine saved (World State, the game clock, message times) and asks the AI for dates and time
+jumps in the text, and you choose which rows to save. Timeline memories reach the AI with their dates.
 
 ## Source Layout
 
