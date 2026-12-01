@@ -1,5 +1,10 @@
 # 3D Avatar Maker release notes
 
+## 0.1.82 — 2026-12-01
+
+- Overalls, worn over a top, with 3D Avatar Maker: Clothes 0.2.02: denim overalls, shortalls and black overalls. A bib with a pocket, straps buttoned at its corners, buttoned openings at the sides and straight legs. Each can be changed: its length, its straps (crossed or straight), its style (denim or plain) and the colour of its metal. The top stays under them, its hem inside.
+- Fixed: wide legs cut short, on pants and one-pieces, stood out in a flap at the side seams at the hem.
+
 ## 0.1.81 — 2026-12-01
 
 - One-pieces, worn as the top, with 3D Avatar Maker: Clothes 0.2.01: a swimsuit, a leotard, a bodysuit and a lace bodysuit, and a romper, a jumpsuit and a boiler suit. Each can be changed: its edges, sleeves, neckline, legs (from high-cut to full length) and, with legs, fitted or wide.

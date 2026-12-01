@@ -94,6 +94,12 @@ const SWINGS = 0.035;
 const SWING_EVEN = 8; // times each point's share on the chains is evened out with the cloth round it
 // Metres past a hugging finish's band over which the cloth goes from hugging the skin to lying as made (hugSkin).
 const HUG_EASE = 0.03;
+// Metres off the skin, as made, within which a hugging band draws in all of it, easing to none at the second: a band
+// made close to the body hugs it (a cheeky leg across the fold under the buttocks, a cuff); one made to stand off it,
+// a wide leg's hem, hangs as made. The second is as far as the skin cloud's search is sure to reach (drape.js CELL,
+// a cell either side): drawn in from further, some of a wide leg's hem found the skin and some didn't, and it stood
+// out at the side seams in a flap.
+const HUG_MADE = [0.014, 0.02];
 const HEM_EASE = 0.003; // metres past a hem its doubled cloth eases back to one layer over
 const THICK_MOST = 0.008;
 const SOLID_SPAN = 0.011; // metres across a garment narrower than which a cut-out band (lace) is drawn solid (withDetail)…
@@ -208,13 +214,15 @@ export function wornOf(look) {
   // (Within a layer a top goes over what's worn below: a tank top over leggings, a T-shirt over joggers.)
   out.sort((a, b) => a.layer - b.layer || WORN_ORDER.indexOf(a.slot) - WORN_ORDER.indexOf(b.slot));
   // (A top and what's worn below it: tucked in, the top is cut along that one's waistband and worn under it, the
-  // band covering its cut; else it's worn over it, a skirt too.)
+  // band covering its cut; else it's worn over it, a skirt too. Overalls (a family `overTop`) are worn over a top,
+  // tucked in or not, its hem left as it is inside them; a dress, which hangs, still goes over them.)
   const top = out.find((worn) => worn.slot === "top");
   const bottom = out.find((worn) => worn.slot === "bottom");
   if (top && !bottom) top.tucked = false;
   if (top && bottom) {
     const waistband = bottom.variant?.edges.top;
-    top.tucked = top.tucked && waistband?.type === "level" && top.variant?.edges.hem?.type === "level";
+    const under = REALISTIC_GARMENTS.families[bottom.family]?.overTop && !top.hangs;
+    top.tucked = !under && top.tucked && waistband?.type === "level" && top.variant?.edges.hem?.type === "level";
     if (top.tucked)
       top.variant = variantOf(top.family, top.options, {
         hemWidth: top.hemWidth,
@@ -223,7 +231,7 @@ export function wornOf(look) {
         ragged: top.ragged,
       });
     out.splice(out.indexOf(top), 1);
-    out.splice(out.indexOf(bottom) + (top.tucked ? 0 : 1), 0, top);
+    out.splice(out.indexOf(bottom) + (top.tucked || under ? 0 : 1), 0, top);
   }
   return out;
 }
@@ -611,7 +619,9 @@ function garmentKit(body, family, variant) {
               blouse[mesh.start + p] = finish.gathers * Math.sin(Math.PI * past);
             if (!finish.hugs) continue;
             const t = Math.min(1, Math.max(0, (hem[p * 3] - width) / HUG_EASE));
-            hug[mesh.start + p] = 1 - t * t * (3 - 2 * t);
+            const off = Math.min(1, Math.max(0, (above[mesh.start + p] - HUG_MADE[0]) / (HUG_MADE[1] - HUG_MADE[0])));
+            const made = 1 - off * off * (3 - 2 * off);
+            hug[mesh.start + p] = (1 - t * t * (3 - 2 * t)) * made;
           }
         }
       }

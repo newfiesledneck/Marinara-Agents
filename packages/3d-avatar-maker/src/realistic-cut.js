@@ -275,6 +275,12 @@ const CUP_UNDER = 0.06; // metres under the bust's point that the breast meets t
 const STRAP_OVER = 0.1; // metres out from the middle a bra's strap crosses the shoulder
 const STRAP_OUT_MOST = 0.145; // metres from the middle an armhole may leave the shoulders' ridge, at most
 const ARM_ROUND = 0.045; // metres: about an arm's radius, which turns an angle round it into a distance along a sleeve's hem
+// Overalls' bib and straps (EDGES.bib; make_realistic.py the same): a strap reaches BIB_STRAP_INTO down into the bib
+// or the back it's sewn to; a side opening comes to its point over BIB_SLIT_POINT and runs on BIB_SLIT_OVER past the
+// waist's top.
+const BIB_STRAP_INTO = 0.01;
+const BIB_SLIT_POINT = 0.04;
+const BIB_SLIT_OVER = 0.03;
 
 /**
  * The kinds of edge: each, given the landmarks and an edge's parameters, gives `inside(x, y, z)` (metres inside
@@ -553,6 +559,44 @@ export const EDGES = {
       },
     };
   },
+  // Overalls' bib, straps and waist, as one edge (make_realistic.py `_bib`, measured the same way): the waist's top at
+  // `waistFront` in front and `waistBack` behind; a bib in front up to `bib`, `bibTop` either side of the middle at
+  // its top and `bibFoot` at the waist; two straps `strap` wide from the bib's top corners up over the shoulders,
+  // `strapOver` out from the middle, and down the back to its waist `strapBack` out from the middle, on their own side
+  // or crossed to the other (`cross`); and an opening down each side from the waist's top to `slit`, `slitWide`
+  // either side of the side seam, coming to a point. Keeps what's inside.
+  bib(marks, edge) {
+    const [top, front, back, slit] = ["bib", "waistFront", "waistBack", "slit"].map((key) =>
+      heightOf(marks, edge[key]),
+    );
+    const shoulder = marks.heights.shoulder;
+    const half = edge.strap / 2;
+    const corner = edge.bibTop - half;
+    const end = edge.cross ? -edge.strapBack : edge.strapBack;
+    const within = (t) => Math.min(1, Math.max(0, t));
+    return {
+      inside: (x, y, z) => {
+        const f = frontOf(marks, y, z);
+        const dy = y - interp(marks.middle, "y", z);
+        const wide = edge.bibTop + (edge.bibFoot - edge.bibTop) * within((top - z) / (top - front));
+        let inside = Math.max(back + (front - back) * f - z, Math.min(top - z, wide - Math.abs(x), -dy));
+        const xFront = corner + (edge.strapOver - corner) * within((z - top) / (shoulder - top));
+        const xBack = edge.strapOver + (end - edge.strapOver) * within((shoulder - z) / (shoulder - back));
+        const at = xBack + (xFront - xBack) * f;
+        const low = back + (top - back) * f - BIB_STRAP_INTO;
+        for (const side of [1, -1]) inside = Math.max(inside, Math.min(half - Math.abs(x - side * at), z - low));
+        const gap = (edge.slitWide ?? 0) * smoothstep(slit, slit + BIB_SLIT_POINT, z);
+        return Math.min(inside, Math.max(Math.abs(dy) - gap, slit - z, z - front - BIB_SLIT_OVER));
+      },
+      // (Along the straps, how far from the shoulders' ridge; along the bib, the waist and the side openings, that and
+      // how far out from the middle, so the stitches run on round the bib's corners.)
+      along: (x, y, z) => {
+        const [ax, v] = unrolled(marks, x, y, z);
+        const onStrap = z > back + (top - back) * frontOf(marks, y, z) + 0.005;
+        return onStrap ? Math.abs(v) : ax + Math.abs(v);
+      },
+    };
+  },
   // A front opening down the middle in front (make_realistic.py `_opening`): its two edges `open` metres either side
   // of the middle (a zip's or buttons' few millimetres, or apart, hanging open), straight down from the collar to the
   // hem; none with `open` 0 (a pullover). Measured across, and on round the sides behind the trunk's middle, so the
@@ -590,6 +634,7 @@ export function variantOf(
   let metal = null;
   let knot = false;
   let fasten = null;
+  let rivets = false;
   // (An option only for some values of others, `onlyWith`, is its first value with any other: the panel hides it.)
   const chosen = (option) => options[option] ?? family.options[option].values[0][0];
   for (const [option, { values, onlyWith }] of Object.entries(family.options ?? {})) {
@@ -608,6 +653,8 @@ export function variantOf(
       else if (key === "knot") knot = part === true;
       // (What closes a front opening, placeFasten: a zip's pull, or buttons of a METAL kind.)
       else if (key === "fasten") fasten = part;
+      // (Overalls' rivets at their front pockets' ends, placeBib.)
+      else if (key === "rivets") rivets = part === true;
       else edges[key] = edgeWith(edges[key], part);
     }
   }
@@ -671,6 +718,7 @@ export function variantOf(
     metal,
     knot: knot && edges.hem?.type === "level" && edges.hem.keep === "above",
     fasten: edges.front?.type === "front" && edges.front.open > 0 ? fasten : null,
+    rivets: rivets && edges.top?.type === "bib",
   };
 }
 
@@ -1430,6 +1478,63 @@ function placeFasten(soup, kinds, marks, fasten) {
   for (let k = 0; k < count; k++) anchor[nearest(high + ((low - high) * k) / (count - 1))] = METAL.indexOf(fasten) + 1;
 }
 
+// Overalls' metal (placeBib): a button on each of the bib's top corners BIB_BUTTON_UNDER under its top, where a strap
+// fastens; one on the front edge of each side opening SIDE_BUTTON_UNDER under the waist's top, SIDE_BUTTON_IN in past
+// the edge's band; and with rivets, one at each end of each front pocket's opening, OVERALL_RIVETS (make_realistic.py, the
+// same: metres out from the middle, metres under the front waistband's foot, OVERALLS_BAND under the waist's top).
+const BIB_BUTTON_UNDER = 0.022;
+const SIDE_BUTTON_UNDER = 0.018;
+const SIDE_BUTTON_IN = 0.006;
+const OVERALL_RIVETS = [
+  [0.093, 0.004],
+  [0.135, 0.072],
+];
+const OVERALLS_BAND = 0.035;
+
+/**
+ * Overalls' buttons and rivets (a `bib` edge's), in place: each an `anchor` on the point of the cloth nearest its
+ * place, as the metal is placed (sewOn). Looked for in front of the body's middle, seen from in front (across and up),
+ * and off the line where the edge's band (`width` wide) meets the cloth: a point there is in both, and was given two.
+ */
+function placeBib(soup, kinds, marks, edge, rivets, width) {
+  const e = kinds.findIndex(([name]) => name === "top");
+  if (e < 0) return;
+  const position = soup.attributes.position.list;
+  const hem = soup.attributes.hem.list;
+  const front = [];
+  for (const v of new Set(soup.tris)) {
+    const [x, y, z] = [position[v * 3], -position[v * 3 + 2], position[v * 3 + 1]];
+    const dy = y - interp(marks.middle, "y", z);
+    if (dy < 0 && Math.abs(soup.fields.in_top[v] - width) > 0.0015) front.push([v, x, z, dy]);
+  }
+  if (!front.length) return;
+  soup.attributes.anchor ??= { size: 1, list: new Array(soup.count).fill(0), Type: Float32Array, normalized: false };
+  const anchor = soup.attributes.anchor.list;
+  const place = (kind, among, x, z) => {
+    if (!among.length) return;
+    const best = among.reduce((a, b) => (Math.hypot(b[1] - x, b[2] - z) < Math.hypot(a[1] - x, a[2] - z) ? b : a));
+    anchor[best[0]] = METAL.indexOf(kind) + 1;
+  };
+  const [top, waist] = [heightOf(marks, edge.bib), heightOf(marks, edge.waistFront)];
+  for (const side of [1, -1]) {
+    place("button", front, side * (edge.bibTop - edge.strap / 2), top - BIB_BUTTON_UNDER);
+    // (On the side opening's front edge, in from it: its points that far from the edge, at the side.)
+    const opening = front.filter(
+      ([v, x, , dy]) =>
+        Math.sign(x) === side &&
+        dy > -0.04 &&
+        hem[v * 3 + 2] === e &&
+        Math.abs(hem[v * 3] - width - SIDE_BUTTON_IN) < 0.004,
+    );
+    const z = waist - SIDE_BUTTON_UNDER;
+    if (opening.length)
+      anchor[opening.reduce((a, b) => (Math.abs(b[2] - z) < Math.abs(a[2] - z) ? b : a))[0]] =
+        METAL.indexOf("button") + 1;
+    if (rivets)
+      for (const [out, under] of OVERALL_RIVETS) place("rivet", front, side * out, waist - OVERALLS_BAND - under);
+  }
+}
+
 // A pressed crease (a variant's `crease`): down the middle of each leg in front, from CREASE_FRONT_TOP over the crotch
 // (fading in over CREASE_FADE) to the hem, and behind from CREASE_BACK_TOP under it. Each is a line straight in front
 // of or behind the leg's middle (the legs' table), CREASE_ROUND of the way round either side of it its reach.
@@ -1601,6 +1706,15 @@ export function cutMeshes(meshes, variant, marks) {
   if (variant.crease) soup.attributes.crease = creasesOf(soup, marks);
   if (variant.knot) placeKnot(soup, kinds, marks);
   if (variant.fasten) placeFasten(soup, kinds, marks, variant.fasten);
+  if (variant.edges.top?.type === "bib")
+    placeBib(
+      soup,
+      kinds,
+      marks,
+      variant.edges.top,
+      variant.rivets,
+      widths[kinds.findIndex(([name]) => name === "top")],
+    );
   const out = [];
   const cloth = geometryFrom(
     soup,

@@ -485,11 +485,54 @@ jacket, a bomber jacket, a leather jacket and a denim vest, in three kinds (Swea
 hood: a hood is cloth that lies off the body, not cut from the skin, and lying down the back over the cloth under
 it, the maker's edges (fields of where a point is) couldn't tell it from the back to cut it away.
 
+## Overalls
+
+One family, `overalls`, in the bottom slot on layer 1: a pair of pants with a bib and straps, cut from the trunk and
+the legs (`make_realistic.py` `overalls`). It's built as pants are, to just under the ankles, with straight legs (its
+one base, `straight`, a pants leg shape a little roomier), and its front falls from the bust as a top's does (`fall`
+0.35), so a top under it lies just inside the bib.
+
+Its top is one edge of a new kind, `bib` (`realistic-cut.js` `EDGES.bib`, `make_realistic.py` `_bib`, measured the
+same way), built 8 mm past its lines (`built` `margin`) and cut by the maker:
+
+- the waist's top 2 cm over the waist in front and 4.5 cm over it behind;
+- a bib in front up to 3.5 cm over the bust, 23.6 cm across at its top (seen from in front) and 25.6 cm at
+  the waist;
+- two straps 3.6 cm wide from the bib's top corners up over the shoulders 10.5 cm out from the middle, and down the
+  back to its waist 7.5 cm out from the middle, crossed between the shoulder blades or straight (`cross`; both are
+  built, and the maker cuts one);
+- an opening down each side seam from the waist's top to 13 cm under the waist, 6 mm either side of the seam, coming
+  to a point over its last 4 cm.
+
+Its seams are as real overalls are sewn (`_overall_seams`): down the middle in front under a front waistband 3.5 cm
+deep (the bib and the band one piece over it, a line drawn across the bib's foot where it's sewn on), down the middle
+behind, at the sides and inside the legs, and across each strap 3 cm over the bib and over the back, so the straps (or
+crossed, the two together) are a piece of their own.
+
+- **Length:** full, cropped above the ankle, to the knee, or shorts (shortalls) 8 cm under the crotch.
+- **Straps:** crossed behind or straight down.
+- **Style:** the style picture and the legs' finish. Denim: every seam topstitched in two rows, a patch pocket on the
+  bib with a pencil slot stitched down it, scoop pockets in front of the hips, ending in front of the side openings, a
+  patch pocket on each buttock, a jeans hem. Plain: one row of topstitching, the same pockets but slant ones in front,
+  a deep blind hem.
+- **Edges:** the bib, the straps, the waist and the side openings `faced` (turned in and topstitched in two rows, 1 cm).
+- **Metal:** the pants' colours, for a modelled button on each of the bib's top corners where a strap fastens, one on
+  the front edge of each side opening, and with denim a rivet at each end of each front pocket's opening
+  (`realistic-cut.js` `placeBib`, a variant's `rivets`; `OVERALL_RIVETS` in both files).
+
+Worn over a top (the family's `overTop`, `realistic-clothes.js` `wornOf`): a tee or a tank top goes under the bib and
+the straps, tucked in or not, and its hem isn't cut: it hangs inside the overalls, which are pushed out over it. A
+dress hangs, and is still worn over them.
+
+Three presets, in the clothing pack: denim overalls, shortalls and black overalls (cotton twill). Left out: other
+leg shapes, a strap's slider buckle (the button is modelled, the strap runs on over it), a hammer loop and a fly.
+
 ## Worn over and under
 
 - **Order:** garments are worn inner to outer by layer, then bra, panties, what's worn below, the top, outerwear. A top and
   what's worn below it follow Tucked in: untucked, the top is worn over it, a skirt too (which is on a layer further
-  out); tucked in, under it (`realistic-clothes.js` `wornOf`).
+  out); tucked in, under it (`realistic-clothes.js` `wornOf`). Overalls are worn over a top either way, its hem as it
+  is.
 - **Tucked in** (a look's realWear `top.tucked`, a top whose hem the maker cuts): the top's hem edge becomes the
   waistband of what's worn below, 1.5 cm under its top (`realistic-cut.js` `variantOf` `tuck`, `TUCK_UNDER`), so
   the band covers the cut and nothing goes on under it. With nothing worn below it hangs as it is.

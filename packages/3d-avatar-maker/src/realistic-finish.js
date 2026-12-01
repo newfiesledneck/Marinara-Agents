@@ -221,6 +221,10 @@ export const FINISHES = {
     stitch(o, d, a, w - 0.0015);
     return o;
   },
+  // An overalls' bib, straps and side openings: faced inside, so turned in at the edge, topstitched in two rows.
+  faced(d, a, w) {
+    return FINISHES.patch_pocket(d, a, w);
+  },
   // A fly over the zip: topstitched once along its curve and its side.
   fly(d, a, w) {
     const o = made();

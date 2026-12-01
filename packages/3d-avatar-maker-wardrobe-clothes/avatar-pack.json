@@ -2,7 +2,7 @@
  "format": 2,
  "for": "3d-avatar-maker",
  "body": "realistic-1",
- "maker": "0.1.81",
+ "maker": "0.1.82",
  "name": "Clothes",
  "garments": [
   "realistic-cloth-dress-aline-plain-detail.webp",
@@ -17,6 +17,9 @@
   "realistic-cloth-outer-pouch-detail.webp",
   "realistic-cloth-outer-trucker-detail.webp",
   "realistic-cloth-outer.pack.png",
+  "realistic-cloth-overalls-straight-denim-detail.webp",
+  "realistic-cloth-overalls-straight-plain-detail.webp",
+  "realistic-cloth-overalls-straight.pack.png",
   "realistic-cloth-pants-bootcut-denim-high-detail.webp",
   "realistic-cloth-pants-bootcut-denim-low-detail.webp",
   "realistic-cloth-pants-bootcut-denim-regular-detail.webp",

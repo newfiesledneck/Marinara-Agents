@@ -1,5 +1,9 @@
 # 3D Avatar Maker: Clothes release notes
 
+## 0.2.02 — 2026-12-01
+
+- Overalls: denim overalls, shortalls and black overalls, worn over a top. Needs 3D Avatar Maker 0.1.82 or later.
+
 ## 0.2.01 — 2026-12-01
 
 - One-pieces: a swimsuit, a leotard, a bodysuit, a lace bodysuit, a romper, a jumpsuit and a boiler suit. Needs 3D Avatar Maker 0.1.81 or later.

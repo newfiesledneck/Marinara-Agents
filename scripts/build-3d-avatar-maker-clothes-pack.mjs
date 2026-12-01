@@ -27,10 +27,10 @@ const artifactsDir = join(repoRoot, "artifacts");
 
 const ID = CLOTHES_PACK;
 // The pack's version: +0.0.01 for every committed rebuild, with a CHANGELOG.md entry, as the maker's.
-const VERSION = "0.2.01";
+const VERSION = "0.2.02";
 const NAME = "Clothes";
 // The first maker that reads this pack's format (src/packs.js readGarments).
-const MAKER_VERSION = "0.1.81";
+const MAKER_VERSION = "0.1.82";
 // The maker's own Capability API, Engine provenance and range: a pack is only of use beside it.
 const ENGINE_MIN = "2.4.6";
 const MAX_ENGINE_EXCLUSIVE = "4.0.0";

@@ -2149,15 +2149,31 @@ look saved for the retired bodies.
   brief) or pants' leg (boy shorts to full length), the kind set by the choice.
 - Seven presets in two kinds; in the clothing pack. A preset may say its `fit`: the rompers and jumpsuits are
   relaxed.
-- Overalls are being built beside it by a helper agent, on a branch of its own.
 - Rough edges: worn fitted, a romper or jumpsuit shows the crotch, as it lies on the body (relaxed, less so). The
   painted underwear shows past a swimsuit's high cut while Censor is on, as it does past a small pair of panties.
-  Wide legs cut short stand out at the side seam in a flap (pants' wide legs too: found here, not fixed yet).
+  Wide legs cut short stood out at the side seam in a flap (pants' too): fixed in 0.1.82.
+
+## Built: overalls (0.1.82, Clothes 0.2.02)
+
+The user asked for overalls (dungarees, and shortalls) in the bottom place, worn over the top.
+
+- **One family, `overalls`** (docs/GARMENTS.md, Overalls): pants with straight legs, a bib to over the bust and two
+  straps over the shoulders to the back's waist, crossed or straight, all cut from the skin; buttoned openings down
+  the sides. Its top is one edge of a new kind, `bib` (`EDGES.bib`, `_bib`), built a little past its lines and cut
+  by the maker, so its straps can be crossed or straight and its edges finished.
+- **Worn over the top:** a family's `overTop` keeps a top under it, tucked in or not, its hem as it is, hanging inside
+  (`wornOf`); a dress still goes over.
+- **Choices:** length (full, cropped, knee, shorts), straps, style (denim with rivets and two rows of topstitching, or
+  plain) and metal. Modelled buttons on the bib's corners and the side openings, rivets at a denim pair's front
+  pockets (`placeBib`). A new finish, `faced`.
+- **Three presets** in the clothing pack, kind Overalls: denim overalls, shortalls and black overalls.
+- **Rough edges:** the straps run on over the bib's buttons, with no slider buckle. The side openings show what's
+  under them as a narrow gap, as they would unbuttoned below the button. Baggy, the legs stack at the ankles as the
+  pants' do.
 
 ## Next, in order
 
-1. **New items** (the user's order: after more options): one-pieces (swimsuits, bodysuits, rompers, overalls);
-   then a hood for the sweatshirts and heels for the shoes.
+1. **New items:** a hood for the sweatshirts, and heels for the shoes.
 2. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and
    the hair swinging.
 3. **Smaller saved files.** three's exporter writes each face key for every vertex of the body; sparse
