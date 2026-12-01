@@ -756,7 +756,7 @@ export function createPanel(actions) {
                         checked: Boolean(worn.tucked),
                         onchange: (event) => put({ ...worn, tucked: event.target.checked || undefined }),
                       }),
-                      " Tucked in: cut along the waistband of the pants or skirt worn with it and worn under it (with nothing worn below, it hangs as it is)",
+                      " Tucked in: cut along the waistband of the pants or skirt worn with it and worn under it (with nothing worn below, or under overalls, it hangs as it is)",
                     )
                   : null,
                 // (Distressed, what's worn below: ragged hems, and tears at the places picked. realistic-cut.js.)

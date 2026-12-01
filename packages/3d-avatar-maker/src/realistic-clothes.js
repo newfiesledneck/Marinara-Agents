@@ -214,13 +214,15 @@ export function wornOf(look) {
   // (Within a layer a top goes over what's worn below: a tank top over leggings, a T-shirt over joggers.)
   out.sort((a, b) => a.layer - b.layer || WORN_ORDER.indexOf(a.slot) - WORN_ORDER.indexOf(b.slot));
   // (A top and what's worn below it: tucked in, the top is cut along that one's waistband and worn under it, the
-  // band covering its cut; else it's worn over it, a skirt too.)
+  // band covering its cut; else it's worn over it, a skirt too. Overalls (a family `overTop`) are worn over a top,
+  // tucked in or not, its hem left as it is inside them; a dress, which hangs, still goes over them.)
   const top = out.find((worn) => worn.slot === "top");
   const bottom = out.find((worn) => worn.slot === "bottom");
   if (top && !bottom) top.tucked = false;
   if (top && bottom) {
     const waistband = bottom.variant?.edges.top;
-    top.tucked = top.tucked && waistband?.type === "level" && top.variant?.edges.hem?.type === "level";
+    const under = REALISTIC_GARMENTS.families[bottom.family]?.overTop && !top.hangs;
+    top.tucked = !under && top.tucked && waistband?.type === "level" && top.variant?.edges.hem?.type === "level";
     if (top.tucked)
       top.variant = variantOf(top.family, top.options, {
         hemWidth: top.hemWidth,
@@ -229,7 +231,7 @@ export function wornOf(look) {
         ragged: top.ragged,
       });
     out.splice(out.indexOf(top), 1);
-    out.splice(out.indexOf(bottom) + (top.tucked ? 0 : 1), 0, top);
+    out.splice(out.indexOf(bottom) + (top.tucked || under ? 0 : 1), 0, top);
   }
   return out;
 }

@@ -10,8 +10,8 @@
   },
   "id": "3d-avatar-maker-wardrobe-clothes",
   "name": "3D Avatar Maker: Clothes",
-  "version": "0.2.01",
-  "description": "The rest of 3D Avatar Maker's clothes, beside the few it has itself: more tops, dresses, skirts, leggings, jeans, trousers and shorts, socks and stockings, shoes and boots, outerwear, and more fabrics, all made for its body (CC0, free to share). Needs 3D Avatar Maker 0.1.81 or later. Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Outfit.",
+  "version": "0.2.00",
+  "description": "The rest of 3D Avatar Maker's clothes, beside the few it has itself: more tops, dresses, skirts, leggings, jeans, trousers and shorts, socks and stockings, shoes and boots, outerwear, and more fabrics, all made for its body (CC0, free to share). Needs 3D Avatar Maker 0.1.80 or later. Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Outfit.",
   "engine": {
     "min": "2.4.6",
     "maxExclusive": "4.0.0"
@@ -30,14 +30,13 @@
         "garments/realistic-cloth-dress-aline.pack.png",
         "garments/realistic-cloth-dress-pleated-plain-detail.webp",
         "garments/realistic-cloth-dress-pleated.pack.png",
-        "garments/realistic-cloth-onepiece-fitted-plain-detail.webp",
-        "garments/realistic-cloth-onepiece-fitted.pack.png",
-        "garments/realistic-cloth-onepiece-wide-plain-detail.webp",
-        "garments/realistic-cloth-onepiece-wide.pack.png",
         "garments/realistic-cloth-outer-plain-detail.webp",
         "garments/realistic-cloth-outer-pouch-detail.webp",
         "garments/realistic-cloth-outer-trucker-detail.webp",
         "garments/realistic-cloth-outer.pack.png",
+        "garments/realistic-cloth-overalls-straight-denim-detail.webp",
+        "garments/realistic-cloth-overalls-straight-plain-detail.webp",
+        "garments/realistic-cloth-overalls-straight.pack.png",
         "garments/realistic-cloth-pants-bootcut-denim-high-detail.webp",
         "garments/realistic-cloth-pants-bootcut-denim-low-detail.webp",
         "garments/realistic-cloth-pants-bootcut-denim-regular-detail.webp",
@@ -117,13 +116,13 @@
   "files": [
     {
       "path": "agents.json",
-      "sha256": "a6b27c03b4e0e7d5d53f9fa99fab110caf5fb275d69634de5b67bf046845af30",
+      "sha256": "58a1a4e4c789e0b9f45bae6bd7323d8b5d7d5c5d9985694500c251d21ee77556",
       "bytes": 851
     },
     {
       "path": "avatar-pack.json",
-      "sha256": "9a50c1c679e708fe25aa9bee12296bb9df3804903981315ad3e9842f96c8cd4c",
-      "bytes": 4167
+      "sha256": "1eb994eb330e8a2921ef6e21d11aafe60ca8c40cff04836efc16895fa06a415f",
+      "bytes": 4131
     },
     {
       "path": "garments/realistic-cloth-dress-aline-plain-detail.webp",
@@ -146,26 +145,6 @@
       "bytes": 592767
     },
     {
-      "path": "garments/realistic-cloth-onepiece-fitted-plain-detail.webp",
-      "sha256": "62745d22f45e862fe7fd87a82d4461c08d869247e00d89829ff4d864e264ce69",
-      "bytes": 51234
-    },
-    {
-      "path": "garments/realistic-cloth-onepiece-fitted.pack.png",
-      "sha256": "425888f5fc1350bc9b61801794cfddfd0dcf00dfdf43a86406d255ee63b7325c",
-      "bytes": 486704
-    },
-    {
-      "path": "garments/realistic-cloth-onepiece-wide-plain-detail.webp",
-      "sha256": "4f206623722227cc693d4fad2236b3c5be823ecec80591e72032d35480fc818a",
-      "bytes": 41024
-    },
-    {
-      "path": "garments/realistic-cloth-onepiece-wide.pack.png",
-      "sha256": "58239fade45694e3c4caf8da2c2a0f71ea5ee3a31d79598f21aa00a409694b63",
-      "bytes": 513308
-    },
-    {
       "path": "garments/realistic-cloth-outer-plain-detail.webp",
       "sha256": "78f00b7b0bdf59f20bb667774c31025fe89b5b97139d69c8ea1d44aacda69565",
       "bytes": 44616
@@ -184,6 +163,21 @@
       "path": "garments/realistic-cloth-outer.pack.png",
       "sha256": "6bd3a61071cb903de0c821ff55ff5ffa04ec9defe46a01b0e66c775789f9cae0",
       "bytes": 315800
+    },
+    {
+      "path": "garments/realistic-cloth-overalls-straight-denim-detail.webp",
+      "sha256": "64c6c9b4de37c9f990d1f1324188dd8c4da47617c899802675feeec5465ba464",
+      "bytes": 140832
+    },
+    {
+      "path": "garments/realistic-cloth-overalls-straight-plain-detail.webp",
+      "sha256": "79e7641cde6043b59ed437c33ef3947691255e755f29e092737067512e833518",
+      "bytes": 91156
+    },
+    {
+      "path": "garments/realistic-cloth-overalls-straight.pack.png",
+      "sha256": "3789adacb91d5c184ce7035afb9a67176f570e7b525cac6fa9e005a20f9e223c",
+      "bytes": 355554
     },
     {
       "path": "garments/realistic-cloth-pants-bootcut-denim-high-detail.webp",

@@ -20,7 +20,16 @@ import {
 import { createAvatar } from "../src/avatar.js";
 import { relaxedPose } from "../src/figure.js";
 import { setKitBase, texturesReady, urlOf } from "../src/kitfiles.js";
-import { BUILT_IN_PRESETS, checkLook, makeupPreset, NEUTRAL_LOOK, racePatch, REALISTIC_CLOTHES } from "../src/looks.js";
+import {
+  BUILT_IN_PRESETS,
+  checkLook,
+  garmentPreset,
+  makeupPreset,
+  NEUTRAL_LOOK,
+  racePatch,
+  REALISTIC_CLOTHES,
+  REALISTIC_GARMENTS,
+} from "../src/looks.js";
 import { SHEET_ACROSS, SHEETS, TILE } from "../src/thumbs.js";
 
 setKitBase("/kit/");
@@ -169,10 +178,13 @@ const MAKERS = {
       aim({ low: head.y + 0.02, high: head.y + 0.2, x: head.x, z: head.z, turn: 0.25 });
     });
   },
-  // (Each garment alone on a plain female build in its painted underwear, framed on the garment itself.)
+  // (Each garment alone on a plain female build in its painted underwear, framed on the garment itself; overalls,
+  // which are worn over a top, over a white tank top.)
   clothes: (value) => {
     const [, , slot] = REALISTIC_CLOTHES.find(([name]) => name === value);
-    return tileOf(lookOf({ realHair: "bun", realWear: { [slot]: { item: value } } }), (figure) => {
+    const overTop = REALISTIC_GARMENTS.families[garmentPreset(value)?.family]?.overTop;
+    const realWear = { [slot]: { item: value }, ...(overTop ? { top: { item: "tank_top", colour: 0xf2f0ea } } : {}) };
+    return tileOf(lookOf({ realHair: "bun", realWear }), (figure) => {
       const box = new Box3();
       figure.object.traverse((part) => {
         if (part.isMesh && part.name.startsWith(`cloth-${value}`)) box.expandByObject(part, true);
@@ -180,7 +192,11 @@ const MAKERS = {
       const hips = boneAt(figure, "hips");
       if (box.isEmpty()) return aim({ low: hips.y - 0.4, high: hips.y + 0.4, x: hips.x, z: hips.z });
       // (A small garment gets a little of the body round it; a pair of low socks or shoes, both feet.)
-      const span = Math.max(box.max.y - box.min.y, slot === "socks" || slot === "shoes" ? box.max.x - box.min.x : 0, 0.3);
+      const span = Math.max(
+        box.max.y - box.min.y,
+        slot === "socks" || slot === "shoes" ? box.max.x - box.min.x : 0,
+        0.3,
+      );
       const middle = (box.max.y + box.min.y) / 2;
       aim({ low: middle - span / 2, high: middle + span / 2, x: hips.x, z: hips.z, turn: 0.35, margin: 1.15 });
     });

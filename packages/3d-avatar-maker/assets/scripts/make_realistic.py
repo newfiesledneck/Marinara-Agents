@@ -1742,6 +1742,53 @@ def pants(F, P):
     return np.minimum(_height(F, built["top"]) - z, z - _height(F, built["leg"]))
 
 
+# Overalls' bib and straps (the `bib` edge's, src/realistic-cut.js EDGES.bib): a strap reaches BIB_STRAP_INTO down into
+# the bib or the back it's sewn to; a side opening comes to its point over BIB_SLIT_POINT and runs on BIB_SLIT_OVER
+# past the waist's top.
+BIB_STRAP_INTO = 0.01
+BIB_SLIT_POINT = 0.04
+BIB_SLIT_OVER = 0.03
+
+
+def _bib(F, edge, P, cross=None):
+    """How far inside overalls' bib, straps and waist each point is (metres; src/realistic-cut.js EDGES.bib, measured
+    the same way): the waist's top at `waistFront` in front and `waistBack` behind; a bib in front up to `bib`,
+    `bibTop` either side of the middle at its top and `bibFoot` at the waist; two straps `strap` wide from the bib's
+    top corners up over the shoulders, `strapOver` out from the middle, and down the back to its waist `strapBack` out
+    from the middle, on their own side or crossed to the other (`cross`); and an opening down each side from the
+    waist's top to `slit`, `slitWide` either side of the side seam."""
+    cross = edge.get("cross", True) if cross is None else cross
+    x, y, z = P[:, 0], P[:, 1], P[:, 2]
+    f = _front(F, y, z)
+    dy = y - F.y_mid(z)
+    top, front, back = (_height(F, edge[key]) for key in ("bib", "waistFront", "waistBack"))
+    wide = edge["bibTop"] + (edge["bibFoot"] - edge["bibTop"]) * np.clip((top - z) / (top - front), 0, 1)
+    inside = np.maximum(back + (front - back) * f - z, np.minimum.reduce([top - z, wide - np.abs(x), -dy]))
+    half = edge["strap"] / 2
+    corner, over = edge["bibTop"] - half, edge["strapOver"]
+    end = -edge["strapBack"] if cross else edge["strapBack"]
+    x_front = corner + (over - corner) * np.clip((z - top) / (F.shoulder - top), 0, 1)
+    x_back = over + (end - over) * np.clip((F.shoulder - z) / (F.shoulder - back), 0, 1)
+    at = x_back + (x_front - x_back) * f
+    low = back + (top - back) * f - BIB_STRAP_INTO
+    for side in (1, -1):
+        inside = np.maximum(inside, np.minimum(half - np.abs(x - side * at), z - low))
+    slit = _height(F, edge["slit"])
+    gap = edge.get("slitWide", 0.0) * smoothstep(slit, slit + BIB_SLIT_POINT, z)
+    return np.minimum(inside, np.maximum.reduce([np.abs(dy) - gap, slit - z, z - front - BIB_SLIT_OVER]))
+
+
+def overalls(F, P):
+    """Overalls at their fullest, which the maker cuts to the length and straps chosen (the spec's `overalls` family):
+    pants to just under the ankles (the spec's `built` `leg`), with the bib, both ways of the straps behind, and the
+    waist, `margin` past their lines (the maker cuts them there, and the side openings)."""
+    family = SPEC["families"]["overalls"]
+    built = family["built"]
+    edge = family["edges"]["top"]
+    top = np.maximum(_bib(F, edge, P, cross=True), _bib(F, edge, P, cross=False)) + built["top"]["margin"]
+    return np.minimum(top, P[:, 2] - _height(F, built["leg"]))
+
+
 def socks(F, P):
     """Socks at their fullest, which the maker cuts to the length chosen: each foot and leg up to over the knee (the
     spec's `built`), no cuff (the maker finishes the edge it cuts)."""
@@ -2136,13 +2183,14 @@ def outer(F, P):
     return np.minimum.reduce([collar, _sleeve(F, edges["arm"], P), waist, _opening(F, edges["front"], P)])
 
 
-def _seams(F, back=False, front=False, shoulders=False, inner_legs=False, sides=False, arms=False, socks=False):
+def _seams(F, back=False, front=False, shoulders=False, inner_legs=False, sides=False, arms=False, socks=False, overalls=False):
     """A garment's seams, as lines through its cloth (tailor.seamed): the middle behind (`back`), in front
     (`front`), over the shoulders, down each side (from the crotch up; a height: from there up, a skirt's whole
     length), down the inside of each leg, and for sleeves (`arms`) round each armhole, where a sleeve is set in, and
     along the underside of each arm; `socks`, round each sole SOCK_SOLE over the floor and up the back of each leg
-    from it (a sock's layout, not drawn). Each is (its signed distance, where it runs)."""
-    out = []
+    from it (a sock's layout, not drawn); `overalls`, their own (_overall_seams). Each is (its signed distance, where
+    it runs)."""
+    out = _overall_seams(F) if overalls else []
     if socks:
         out.append((lambda P: P[:, 2] - (F.sole + SOCK_SOLE), None))
         out.append((lambda P: P[:, 0] - np.sign(P[:, 0]) * np.interp(P[:, 2], F.leg_heights, np.abs(F.leg_x)),
@@ -2185,6 +2233,35 @@ def _seams(F, back=False, front=False, shoulders=False, inner_legs=False, sides=
     elif front:
         out.append((lambda P: P[:, 0], lambda P: fronting(P) < 0))
     return out
+
+
+OVERALLS_BAND = 0.035  # metres deep overalls' front waistband is, under the waist's top in front: the bib is sewn on over it
+OVERALLS_STRAP_SEAM = 0.03  # metres over the bib's top and over the back's that each strap is sewn on (_overall_seams)
+OVERALL_BACK_POCKET = 0.15  # metres over the crotch an overalls' back pockets' tops are (12.5 cm deep, their point under)
+# The ends of an overalls' front pockets' openings, where a denim pair has a rivet each (src/realistic-cut.js
+# OVERALL_RIVETS, the same): (metres out from the middle, metres under the front waistband's foot), the inner end and
+# the outer, which is in front of the side opening.
+OVERALL_RIVETS = ((0.093, 0.004), (0.135, 0.072))
+
+
+def _overall_seams(F):
+    """Overalls' seams (_seams `overalls`), as real ones are sewn: down the middle in front under the front waistband,
+    and across under it (the bib and the band one piece over it, the legs' fronts under it); down the middle behind up
+    to the back's top; and across each strap a little over the bib and over the back, where it's sewn on, so each strap
+    (or crossed, the two) is its own piece. The sides and the insides of the legs are a pair of pants' (`sides`,
+    `inner_legs`)."""
+    edge = SPEC["families"]["overalls"]["edges"]["top"]
+    top, front, back = (_height(F, edge[key]) for key in ("bib", "waistFront", "waistBack"))
+    band = front - OVERALLS_BAND
+    fronting = lambda P: P[:, 1] - F.y_mid(P[:, 2])
+    # (Each reaches SEAMS_MEET past the line it ends at, so the two cross: a seam cuts only the triangles wholly where it
+    # runs. The middle in front and behind one line, so they meet under the crotch.)
+    return [
+        (lambda P: P[:, 0], lambda P: np.where(fronting(P) < 0, P[:, 2] < band + SEAMS_MEET, P[:, 2] < back + SEAMS_MEET)),
+        (lambda P: P[:, 2] - band, lambda P: fronting(P) < SEAMS_MEET),
+        (lambda P: P[:, 2] - (top + OVERALLS_STRAP_SEAM), lambda P: (fronting(P) < 0) & (P[:, 2] > top + 0.012)),
+        (lambda P: P[:, 2] - (back + OVERALLS_STRAP_SEAM), lambda P: (fronting(P) > 0) & (P[:, 2] > back + 0.012) & (P[:, 2] < F.armpit)),
+    ]
 
 
 def _jeans(F, top_at, band_width, behind, infront, middle_seams=False, built=False):
@@ -2370,6 +2447,32 @@ def _details(F):
         ("line", dict(shape=detail.polyline([(0.142, yoke - 0.12), (0.135, 0.0)], infront), rows=double)),
         ("line", dict(shape=detail.polyline([(0.085, yoke - 0.012), (0.07, F.waist), (0.07, 0.0)], behind), rows=double)),
     ]
+    # Overalls (the spec's family): seamed as _overall_seams has them, the bib sewn on over the front waistband (a line
+    # across its foot), a patch pocket on the bib with a pencil slot stitched down its side, a patch pocket on each
+    # buttock and a pocket in front of each hip, clear of the side openings. Denim: every seam topstitched in two rows,
+    # scoop pockets in front (their rivets are the maker's: realistic-cut.js placeBib, OVERALL_RIVETS); plain: in one
+    # row, slant pockets.
+    edge = SPEC["families"]["overalls"]["edges"]["top"]
+    bib_top, waist_top = _height(F, edge["bib"]), _height(F, edge["waistFront"])
+    band = waist_top - OVERALLS_BAND
+    bib_pocket = [(-0.07, bib_top - 0.045), (0.07, bib_top - 0.045), (0.07, bib_top - 0.17), (-0.07, bib_top - 0.17)]
+    slot = detail.polyline([(0.032, bib_top - 0.045), (0.032, bib_top - 0.15)], infront, mirror=False)
+    bib_foot = detail.polyline([(-edge["bibFoot"], waist_top), (edge["bibFoot"], waist_top)], infront, mirror=False)
+    pt = F.crotch + OVERALL_BACK_POCKET
+    back_pocket = [(0.035, pt), (0.125, pt), (0.125, pt - 0.105), (0.08, pt - 0.125), (0.035, pt - 0.105)]
+    (ix, iz), (ox, oz) = OVERALL_RIVETS
+    scoop = [(ix - 0.003, band), (ix + 0.005, band - 0.035), (ix + 0.02, band - 0.06), (ox + 0.004, band - oz - 0.004)]
+    slant = [(ix + 0.01, band), (ox + 0.006, band - 0.12)]
+    for style, rows, front_pocket in (("denim", (0.003, 0.0095), scoop), ("plain", (0.003,), slant)):
+        out[f"overalls-{style}"] = [
+            seams,
+            ("stitch", dict(line="seam", at=rows)),
+            ("line", dict(shape=bib_foot, rows=rows)),
+            ("patch", dict(shape=detail.polyline(bib_pocket, infront, closed=True, mirror=False), rows=(0.002, 0.008)[: len(rows)])),
+            ("line", dict(shape=slot, width=0, rows=(0.0,))),
+            ("patch", dict(shape=detail.polyline(back_pocket, behind, closed=True), rows=(0.002, 0.008)[: len(rows)])),
+            ("line", dict(shape=detail.polyline(front_pocket, infront), rows=rows)),
+        ]
     return out
 
 
@@ -2407,6 +2510,13 @@ GARMENTS = {
     # (A family: built at its fullest with no hems, its style pictures baked; the maker cuts and finishes it.)
     "pants": dict(make=pants, layer=1, pulls=10, seams=dict(front=True, back=True, inner_legs=True, sides=True), trim=None,
                   fits=lambda F, P: held_from_top(P), shaped=lambda cloth, F, shaped: leg_shaped(cloth, F, shaped)),
+    # (Overalls: one family, a pair of pants with a bib and straps, cut from the trunk and legs; its front falls from
+    # the bust as a top's does, so a top under it lies inside it. Held by its straps over the shoulders and at the
+    # waist as it settles; its legs straight, a pants base's.)
+    "overalls": dict(make=overalls, layer=1, pulls=20, seams=dict(inner_legs=True, sides=True, overalls=True), trim=None, fall=0.35,
+                     parts=("torso", "arms", "legs"),
+                     fits=lambda F, P: np.maximum(held_from_top(P), 1 - smoothstep(FIT_HOLD / 2, FIT_HOLD, np.abs(P[:, 2] - F.waist))),
+                     shaped=lambda cloth, F, shaped: leg_shaped(cloth, F, shaped)),
     # (Shoes: one family, cut from the feet and legs as socks are, a little further off them and with more room at the
     # toes; a sole for each of its `bases`, the cloth under the foot pushed down and out to it.)
     "shoes": dict(make=lambda F, P: _height(F, SPEC["families"]["shoes"]["built"]["top"]) - P[:, 2], toe_room=SHOE_TOE_ROOM,
