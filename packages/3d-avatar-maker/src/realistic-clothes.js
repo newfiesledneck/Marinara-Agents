@@ -28,6 +28,7 @@ import { hugSkin, keepClear, skinCloud } from "./drape.js";
 import { CLOTH, hangPlan, rigChains } from "./hair.js";
 import { geometryOf, load, textureOf } from "./kitfiles.js";
 import { garmentPreset, REALISTIC_FABRICS, REALISTIC_GARMENTS, REALISTIC_SLOTS, wornOptions } from "./looks.js";
+import { fabricHere, filesHere, presetOffered } from "./wardrobe.js";
 import { cutMeshes, variantOf } from "./realistic-cut.js";
 import { finishedPicture } from "./realistic-finish.js";
 import { knotOf, metalOf } from "./realistic-metal.js";
@@ -158,7 +159,13 @@ export function wornOf(look) {
     const preset = garmentPreset(entry?.item);
     const family = preset && REALISTIC_GARMENTS.families[preset.family];
     if (!family || family.slot !== slot) continue;
-    const options = wornOptions(preset, entry.options);
+    // (A garment of the clothing pack's, without the pack, isn't worn; the look keeps it, for when it's installed.
+    // One of the maker's own in a fabric or with a choice whose files are the pack's is worn in its own, as made.)
+    if (!presetOffered(preset.name)) continue;
+    const fabricName = fabricHere(entry.fabric ?? preset.fabric) ? (entry.fabric ?? preset.fabric) : preset.fabric;
+    let options = wornOptions(preset, entry.options);
+    if (!filesHere(preset.family, options, fabricName)) options = wornOptions(preset);
+    if (!filesHere(preset.family, options, fabricName)) continue;
     const colour = Number.isInteger(entry.colour) ? entry.colour : hexOf(preset.colour);
     out.push({
       slot,
@@ -174,7 +181,7 @@ export function wornOf(look) {
         ragged: Boolean(entry.ragged),
         tears: entry.tears ?? [],
       }),
-      fabric: REALISTIC_FABRICS.find(([kind]) => kind === (entry.fabric ?? preset.fabric)) ?? REALISTIC_FABRICS[0],
+      fabric: REALISTIC_FABRICS.find(([kind]) => kind === fabricName) ?? REALISTIC_FABRICS[0],
       // (How thick it's made and its hems are, shares of its fabric's own: looks.js CLOTH_THICKNESS.)
       thickness: entry.thickness ?? 1,
       hemThickness: entry.hemThickness ?? 1,

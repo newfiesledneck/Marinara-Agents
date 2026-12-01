@@ -1,5 +1,10 @@
 # 3D Avatar Maker: Clothes release notes
 
+## 0.2.00 — 2026-12-01
+
+- The pack now holds 3D Avatar Maker's own clothes beyond the few it keeps: 83 garments with their choices and fabrics, all made for its body and CC0. Install it beside 3D Avatar Maker 0.1.80 or later, and the Outfit tab offers them in each place.
+- The MakeHuman pieces fitted to the bodies the maker retired in its 0.1.38 are gone.
+
 ## 0.1.03 — 2026-11-23
 
 - Every piece is fitted again, closer to how it looks in its own picture: placed as MakeHuman places it, it keeps its shape on the maker's bodies. Skirts and dresses hang smooth and whole, with no strip pulled out at the back and no split between the legs, and the lumps and jagged hems are gone.

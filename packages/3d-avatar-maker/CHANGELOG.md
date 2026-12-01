@@ -1,5 +1,10 @@
 # 3D Avatar Maker release notes
 
+## 0.1.80 — 2026-12-01
+
+- Most clothes have moved to the 3D Avatar Maker: Clothes pack (0.2.00), which keeps the maker small. The maker keeps a few of its own for each build: a plunge bra, cheeky panties, briefs and boxer briefs, a tank top, a fitted T-shirt and a loose one, leggings, skinny jeans, joggers, a minidress, crew socks and white trainers, in seven fabrics.
+- Install the Clothes pack beside the maker and the Outfit tab offers everything as before. Without it, a saved look that wears one of the pack's garments keeps it, and the garment comes back when the pack is installed.
+
 ## 0.1.79 — 2026-12-01
 
 - Outerwear has its own place on the Outfit tab, worn over a top or a dress: a zip-up sweatshirt, a sweatshirt, an unzipped sweatshirt, a cardigan, a long open cardigan, a denim jacket, a bomber jacket, a leather jacket and a denim vest. Each can be changed: its edges, its front (zipped, unzipped, buttoned, open or pulled on), neckline, length, sleeves, pockets and the colour of its metal.

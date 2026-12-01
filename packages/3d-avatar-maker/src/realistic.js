@@ -1094,10 +1094,11 @@ export async function createRealistic(look = {}) {
   filled.physics = physicsOf(look);
   const soft = softParts(body, weights, bones, filled.physics);
   const lids = lidBlinks(body, weights);
+  // (The packs first: the clothing pack's garments are lent to the kit, and under a hood or helmet from the packs
+  // the hair is left out, its painted scalp too: packs.js hidesHair.)
+  await loadPacks();
   // (The clothes worn, and the skin under them that isn't drawn: realistic-clothes.js.)
   const garments = await garmentsOf(body, filled);
-  // (Under a hood or helmet from the packs the hair is left out, its painted scalp too: packs.js hidesHair.)
-  if (filled.realAccessories) await loadPacks();
   const drawn = hidesHair(filled) ? { ...filled, realHair: "none" } : filled;
   const covered = coveredSkin(body, garments);
   const owned = [];

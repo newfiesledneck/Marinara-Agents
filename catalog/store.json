@@ -23,6 +23,13 @@
       "bannerPath": "../store/banners/3d-avatar-maker-wardrobe-accessories.webp",
       "bannerSmallPath": "../store/banners/3d-avatar-maker-wardrobe-accessories-1200.webp"
     },
+    "3d-avatar-maker-wardrobe-clothes": {
+      "section": "alive",
+      "tagline": "Dresses, suits, swimwear and shoes for 3D Avatar Maker.",
+      "iconPath": "../store/icons/3d-avatar-maker-wardrobe-clothes.webp",
+      "bannerPath": "../store/banners/3d-avatar-maker-wardrobe-clothes.webp",
+      "bannerSmallPath": "../store/banners/3d-avatar-maker-wardrobe-clothes-1200.webp"
+    },
     "3d-avatars": {
       "section": "alive",
       "tagline": "3D models that move and talk.",

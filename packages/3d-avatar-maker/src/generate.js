@@ -30,6 +30,8 @@ import {
   checkLook,
 } from "./looks.js";
 import { h } from "./panel.js";
+import { loadPacks } from "./packs.js";
+import { fabricHere, presetOffered } from "./wardrobe.js";
 import { getJson, hexText } from "./util.js";
 
 const SETTINGS_KEY = `${PACKAGE_ID}:generate`;
@@ -114,6 +116,8 @@ export function textConnections(rows) {
  * have.
  */
 export async function designMenu() {
+  // (With the clothing pack's garments, when it's installed.)
+  await loadPacks();
   return realisticMenu();
 }
 
@@ -141,19 +145,29 @@ export function realisticMenu() {
       )}: { colour, amount (0 to ${MAKEUP_MOST}) } each, lipstick: { amount (0 to ${MAKEUP_MOST}) } (its colour is colours.lips); amount 1 is as makeup is usually worn, ${MAKEUP_MOST} is bold }`,
     `stubble: { shape: ${STUBBLE.map(([value]) => value).join(", ")}, density (0 to 1), colour (left out: the hair's) }, or left out for none`,
     "toenails: false to leave the toenails unpainted when colours.nails is set",
-    `realWear: { slot: { item, options, colour, blend, colour2, trims, fabric } }, one garment in each slot (left out: none). colour "#rrggbb"; blend "solid" or "gradient" (fading from colour at the top to colour2 at the bottom); trims: { edge: "#rrggbb" } for an edge's band in a colour of its own; fabric one of ${REALISTIC_FABRICS.map(([value]) => value).join(", ")}; options a choice for each of the item's options below. Each left out for the garment's own:`,
+    `realWear: { slot: { item, options, colour, blend, colour2, trims, fabric } }, one garment in each slot (left out: none). colour "#rrggbb"; blend "solid" or "gradient" (fading from colour at the top to colour2 at the bottom); trims: { edge: "#rrggbb" } for an edge's band in a colour of its own; fabric one of ${REALISTIC_FABRICS.filter(
+      ([value]) => fabricHere(value),
+    )
+      .map(([value]) => value)
+      .join(", ")}; options a choice for each of the item's options below. Each left out for the garment's own:`,
     ...REALISTIC_SLOTS.map(
       ([slot]) =>
-        `  ${slot}: ${REALISTIC_CLOTHES.filter(([, , of]) => of === slot)
+        `  ${slot}: ${REALISTIC_CLOTHES.filter(([value, , of]) => of === slot && presetOffered(value))
           .map(([value, label, , , fabric]) => `${value} (${label}, ${fabric})`)
           .join(", ")}`,
     ),
     // (Each family's options and its edges, once: its items share them.)
     ...Object.entries(REALISTIC_GARMENTS.families)
-      .filter(([, family]) => family.options)
+      .filter(
+        ([name, family]) =>
+          family.options &&
+          REALISTIC_CLOTHES.some(([value]) => garmentPreset(value).family === name && presetOffered(value)),
+      )
       .map(
         ([name, family]) =>
-          `  options of ${REALISTIC_CLOTHES.filter(([value]) => garmentPreset(value).family === name)
+          `  options of ${REALISTIC_CLOTHES.filter(
+            ([value]) => garmentPreset(value).family === name && presetOffered(value),
+          )
             .map(([value]) => value)
             .join(", ")}: ${Object.entries(family.options)
             .map(([option, { values }]) => `${option} (${values.map(([value]) => value).join(", ")})`)

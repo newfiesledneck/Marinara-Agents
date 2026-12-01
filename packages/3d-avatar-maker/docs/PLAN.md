@@ -2119,6 +2119,19 @@ The user asked for outerwear next: hoodies, jackets and cardigans.
   the bust shows its shape, as the tops do. A kangaroo pocket is placed for the hips' length: on a longer one it
   sits high. The collar's sides take the shoulder seams' groove.
 
+## Built: most clothes moved to the clothing pack (0.1.80)
+
+The user asked for the clothes to move to the clothing pack, the maker keeping a default few for each build.
+
+- `3d-avatar-maker-wardrobe-clothes` 0.2.00 is storage for the maker's garment files: 81 of them (83 presets'
+  cloth, style pictures and fabrics), lent to the kit when it's installed (`packs.js` `readGarments`, `kitfiles.js`
+  `lendKit`). Its MakeHuman pieces for the retired bodies are gone (the git history keeps them). It's listed as
+  staging only, beside the accessory pack.
+- The maker keeps 13 presets and their 24 files (`maker.presets`, `wardrobe.js`): 151 kit files, down from 232.
+- Without the pack, the Outfit tab and Generate avatar offer only what the maker can make; a look keeps the pack's
+  garments for when it's installed.
+- The avatar build reads the packs before its clothes, accessories or not.
+
 ## Next, in order
 
 1. **New items** (the user's order: after more options): one-pieces (swimsuits, bodysuits, rompers, overalls);

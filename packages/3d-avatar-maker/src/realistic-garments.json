@@ -1,5 +1,23 @@
 {
   "about": "The Realistic body's garments: fabrics, families (each built once at its fullest and cut by the maker into the variant chosen), and presets (the items listed). docs/GARMENTS.md explains every field. Read by src/looks.js, src/realistic-cut.js and assets/scripts/make_realistic.py.",
+  "maker": {
+    "says": "The garments the maker has itself, a few for each build; every other garment and its files are the clothing pack's (src/wardrobe.js).",
+    "presets": [
+      "bra",
+      "panties",
+      "briefs",
+      "boxer_briefs",
+      "tank_top",
+      "fitted_tee",
+      "tshirt",
+      "leggings",
+      "skinny_jeans",
+      "joggers",
+      "minidress",
+      "crew_socks",
+      "trainers"
+    ]
+  },
   "fabrics": [
     {
       "name": "jersey",

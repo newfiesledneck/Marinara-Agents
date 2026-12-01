@@ -73,6 +73,11 @@ file you save, and you import that file yourself.
   painted on the skin, alone or under a beard. Under a beard the skin is painted towards its colour, so no pale gaps
   show.
 - **Outfit:** one garment each for outerwear, top, bottom, shoes, socks, bra and panties, each picked from pictures.
+  The maker has a few of its own for each build: a plunge bra, cheeky panties, briefs and boxer briefs, a tank top, a
+  fitted T-shirt and a loose one, leggings, skinny jeans, joggers, a minidress, crew socks and white trainers, in
+  seven fabrics. Everything else listed here is in the
+  [3D Avatar Maker: Clothes](../3d-avatar-maker-wardrobe-clothes/README.md) pack: install it beside the maker and
+  the Outfit tab offers it all.
   - Bra and panties: a plunge bra, and panties with choices: waist, waistband shape, cut (thong, tanga,
     Brazilian, cheeky, bikini, high-cut, hipster, brief, boyshorts, boxer briefs), band or string sides, and
     edges (elastic, a lace trim, bonded, binding). Thirteen ready-made pairs.
