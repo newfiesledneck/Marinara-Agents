@@ -778,6 +778,99 @@ def together(*cloths):
     return out
 
 
+def _loops(tris):
+    """The open edges of triangles `tris` as loops of point numbers, each in order along it."""
+    count = {}
+    for t in tris:
+        for a, b in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])):
+            key = (min(a, b), max(a, b))
+            count[key] = count.get(key, 0) + 1
+    near = {}
+    for (a, b), n in count.items():
+        if n == 1:
+            near.setdefault(a, []).append(b)
+            near.setdefault(b, []).append(a)
+    loops, seen = [], set()
+    for start in near:
+        if start in seen:
+            continue
+        loop, last = [start], None
+        seen.add(start)
+        while True:
+            ahead = [v for v in near[loop[-1]] if v != last and v not in seen]
+            if not ahead:
+                break
+            last = loop[-1]
+            loop.append(ahead[0])
+            seen.add(ahead[0])
+        loops.append(loop)
+    return loops
+
+
+CARRY_EASE = 4  # rows under a carried-down hem over which its own unevenness eases out (carried_down)
+CARRY_NEAR = (0.015, 0.3)  # metres up or down, and out from the trunk's middle, an open edge's point is the hem's (carried_down)
+
+
+def carried_down(cloth, body, bottom, clear, step=0.012, angle=0.0):
+    """`cloth` (a jacket cut from the skin down to its hips) with its longest opening, the hem round the hips,
+    carried on down to the height `bottom` as a ring skirt hangs (ring_skirt): row by row under it, each of its points
+    straight down, `clear` off the trunk's outline at that height (its convex hull: it spans between the legs and over
+    the small of the back), never further in than the row above, and `angle` further out for each metre down. Joined
+    to the hem's own points, so it's one cloth with no seam across it. Gives a Cloth."""
+    P = cloth.points
+    loops = _loops(cloth.tris)
+    length = lambda loop: sum(float(np.linalg.norm(P[loop[k]] - P[loop[k - 1]])) for k in range(len(loop)))
+    hem = max(loops, key=length)
+    top = float(np.mean(P[hem, 2]))
+    _hull, centre = body.outline(top)
+    # (With any piece of it a pinched corner broke off its walk: the open edges' points as low, round the trunk.)
+    near = lambda k: abs(P[k, 2] - top) < CARRY_NEAR[0] and np.hypot(P[k, 0] - centre[0], P[k, 1] - centre[1]) < CARRY_NEAR[1]
+    hem = sorted({k for loop in loops for k in loop if near(k)})
+    # (In order round the body, seen from above: the hem goes once round it, and walked along its edges a point
+    # where the cut left two triangles touching at a corner could turn it back on itself.)
+    angles = np.arctan2(P[hem, 1] - centre[1], P[hem, 0] - centre[0])
+    order = np.argsort(angles)
+    hem, angles = [hem[k] for k in order], angles[order]
+    print(f"  carried down: a hem of {len(hem)} points, {length(hem):.2f} m round, from {top:.3f} m to {bottom:.3f}")
+    rows = max(1, int(round((top - bottom) / step)))
+    heights = np.linspace(top, bottom, rows + 1)
+    radii = np.zeros((rows + 1, len(hem)))
+    radii[0] = np.hypot(P[hem, 0] - centre[0], P[hem, 1] - centre[1])
+    for r in range(1, rows + 1):
+        hull, _ = body.outline(heights[r])
+        round_it = np.array([ray_to_outline(hull, centre, a) for a in angles]) + clear if hull is not None else radii[r - 1]
+        radii[r] = np.maximum(radii[r - 1], round_it)
+    radii += angle * (top - heights)[:, None]
+    # (Evened round each row and down the rows, as ring_skirt does, held at or over where they were: cloth doesn't
+    # follow every bump. The hem's own row stays as it was cut.)
+    least = radii.copy()
+    for _ in range(3):
+        radii[1:] = (np.roll(radii[1:], 1, axis=1) + 2 * radii[1:] + np.roll(radii[1:], -1, axis=1)) / 4
+    for _ in range(12):
+        radii[1:-1] = radii[1:-1] * 0.5 + (radii[:-2] + radii[2:]) * 0.25
+        radii = np.maximum(radii, least)
+    own = P[hem, 2] - top
+    points = [P]
+    for r in range(1, rows + 1):
+        z = heights[r] + own * max(0.0, 1 - r / CARRY_EASE)
+        points.append(np.column_stack([centre[0] + np.cos(angles) * radii[r], centre[1] + np.sin(angles) * radii[r], z]))
+    at = lambda r, k: hem[k % len(hem)] if r == 0 else len(P) + (r - 1) * len(hem) + k % len(hem)
+    tris = []
+    for r in range(rows):
+        for k in range(len(hem)):
+            a, b, c, d = at(r, k), at(r, k + 1), at(r + 1, k), at(r + 1, k + 1)
+            tris += [[a, d, b], [a, c, d]]
+    tris = np.array(tris, dtype=np.int64)
+    out_points = np.vstack(points)
+    # (Wound as the cloth's own triangles are: each faces out, away from the body.)
+    a, b, c = (out_points[tris[0, k]] for k in range(3))
+    if np.dot(np.cross(b - a, c - a), np.append(a[:2] - centre, 0.0)) < 0:
+        tris = tris[:, [0, 2, 1]]
+    out = Cloth(out_points, np.vstack([cloth.tris, tris]))
+    out.trim = np.concatenate([cloth.trim, np.zeros(len(tris), dtype=np.int32)])
+    return out
+
+
 
 
 

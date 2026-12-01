@@ -515,6 +515,19 @@ export const EDGES = {
       },
     };
   },
+  // A front opening down the middle in front (make_realistic.py `_opening`): its two edges `open` metres either side
+  // of the middle (a zip's or buttons' few millimetres, or apart, hanging open), straight down from the collar to the
+  // hem; none with `open` 0 (a pullover). Measured across, and on round the sides behind the trunk's middle, so the
+  // field runs on smoothly round the body. Keeps the sides.
+  front(marks, edge) {
+    const open = edge.open ?? 0;
+    if (!(open > 0)) return { inside: () => 1, along: (x, y, z) => z };
+    return {
+      inside: (x, y, z) => Math.abs(x) - open + Math.max(0, y - interp(marks.middle, "y", z)),
+      along: (x, y, z) => z,
+      metres: true,
+    };
+  },
 };
 
 /**
@@ -538,6 +551,7 @@ export function variantOf(
   let crease = false;
   let metal = null;
   let knot = false;
+  let fasten = null;
   // (An option only for some values of others, `onlyWith`, is its first value with any other: the panel hides it.)
   const chosen = (option) => options[option] ?? family.options[option].values[0][0];
   for (const [option, { values, onlyWith }] of Object.entries(family.options ?? {})) {
@@ -554,6 +568,8 @@ export function variantOf(
       else if (key === "metal") metal = part;
       // (A top's hem tied in a knot in front, placeKnot.)
       else if (key === "knot") knot = part === true;
+      // (What closes a front opening, placeFasten: a zip's pull, or buttons of a METAL kind.)
+      else if (key === "fasten") fasten = part;
       else edges[key] = edgeWith(edges[key], part);
     }
   }
@@ -616,6 +632,7 @@ export function variantOf(
     crease: crease && Object.values(edges).some((edge) => edge.type === "leg"),
     metal,
     knot: knot && edges.hem?.type === "level" && edges.hem.keep === "above",
+    fasten: edges.front?.type === "front" && edges.front.open > 0 ? fasten : null,
   };
 }
 
@@ -625,7 +642,9 @@ const LEAST_SLOPE = 0.25; // a field never counts as changing more slowly than t
 /**
  * Each point's distance inside an edge along the cloth (metres): the edge's `inside`, divided by how steeply it
  * changes along the surface there (its gradient with the part across the surface taken out). So an edge running
- * at a slant, a dolphin short's arch, is measured in true metres too.
+ * at a slant, a dolphin short's arch, is measured in true metres too. An edge whose `inside` is in metres already
+ * (`metres`: a front opening's, which has no slope on its own middle line, where the garment's halves meet) is taken
+ * as it is.
  */
 function fieldOf(kind, position, normal) {
   const count = position.length / 3;
@@ -643,7 +662,7 @@ function fieldOf(kind, position, normal) {
     gx -= (across * nx) / n;
     gy -= (across * ny) / n;
     gz -= (across * nz) / n;
-    out[i] = f / Math.max(LEAST_SLOPE, Math.hypot(gx, gy, gz));
+    out[i] = kind.metres ? f : f / Math.max(LEAST_SLOPE, Math.hypot(gx, gy, gz));
     along[i] = kind.along(x, y, z);
   }
   return { field: out, along };
@@ -1334,6 +1353,45 @@ function placeKnot(soup, kinds, marks) {
 }
 const GATHER_REACH = 0.13; // metres round a top's knot its cloth is gathered towards it
 
+// What closes a front opening (a variant's `fasten`, placeFasten): a zip's pull ZIP_UNDER under the opening's top
+// (`zip`), or ZIP_OVER over its foot, unzipped (`zip_low`); or buttons (a METAL kind) down it, the top one
+// BUTTON_UNDER under its top, the lowest BUTTON_OVER over its foot, about BUTTON_EVERY apart.
+const ZIP_UNDER = 0.012;
+const ZIP_OVER = 0.02;
+const BUTTON_UNDER = 0.018;
+const BUTTON_OVER = 0.022;
+const BUTTON_EVERY = 0.09;
+
+/**
+ * A front opening's zip pull or buttons (a variant's `fasten`), in place: each an `anchor` on a point of the
+ * opening's edge on the figure's left (+x, where a woman's garment has them), as the metal is placed (sewOn). The
+ * buttons sit on the edge, over the middle, where a button sits on the band under the other side's buttonhole.
+ */
+function placeFasten(soup, kinds, marks, fasten) {
+  const e = kinds.findIndex(([name]) => name === "front");
+  if (e < 0) return;
+  const position = soup.attributes.position.list;
+  const hem = soup.attributes.hem.list;
+  const edge = [];
+  for (const v of new Set(soup.tris)) {
+    const [x, y, z] = [position[v * 3], -position[v * 3 + 2], position[v * 3 + 1]];
+    if (hem[v * 3 + 2] === e && hem[v * 3] < 0.002 && x > 0 && y < interp(marks.middle, "y", z)) edge.push([v, z]);
+  }
+  if (!edge.length) return;
+  const zs = edge.map(([, z]) => z);
+  const [top, foot] = [Math.max(...zs), Math.min(...zs)];
+  const nearest = (z) => edge.reduce((best, each) => (Math.abs(each[1] - z) < Math.abs(best[1] - z) ? each : best))[0];
+  soup.attributes.anchor ??= { size: 1, list: new Array(soup.count).fill(0), Type: Float32Array, normalized: false };
+  const anchor = soup.attributes.anchor.list;
+  if (fasten === "zip" || fasten === "zip_low") {
+    anchor[nearest(fasten === "zip" ? top - ZIP_UNDER : foot + ZIP_OVER)] = METAL.indexOf("zip") + 1;
+    return;
+  }
+  const [high, low] = [top - BUTTON_UNDER, foot + BUTTON_OVER];
+  const count = Math.max(2, Math.round((high - low) / BUTTON_EVERY) + 1);
+  for (let k = 0; k < count; k++) anchor[nearest(high + ((low - high) * k) / (count - 1))] = METAL.indexOf(fasten) + 1;
+}
+
 // A pressed crease (a variant's `crease`): down the middle of each leg in front, from CREASE_FRONT_TOP over the crotch
 // (fading in over CREASE_FADE) to the hem, and behind from CREASE_BACK_TOP under it. Each is a line straight in front
 // of or behind the leg's middle (the legs' table), CREASE_ROUND of the way round either side of it its reach.
@@ -1504,6 +1562,7 @@ export function cutMeshes(meshes, variant, marks) {
   if (variant.tears?.length) soup.attributes.tear = tearsOf(soup, variant.tears, marks);
   if (variant.crease) soup.attributes.crease = creasesOf(soup, marks);
   if (variant.knot) placeKnot(soup, kinds, marks);
+  if (variant.fasten) placeFasten(soup, kinds, marks, variant.fasten);
   const out = [];
   const cloth = geometryFrom(
     soup,

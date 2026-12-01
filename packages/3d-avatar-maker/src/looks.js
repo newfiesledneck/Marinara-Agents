@@ -1059,7 +1059,7 @@ export const REALISTIC_FITS = [
 export const REALISTIC_SLOTS = GARMENTS.slots;
 /**
  * The Realistic body's clothes, as listed (the spec's presets): [name, label, slot, layer (0 lies on the skin, 1
- * over that, 2 over that), its fabric unless chosen, its colour unless chosen, what it is]. Each is a family's
+ * over that, 2 over that, 3 outerwear over all), its fabric unless chosen, its colour unless chosen, what it is]. Each is a family's
  * (presetOf) with its options set; most families are one garment with none.
  */
 export const REALISTIC_CLOTHES = GARMENTS.presets.map((preset) => {

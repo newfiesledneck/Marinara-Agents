@@ -241,7 +241,49 @@ export const FINISHES = {
     stitch(o, d, a, w - 0.0025);
     return o;
   },
+  // A zip down a front opening: a row of teeth along the edge, ZIP_TEETH wide and ZIP_PITCH apart, each rounded and
+  // shaded at its sides; its tape beside them, sunk a little where it's sewn, and a row of stitches through it.
+  zip(d, a, w) {
+    const o = made();
+    if (d < ZIP_TEETH) {
+      const t = (((a / ZIP_PITCH) % 1) + 1) % 1;
+      const tooth = Math.abs(t - 0.5) * 2;
+      o.h += 0.0008 * Math.sqrt(Math.max(0, 1 - tooth * tooth)) * Math.min(1, (ZIP_TEETH - d) / 0.0008);
+      o.k += 0.18 + 0.22 * tooth * tooth;
+    }
+    seam(o, d, ZIP_TEETH + 0.0012);
+    stitch(o, d, a, w - 0.003);
+    return o;
+  },
+  // A front band, the cloth turned back on itself: a little proud, its fold at the edge, its seam under its inner
+  // edge, topstitched along both edges.
+  placket(d, a, w) {
+    const o = made();
+    fold(o, d, w, 0.0005);
+    seam(o, d, w);
+    stitch(o, d, a, 0.004);
+    stitch(o, d, a, w - 0.004);
+    return o;
+  },
+  // A cardigan's knitted button band: ribs across it, lying flat, a faint ridge where it's knitted on.
+  button_band(d, a, w) {
+    return FINISHES.rib(d, a, w);
+  },
+  // A bomber's ribbed collar: as the rib.
+  collar_rib(d, a, w) {
+    return FINISHES.rib(d, a, w);
+  },
+  // A jacket's waistband and cuffs: sewn on and topstitched along both edges, as a jeans waistband is.
+  jacket_band(d, a, w) {
+    return FINISHES.jeans_band(d, a, w);
+  },
+  cuff(d, a, w) {
+    return FINISHES.jeans_band(d, a, w);
+  },
 };
+// A zip's teeth (FINISHES.zip): metres wide from the edge, and from one tooth to the next along it.
+const ZIP_TEETH = 0.004;
+const ZIP_PITCH = 0.0032;
 
 for (const name of Object.keys(GARMENTS.finishes))
   if (!FINISHES[name]) throw new Error(`realistic-finish: the spec names a finish "${name}" that isn't drawn here`);
