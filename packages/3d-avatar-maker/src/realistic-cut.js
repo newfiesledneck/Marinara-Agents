@@ -259,6 +259,14 @@ function onArm(marks, x, y, z) {
 }
 
 const HIP_RISE_FROM = [0.03, 0.15]; // metres across over which a waistband's `hipRise` comes in (EDGES.level)
+// A shoe's top line (EDGES.topline): it rises to its `heel` over this far before the back of the heel, comes down
+// from its `front` over this far behind its `throat`, and closes over the foot (this much higher) within this far
+// in front of it; and how far round the ankle is measured from (its `along`).
+const TOPLINE_HEEL = 0.07;
+const TOPLINE_FRONT = 0.05;
+const TOPLINE_CLOSE = 0.02;
+const TOPLINE_CLOSED = 0.5;
+const TOPLINE_ROUND = 0.06;
 const SIDE_UNDER = 0.015; // metres under the waistband a pair of panties' leg openings reach at the hip, at most
 const GUSSET_STRIP = 0.8; // of a pair of panties' gusset's width either side of the middle the strip under the crotch is (EDGES.opening)…
 const GUSSET_FROM = 0.028; // …from this far over the crotch landmark up: the crotch's underside is 4 to 5 cm over it, the thighs under it
@@ -310,6 +318,36 @@ export const EDGES = {
         const dy = y - interp(marks.middle, "y", z);
         return Math.atan2(x, -dy) * Math.hypot(x, dy);
       },
+    };
+  },
+  // A shoe's top line round each foot, measured along the foot (marks.foot: the left one's toes' tip and its heel's
+  // back, on the floor; the right is its mirror): its height at the sides, `heel` metres higher at the back of the
+  // heel, `front` higher where the opening ends in front, and with a `throat` (metres back from the toes' tip), closed
+  // over the foot in front of that: a flat's vamp, a trainer's tongue. With no throat, level all round (a boot's).
+  // Keeps what's under it.
+  topline(marks, edge) {
+    const height = heightOf(marks, edge);
+    const [tx, ty] = marks.foot.tip;
+    const [hx, hy] = marks.foot.heel;
+    const long = Math.hypot(tx - hx, ty - hy);
+    const [ax, ay] = [(tx - hx) / long, (ty - hy) / long];
+    const alongOf = (x, y) => (tx - Math.abs(x)) * ax + (ty - y) * ay;
+    const acrossOf = (x, y) => (Math.abs(x) - tx) * -ay + (y - ty) * ax;
+    const heel = edge.heel ?? 0;
+    const front = edge.front ?? 0;
+    const throat = edge.throat ?? null;
+    const lineAt = (u) => {
+      let h = height + heel * smoothstep(long - TOPLINE_HEEL, long, u);
+      if (throat !== null) {
+        h += front * (1 - smoothstep(throat, throat + TOPLINE_FRONT, u));
+        h += TOPLINE_CLOSED * (1 - smoothstep(throat - TOPLINE_CLOSE, throat, u));
+      }
+      return h;
+    };
+    return {
+      inside: (x, y, z) => lineAt(alongOf(x, y)) - z,
+      // (Round the ankle: the angle from the foot's line, about a point TOPLINE_ROUND in front of the heel.)
+      along: (x, y) => Math.atan2(acrossOf(x, y), alongOf(x, y) - (long - TOPLINE_ROUND)) * TOPLINE_ROUND,
     };
   },
   // A line round each leg at its height, with rises: a cheeky cut's, `front` and `back`, rising from the crotch

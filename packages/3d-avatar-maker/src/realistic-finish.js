@@ -135,6 +135,43 @@ export const FINISHES = {
   lace_band(d, a, w) {
     return FINISHES.lace_trim(d, a, w);
   },
+  // A shoe's upper turned in at its edge and stitched close to it.
+  shoe_edge(d, a, w) {
+    const o = made();
+    fold(o, d, w, 0.0004);
+    stitch(o, d, a, w * 0.6);
+    return o;
+  },
+  // A trainer's padded collar: rolled and standing proud, stitched where it's sewn on.
+  padded_collar(d, a, w) {
+    const o = made();
+    fold(o, d, w, 0.0012);
+    seam(o, d, w);
+    stitch(o, d, a, w + 0.0025);
+    return o;
+  },
+  // A boot's top edge, turned in and stitched in a row.
+  boot_top(d, a, w) {
+    const o = made();
+    fold(o, d, w, 0.0005);
+    stitch(o, d, a, w - 0.003);
+    return o;
+  },
+  // A thin sole: its edge stitched to the upper (a welt's stitches) and a groove where they meet.
+  sole_thin(d, a, w) {
+    const o = made();
+    seam(o, d, w);
+    stitch(o, d, a, w - 0.003);
+    return o;
+  },
+  // A thick moulded sole: a groove round its side, and where it meets the upper.
+  sole_thick(d, a, w) {
+    const o = made();
+    seam(o, d, w);
+    seam(o, d, w * 0.45);
+    o.k += 0.06 * gauss(d - w * 0.7, 0.003);
+    return o;
+  },
   // Cut clean and bonded inside: a faint ridge where the bonding tape ends.
   bonded(d, a, w) {
     const o = made();

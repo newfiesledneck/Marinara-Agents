@@ -450,6 +450,36 @@
       "width": 0.065,
       "fabric": "lace",
       "says": "A deep band of lace with a scalloped edge, as stay-up stockings have, held up by a silicone grip inside."
+    },
+    "shoe_edge": {
+      "hugs": false,
+      "layers": 2,
+      "width": 0.006,
+      "says": "The upper's edge turned in and stitched close to it."
+    },
+    "padded_collar": {
+      "hugs": false,
+      "layers": 3,
+      "width": 0.016,
+      "says": "A padded collar round the opening, as a trainer's, stitched where it's sewn on."
+    },
+    "boot_top": {
+      "hugs": false,
+      "layers": 2,
+      "width": 0.012,
+      "says": "A boot's top edge turned in and stitched in a row."
+    },
+    "sole_thin": {
+      "hugs": false,
+      "layers": 1,
+      "width": 0.016,
+      "says": "A thin sole, its edge stitched to the upper: a flat's or a dress shoe's."
+    },
+    "sole_thick": {
+      "hugs": false,
+      "layers": 1,
+      "width": 0.03,
+      "says": "A thick moulded sole with a line round its side: a trainer's or a boot's."
     }
   },
   "slots": [
@@ -457,7 +487,8 @@
     ["panties", "Panties"],
     ["top", "Top"],
     ["bottom", "Bottom"],
-    ["socks", "Socks"]
+    ["socks", "Socks"],
+    ["shoes", "Shoes"]
   ],
   "families": {
     "bra": {
@@ -3314,6 +3345,204 @@
           ]
         }
       }
+    },
+    "shoes": {
+      "slot": "shoes",
+      "layer": 0,
+      "built": {
+        "top": {
+          "at": "knee",
+          "by": -0.04
+        }
+      },
+      "edges": {
+        "top": {
+          "type": "topline",
+          "label": "Top line",
+          "at": "floor",
+          "by": 0.055,
+          "heel": 0.015,
+          "front": 0.025,
+          "throat": 0.13
+        },
+        "sole": {
+          "type": "level",
+          "label": "Sole",
+          "keep": "above",
+          "at": "floor",
+          "by": -0.023
+        }
+      },
+      "finish": {
+        "top": "padded_collar",
+        "sole": "sole_thick"
+      },
+      "picture": "sneaker",
+      "base": "thick",
+      "bases": {
+        "thin": {
+          "sole": 0.009
+        },
+        "thick": {
+          "sole": 0.022
+        }
+      },
+      "options": {
+        "cut": {
+          "label": "Cut",
+          "says": "How high the shoe comes: a flat open over the top of the foot, a low shoe under the ankle bones, a high-top over them, or a boot to the ankle, mid-calf or the knee.",
+          "values": [
+            [
+              "flat",
+              "Flat",
+              {
+                "top": {
+                  "at": "floor",
+                  "by": 0.032,
+                  "heel": 0.018,
+                  "front": 0,
+                  "throat": 0.075
+                }
+              }
+            ],
+            [
+              "low",
+              "Low",
+              {
+                "top": {
+                  "at": "floor",
+                  "by": 0.055,
+                  "heel": 0.015,
+                  "front": 0.025,
+                  "throat": 0.13
+                }
+              }
+            ],
+            [
+              "high_top",
+              "High-top",
+              {
+                "top": {
+                  "at": "ankle",
+                  "by": 0.035,
+                  "heel": 0,
+                  "front": 0,
+                  "throat": null
+                }
+              }
+            ],
+            [
+              "ankle_boot",
+              "Ankle boot",
+              {
+                "top": {
+                  "at": "ankle",
+                  "by": 0.065,
+                  "heel": 0,
+                  "front": 0,
+                  "throat": null
+                }
+              }
+            ],
+            [
+              "mid_calf",
+              "Mid-calf boot",
+              {
+                "top": {
+                  "between": ["ankle", "knee"],
+                  "share": 0.45,
+                  "heel": 0,
+                  "front": 0,
+                  "throat": null
+                }
+              }
+            ],
+            [
+              "knee",
+              "Knee-high boot",
+              {
+                "top": {
+                  "at": "knee",
+                  "by": -0.05,
+                  "heel": 0,
+                  "front": 0,
+                  "throat": null
+                }
+              }
+            ]
+          ]
+        },
+        "sole": {
+          "label": "Sole",
+          "says": "How thick the sole is: thin, as a flat's or a dress shoe's, or thick, as a trainer's or a boot's.",
+          "values": [
+            [
+              "thick",
+              "Thick",
+              {
+                "base": "thick",
+                "finish": {
+                  "sole": "sole_thick"
+                },
+                "sole": {
+                  "at": "floor",
+                  "by": -0.023
+                }
+              }
+            ],
+            [
+              "thin",
+              "Thin",
+              {
+                "base": "thin",
+                "finish": {
+                  "sole": "sole_thin"
+                },
+                "sole": {
+                  "at": "floor",
+                  "by": -0.01
+                }
+              }
+            ]
+          ]
+        },
+        "style": {
+          "label": "Style",
+          "says": "How it's made: plain, stitched round over the sole; a trainer, with a toe cap, laces up the instep and a padded collar; or a boot, with a toe cap and a seam up the back.",
+          "values": [
+            [
+              "sneaker",
+              "Trainer",
+              {
+                "picture": "sneaker",
+                "finish": {
+                  "top": "padded_collar"
+                }
+              }
+            ],
+            [
+              "plain",
+              "Plain",
+              {
+                "picture": "plain",
+                "finish": {
+                  "top": "shoe_edge"
+                }
+              }
+            ],
+            [
+              "boot",
+              "Boot",
+              {
+                "picture": "boot",
+                "finish": {
+                  "top": "boot_top"
+                }
+              }
+            ]
+          ]
+        }
+      }
     }
   },
   "kinds": [
@@ -3424,6 +3653,21 @@
         "lace_top_stockings",
         "seamed_stockings",
         "knee_highs"
+      ]
+    },
+    {
+      "name": "shoes",
+      "label": "Shoes and boots",
+      "says": "Trainers, high-tops, flats, loafers, and boots to the ankle, mid-calf or the knee.",
+      "presets": [
+        "trainers",
+        "canvas_trainers",
+        "high_tops",
+        "ballet_flats",
+        "loafers",
+        "ankle_boots",
+        "mid_calf_boots",
+        "knee_boots"
       ]
     },
     {
@@ -4550,6 +4794,134 @@
       "fabric": "nylon",
       "colour": "#6b5546",
       "says": "Sheer nylon to under the knee."
+    },
+    {
+      "name": "trainers",
+      "label": "Trainers",
+      "family": "shoes",
+      "options": {
+        "cut": "low",
+        "sole": "thick",
+        "style": "sneaker"
+      },
+      "fabric": "leather_smooth",
+      "colour": "#f1f0ec",
+      "says": "White leather trainers on a white sole.",
+      "trims": {
+        "sole": "#f6f5f1"
+      }
+    },
+    {
+      "name": "canvas_trainers",
+      "label": "Canvas trainers",
+      "family": "shoes",
+      "options": {
+        "cut": "low",
+        "sole": "thick",
+        "style": "sneaker"
+      },
+      "fabric": "twill",
+      "colour": "#22283a",
+      "says": "Navy canvas trainers on a white sole.",
+      "trims": {
+        "sole": "#f3f1ea"
+      }
+    },
+    {
+      "name": "high_tops",
+      "label": "High-tops",
+      "family": "shoes",
+      "options": {
+        "cut": "high_top",
+        "sole": "thick",
+        "style": "sneaker"
+      },
+      "fabric": "twill",
+      "colour": "#a3262c",
+      "says": "Canvas trainers over the ankle.",
+      "trims": {
+        "sole": "#f3f1ea"
+      }
+    },
+    {
+      "name": "ballet_flats",
+      "label": "Ballet flats",
+      "family": "shoes",
+      "options": {
+        "cut": "flat",
+        "sole": "thin",
+        "style": "plain"
+      },
+      "fabric": "leather_smooth",
+      "colour": "#1c1a1e",
+      "says": "Flats open over the top of the foot.",
+      "trims": {
+        "sole": "#231f1d"
+      }
+    },
+    {
+      "name": "loafers",
+      "label": "Loafers",
+      "family": "shoes",
+      "options": {
+        "cut": "low",
+        "sole": "thin",
+        "style": "plain"
+      },
+      "fabric": "leather_smooth",
+      "colour": "#5b3523",
+      "says": "Brown leather loafers.",
+      "trims": {
+        "sole": "#2a1d16"
+      }
+    },
+    {
+      "name": "ankle_boots",
+      "label": "Ankle boots",
+      "family": "shoes",
+      "options": {
+        "cut": "ankle_boot",
+        "sole": "thick",
+        "style": "boot"
+      },
+      "fabric": "leather_smooth",
+      "colour": "#2a211c",
+      "says": "Leather boots to over the ankle.",
+      "trims": {
+        "sole": "#17120f"
+      }
+    },
+    {
+      "name": "mid_calf_boots",
+      "label": "Mid-calf boots",
+      "family": "shoes",
+      "options": {
+        "cut": "mid_calf",
+        "sole": "thick",
+        "style": "boot"
+      },
+      "fabric": "leather_pebbled",
+      "colour": "#4a3123",
+      "says": "Pebbled leather boots to mid-calf.",
+      "trims": {
+        "sole": "#1c1511"
+      }
+    },
+    {
+      "name": "knee_boots",
+      "label": "Knee-high boots",
+      "family": "shoes",
+      "options": {
+        "cut": "knee",
+        "sole": "thin",
+        "style": "boot"
+      },
+      "fabric": "leather_smooth",
+      "colour": "#151317",
+      "says": "Smooth leather boots to the knee.",
+      "trims": {
+        "sole": "#141215"
+      }
     }
   ]
 }

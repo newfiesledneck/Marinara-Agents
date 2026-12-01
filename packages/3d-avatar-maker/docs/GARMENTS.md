@@ -82,7 +82,8 @@ Each edge is a primitive with parameters. It's measured on the body's base shape
 
 - The landmarks are measured by `make_realistic.py` `Figure` and written to
   `assets/models/realistic-landmarks.json`, which is packed into the body's file.
-- Heights: ankle, knee, crotch, hips, navel, waist, bust, armpit, shoulder.
+- Heights: floor (the lowest point of the feet), ankle, knee, crotch, hips, navel, waist, bust, armpit, shoulder.
+- The left foot's toes' tip and its heel's back (`foot`), on the floor: a shoe's top line is measured along it.
 - Tables: the trunk's middle front to back by height (`middle`), each leg's middle by height (`legs`, evened out
   over 7 cm where it's read: measured row by row it's a few millimetres off), the ridge of the shoulders
   (`ridge`), the trunk's half width by height (`sides`) and the arm's line, shoulder to elbow to wrist (`arm`).
@@ -99,6 +100,7 @@ A height is written `{"at": "navel", "by": -0.022}` (the navel's height, 2.2 cm 
 | `level`    | below it (a top edge); with `keep: "above"`, above it (a top's hem) | its height; `dip` (metres lower at the middle in front, easing out over `dipWide`)                                                                                                                                                                                                                                                                                            |
 | `leg`      | above it (round each leg)                                           | its height; `front` and `back` (a cheeky cut: metres higher towards the hip in front and behind, rising from the crotch, so no cloth hangs under the buttocks); `side` and `sideWide` (a dolphin short's split: a rounded arch that high up the outside of each leg, `sideWide` metres round the leg either side of its top)                                                  |
 | `neckline` | below it                                                            | `shape`: `round`, a curve on the body unrolled over the shoulders (`front` and `back`: how far down from the ridge of the shoulders its middle is, in front and behind; `width`: how far out it meets the ridge; `square`: its power, 1 a V, 2 an oval, higher a squarer U); or `level`, level round the body and the upper arms at its height (strapless, off the shoulders) |
+| `topline`  | below it (round each foot)                                          | its height at the sides; `heel` (metres higher at the back of the heel, rising over its last 7 cm); `throat` (metres back from the toes' tip: in front of it the shoe closes over the foot, a flat's vamp or a trainer's tongue; none, level all round, a boot's) and `front` (metres higher where the opening ends in front) |
 | `sleeve`   | the body's side                                                     | `sleeve`: metres along the arm from the shoulder joint where a sleeve is cut straight across it; 0 for bare arms, with an armhole from the ridge of the shoulders, `strap` metres out past the neckline's width (the strap left over the shoulder), round the arm to `drop` under the armpit                                                                                  |
 
 A cut is a field: for every point of the garment, how far it is inside the edge (under 0, outside), worked out
@@ -267,6 +269,27 @@ What's made differently from the other families:
 - **Its layout:** a sock is knitted in the round, so it has no seams of its own but the toe's (drawn). For the fabric
   to lie flat it's laid out in pieces: the sole cut off `SOCK_SOLE` over the floor, and the rest opened up the back
   of the leg (`_seams` `socks`), along lines that aren't drawn.
+
+## Shoes
+
+One family, `shoes`, made as socks are (cut from the feet and legs, a toe box over the toes) up to a knee-high boot,
+3 mm off the foot (`SHOE_CLEAR`) with its toe box 1.2 cm past the toes (`SHOE_TOE_ROOM`), and built once for each
+sole (its `bases`: thin, 9 mm, and thick, 2.2 cm). A sole is the cloth under the foot drawn down by its thickness at
+the floor, easing to nothing 1.4 cm up (`SOLE_RISE`), and out 6 mm from the foot's line (`soled`): the cloth that
+was under the foot is its underside, and the band round it its side. Shoes are worn over socks and under everything
+else, and the figure stands on their soles, as it's stood on the lowest point of all it wears.
+
+- **Cut** (its `top`, a `topline` edge): a flat open over the top of the foot to 7.5 cm from the toes' tip, a low
+  shoe under the ankle bones with its tongue over the instep, a high-top over them, and boots to over the ankle,
+  mid-calf and under the knee.
+- **Sole:** thin or thick, the base and the sole's band (its `sole` edge: a `level` edge kept above, its line just
+  under the sole's underside, so it cuts nothing and its band is the sole's side, in the trim colour).
+- **Style:** the style picture and the top's finish. A trainer: a toe cap, two rows of eyelets up the instep and
+  laces criss-crossed through them, and a padded collar. Plain: stitched round over the sole and up the back of
+  the heel, its edge turned in. A boot: a toe cap and a seam up the back of the leg, its top turned in.
+
+Eight presets: trainers, canvas trainers, high-tops, ballet flats, loafers, and ankle, mid-calf and knee-high
+boots. Heels aren't made yet: a heel tips the foot, which the body's pose would have to follow.
 
 ## Panties
 

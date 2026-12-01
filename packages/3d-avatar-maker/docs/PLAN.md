@@ -2076,9 +2076,23 @@ helper agent on a branch of its own.
 - **A garment in pieces** (`apart`), and **a step after cutting** (`then`), in `make_realistic.py` `GARMENTS`.
 - The clothes' picture sheet frames a pair of socks by its width as well as its height, so both feet show.
 
+## Built: shoes and boots (0.1.78)
+
+- **A shoes family** (`shoes`, its own place on the Outfit tab, over socks and under the rest): made as socks are,
+  further off the foot with more room at the toes, and a sole for each base (`soled`, thin and thick). The figure
+  stands on the soles with nothing more done: it's stood on the lowest point of all it wears.
+- **A `topline` edge** measured along the foot (the landmarks' new `foot`, and a `floor` height): six cuts, from a
+  flat open over the foot to a knee-high boot. The sole is a second edge, level and kept above, whose band is the
+  sole's side in its own colour.
+- Three style pictures on the foot's own line: trainer (toe cap, eyelets, laces), plain and boot.
+- The toe box is cut 9 cm back from the toes' tip, not 8: at 8 the cut caught the web between the outer toes, the
+  opening pinched into two loops, and only one was closed, leaving a slit up the outside of each sock.
+- The clothes' picture sheet frames shoes by both feet, as socks.
+- Left for later: heels (they tip the foot), laces in a colour of their own, and a toe spring.
+
 ## Next, in order
 
-1. **New items** (the user's order: after more options): shoes, outerwear (hoodies, jackets, cardigans; a helper
+1. **New items** (the user's order: after more options): shoes (heels), outerwear (hoodies, jackets, cardigans; a helper
    agent's), one-pieces (swimsuits, bodysuits, rompers, overalls).
 2. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and
    the hair swinging.

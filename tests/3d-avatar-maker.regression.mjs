@@ -410,6 +410,14 @@ for (const [name, figure] of Object.entries(made)) {
     "a short look is shorter, a tall one taller",
   );
 }
+// In shoes the figure stands on their soles: its feet as much higher as a sole is thick, its lowest point the floor.
+{
+  const shod = await createAvatar(startOf("female", { realWear: { shoes: { item: "trainers" } } }), "Test", "auto");
+  const footOf = (figure) => figure.humanoid.leftFoot.getWorldPosition(new Box3().min).y;
+  const lift = footOf(shod) - footOf(made.plain);
+  assert.ok(lift > 0.015 && lift < 0.03, `in trainers the feet stand on their soles (${lift.toFixed(3)} m higher)`);
+  assert.ok(Math.abs(new Box3().setFromObject(shod.object).min.y) < 0.01, "in trainers: stands on the floor");
+}
 // ── The head's size: the head, its eyes and its hair larger round the Head joint, the body as it was ──
 {
   const at = (figure, name) => figure.bones.get(name).getWorldPosition(new Vector3());
@@ -2387,7 +2395,52 @@ for (const figure of Object.values(made)) figure.dispose();
           .filter(([, n]) => n === 1)
           .filter(([key]) => key.split("|").every((k) => welded.get(k)[1] < tip + 0.06 && welded.get(k)[2] > 0.02));
         assert.equal(atToes.length, 0, `socks: closed over the toes (${atToes.length} open edges there)`);
+        // Shoes (the shoes family): each cut's top line, highest at the heel or the tongue (a boot's level all round); a
+        // flat open over the top of the foot where a low shoe's tongue covers it; a sole band in its own colour.
+        const shoes = (await load("realistic-cloth-shoes-thick.pack.png")).meshes.map((each) => ({
+          part: each.part,
+          geometry: geometryOf(each),
+        }));
+        const { tip: toesTip, heel: heelBack } = marks.foot;
+        const footLong = Math.hypot(toesTip[0] - heelBack[0], toesTip[1] - heelBack[1]);
+        const footAhead = [(toesTip[0] - heelBack[0]) / footLong, (toesTip[1] - heelBack[1]) / footLong];
+        const backOf = ([x, y]) => (toesTip[0] - Math.abs(x)) * footAhead[0] + (toesTip[1] - y) * footAhead[1];
+        const shoeOf = (options) => {
+          const variant = variantOf("shoes", options);
+          return { variant, cut: cutMeshes(shoes, variant, marks) };
+        };
+        for (const [cut] of looks.REALISTIC_GARMENTS.families.shoes.options.cut.values) {
+          const { variant, cut: made } = shoeOf({ cut });
+          const top = Math.max(...pointsOf(made).map(([, , z]) => z));
+          const side = heightOf(marks, variant.edges.top);
+          const highest = side + Math.max(0, variant.edges.top.heel ?? 0, variant.edges.top.front ?? 0);
+          assert.ok(top > side - 0.005 && top < highest + 0.006, `${cut} shoes: their top line (${top.toFixed(3)} m)`);
+        }
+        const overInstep = (cut) =>
+          pointsOf(shoeOf({ cut }).cut).filter(
+            (point) => backOf(point) > 0.09 && backOf(point) < 0.12 && point[2] > marks.heights.floor + 0.05,
+          ).length;
+        assert.equal(overInstep("flat"), 0, "a flat is open over the top of the foot");
+        assert.ok(overInstep("low") > 20, "a low shoe's tongue covers the top of the foot");
+        const sole = shoeOf({ cut: "low", sole: "thick" }).cut.find(({ part }) => part === "trim");
+        assert.ok(
+          sole && pointsOf([sole]).some(([, , z]) => z < marks.heights.floor - 0.015),
+          "thick shoes: the sole is a band of its own, down under the floor the foot stands on",
+        );
         const { wornOf } = await import("../packages/3d-avatar-maker/src/realistic-clothes.js");
+        assert.deepEqual(
+          wornOf(
+            checkLook({
+              realWear: {
+                bottom: { item: "skinny_jeans" },
+                shoes: { item: "trainers" },
+                socks: { item: "crew_socks" },
+              },
+            }),
+          ).map(({ slot }) => slot),
+          ["socks", "shoes", "bottom"],
+          "shoes are worn over socks and under jeans",
+        );
         assert.deepEqual(
           wornOf(checkLook({ realWear: { bottom: { item: "skinny_jeans" }, socks: { item: "crew_socks" } } })).map(
             ({ slot }) => slot,

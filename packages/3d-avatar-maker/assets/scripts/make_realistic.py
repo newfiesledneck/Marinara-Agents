@@ -1697,8 +1697,8 @@ with open(os.path.join(HERE, "..", "..", "src", "realistic-garments.json"), enco
 
 def _landmark(F, name):
     """A landmark's height on the base shape (the spec's names; the maker has the same, realistic-landmarks.json)."""
-    return {"ankle": F.ankle, "knee": F.knee, "crotch": F.crotch, "hips": F.hips, "navel": F.navel, "waist": F.waist,
-            "bust": float(F.bust[2]), "armpit": F.armpit, "shoulder": F.shoulder}[name]
+    return {"floor": F.sole, "ankle": F.ankle, "knee": F.knee, "crotch": F.crotch, "hips": F.hips, "navel": F.navel,
+            "waist": F.waist, "bust": float(F.bust[2]), "armpit": F.armpit, "shoulder": F.shoulder}[name]
 
 
 def _height(F, h):
@@ -1747,7 +1747,7 @@ def socks(F, P):
     return _height(F, SPEC["families"]["socks"]["built"]["top"]) - P[:, 2]
 
 
-TOE_BOX = 0.08  # metres back from the toes' tip a sock's toe box starts…
+TOE_BOX = 0.09  # metres back from the toes' tip a sock's toe box starts…
 TOE_BOX_RINGS = 9  # …and how many rings of points it's made of, from there to over the tip
 
 
@@ -1770,6 +1770,33 @@ def _ray_out(hull, middle, way):
     return best
 
 
+def _shares_round(loop):
+    """How far round a closed loop of 2D points each is from its first, as a share of the way round."""
+    steps = np.linalg.norm(np.diff(np.vstack([loop, loop[:1]]), axis=0), axis=1)
+    return list(np.concatenate([[0.0], np.cumsum(steps[:-1])]) / steps.sum())
+
+
+def _round_outline(hull, middle, shares):
+    """Points on the convex polygon `hull` (2D, in the order to go round), each `shares` of the way round it from
+    where it's crossed straight up from `middle`."""
+    top = middle + np.array([0.0, _ray_out(hull, middle, np.array([0.0, 1.0]))])
+
+    def gap(a, b):
+        t = np.clip((top - a) @ (b - a) / max((b - a) @ (b - a), 1e-12), 0, 1)
+        return np.linalg.norm(top - (a + (b - a) * t))
+
+    k = int(np.argmin([gap(a, b) for a, b in zip(hull, np.roll(hull, -1, axis=0))]))
+    path = np.vstack([top, np.roll(hull, -(k + 1), axis=0), top])
+    lengths = np.linalg.norm(np.diff(path, axis=0), axis=1)
+    reach = np.concatenate([[0.0], np.cumsum(lengths)])
+    out = []
+    for share in shares:
+        want = share * reach[-1]
+        i = min(int(np.searchsorted(reach, want, side="right")) - 1, len(lengths) - 1)
+        out.append(path[i] + (path[i + 1] - path[i]) * (want - reach[i]) / max(lengths[i], 1e-12))
+    return out
+
+
 def _zipped(outer, outer_at, inner, inner_at):
     """Triangles joining two closed rings of points (their ids, each with its share of the way round, from 0, rising),
     wound as the cloth's are on `outer`'s side: each step on along whichever ring's next point comes first."""
@@ -1788,11 +1815,11 @@ def _zipped(outer, outer_at, inner, inner_at):
     return out
 
 
-def toe_box(cloth, F):
+def toe_box(cloth, F, room=0.0):
     """Socks (`cloth`, as cut from the skin) with the cloth over each foot's toes, which the cut wraps round each toe
     as a glove's fingers, made a toe box: cut away TOE_BOX back from the toes' tip, and the opening closed with a cap
     of rings, each smaller and further forward, to a point over the tip. Fitting it (tailor.taut) lays it over the
-    toes, spanning between them; its points are the cloth's `cap`, kept where they're made (`cap_at`, on the toes'
+    toes, spanning between them, `room` past their tip (a shoe's); its points are the cloth's `cap`, kept where they're made (`cap_at`, on the toes'
     outline, and `cap_out`, outwards there) as it's fitted (toe_box_kept)."""
     cap_at, cap_out = {}, {}
     for side in (1.0, -1.0):
@@ -1834,16 +1861,20 @@ def toe_box(cloth, F):
                 points.append(at[hole].mean(axis=0))
                 more += [(hole[(i + 1) % len(hole)], hole[i], len(points) - 1) for i in range(len(hole))]
         # (Each ring on the toes' outline (its hull) a slice further forward, as many points round as its outline is long
-        # beside the opening's, each at its angle round the slice's middle: so the rings neither bunch nor cross.)
+        # beside the opening's. Each point is as far round its ring, from the top, as the opening's point it's joined to
+        # is round the opening: so the rings neither bunch nor cross. Matched by their angle round the middle, a wide,
+        # flat outline's corners were joined to the wrong points and folded over.)
         across_way = np.array([-ahead[1], ahead[0]])
         flat = lambda P: np.column_stack([P[:, :2] @ across_way, P[:, 2]])
         skin = F.skin[feet(F.skin)]
         skin_back = backs(skin)
         rim_flat = flat(at[loop])
         centre = rim_flat.mean(axis=0)
-        angles = np.unwrap(np.arctan2(rim_flat[:, 1] - centre[1], rim_flat[:, 0] - centre[0]))
-        turning = 1.0 if angles[-1] > angles[0] else -1.0
-        params = list((angles - angles[0]) * turning / (2 * np.pi))
+        angles = np.arctan2(rim_flat[:, 1] - centre[1], rim_flat[:, 0] - centre[0])
+        turning = 1.0 if np.unwrap(angles)[-1] > np.unwrap(angles)[0] else -1.0
+        top = int(np.argmin(np.abs((angles - np.pi / 2 + np.pi) % (2 * np.pi) - np.pi)))
+        loop = loop[top:] + loop[:top]
+        params = _shares_round(flat(at[loop]))
         rim_long = np.linalg.norm(np.diff(np.vstack([rim_flat, rim_flat[:1]]), axis=0), axis=1).sum()
         last = loop
         for b in np.arange(TOE_BOX - TOE_STEP, TOE_STEP * 0.9, -TOE_STEP):
@@ -1851,24 +1882,24 @@ def toe_box(cloth, F):
             hull = tailor.convex_hull(slab) if len(slab) >= 6 else np.zeros((0, 2))
             if len(hull) < 3:
                 break
+            hull = hull if turning > 0 else hull[::-1]
             middle = hull.mean(axis=0)
             long = np.linalg.norm(np.diff(np.vstack([hull, hull[:1]]), axis=0), axis=1).sum()
             count = max(8, int(round(len(loop) * long / rim_long)))
             ring_params = [j / count for j in range(count)]
             ring = list(range(len(points), len(points) + count))
-            for t in ring_params:
-                angle = angles[0] + turning * 2 * np.pi * t
-                way = np.array([np.cos(angle), np.sin(angle)])
-                reach = _ray_out(hull, middle, way)
-                lateral, height = middle + way * reach
-                cap_at[len(points)] = np.array([*(ahead * (tip[:2] @ ahead - b) + across_way * lateral), height])
+            ahead_of = b - room * (1 - b / TOE_BOX)
+            for lateral, height in _round_outline(hull, middle, ring_params):
+                cap_at[len(points)] = np.array([*(ahead * (tip[:2] @ ahead - ahead_of) + across_way * lateral), height])
+                way = np.array([lateral, height]) - middle
+                way /= max(np.linalg.norm(way), 1e-9)
                 cap_out[len(points)] = np.array([*(across_way * way[0]), way[1]])
                 points.append(cap_at[len(points)])
             more += _zipped(last, params, ring, ring_params)
             last, params = ring, ring_params
         # (And the tip: a point over the last ring's middle, at the toes' tip.)
         end = np.array(points)[last].mean(axis=0)
-        end[:2] += ahead * (backs(end[None])[0] + 0.002)
+        end[:2] += ahead * (backs(end[None])[0] + 0.002 + room)
         cap_at[len(points)], cap_out[len(points)] = end, np.array([ahead[0], ahead[1], 0.0])
         points.append(end)
         more += [(last[(i + 1) % len(last)], last[i], len(points) - 1) for i in range(len(last))]
@@ -1900,6 +1931,33 @@ def toe_box_kept(fitted, made, clear):
         middle = np.array([fitted.points[list(near[i])].mean(axis=0) for i in ids])
         fitted.points[ids] = fitted.points[ids] * 0.5 + middle * 0.5
     return fitted
+
+
+SHOE_CLEAR = 0.003  # metres a shoe's upper stands off the foot
+SHOE_TOE_ROOM = 0.012  # metres past the toes' tip a shoe's toe box reaches
+SOLE_RISE = 0.014  # metres over the floor from which a shoe's cloth is drawn down and out into its sole…
+SOLE_OUT = 0.006  # …and how far out past the foot its sole's edge stands
+
+
+def soled(cloth, F, shaped):
+    """Shoes (`cloth`, fitted) with a sole `shaped["sole"]` metres thick: each point within SOLE_RISE of the floor drawn
+    down by that much at the floor, easing to none at SOLE_RISE, and out from its foot's line (heel to toe) by
+    SOLE_OUT, so the cloth under the foot is the sole's underside and the band round it its side. A copy."""
+    out = copy.copy(cloth)
+    out.points = cloth.points.copy()
+    P = out.points
+    low = 1 - smoothstep(0.0, SOLE_RISE, P[:, 2] - F.sole)
+    for side in (1.0, -1.0):
+        tip, heel = (np.asarray(point)[:2] for point in F.feet[side])
+        on = np.flatnonzero((np.sign(P[:, 0]) == side) & (low > 0))
+        line = tip - heel
+        t = np.clip(((P[on, :2] - heel) @ line) / (line @ line), 0, 1)
+        away = P[on, :2] - (heel + t[:, None] * line)
+        far = np.linalg.norm(away, axis=1)
+        way = away / np.maximum(far, 1e-9)[:, None]
+        P[on, :2] += way * (SOLE_OUT * low[on] * np.minimum(1, far / 0.02))[:, None]
+    P[:, 2] -= shaped["sole"] * low
+    return out
 
 
 # A leg shape (the pants family's `bases`, the spec's): under the crotch each leg's cloth is pushed out round the
@@ -2196,6 +2254,40 @@ def _details(F):
     cuban = ("shade", dict(shape=lambda P: np.where(behind_leg(P), np.maximum(np.abs(leg_x(P)) - 0.012 - 0.35 * np.maximum(0, F.ankle + 0.04 - z(P)),
                                                                               z(P) - (F.ankle + 0.04)), 1.0), by=0.4))
     out["socks-seamed"] = [toe_seam, *reinforced, cuban, back_seam]
+    # Shoes (the spec's family), on each foot's own line (heel to toe: `along`, metres back from the toes' tip;
+    # `across`, out from it): every style stitched round just over the sole, and seamed up the back of the heel.
+    # Trainers: a toe cap across the toes, and laces criss-crossed through two rows of eyelets up the instep. Boots:
+    # a toe cap, and a seam up the back of the leg.
+    tip, heel = (np.asarray(point)[:2] for point in F.feet[1.0])
+    ahead = (tip - heel) / np.linalg.norm(tip - heel)
+    foot_long = float(np.linalg.norm(tip - heel))
+    along = lambda P: (tip[0] - np.abs(P[..., 0])) * ahead[0] + (tip[1] - P[..., 1]) * ahead[1]
+    across = lambda P: (np.abs(P[..., 0]) - tip[0]) * -ahead[1] + (P[..., 1] - tip[1]) * ahead[0]
+    on_top = lambda P: z(P) > F.sole + SHOE_TOP_FROM
+    welt = ("line", dict(shape=lambda P: np.where(foot(P), z(P) - (F.sole + SOLE_RISE + 0.004), 1.0), width=0, rows=(0.0,)))
+    heel_seam = ("line", dict(shape=lambda P: np.where((along(P) > foot_long - 0.03) & foot(P), across(P) - SHOE_INSTEP, 1.0)))
+    toe_cap = ("line", dict(shape=lambda P: np.where(on_top(P) & foot(P), along(P) - SHOE_TOE_CAP, 1.0), rows=(0.002,)))
+    out["shoes-plain"] = [welt, heel_seam]
+    eyelets = [(u, SHOE_INSTEP + side * SHOE_LACES) for u in np.linspace(*SHOE_EYELETS) for side in (-1, 1)]
+    nearest = lambda P, points: np.min([np.hypot(along(P) - u, across(P) - v) for u, v in points], axis=0)
+
+    def laces(P):
+        """Each pixel's distance from the laces: from each eyelet across to the other row's next one up, both ways."""
+        best = np.full(P.shape[:-1], np.inf)
+        rungs = np.linspace(*SHOE_EYELETS)
+        for u0, u1 in zip(rungs[:-1], rungs[1:]):
+            for v0, v1 in ((SHOE_INSTEP - SHOE_LACES, SHOE_INSTEP + SHOE_LACES), (SHOE_INSTEP + SHOE_LACES, SHOE_INSTEP - SHOE_LACES)):
+                eu, ev = u1 - u0, v1 - v0
+                pu, pv = along(P) - u0, across(P) - v0
+                t = np.clip((pu * eu + pv * ev) / (eu * eu + ev * ev), 0, 1)
+                best = np.minimum(best, np.hypot(pu - eu * t, pv - ev * t))
+        return best
+
+    lacing = lambda P: on_top(P) & foot(P)
+    out["shoes-sneaker"] = [welt, heel_seam, toe_cap,
+                            ("line", dict(shape=lambda P: np.where(lacing(P), nearest(P, eyelets) - 0.0028, 1.0), width=0.0007, depth=0.0004)),
+                            ("patch", dict(shape=lambda P: np.where(lacing(P), laces(P) - 0.0022, 1.0), lift=0.0012, rows=()))]
+    out["shoes-boot"] = [welt, toe_cap, back_seam]
     # Skirts (the spec's family): seamed at the sides and down the middle behind; jeans ones topstitched, with what
     # _jeans sews on (the middle in front under the fly drawn), placed for each waist.
     out["skirt-plain"] = [seams]
@@ -2242,10 +2334,15 @@ GARMENTS = {
     "panties": dict(make=panties_fit, layer=0, pulls=18, seams=dict(front=True, back=True, inner_legs=True, sides=True), trim=None),
     # (A family: built at its fullest with no hems, its style pictures baked; the maker cuts and finishes it.)
     "pants": dict(make=pants, layer=1, pulls=10, seams=dict(front=True, back=True, inner_legs=True, sides=True), trim=None,
-                  fits=lambda F, P: held_from_top(P)),
+                  fits=lambda F, P: held_from_top(P), shaped=lambda cloth, F, shaped: leg_shaped(cloth, F, shaped)),
+    # (Shoes: one family, cut from the feet and legs as socks are, a little further off them and with more room at the
+    # toes; a sole for each of its `bases`, the cloth under the foot pushed down and out to it.)
+    "shoes": dict(make=lambda F, P: _height(F, SPEC["families"]["shoes"]["built"]["top"]) - P[:, 2], toe_room=SHOE_TOE_ROOM,
+                  clear=SHOE_CLEAR, layer=0, pulls=30, seams=dict(socks=True), trim=None, parts=("legs",), apart=True,
+                  shaped=lambda cloth, F, shaped: soled(cloth, F, shaped)),
     # (Socks: one family, cut from the feet and legs, knitted in the round: only the toe is seamed (drawn); the pieces
     # are laid out apart from their soles and opened up the back of the leg, along lines that aren't drawn.)
-    "socks": dict(make=socks, then=toe_box, layer=0, pulls=30, seams=dict(socks=True), trim=None, parts=("legs",), apart=True),
+    "socks": dict(make=socks, toe_room=0.0, layer=0, pulls=30, seams=dict(socks=True), trim=None, parts=("legs",), apart=True),
     # (Tops: one family, cut from the trunk and the arms; sewn at the sides and over the shoulders, its sleeves set in
     # round the armholes and sewn along their undersides.)
     "top": dict(make=top, layer=1, pulls=30, seams=dict(sides=True, shoulders=True, arms=True), trim=None, fall=0.35,
@@ -2258,6 +2355,11 @@ GARMENTS = {
                   fits=lambda F, P: np.maximum(held_from_top(P), held_at_waist_seam(F, P))),
 }
 SOCK_TOE = 0.045  # metres back from the toes' tip a sock's toe seam runs across them
+SHOE_TOP_FROM = 0.03  # metres over the floor a shoe's toe cap and laces start (its top, not its sides)
+SHOE_TOE_CAP = 0.05  # metres back from the toes' tip a toe cap's seam runs across
+SHOE_INSTEP = 0.008  # metres out from the foot's line (heel to big toe) the middle of its instep is
+SHOE_LACES = 0.017  # metres either side of it a trainer's eyelets are…
+SHOE_EYELETS = (0.085, 0.145, 5)  # …from and to (metres back from the toes' tip), and how many each side
 SOCK_SOLE = 0.012  # metres over the floor a sock's sole is laid out apart from the rest of it
 SOCK_HEEL = 0.06  # metres forward from the back of the heel a sock's heel is knitted denser
 INSEAM_UP = 0.06  # metres over the crotch the seams down the legs run, to meet the one down the middle (the cloth spans the crotch above it)
@@ -2366,7 +2468,7 @@ def write_landmarks(F):
     assets/models/realistic-landmarks.json, packed into the body's file. Blender's axes, metres."""
     r = lambda values: [round(float(v), 5) for v in values]
     marks = {
-        "heights": {name: round(float(_landmark(F, name)), 5) for name in ("ankle", "knee", "crotch", "hips", "navel", "waist", "bust", "armpit", "shoulder")},
+        "heights": {name: round(float(_landmark(F, name)), 5) for name in ("floor", "ankle", "knee", "crotch", "hips", "navel", "waist", "bust", "armpit", "shoulder")},
         "middle": {"z": r(F.heights[::2]), "y": r(F.middle_y[::2])},
         "legs": {"z": r(F.leg_heights), "x": r(F.leg_x), "y": r(F.leg_y)},
         "ridge": {"x": r(F.ridge_x), "y": r(F.ridge_y), "z": r(F.ridge_z)},
@@ -2375,6 +2477,8 @@ def write_landmarks(F):
         "arm": [r(point) for point in F.arm_line],
         # (The bust's furthest point forward, a nipple's tip: across, front to back, up. A bra's cups are drawn round it.)
         "bust": r([abs(F.bust[0]), F.bust[1], F.bust[2]]),
+        # (The left foot's toes' tip and the back of its heel, on the floor: a shoe's top line is measured along it.)
+        "foot": {"tip": r(F.feet[1.0][0]), "heel": r(F.feet[1.0][1])},
     }
     with open(os.path.join(MODELS, "realistic-landmarks.json"), "w", encoding="utf-8", newline="\n") as out:
         json.dump(marks, out, indent=1)
@@ -2681,7 +2785,7 @@ def make_clothes(C, joints, tails):
             continue
         made_by, layer, pulls, seams, trim = (garment[key] for key in ("make", "layer", "pulls", "seams", "trim"))
         fall = garment.get("fall")
-        clear = LAYER_CLEAR[layer]
+        clear = garment.get("clear", LAYER_CLEAR[layer])
         if made_by in ("skirt", "dress"):
             # (Each of the family's bases, its cuts: a skirt built from just over the waist to the ankles, as rings
             # round the trunk, flaring by an angle so a shorter cut keeps its shape; pleated ones finer round. A
@@ -2714,22 +2818,23 @@ def make_clothes(C, joints, tails):
         else:
             # (One piece, the largest, unless it's made in several: a sock on each foot.)
             cloth = tailor.tidy(tailor.cut(body, made_by(F, shape), garment.get("parts", ("torso", "legs"))), keep_largest=not garment.get("apart"))
-            if garment.get("then"):
-                cloth = garment["then"](cloth, F)
+            if garment.get("toe_room") is not None:
+                cloth = toe_box(cloth, F, garment["toe_room"])
             bridge = tent(fall) if fall is not None else bridges[BRIDGE_WIDE if pulls >= 25 else BRIDGE_CLOSE]
             made = cloth
             cloth = tailor.taut(copy.copy(cloth), body, clear, pulls, bridge=bridge)
-            if garment.get("then") is toe_box:
+            if garment.get("toe_room") is not None:
                 cloth = toe_box_kept(cloth, made, clear)
             if trim is not None:
                 cloth = tailor.hem(cloth, trim)
         # (Its seams cut through it as clean lines, where its pieces are sewn: the fabric is laid out piece by piece.)
         cloth = tailor.seamed(cloth, _seams(F, **seams))
-        # (Pants: one for each of the family's leg shapes, its `bases`, each its legs pushed out to that shape.)
+        # (A family built once for each of its `bases`, each its shape made (`shaped`): pants' legs pushed out to each
+        # leg shape, shoes' soles each thickness.)
         bases = SPEC["families"].get(name, {}).get("bases")
-        if bases and name == "pants":
+        if bases and garment.get("shaped"):
             for base, shaped in bases.items():
-                write_garment(f"{name}-{base}", name, leg_shaped(cloth, F, shaped), layer, trim, keep=garment.get("keep", 0.4))
+                write_garment(f"{name}-{base}", name, garment["shaped"](cloth, F, shaped), layer, trim, keep=garment.get("keep", 0.4))
             continue
         # (Its full detail kept where it's cut into narrow parts, a bra's straps: thinned, they fell apart in pieces.)
         write_garment(name, name, cloth, layer, trim, keep=garment.get("keep", 0.4))

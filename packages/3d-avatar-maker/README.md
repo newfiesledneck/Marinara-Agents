@@ -72,7 +72,7 @@ file you save, and you import that file yourself.
   moustache, a walrus moustache, a chin curtain and mutton chops), in the hair's colour or their own; and stubble
   painted on the skin, alone or under a beard. Under a beard the skin is painted towards its colour, so no pale gaps
   show.
-- **Outfit:** one garment each for top, bottom, socks, bra and panties, each picked from pictures.
+- **Outfit:** one garment each for top, bottom, shoes, socks, bra and panties, each picked from pictures.
   - Bra and panties: a plunge bra, and panties with choices: waist, waistband shape, cut (thong, tanga,
     Brazilian, cheeky, bikini, high-cut, hipster, brief, boyshorts, boxer briefs), band or string sides, and
     edges (elastic, a lace trim, bonded, binding). Thirteen ready-made pairs.
@@ -99,6 +99,9 @@ file you save, and you import that file yourself.
   - Socks and stockings: no-show, ankle, crew, knee, over-the-knee and thigh-high socks, sheer stockings (plain,
     with a lace top, or seamed with a Cuban heel) and sheer knee-highs. They're one garment with choices: length,
     style (knitted, sheer, or sheer with a seam up the back) and top (a ribbed cuff, a welt or a band of lace).
+  - Shoes and boots: trainers, canvas trainers, high-tops, ballet flats, loafers, and ankle, mid-calf and knee-high
+    boots. They're one garment with choices: cut, a thin or thick sole (in a colour of its own), and style
+    (trainer, plain or boot). The avatar stands on their soles.
   - Colours: one, or fading from one at the top to another at the bottom; a waistband or binding can have a colour
     of its own.
   - Fabrics: 30 of them. Cotton jersey, stretch, satin, smooth sportswear, scuba and fleece. Four denims and a
