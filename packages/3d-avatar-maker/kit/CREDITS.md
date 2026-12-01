@@ -74,7 +74,8 @@ the colour turned to its weave's grey (and, for the cut-out ones, how solid it i
   `leather_pebbled` Leather031.
 - [3dtextures.me](https://3dtextures.me) (CC0): `lace` Lace_001, `fishnet` Fabric_Lace_007, `net_lace`
   Fabric_Lace_016, `lace_sheer` Fabric_Lace_036, `stretch_knit` Fabric_Knitted_004, `sport_mesh` Fabric_Mesh_002.
-- [TextureCan](https://www.texturecan.com) (CC0 1.0): `fine_knit` fabric_0019, `sweater` fabric_0035.
+- [TextureCan](https://www.texturecan.com) (CC0 1.0): `fine_knit` fabric_0019, `nylon` fabric_0019 (finer,
+  its weave's light and dark toned down), `sweater` fabric_0035.
 - [cgbookcase](https://www.cgbookcase.com) (CC0): `denim_washed` Jeans 01, `tulle` Tulle 01 Small.
 
 ## The eye pictures: from MakeHuman (CC0), used as data

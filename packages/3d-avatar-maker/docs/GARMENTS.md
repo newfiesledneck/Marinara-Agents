@@ -235,6 +235,39 @@ lies within 7 cm of it, a flared skirt 32 cm or more). The minidress is a preset
 the slip dress, T-shirt dress, sundress, maxi dress, long-sleeved dress, pleated midi dress, strapless dress and
 off-shoulder dress.
 
+## Socks
+
+One family, `socks`, cut from the feet and legs (`make_realistic.py` `socks`), built up to the thigh and cut by the
+maker at its one edge, `top` (a `level` edge, keeping what's below it). It's worn on the innermost layer, under
+everything else.
+
+- **Length:** low under the ankle bone (a no-show sock's opening over the instep), the ankle, mid-calf (crew),
+  under the knee, over the knee, or up the thigh.
+- **Style:** the style picture. Knitted: a toe seam across the toes and a denser knit at the heel and toe. Sheer:
+  the toe and heel reinforced, the knit darker there. Seamed: as sheer, with a seam up the back of each leg from a
+  Cuban heel, as fully fashioned stockings are knitted flat and sewn.
+- **Top:** a ribbed cuff (`sock_cuff`), a stocking's welt (`stocking_welt`, the knit doubled and darker), or a
+  deep band of lace (`lace_band`, a stay-up's).
+
+Ten presets: no-show, ankle, crew, knee, over-the-knee and thigh-high socks, stockings, lace-top stockings, seamed
+stockings and sheer knee-highs. Stockings are in `nylon`, a sheer fabric made from the fine knit's weave at a
+smaller `tile`, its light and dark toned down.
+
+What's made differently from the other families:
+
+- **Two pieces:** a garment's cut keeps only its largest piece (`tailor.tidy`), so the family's garment entry says
+  `apart` to keep a sock on each foot.
+- **A toe box:** the skin's toes are each their own finger of skin, and cut from it a sock wrapped each toe as a
+  glove's finger. `then` names a step run on the cloth after it's cut: `toe_box` cuts the sock across the foot
+  `TOE_BOX` (8 cm) back from the toes' tip, behind where the toes part, and closes the opening with rings of points,
+  each on the outline of the toes a slice further forward (the convex hull of the skin there, `TOE_STEP` apart), as
+  many round as that outline is long, joined ring to ring (`_zipped`), to a point at the tip. Fitted onto the skin
+  like the rest, those points went in between the toes and crumpled; so they're put back where they were made after
+  fitting, out from the outline by the layer's gap, and evened a little over their neighbours (`toe_box_kept`).
+- **Its layout:** a sock is knitted in the round, so it has no seams of its own but the toe's (drawn). For the fabric
+  to lie flat it's laid out in pieces: the sole cut off `SOCK_SOLE` over the floor, and the rest opened up the back
+  of the leg (`_seams` `socks`), along lines that aren't drawn.
+
 ## Panties
 
 One family, `panties`, built at its fullest as boxer briefs reaching over the navel (`make_realistic.py`

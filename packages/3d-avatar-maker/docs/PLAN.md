@@ -2060,10 +2060,26 @@ The user asked for more options on what's there next, the fabrics' downloads wit
 - The option sweeps in the regression test leave the crease, metal and knot out (each is checked on its own): they
   move no edge, and with them the pants' sweep would have been fourteen times as long.
 
+## Built: socks and stockings (0.1.77)
+
+The first of the new items the user asked for, shoes and socks first; outerwear is being built beside it by a
+helper agent on a branch of its own.
+
+- **A socks family** (`socks`, its own place in the Outfit tab, worn under everything): six lengths, three
+  styles (knitted, sheer, seamed) and three tops (a ribbed cuff, a welt, a lace band); ten presets. A `nylon`
+  fabric for stockings, from the fine knit's weave.
+- **A toe box:** cut from the skin, a sock wrapped each toe on its own. Its toes are cut off and closed with rings
+  on the toes' outline, kept where they're made after fitting (`toe_box`, `toe_box_kept`). Tried first and dropped:
+  fitting the cut cloth over a copy of the skin whose toes were pushed out to their outline (its triangles between
+  the toes folded over each other, and the cloth crumpled on them), and a cap of the opening's ring shrunk
+  towards its middle (its rings didn't match the toes' shape and creased).
+- **A garment in pieces** (`apart`), and **a step after cutting** (`then`), in `make_realistic.py` `GARMENTS`.
+- The clothes' picture sheet frames a pair of socks by its width as well as its height, so both feet show.
+
 ## Next, in order
 
-1. **New items** (the user's order: after more options): shoes and socks, outerwear (hoodies, jackets,
-   cardigans), one-pieces (swimsuits, bodysuits, rompers, overalls).
+1. **New items** (the user's order: after more options): shoes, outerwear (hoodies, jackets, cardigans; a helper
+   agent's), one-pieces (swimsuits, bodysuits, rompers, overalls).
 2. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and
    the hair swinging.
 3. **Smaller saved files.** three's exporter writes each face key for every vertex of the body; sparse

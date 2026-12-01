@@ -26,6 +26,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.77",
+          "date": "2026-12-01",
+          "notes": "- Socks and stockings have their own place on the Outfit tab: no-show, ankle, crew, knee, over-the-knee and thigh-high socks, sheer stockings (plain, with a lace top, or seamed), and sheer knee-highs. Each can be changed: its length, how it's knitted, and its top (a ribbed cuff, a welt or a band of lace).\n- A sheer nylon fabric, for stockings.\n- The accessory packs' socks page is now called Socks from the packs, so it isn't mistaken for the Socks place.",
+          "highlight": false
+        },
+        {
           "version": "0.1.76",
           "date": "2026-11-30",
           "notes": "- Tops can be knotted in front. A short top's hem is drawn up to a knot at the middle, its two ends hang under it, and the cloth is gathered round it. A knotted top joins the ready-made tops.\n- Pants can have a pressed crease down each leg. The tailored and plaid trousers are pressed.\n- The metal on jeans, trousers, cargo pants and jeans skirts can be silver, gold, antique brass, copper, gunmetal or black.\n- Three new fabrics: a wool suiting in a herringbone, a fine suiting and a cotton twill. The tailored trousers are now in the fine suiting, and the cargo pants and shorts in the cotton twill.\n- Fixed: the waistband of cargo pants and tailored trousers showed dark spikes along its top edge at the front.",
@@ -137,12 +143,6 @@
           "version": "0.1.58",
           "date": "2026-11-29",
           "notes": "- Pants and leggings have a Leg shape: skinny, straight, bootcut, flared or wide.\n- New ready-made pants: straight-leg, bootcut and wide-leg jeans, and flared leggings.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.57",
-          "date": "2026-11-29",
-          "notes": "- Jeans, leather pants and denim shorts have real pockets: the front pockets are cut open with the pocket showing inside, and the back pockets, the fly and the belt loops are sewn on, all topstitched, at every rise and length.\n- A modelled button, copper rivets and a zip pull, which stay hidden under a top worn over them.",
           "highlight": false
         }
       ]

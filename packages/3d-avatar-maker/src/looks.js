@@ -1380,7 +1380,11 @@ export const ACCESSORY_SLOTS = [
   ["belly", "Navel piercings and belly jewellery", "A navel bar or ring, or jewellery round the belly."],
   ["fingers", "Rings", "A ring on the ring finger."],
   ["hands", "Gloves", "Gloves, short, to the elbow, or long opera gloves."],
-  ["feet", "Socks and stockings", "Socks, leg warmers or stockings."],
+  [
+    "feet",
+    "Socks from the packs",
+    "Socks, leg warmers or stockings from the accessory packs. The Socks place above has the maker's own, with lengths, tops and fabrics to choose.",
+  ],
   ["vest", "Vests", "A vest worn over a top."],
   ["back", "Wings", "Wings on the back, between the shoulder blades."],
   ["tail", "Tails", "A tail from the pack, swinging as the hips move, with the Tail's Movement setting."],
