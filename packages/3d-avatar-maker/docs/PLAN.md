@@ -2259,6 +2259,38 @@ amount }`): highlights, balayage, streaks, half and half, ombré, dark roots, co
   not the fine sections a colourist paints. Peekaboo on a bob barely shows, as its lowest strands lie under the rest.
   The thumbnails show each style as made.
 
+## Built: skirts that hang between the legs
+
+Reported: with cloth physics on, skirts and dresses still followed the legs as if fixed to them, where they should
+hang and swing.
+
+- **Why.** Since 0.1.33 each of a skirt's chains has swung towards where the skin would carry its cloth
+  (`springs.js` `follows`, `realistic-clothes.js` `followOf`), so that seated, a skirt lies over the thighs. The
+  skin it went by was the cloth's own weights, and a chain hanging over one thigh has most of its weight on that
+  thigh. So walking, each side of the skirt was drawn after its own leg: the chains in front of the forward thigh
+  went forward and those beside them in front of the other thigh went back. The hem split between the legs into two
+  tubes, parted by about a third of the knees' gap (10 to 14 cm on the maxi skirt and maxi dress, 13 cm on the
+  pencil skirt), and nothing swung of its own. The weights, the stiffness and the live drape weren't the cause:
+  with the chains hanging straight from the hips, the split was a third as wide.
+- **What changed** (`followOf`). What a chain's cloth has on a thigh or calf stays on that leg only as much as it
+  lies on the skin (its share off the chains, `swingWeights`, now handed on), and the rest is shared by both legs
+  alike. Free cloth is carried by the two legs together and the hips: as one thigh goes forward and the other back,
+  it hangs from the hips and swings, and seated, with both thighs level, it still turns forward over them. A pencil
+  skirt's cloth lies on the legs and still goes with them.
+- **The shins push the hem** (`springs.js` `carried`). A swinging chain was kept off no leg before, as the leg was
+  in its target already. Now the calves push it (a maxi skirt's front had the forward shin come through it). The
+  thighs still don't: pushed by both, a seated skirt's front was lifted and bunched into the lap.
+- **Not changed:** with skirt physics off, a skirt follows the body as fitted. A saved VRM's spring bones, weights
+  and colliders are as they were; `follows` and `carried` are the preview's only.
+- **Measured** on the regression test's walk, the hem in front 1.2 to 6 cm either side of the middle: how far its
+  two sides part, as a share of the knees' gap. Before: 0.20 to 0.39 (maxi skirt 0.34, sundress 0.30, pencil 0.39).
+  After: 0.02 to 0.11. The test checks the maxi skirt and the sundress stay under 0.15.
+- Looked over on the motions page (a new `view=side`) standing, walking and sitting: the maxi skirt, the sundress
+  (an A-line knee dress), the pleated miniskirt, the pencil skirt and the maxi dress.
+- **Rough edges:** walking, a pencil skirt's hem still shows the forward knee under it at the top of the stride,
+  as the knee rises past a hem cut at the knee; seated, the pencil skirt's front is as ragged between the knees as
+  before. The maxi skirt swings as one bell rather than in folds.
+
 ## Next, in order
 
 1. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and

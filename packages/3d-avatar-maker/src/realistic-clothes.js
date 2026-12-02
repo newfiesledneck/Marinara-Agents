@@ -1255,9 +1255,12 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
     const chains = plan ? rigChains(plan, { joints: names }, position, rig) : null;
     if (chains) {
       const own = { skinIndex, skinWeight };
-      ({ skinIndex, skinWeight } = swingWeights(kit, own, plan));
-      // (Each chain swings towards where the skin would carry its cloth, not straight down from the hips: a fitted
-      // skirt lies on the thighs of a seated figure and is stretched over the buttocks in a crouch.)
+      let share;
+      ({ skinIndex, skinWeight, share } = swingWeights(kit, own, plan));
+      // (Each chain swings towards where the body would carry its cloth, not straight down from the hips: seated, a
+      // skirt lies along the thighs and is stretched over the buttocks in a crouch. Cloth that hangs free is carried
+      // by both legs alike, so as one thigh goes forward and the other back it hangs from the hips; only cloth that
+      // lies on a leg is carried by that leg: followOf.)
       chains.springs.forEach((spring, c) =>
         springs.push({
           ...spring,
@@ -1266,7 +1269,7 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
           ring: chains,
           follows: plan.chains[c].bands
             .slice(1)
-            .map((band, k) => followOf(band, own, bones, inverses, spring.bones[k + 1])),
+            .map((band, k) => followOf(band, own, share, bones, inverses, spring.bones[k + 1])),
         }),
       );
     } else dressed.push({ position, skinIndex, skinWeight, joints: names });
@@ -1615,19 +1618,34 @@ function evenPush(kit, before, position, passes = PUSH_EVEN) {
 }
 
 /**
- * Where the skin would carry a chain's joint (springs.js `follows`): the joint `tip` as it rests, and the bones
+ * Where the body would carry a chain's joint (springs.js `follows`): the joint `tip` as it rests, and the bones
  * that would carry it, each with its inverse bind matrix and its share: the weights the cloth round it (`band`)
- * has of its own (`own`, weightsOf's, on `bones`), added up, at most four. Null for a band with no cloth in it.
+ * has of its own (`own`, weightsOf's, on `bones`), added up. What a point has on a leg's bone (a thigh, a calf)
+ * stays on that leg as much as the point lies on the skin (1 less its `share` on the chains, swingWeights') and is
+ * otherwise shared by both legs alike: a pencil skirt is carried by the legs it is stretched over, and cloth that
+ * hangs free by the two together and the hips, so as one thigh goes forward and the other back it hangs and
+ * swings. (Carried by the leg it hangs over, each side of a loose skirt went with its own leg, as if fixed to it,
+ * and the hem split in two between them.) Null for a band with no cloth in it.
  */
-function followOf(band, own, bones, inverses, tip) {
+function followOf(band, own, share, bones, inverses, tip) {
   if (!band.length || !tip) return null;
   const sum = new Map();
+  const numbered = new Map(bones.map((bone, b) => [bone.name, b]));
+  const add = (b, w) => sum.set(b, (sum.get(b) ?? 0) + w);
   for (const p of band)
     for (let c = 0; c < 4; c++) {
       const w = own.skinWeight[p * 4 + c];
-      if (w) sum.set(own.skinIndex[p * 4 + c], (sum.get(own.skinIndex[p * 4 + c]) ?? 0) + w);
+      if (!w) continue;
+      const b = own.skinIndex[p * 4 + c];
+      const side = /_([lr])$/u.exec(bones[b].name);
+      const other = side ? numbered.get(`${bones[b].name.slice(0, -1)}${side[1] === "l" ? "r" : "l"}`) : undefined;
+      if (other === undefined) add(b, w);
+      else {
+        add(b, w * (1 - share[p] / 2));
+        add(other, (w * share[p]) / 2);
+      }
     }
-  const top = [...sum].sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const top = [...sum].sort((a, b) => b[1] - a[1]);
   const total = top.reduce((all, [, w]) => all + w, 0) || 1;
   return {
     at: tip.getWorldPosition(new Vector3()),
@@ -1641,7 +1659,7 @@ function followOf(band, own, bones, inverses, tip) {
  * A hanging garment's weights: each point's own (`own`, weightsOf's, on the skin's bones) and its chains' (`plan`,
  * hair.js hangPlan's, which name the chains' bones after the skin's) blended by how far it stands off the skin
  * (FOLLOWS to SWINGS), that share evened out over the cloth round it so the cloth goes over smoothly. At most four
- * bones a point. Gives { skinIndex, skinWeight }.
+ * bones a point. Gives { skinIndex, skinWeight, share (each point's share on the chains) }.
  */
 function swingWeights(kit, own, plan) {
   const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -1676,7 +1694,7 @@ function swingWeights(kit, own, plan) {
       skinWeight[p * 4 + c] = w / total;
     });
   }
-  return { skinIndex, skinWeight };
+  return { skinIndex, skinWeight, share: Float32Array.from(kit.same, (q) => share[q]) };
 }
 
 /**
