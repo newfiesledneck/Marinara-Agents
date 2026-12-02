@@ -2948,6 +2948,30 @@ for (const figure of Object.values(made)) figure.dispose();
           sole && pointsOf([sole]).some(([, , z]) => z < marks.heights.floor - 0.015),
           "thick shoes: the sole is a band of its own, down under the floor the foot stands on",
         );
+        // (The sole made as a sole (make_realistic.py soled): flat underneath, rising at the toe, and all of it in the
+        // band's colour, the upper's cloth starting over it.)
+        const soleBase = looks.REALISTIC_GARMENTS.families.shoes.bases.thick;
+        const solePoints = pointsOf([sole]);
+        const underside = Math.min(...solePoints.map(([, , z]) => z));
+        assert.ok(
+          Math.abs(underside - (marks.heights.floor - soleBase.sole)) < 0.002,
+          `thick shoes: the sole as thick as its base says (${(marks.heights.floor - underside).toFixed(4)} m)`,
+        );
+        assert.ok(
+          solePoints.filter(([x, y, z]) => backOf([x, y]) > 0.08 && z < underside + 0.0015).length > 30,
+          "thick shoes: the sole's underside flat under the ball and heel",
+        );
+        const toeLow = Math.min(...solePoints.filter(([x, y]) => backOf([x, y]) < 0).map(([, , z]) => z));
+        assert.ok(toeLow > underside + soleBase.spring / 2, "thick shoes: the sole's underside rises at the toe");
+        const upperLow = Math.min(
+          ...pointsOf(shoeOf({ cut: "low", sole: "thick" }).cut.filter(({ part }) => part !== "trim")).map(
+            ([, , z]) => z,
+          ),
+        );
+        assert.ok(
+          upperLow > marks.heights.floor,
+          `thick shoes: the upper's cloth starts over the sole (${upperLow.toFixed(4)} m)`,
+        );
         const { wornOf } = await import("../packages/3d-avatar-maker/src/realistic-clothes.js");
         assert.deepEqual(
           wornOf(
