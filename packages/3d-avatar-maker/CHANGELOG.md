@@ -1,5 +1,9 @@
 # 3D Avatar Maker release notes
 
+## 0.1.83 — 2026-12-01
+
+- The overalls' straps fasten as real dungarees' do: a metal clasp hooked onto each bib button, and a slider on each strap, in the overalls' metal colour.
+
 ## 0.1.82 — 2026-12-01
 
 - Overalls, worn over a top, with 3D Avatar Maker: Clothes 0.2.02: denim overalls, shortalls and black overalls. A bib with a pocket, straps buttoned at its corners, buttoned openings at the sides and straight legs. Each can be changed: its length, its straps (crossed or straight), its style (denim or plain) and the colour of its metal. The top stays under them, its hem inside.

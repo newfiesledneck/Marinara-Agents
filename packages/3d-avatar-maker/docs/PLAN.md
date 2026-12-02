@@ -2171,6 +2171,14 @@ The user asked for overalls (dungarees, and shortalls) in the bottom place, worn
   under them as a narrow gap, as they would unbuttoned below the button. Baggy, the legs stack at the ankles as the
   pants' do.
 
+## Built: the overalls' strap fastenings (0.1.83)
+
+- A clasp on each bib button (`buckle`: the button and a plate with a bar across its top, one piece, so it can't sit
+  apart from the button) and a slider on each strap 7.5 cm over the bib (`slider`, on the point nearest the strap's
+  middle at that height), both `METAL` kinds placed by `placeBib`, in the overalls' metal. A clasp's flat face is
+  drawn darker (`BUCKLE_SHADE`), as it caught the light whole.
+- Hoods for the sweatshirts and heels for the shoes are being built beside it by two helper agents.
+
 ## Next, in order
 
 1. **New items:** a hood for the sweatshirts, and heels for the shoes.

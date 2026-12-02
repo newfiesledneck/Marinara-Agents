@@ -4,6 +4,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.83",
+          "date": "2026-12-01",
+          "notes": "- The overalls' straps fasten as real dungarees' do: a metal clasp hooked onto each bib button, and a slider on each strap, in the overalls' metal colour.",
+          "highlight": false
+        },
+        {
           "version": "0.1.82",
           "date": "2026-12-01",
           "notes": "- Overalls, worn over a top, with 3D Avatar Maker: Clothes 0.2.02: denim overalls, shortalls and black overalls. A bib with a pocket, straps buttoned at its corners, buttoned openings at the sides and straight legs. Each can be changed: its length, its straps (crossed or straight), its style (denim or plain) and the colour of its metal. The top stays under them, its hem inside.\n- Fixed: wide legs cut short, on pants and one-pieces, stood out in a flap at the side seams at the hem.",
@@ -115,12 +121,6 @@
           "version": "0.1.64",
           "date": "2026-11-29",
           "notes": "- Each tear has its own settings: threads across, open, or worn thin and barely see-through; its width and length; and sliders to move it up, down and across within its place.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.63",
-          "date": "2026-11-29",
-          "notes": "- Pockets: jeans, trousers, cargo pants and denim skirts can have front and back pockets, front only, back only, or none.\n- Ragged hems: the bottoms of pants legs and skirts can be cut raw and frayed, with loose threads hanging.\n- Tears: pants can be torn at the knees, the front, sides and backs of the thighs and under the back pockets, each picked on its own, with threads across the holes and the skin showing through. A saved avatar file shows them as shading only.",
           "highlight": false
         }
       ]

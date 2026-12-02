@@ -1017,7 +1017,7 @@ export const PIECE_EDGES = [
   ["flap", "pocket_flap"],
 ];
 /** The metal and buttons (realistic-metal.js), by their number in a point's `anchor` (1 the first). */
-export const METAL = ["button", "rivet", "zip", "snap", "flat", "knot"];
+export const METAL = ["button", "rivet", "zip", "snap", "flat", "knot", "buckle", "slider"];
 
 /** How far in front of the side seam a point is (Blender's axes), for fieldOf to measure along the cloth. */
 const sideKind = (marks) => ({ inside: (x, y, z) => interp(marks.middle, "y", z) - y, along: () => 0 });
@@ -1483,6 +1483,9 @@ function placeFasten(soup, kinds, marks, fasten) {
 // the edge's band; and with rivets, one at each end of each front pocket's opening, OVERALL_RIVETS (make_realistic.py, the
 // same: metres out from the middle, metres under the front waistband's foot, OVERALLS_BAND under the waist's top).
 const BIB_BUTTON_UNDER = 0.022;
+// And where each strap fastens, as on real dungarees: the bib's button with a clasp hooked onto it (`buckle`: one
+// piece, realistic-metal.js), and on the strap SLIDER_OVER over the bib's top, a slider that sets its length.
+const SLIDER_OVER = 0.075;
 const SIDE_BUTTON_UNDER = 0.018;
 const SIDE_BUTTON_IN = 0.006;
 const OVERALL_RIVETS = [
@@ -1492,7 +1495,7 @@ const OVERALL_RIVETS = [
 const OVERALLS_BAND = 0.035;
 
 /**
- * Overalls' buttons and rivets (a `bib` edge's), in place: each an `anchor` on the point of the cloth nearest its
+ * Overalls' buttons, strap clasps and sliders, and rivets (a `bib` edge's), in place: each an `anchor` on the point of the cloth nearest its
  * place, as the metal is placed (sewOn). Looked for in front of the body's middle, seen from in front (across and up),
  * and off the line where the edge's band (`width` wide) meets the cloth: a point there is in both, and was given two.
  */
@@ -1517,7 +1520,12 @@ function placeBib(soup, kinds, marks, edge, rivets, width) {
   };
   const [top, waist] = [heightOf(marks, edge.bib), heightOf(marks, edge.waistFront)];
   for (const side of [1, -1]) {
-    place("button", front, side * (edge.bibTop - edge.strap / 2), top - BIB_BUTTON_UNDER);
+    const across = side * (edge.bibTop - edge.strap / 2);
+    place("buckle", front, across, top - BIB_BUTTON_UNDER);
+    // (The slider: on the strap's middle, across it from its edges at that height: the point nearest their middle.)
+    const strap = front.filter(([, x, z]) => Math.sign(x) === side && Math.abs(z - top - SLIDER_OVER) < 0.012);
+    if (strap.length)
+      place("slider", strap, strap.reduce((sum, [, x]) => sum + x, 0) / strap.length, top + SLIDER_OVER);
     // (On the side opening's front edge, in from it: its points that far from the edge, at the side.)
     const opening = front.filter(
       ([v, x, , dy]) =>
