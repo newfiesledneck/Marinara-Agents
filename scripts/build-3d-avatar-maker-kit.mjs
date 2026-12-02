@@ -178,6 +178,9 @@ export function skinnedPrimitives(gltf) {
             gltf.accessor(primitive.attributes[`_FIT_${fit.toUpperCase()}`]),
           ]),
         ),
+        // (Outerwear's hoods, make_realistic.py with_hoods: each point's hood, how far in from its face edge and along
+        // it.)
+        hood: primitive.attributes._HOOD === undefined ? null : gltf.accessor(primitive.attributes._HOOD),
         joints: gltf.accessor(primitive.attributes.JOINTS_0),
         weights: gltf.accessor(primitive.attributes.WEIGHTS_0),
         index: gltf.accessor(primitive.indices),
@@ -198,6 +201,8 @@ const b64 = (typed) => Buffer.from(typed.buffer, typed.byteOffset, typed.byteLen
 const MORPH_STEPS = 511;
 /** A garment's fits besides as made (make_realistic.py `_FIT_<FIT>`; src/looks.js REALISTIC_FITS). */
 const FITS = ["tight", "relaxed", "baggy"];
+/** Steps a metre of a hood's distances is packed in (src/kitfiles.js geometryOf reads them back). */
+const HOOD_STEPS = 10000;
 
 /** One mesh, quantized: positions int16 within its box, normals int8, uvs uint16 (0…1, wrapped), joint
  *  indices uint8 into the part's joint list, weights uint8. `keep(triangle)` can drop triangles. With
@@ -250,6 +255,15 @@ function packMesh(primitive, texture, jointIndex, keep = () => true, share = 1, 
   }
   const partOf = primitive.partOf ? new Uint8Array(count) : null;
   if (partOf) for (const [v, n] of remap) partOf[n] = primitive.partOf[v];
+  // (A garment's hoods, make_realistic.py with_hoods: each point's hood (0 none), and how far in from the hood's face
+  // edge and along it, int16 in tenths of a millimetre.)
+  const hood = primitive.hood ? new Int16Array(count * 3) : null;
+  if (hood)
+    for (const [v, n] of remap)
+      for (let c = 0; c < 3; c++) {
+        const value = primitive.hood.values[v * 3 + c];
+        hood[n * 3 + c] = Math.max(-32767, Math.min(32767, Math.round(c ? value * HOOD_STEPS : value)));
+      }
   // (A garment's moves for each of its fits, in glTF's axes (x, up, forward from Blender's x, back, up), int16
   // in steps of its largest each way, `scale`.)
   const fits = {};
@@ -323,6 +337,7 @@ function packMesh(primitive, texture, jointIndex, keep = () => true, share = 1, 
     index: b64(index),
     ...(far ? { far: b64(far) } : {}),
     ...(partOf ? { partOf: b64(partOf) } : {}),
+    ...(hood ? { hood: b64(hood) } : {}),
     ...(Object.keys(fits).length ? { fits } : {}),
     wide: index instanceof Uint32Array,
   };

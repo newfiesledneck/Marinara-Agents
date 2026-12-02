@@ -1,5 +1,9 @@
 # 3D Avatar Maker: Clothes release notes
 
+## 0.2.03 — 2026-12-01
+
+- Hoods: a hoodie and a zip-up hoodie, and the outerwear's hoods, down or up. Needs 3D Avatar Maker 0.1.85 or later.
+
 ## 0.2.02 — 2026-12-01
 
 - Overalls: denim overalls, shortalls and black overalls, worn over a top. Needs 3D Avatar Maker 0.1.82 or later.

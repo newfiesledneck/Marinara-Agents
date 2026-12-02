@@ -211,6 +211,7 @@ function ridgeOf(marks) {
   return ridgeTable.get(marks);
 }
 
+const NECK_UP = 0.02; // metres over the shoulders' ridge, by the neck, a round neckline keeps nothing (EDGES.neckline)
 const ARM_GAP = 0.012; // metres out past the trunk's side at a height where the arm begins (make_realistic.py ARM_GAP)
 /**
  * How far out the arm begins at height `z` (make_realistic.py `_arm_from`): under the armpit, the trunk's side; above
@@ -417,7 +418,11 @@ export const EDGES = {
       inside: (x, y, z) => {
         const [ax, v] = unrolled(marks, x, y, z);
         const low = v < 0 ? front : back;
-        return (((ax / width) ** square + (Math.abs(v) / low) ** square) ** (1 / square) - 1) * width;
+        const field = (((ax / width) ** square + (Math.abs(v) / low) ** square) ** (1 / square) - 1) * width;
+        // (And nothing up the neck, inside where the ridge's table starts and NECK_UP over it: unrolled, a point far
+        // enough up the back of the neck is as far from the ridge as one down the back, and outerwear's collar as
+        // built, standing up the neck, kept a strip round the back of it over the neckline.)
+        return ax < marks.ridge.x[0] ? Math.min(field, marks.ridge.z[0] + NECK_UP - z) : field;
       },
       // (Round the curve from the middle in front to the middle behind, each side its own way.)
       along: (x, y, z) => {
@@ -610,7 +615,21 @@ export const EDGES = {
       metres: true,
     };
   },
+  // A hood's face edge (make_realistic.py with_hoods): a hood isn't cut from the skin, so its points carry how far in
+  // from its face edge they are and how far along it (`hood`), measured as it's made; the rest of the garment is
+  // nowhere near it (cutMeshes).
+  hood() {
+    return { stored: true, inside: () => 1, along: () => 0 };
+  },
 };
+
+// A garment's hoods (a variant's `hood`), numbered as make_realistic.py with_hoods numbers them in each point's `hood`.
+export const HOODS = ["up", "down"];
+// The front opening cuts a hood only near its front ends (cutMeshes): under HOOD_FRONT_TOP over the shoulders' height
+// (round the front of the neck; not over the forehead). Over that its field rises HOOD_FRONT_STEEP times as fast, so
+// the opening's band (a zip's) isn't drawn on the hood.
+const HOOD_FRONT_TOP = 0.03;
+const HOOD_FRONT_STEEP = 10;
 
 /**
  * A family's variant for `options` (each option's value, as looks.js wornOptions gives them): { key, edges (each
@@ -636,6 +655,7 @@ export function variantOf(
   let fasten = null;
   let rivets = false;
   let heel = null;
+  let hood = null;
   // (An option only for some values of others, `onlyWith`, is its first value with any other: the panel hides it.)
   const chosen = (option) => options[option] ?? family.options[option].values[0][0];
   for (const [option, { values, onlyWith }] of Object.entries(family.options ?? {})) {
@@ -658,6 +678,8 @@ export function variantOf(
       else if (key === "rivets") rivets = part === true;
       // (A shoe's heel, its height and shape: heels.js, which poses the foot on it and models it.)
       else if (key === "heel") heel = { ...heel, ...part };
+      // (Outerwear's hood, up or down: HOODS, cutMeshes.)
+      else if (key === "hood") hood = part;
       else edges[key] = edgeWith(edges[key], part);
     }
   }
@@ -723,6 +745,7 @@ export function variantOf(
     fasten: edges.front?.type === "front" && edges.front.open > 0 ? fasten : null,
     rivets: rivets && edges.top?.type === "bib",
     heel: heel?.height > 0 ? { shape: "block", ...heel } : null,
+    hood: HOODS.includes(hood) && Object.values(edges).some((edge) => edge.type === "hood") ? hood : null,
   };
 }
 
@@ -1631,7 +1654,18 @@ export function cutMeshes(meshes, variant, marks) {
   const widths = kinds.map(([name]) => GARMENTS.finishes[variant.finish[name]].width * (variant.hemWidth ?? 1));
   // One soup of every base mesh's points and triangles.
   const soup = { count: 0, tris: [], attributes: {}, fields: {} };
-  const names = ["position", "normal", "uv", "uv1", "fitTight", "fitRelaxed", "fitBaggy", "skinIndex", "skinWeight"];
+  const names = [
+    "position",
+    "normal",
+    "uv",
+    "uv1",
+    "fitTight",
+    "fitRelaxed",
+    "fitBaggy",
+    "skinIndex",
+    "skinWeight",
+    "hood",
+  ];
   // (What a jeans style has sewn on, with a waistband to place it from: sewOn.)
   const top = kinds.findIndex(([name]) => name === "top");
   const pieces = variant.pieces && top >= 0;
@@ -1656,12 +1690,39 @@ export function cutMeshes(meshes, variant, marks) {
     for (let i = 0; i < index.length; i++) soup.tris.push(index[i] + soup.count);
     soup.count += geometry.attributes.position.count;
   }
+  // (A garment with hoods (make_realistic.py with_hoods): only the hood chosen is kept, the others' triangles left out;
+  // each point's `hood` says which it's of, HOODS's number, 0 for the rest of the garment.)
+  const hoods = soup.attributes.hood?.list;
+  const hoodOf = (v) => (hoods ? Math.round(hoods[v * 3]) : 0);
+  if (hoods) {
+    const wanted = HOODS.indexOf(variant.hood) + 1;
+    const kept = [];
+    for (let t = 0; t < soup.tris.length; t += 3) {
+      const tri = soup.tris.slice(t, t + 3);
+      if (tri.every((v) => [0, wanted].includes(hoodOf(v)))) kept.push(...tri);
+    }
+    soup.tris = kept;
+  }
   bridgeCrotch(soup, variant, marks);
   // Each edge's field, in true metres, and how far along it each point is.
   const position = Float32Array.from(soup.attributes.position.list);
   const normal = weldedNormals(position, Float32Array.from(soup.attributes.normal.list));
   kinds.forEach(([name, kind]) => {
+    // (A hood's face edge is as the hood says (EDGES.hood), and nowhere on the rest; no other edge cuts the hood but
+    // a front opening round the front of the neck (HOOD_FRONT_TOP), where its front ends meet it.)
+    if (kind.stored) {
+      soup.fields[`in_${name}`] = Array.from({ length: soup.count }, (_, v) => (hoodOf(v) ? hoods[v * 3 + 1] : 1));
+      soup.fields[`along_${name}`] = Array.from({ length: soup.count }, (_, v) => (hoodOf(v) ? hoods[v * 3 + 2] : 0));
+      return;
+    }
     const { field, along } = fieldOf(kind, position, normal);
+    if (hoods)
+      for (let v = 0; v < soup.count; v++)
+        if (hoodOf(v))
+          field[v] =
+            variant.edges[name].type === "front"
+              ? Math.max(field[v], HOOD_FRONT_STEEP * (position[v * 3 + 1] - marks.heights.shoulder - HOOD_FRONT_TOP))
+              : 1;
     soup.fields[`in_${name}`] = Array.from(field);
     soup.fields[`along_${name}`] = Array.from(along);
   });

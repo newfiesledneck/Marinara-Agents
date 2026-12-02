@@ -1,5 +1,10 @@
 # 3D Avatar Maker release notes
 
+## 0.1.85 — 2026-12-01
+
+- Hoods, with 3D Avatar Maker: Clothes 0.2.03: a hoodie and a zip-up hoodie, and any crew-neck sweatshirt or cardigan can have a hood, lying down on the back or up over the head. Up, it turns with the head and the hair goes under it. Its edge is a drawstring channel, which can have a colour of its own.
+- Fixed: crew and V-neck outerwear showed a strip of cloth round the back of the neck, above the neckline.
+
 ## 0.1.84 — 2026-12-01
 
 - Heels, with 3D Avatar Maker: Clothes: pumps, block heels, heeled ankle boots and heeled knee boots, and a court shoe's cut for any shoe. Any shoe can have a low (5 cm) or high (9 cm) heel, block or stiletto. The feet stand on their toes in them, in the preview, its animations and a saved file.

@@ -337,7 +337,31 @@ export const FINISHES = {
   cuff(d, a, w) {
     return FINISHES.jeans_band(d, a, w);
   },
+  // A hood's drawstring channel: the edge turned back, rounded over the cord inside it, stitched along its inner side;
+  // an eyelet each side near the front (`a` is how far along from the nearer front end: make_realistic.py
+  // with_hoods), a raised ring round a dark hole, where the cord comes out.
+  drawstring(d, a, w) {
+    const o = made();
+    fold(o, d, w, 0.0005);
+    if (d < w) o.h += 0.0004 * Math.sin(Math.PI * Math.min(1, d / w));
+    seam(o, d, w);
+    stitch(o, d, a, w - 0.003);
+    const r = Math.hypot(a - EYELET_ALONG, d - w * 0.45);
+    if (r < EYELET_HOLE) {
+      o.h -= 0.0006;
+      o.k += 0.7;
+    } else if (r < EYELET_RING) {
+      o.h += 0.0006 * Math.sin((Math.PI * (r - EYELET_HOLE)) / (EYELET_RING - EYELET_HOLE));
+      o.k += 0.1;
+    }
+    return o;
+  },
 };
+// A hood's eyelets (FINISHES.drawstring): metres along its face edge from the front end, and the hole's and the ring's
+// radius.
+const EYELET_ALONG = 0.055;
+const EYELET_HOLE = 0.0022;
+const EYELET_RING = 0.0042;
 // A zip's teeth (FINISHES.zip): metres wide from the edge, and from one tooth to the next along it.
 const ZIP_TEETH = 0.004;
 const ZIP_PITCH = 0.0032;

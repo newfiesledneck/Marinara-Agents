@@ -2177,7 +2177,6 @@ The user asked for overalls (dungarees, and shortalls) in the bottom place, worn
   apart from the button) and a slider on each strap 7.5 cm over the bib (`slider`, on the point nearest the strap's
   middle at that height), both `METAL` kinds placed by `placeBib`, in the overalls' metal. A clasp's flat face is
   drawn darker (`BUCKLE_SHADE`), as it caught the light whole.
-- Hoods for the sweatshirts are being built beside it by a helper agent.
 
 ## Built: heels (0.1.84)
 
@@ -2202,25 +2201,47 @@ saved file.
   heel's tip a little under the floor. Left out: a pointed toe, a strap over the instep, and a platform shaped for a
   heel (the thick sole with a heel is the thick sole bent with the foot).
 
+## Built: hoods on outerwear (0.1.85, Clothes 0.2.03)
+
+The user asked for hoods on the sweatshirts, so they can be hoodies.
+
+- **A Hood choice** on outerwear (docs/GARMENTS.md, The hood): none, down or up, with the crew neck and plain seams or a
+  kangaroo pocket. Both hoods are built as pieces of the garment's own (`make_realistic.py` `with_hoods`): two side
+  panels sewn down the middle, sewn into the neckline over the garment's own, which gets a band under the seam.
+- **Not cut by the edges:** each hood point says which hood it's of and how far it is from the hood's face edge and
+  along it (`_HOOD`, the kit's `hood`). The maker keeps the hood chosen and finishes its face edge from those numbers
+  (`EDGES.hood`); a front opening cuts its front ends, so an unzipped one ends at the zip. This is why the hood was
+  left out before: an edge measured from where a point is couldn't tell a hood lying down the back from the back.
+- **Up:** on the convex hull of the head and the seam, a Coons patch between the seam, the face edge and the seam down
+  the middle. It turns with the head, and the hair is left out under it, as under the accessory pack's hoods.
+- **Down:** flattened on the back, folded at its crown, its lining showing inside its face edge, a narrow roll round the
+  front of the neck.
+- **A drawstring channel** round the face edge (`drawstring`), with an eyelet each side.
+- **Two presets** in the clothing pack: a hoodie and a zip-up hoodie, hood down. The sweatshirts keep their names.
+- **Fixed on the way:** a crew or V neckline on outerwear kept a strip of the collar as built round the back of the
+  neck, as a point far enough up the neck, unrolled, is as far from the ridge as one down the back (`NECK_UP`).
+- **Rough edges:** the hood up is a smooth shell, with no folds where a real one bunches at the neck. Long hair passes
+  through a hood down, as it passes through the garment under it (the hair is draped on the skin). The drawstring's cord
+  isn't modelled; its eyelets are drawn.
+
 ## Next, in order
 
-1. **New items:** a hood for the sweatshirts.
-2. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and
+1. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and
    the hair swinging.
-3. **Smaller saved files.** three's exporter writes each face key for every vertex of the body; sparse
+2. **Smaller saved files.** three's exporter writes each face key for every vertex of the body; sparse
    accessors (only the vertices a key moves) would take a few megabytes off each file. A VRM thumbnail
    picture in the meta.
-4. **Faces on what's worn.** Hair, hats and clothes don't follow the face's keys yet (the pack's face masks and
+3. **Faces on what's worn.** Hair, hats and clothes don't follow the face's keys yet (the pack's face masks and
    lip and nose piercings do); the maker could carry them from the skin as it does the sliders.
-5. **More expressions.** Visemes beyond VRM's five vowels, a wink and a smirk as custom expressions.
-6. **Colliders that allow for what's worn:** a cloak over a dress swings on its own chains through the
+4. **More expressions.** Visemes beyond VRM's five vowels, a wink and a smirk as custom expressions.
+5. **Colliders that allow for what's worn:** a cloak over a dress swings on its own chains through the
    dress's, and hair passes into a thick cloak.
-7. **More to change:** the guitar's neck held (it floats where a hand would hold it); a held piece for the
+6. **More to change:** the guitar's neck held (it floats where a hand would hold it); a held piece for the
    other hand (each is fitted for one); skin texture layers (scars, tattoos) painted as the makeup is; patterns and
    pictures on clothing; more face sliders.
-8. **Generate avatar, tried on real models.** Check how well a few connections (with and without sight)
+7. **Generate avatar, tried on real models.** Check how well a few connections (with and without sight)
    follow the menu, and tune the instructions or the menu's wording from what they get wrong.
-9. **Anime style.** A head for each body built for it, eye pictures, a hair set, flat shading with an
+8. **Anime style.** A head for each body built for it, eye pictures, a hair set, flat shading with an
     outline (MToon, VRM only). The body below the neck and all clothing are shared.
 
 ## Known rough edges

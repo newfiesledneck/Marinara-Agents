@@ -165,6 +165,8 @@ export function texturesReady() {
 
 /** A packed array as a typed array of `Type`. */
 export const view = arrayOf;
+/** Steps a metre of a hood's distances is packed in (scripts/build-3d-avatar-maker-kit.mjs HOOD_STEPS). */
+const HOOD_STEPS = 10000;
 
 /** One packed mesh as geometry (positions back from their int16 box, normals from int8, uvs from uint16). */
 export function geometryOf(mesh) {
@@ -199,6 +201,16 @@ export function geometryOf(mesh) {
       `fit${fit[0].toUpperCase()}${fit.slice(1)}`,
       new BufferAttribute(
         Float32Array.from(view(Int16Array, moves), (value, i) => (value / 32767) * scale[i % 3]),
+        3,
+      ),
+    );
+  // (Outerwear's hoods, `hood`: each point's hood (0 none), how far in from its face edge and along it, metres:
+  // make_realistic.py with_hoods, packed in HOOD_STEPS a metre.)
+  if (mesh.hood)
+    geometry.setAttribute(
+      "hood",
+      new BufferAttribute(
+        Float32Array.from(view(Int16Array, mesh.hood), (value, i) => (i % 3 ? value / HOOD_STEPS : value)),
         3,
       ),
     );

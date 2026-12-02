@@ -10,8 +10,8 @@
   },
   "id": "3d-avatar-maker-wardrobe-clothes",
   "name": "3D Avatar Maker: Clothes",
-  "version": "0.2.02",
-  "description": "The rest of 3D Avatar Maker's clothes, beside the few it has itself: more tops, dresses, skirts, leggings, jeans, trousers and shorts, socks and stockings, shoes and boots, outerwear, and more fabrics, all made for its body (CC0, free to share). Needs 3D Avatar Maker 0.1.82 or later. Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Outfit.",
+  "version": "0.2.03",
+  "description": "The rest of 3D Avatar Maker's clothes, beside the few it has itself: more tops, dresses, skirts, leggings, jeans, trousers and shorts, socks and stockings, shoes and boots, outerwear, and more fabrics, all made for its body (CC0, free to share). Needs 3D Avatar Maker 0.1.85 or later. Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Outfit.",
   "engine": {
     "min": "2.4.6",
     "maxExclusive": "4.0.0"
@@ -120,12 +120,12 @@
   "files": [
     {
       "path": "agents.json",
-      "sha256": "eab3699578a3819a70f070ef7970e991d82f36b738d0e42be125e98ea3996be7",
+      "sha256": "15224d178d33592d3aa05631aa013847798394a4540ccda94954322fcb234ecf",
       "bytes": 851
     },
     {
       "path": "avatar-pack.json",
-      "sha256": "f0e12ed0e945833101fbfc25324a31589d2fce10b1053808ef60a9f1e055a8cf",
+      "sha256": "4f4d336dfd580b291f5c6e1f85c9a0fb66126f0a19175b235f4d43648b846491",
       "bytes": 4329
     },
     {
@@ -170,23 +170,23 @@
     },
     {
       "path": "garments/realistic-cloth-outer-plain-detail.webp",
-      "sha256": "78f00b7b0bdf59f20bb667774c31025fe89b5b97139d69c8ea1d44aacda69565",
-      "bytes": 44616
+      "sha256": "efb63699790a87bf9e7ac4d87973aeaac948d4f4b4b829678714fe1b58322ba7",
+      "bytes": 39154
     },
     {
       "path": "garments/realistic-cloth-outer-pouch-detail.webp",
-      "sha256": "f73877eccbf64464a77e39caaaf64afc81e077c3936aa26f11e8c5ed6fe29c89",
-      "bytes": 55904
+      "sha256": "218d29dded897ac35871da9595fa9d9597857868ca28f7b594d5cf91bd82103e",
+      "bytes": 47344
     },
     {
       "path": "garments/realistic-cloth-outer-trucker-detail.webp",
-      "sha256": "e3cfe12ad6a8f60e883ab233c16d868819f19c55def8bccba144a9bb338daed7",
-      "bytes": 228840
+      "sha256": "40fc4e6e31db372eeecbc16142ab7e0d820b698758a31474fa70bbb4ce7b0c02",
+      "bytes": 169142
     },
     {
       "path": "garments/realistic-cloth-outer.pack.png",
-      "sha256": "6bd3a61071cb903de0c821ff55ff5ffa04ec9defe46a01b0e66c775789f9cae0",
-      "bytes": 315800
+      "sha256": "f0113e768beaa162825ab49fe2fae76fcad617e98a146f34c934455b9dd70eda",
+      "bytes": 407107
     },
     {
       "path": "garments/realistic-cloth-overalls-straight-denim-detail.webp",

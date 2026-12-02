@@ -2183,6 +2183,266 @@ def outer(F, P):
     return np.minimum.reduce([collar, _sleeve(F, edges["arm"], P), waist, _opening(F, edges["front"], P)])
 
 
+# A hood on outerwear (the spec's `outer` family, its Hood choice), made in two ways, up over the head and down on the
+# back, each two side panels sewn together down the middle. It isn't cut from the skin: each is its own pieces of the
+# garment's cloth, and each point says which hood it's of and how far it is in from the hood's face edge and along it
+# (`_HOOD`: 1 up, 2 down, 0 the rest of the garment), so the maker keeps the one chosen and finishes its face edge
+# without measuring where it is (src/realistic-cut.js EDGES.hood). Its seam is the crew neckline HOOD_OVER further
+# out, over the garment's own neckline, which the maker cuts at the crew.
+# Both are made on one grid, each panel `t` along its seam (0 at the front's middle, 1 behind) by `s` from its seam
+# (0) to its face edge (1); `t` 1 runs up the seam down the middle. Up, each line of the grid is drawn on a shell
+# round the head (hood_up); down, it runs from the seam out over the shoulders and down the back, folds, and comes
+# back on top to the face edge (hood_down).
+HOOD_SEAM = (0.16, 0.05, 0.088, 2.2)  # the hood's seam on the body unrolled (_neckline): front, back, width, power
+HOOD_OFF = 0.004  # metres a hood lies off the garment's cloth, at its seam and lying down
+NECK_UP = 0.02  # metres over the shoulders' ridge, by the neck, a round neckline keeps nothing (src/realistic-cut.js)
+HOOD_ROOM = 0.021  # metres the hood up stands off the head, all round (the convex hull of the head so far out)
+HOOD_FROM = 0.01  # metres over the head's joint the head's skin starts shaping the hood up (the neck under it is spanned)
+# The face edge up (hood_up): its least angle from the left of the head (seen from the skull's middle), how far round
+# from straight ahead that is (by the cheek), how far round its top is (over the forehead's middle), and its power
+# (under 1, its sides steeper).
+HOOD_FACE = (math.radians(41), math.radians(-5), math.radians(38), 0.7)
+HOOD_GRID = (36, 44)  # points along each panel's seam, and from its seam to its face edge
+HOOD_EVEN = 12  # times the hood up's grid is evened out within its edges (hood_up)
+HOOD_FOLD = (0.004, 0.009)  # metres round the fold of a hood lying down, at the sides and at its crown behind: its top layer lies twice this over the one under it
+# Lying down (hood_down), metres: how far out from its seam its face edge is round the front of the neck, at the
+# sides, and how much further at the middle behind; how far past that it folds over, the same; and how far its face
+# edge rises off the layer under it, at the front and from the sides back.
+HOOD_DOWN = ((0.012, 0.03, 0.08), (0.008, 0.02, 0.09), (0.008, 0.02))
+
+
+def _hood_seam(F, chart, samples=600):
+    """A hood's seam, the left half (front's middle to the middle behind): dense points on the garment (`chart`,
+    _chart_of) along the crew neckline made HOOD_SEAM, HOOD_OFF off it."""
+    front, back, width, power = HOOD_SEAM
+    a = np.linspace(0.0, math.pi, samples)
+    x = width * np.abs(np.sin(a)) ** (2 / power)
+    v = -np.sign(np.cos(a)) * np.abs(np.cos(a)) ** (2 / power) * np.where(np.cos(a) > 0, front, back)
+    return chart(np.column_stack([x, v]), HOOD_OFF), np.column_stack([x, v])
+
+
+def _chart_of(F, cloth, body):
+    """The garment's own cloth (`cloth`) round the shoulders unrolled (_unrolled, but across signed): a function
+    giving, for points (across, from the shoulders' ridge) on it, where they are on the cloth, `off` metres out from
+    it along the skin's normal. Only the cloth the maker keeps there (outside the crew neckline, not the arms): the
+    collar as built stands up the neck, and unrolled lies over the chest."""
+    P = cloth.points
+    # (Each point's normal, the cloth's own made smooth, turned out from the body.)
+    a, b, c = (P[cloth.tris[:, k]] for k in range(3))
+    normals = np.zeros_like(P)
+    for k in range(3):
+        np.add.at(normals, cloth.tris[:, k], np.cross(b - a, c - a))
+    normals /= np.maximum(np.linalg.norm(normals, axis=1), 1e-9)[:, None]
+    crew = SPEC["families"]["outer"]["options"]["neck"]["values"][0][2]["neck"]
+    keep = (_neckline(F, P, crew["front"], crew["back"], crew["width"], crew["square"]) > 0) & ~_on_arm(F, P) & (P[:, 2] > F.armpit - 0.25)
+    # (Nor the collar's top up the back of the neck, which unrolled is as far from the ridge as the back under it:
+    # the maker keeps nothing NECK_UP over the ridge by the neck, src/realistic-cut.js EDGES.neckline.)
+    keep &= ~((np.abs(P[:, 0]) < F.ridge_x[0]) & (P[:, 2] > F.ridge_z[0] + NECK_UP))
+    P, normals = P[keep], normals[keep]
+    for i, p in enumerate(P):
+        if np.dot(normals[i], np.array(body.tree.find_nearest(Vector(p))[1])) < 0:
+            normals[i] = -normals[i]
+    _ax, v = _unrolled(F, P)
+    flat = np.column_stack([P[:, 0], v])
+    tree = KDTree(len(flat))
+    for i, (x, y) in enumerate(flat):
+        tree.insert((x, y, 0.0), i)
+    tree.balance()
+
+    def chart(points, off):
+        out = np.zeros((len(points), 3))
+        for i, (x, y) in enumerate(points):
+            near = tree.find_n((x, y, 0.0), 12)
+            ids = [j for _co, j, _far in near]
+            reach = max(far for _co, _j, far in near) + 1e-4
+            w = np.array([math.exp(-((far / reach) ** 2) * 3) for _co, _j, far in near])
+            spot = (w[:, None] * P[ids]).sum(axis=0) / w.sum()
+            normal = (w[:, None] * normals[ids]).sum(axis=0)
+            out[i] = spot + normal / np.linalg.norm(normal) * off
+        return out
+
+    return chart
+
+
+def _resampled(points, count):
+    """`count` points evenly along the line through `points`, and its length."""
+    step = np.linalg.norm(np.diff(points, axis=0), axis=1)
+    run = np.concatenate([[0.0], np.cumsum(step)])
+    at = np.linspace(0.0, run[-1], count)
+    return np.column_stack([np.interp(at, run, points[:, k]) for k in range(points.shape[1])]), run[-1]
+
+
+def _grid_tris(n_t, n_s):
+    """A grid's triangles, `t` by `s` (point t * n_s + s)."""
+    tris = []
+    for i in range(n_t - 1):
+        for j in range(n_s - 1):
+            a, b, c, d = i * n_s + j, (i + 1) * n_s + j, (i + 1) * n_s + j + 1, i * n_s + j + 1
+            tris += [(a, b, c), (a, c, d)]
+    return np.array(tris, dtype=np.int64)
+
+
+def hood_up(F, head, seam, body):
+    """The hood up, the left panel on the grid (`seam`: its seam's points, front to back): each point on a shell round
+    the head, the convex hull of the head's skin over HOOD_FROM above the neck's joint, HOOD_ROOM out from the skull's
+    middle, and of the seam (so it spans from the back of the head and the jaw down to the neckline, as a hood hangs).
+    Each line of the grid is found on the hull seen from the skull's middle, in directions mapped flat round the left
+    of the head (θ from the left, φ round from the front): a patch whose sides are the seam, the face edge
+    (HOOD_FACE, through the seam's front end and over the forehead), and the seam down the middle, from behind over the
+    crown to the forehead (Coons' patch). Then evened out round the hood and kept off the skin (`body`, tailor.Body)
+    no nearer than its seam is."""
+    from mathutils.bvhtree import BVHTree
+    middle = np.array(SKULL_MIDDLE)
+    grown = middle + (head - middle) * (1 + HOOD_ROOM / np.linalg.norm(head - middle, axis=1))[:, None]
+    bm = bmesh.new()
+    for p in np.vstack([grown, seam]):
+        bm.verts.new(p)
+    bmesh.ops.convex_hull(bm, input=bm.verts)
+    tree = BVHTree.FromBMesh(bm)
+    bm.free()
+
+    def on_hull(theta, phi):
+        way = np.array([math.cos(theta), -math.sin(theta) * math.cos(phi), math.sin(theta) * math.sin(phi)])
+        hit = tree.ray_cast(Vector(middle), Vector(way))[0]
+        return np.array(hit) if hit is not None else middle + way * 0.1
+
+    def angles(p):
+        d = (p - middle) / np.linalg.norm(p - middle)
+        return math.acos(np.clip(d[0], -1, 1)), math.atan2(d[2], -d[1]) % (2 * math.pi)
+
+    flat = lambda theta, phi: np.array([theta * math.cos(phi), theta * math.sin(phi)])
+    n_t, n_s = HOOD_GRID
+    seam, _ = _resampled(seam, n_t)
+    _, phi_c = angles(seam[0])
+    _, phi_b = angles(seam[-1])
+    least, widest, top, power = HOOD_FACE
+    # (The face edge: from the seam's front end round the side of the face to the forehead's middle (`top`, round
+    # from straight ahead of the skull's middle), its angle from the left of the head least at `widest`, by the cheek:
+    # a sine's hump skewed to peak there.)
+    phi_f = top + 2 * math.pi
+    phis = np.linspace(phi_c, phi_f, 400)
+    u = (phis - phi_c) / (phi_f - phi_c)
+    peak = (widest + 2 * math.pi - phi_c) / (phi_f - phi_c)
+    lean = np.sin(np.pi * u ** (math.log(0.5) / math.log(peak)))
+    thetas = math.pi / 2 - (math.pi / 2 - least) * np.abs(lean) ** power
+    face, _ = _resampled(np.array([on_hull(th, ph) for th, ph in zip(thetas, phis)]), n_t)
+    face[0] = seam[0]
+    # (The seam down the middle: from behind round over the crown to the forehead.)
+    rim, _ = _resampled(np.array([on_hull(math.pi / 2, ph) for ph in np.linspace(phi_b, phi_f - 2 * math.pi, 400)]), n_s)
+    S = np.array([flat(*angles(p)) for p in seam])
+    R = np.array([flat(*angles(p)) for p in face])
+    A = np.array([flat(*angles(p)) for p in rim])
+    points = np.zeros((n_t, n_s, 3))
+    for i in range(n_t):
+        t = i / (n_t - 1)
+        for j in range(n_s):
+            s = j / (n_s - 1)
+            q = (1 - s) * S[i] + s * R[i] + t * (A[j] - (1 - s) * S[-1] - s * R[-1])
+            theta, phi = float(np.hypot(*q)), math.atan2(q[1], q[0])
+            points[i, j] = on_hull(theta, phi)
+        points[i, 0], points[i, -1] = seam[i], face[i]
+    points[-1] = rim
+    points[0, :, 0] = 0.0  # (its front end on the middle, where the other panel's meets it)
+    # (Evened out along its rows, round the hood, HOOD_EVEN times: the hull's long facets from the seam up to the head
+    # left the rows just over the seam in a sawtooth. Evened up and down too, it sank into the garment over the seam.)
+    for _ in range(HOOD_EVEN):
+        points[1:-1, 1:-1] = points[1:-1, 1:-1] * 0.5 + (points[:-2, 1:-1] + points[2:, 1:-1]) * 0.25
+    # (And nowhere nearer the skin than its seam is.)
+    least = float(np.linalg.norm(seam - np.array([body.tree.find_nearest(Vector(p))[0] for p in seam]), axis=1).min())
+    for i in range(n_t):
+        for j in range(1, n_s - 1):
+            near, _normal, _index, far = body.tree.find_nearest(Vector(points[i, j]))
+            if far < least:
+                out = points[i, j] - np.array(near)
+                points[i, j] = np.array(near) + out / max(np.linalg.norm(out), 1e-9) * least
+    return points
+
+
+def hood_down(F, chart, seam_flat):
+    """The hood down, the left panel on the grid (`seam_flat`: its seam on the body unrolled, front to back, as
+    _hood_seam gives it): from each point of the seam straight out over the shoulders and down the back (on the
+    garment's cloth, HOOD_OFF off it), folding over (HOOD_FOLD round) where the hood reaches furthest, and back on
+    top to its face edge (HOOD_DOWN). So it lies on the back with its face edge turned up and its lining showing
+    inside it, as a hood flattened when it's let down; at the front's middle, where its seam and face edge meet, it
+    narrows to nothing."""
+    n_t, n_s = HOOD_GRID
+    seam_flat, _ = _resampled(seam_flat, n_t)
+    (front_edge, side_edge, back_edge), (front_fold, side_fold, back_fold), (front_roll, side_roll) = HOOD_DOWN
+    along = np.gradient(seam_flat, axis=0)
+    out = np.column_stack([along[:, 1], -along[:, 0]])
+    out /= np.linalg.norm(out, axis=1)[:, None]
+    out[np.einsum("ij,ij->i", out, seam_flat) < 0] *= -1  # (away from the neck)
+    points = np.zeros((n_t, n_s, 3))
+    for i, (s0, n) in enumerate(zip(seam_flat, out)):
+        t = i / (n_t - 1)
+        # (Nothing at the front's middle, a narrow roll round the front of the neck, its full width from the sides
+        # back, and deepest at the middle behind.)
+        rise = smoothstep(0.0, 0.25, t)
+        sides = smoothstep(-0.1, 0.0, s0[1])
+        behind = smoothstep(0.0, 0.06, s0[1])
+        across = min(1.0, abs(s0[0]) / HOOD_SEAM[2])
+        middle = behind * math.cos(math.pi / 2 * across) ** 1.5
+        edge = rise * (front_edge + (side_edge - front_edge) * sides + back_edge * middle)
+        # (Its fold, the crown, rounder across than its face edge's dip.)
+        fold = rise * (front_fold + (side_fold - front_fold) * sides + back_fold * behind * math.cos(math.pi / 2 * across) ** 0.6)
+        roll = rise * (front_roll + (side_roll - front_roll) * sides)
+        # (Fuller where it folds behind, the crown, than at the sides.)
+        bend = HOOD_FOLD[0] + (HOOD_FOLD[1] - HOOD_FOLD[0]) * behind * math.cos(math.pi / 2 * across) ** 0.6
+        first, round_, last = edge + fold, math.pi * bend, fold
+        total = first + round_ + last
+        flat, high = [], []
+        for j in range(n_s):
+            run = total * j / (n_s - 1)
+            if run <= first:
+                flat.append(s0 + n * run)
+                high.append(HOOD_OFF)
+            elif run <= first + round_:
+                a = (run - first) / bend
+                flat.append(s0 + n * (first + bend * math.sin(a)))
+                high.append(HOOD_OFF + bend * (1 - math.cos(a)))
+            else:
+                # (The top layer rising off the one under it towards the face edge, `roll`: the hood's sides
+                # standing a little, as they do round the neck.)
+                back = (run - first - round_) / max(last, 1e-6)
+                flat.append(s0 + n * (first - (run - first - round_)))
+                high.append(HOOD_OFF + 2 * bend + roll * back * back)
+        for j, (f, h) in enumerate(zip(flat, high)):
+            points[i, j] = chart(np.array([f]), h)[0]
+    points[-1, :, 0] = 0.0  # (its seam down the middle on the middle, where the other panel meets it)
+    points[0, :, 0] = 0.0
+    return points
+
+
+def with_hoods(cloth, F, chart, head, body):
+    """The garment's cloth (`cloth`, seamed) and its hoods, up and down (hood_up, hood_down), each two panels apart
+    as tailor.seamed leaves them, its seam down the middle the cloth's `on_seam`, and every point's `_HOOD`: which
+    hood (0 none), how far in from its face edge (metres, along the grid's line to it), how far along the face edge
+    from the front's middle (the nearer: each panel's from its own end)."""
+    seam, seam_flat = _hood_seam(F, chart)
+    n_t, n_s = HOOD_GRID
+    tris = _grid_tris(n_t, n_s)
+    pieces, hoods = [cloth], [np.zeros((len(cloth.points), 3))]
+    for which, grid in ((1, hood_up(F, head, seam, body)), (2, hood_down(F, chart, seam_flat))):
+        step = np.linalg.norm(np.diff(grid, axis=1), axis=2)
+        inside = np.concatenate([np.cumsum(step[:, ::-1], axis=1)[:, ::-1], np.zeros((n_t, 1))], axis=1)
+        along = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(grid[:, -1], axis=0), axis=1))])
+        log(f"  hood {('up', 'down')[which - 1]}: its face edge {along[-1] * 200:.0f} cm round, its seam down the middle "
+            f"{inside[-1, 0] * 100:.0f} cm")
+        # (Facing out from the head: the panel's triangles turned so.)
+        a, b, c = (grid.reshape(-1, 3)[tris[len(tris) // 2, k]] for k in range(3))
+        turned = np.dot(np.cross(b - a, c - a), a - np.array(SKULL_MIDDLE)) < 0 if which == 1 else turned
+        for side in (1.0, -1.0):
+            points = grid.reshape(-1, 3) * np.array([side, 1.0, 1.0])
+            panel = tailor.Cloth(points, tris[:, ::-1] if turned != (side < 0) else tris)
+            panel.on_seam = np.zeros(len(points), dtype=bool)
+            panel.on_seam[(n_t - 1) * n_s:] = True
+            pieces.append(panel)
+            hoods.append(np.column_stack([np.full(n_t * n_s, which), inside.ravel(), np.repeat(along, n_s)]))
+    out = tailor.together(*pieces)
+    out.attributes = {"_HOOD": np.vstack(hoods)}
+    return out
+
+
 def _seams(F, back=False, front=False, shoulders=False, inner_legs=False, sides=False, arms=False, socks=False, overalls=False):
     """A garment's seams, as lines through its cloth (tailor.seamed): the middle behind (`back`), in front
     (`front`), over the shoulders, down each side (from the crotch up; a height: from there up, a skirt's whole
@@ -2422,7 +2682,8 @@ def _details(F):
     # in at its sides, its foot on the ribbed hem of one cut to the hips. Trucker: a denim jacket's pointed yoke
     # across the chest and the back, a flapped pocket on each breast, two panel seams down each front and two
     # behind, all topstitched in two rows.
-    middle_front = lambda P: infront(P) & (np.abs(P[..., 0]) < 0.008)
+    # (Not a hood's seam down the middle over the forehead: with_hoods.)
+    middle_front = lambda P: infront(P) & (np.abs(P[..., 0]) < 0.008) & (P[..., 2] < F.shoulder + 0.06)
     outer_seams = ("seam", dict(line="seam", where=lambda P: ~middle_front(P)))
     out["outer-plain"] = [outer_seams]
     outer = SPEC["families"]["outer"]
@@ -2543,9 +2804,9 @@ GARMENTS = {
                   fits=lambda F, P: np.maximum(held_from_top(P), held_at_waist_seam(F, P))),
     # (Outerwear: one family, cut from the trunk, the arms and the neck down to the hips and hanging on from there
     # (`hung`); sewn as a top is, and down the middle in front, where it opens. Held at its shoulders as it settles:
-    # its top is its collar.)
+    # its top is its collar. Its hoods, up and down, are pieces of its own beside it (`hood`: with_hoods).)
     "outer": dict(make=outer, layer=3, pulls=30, seams=dict(front=True, sides=0.0, shoulders=True, arms=True), trim=None, fall=0.15,
-                  parts=("torso", "arms", "legs", "head"), hung=True, back_fall=0.12, coarse=True, keep=1.0,
+                  parts=("torso", "arms", "legs", "head"), hung=True, back_fall=0.12, coarse=True, keep=1.0, hood=True,
                   fits=lambda F, P: 1 - smoothstep(FIT_HOLD, 2 * FIT_HOLD, F.shoulder - P[:, 2])),
 }
 SOCK_TOE = 0.045  # metres back from the toes' tip a sock's toe seam runs across them
@@ -2876,6 +3137,22 @@ def settled_moves(ob, body, hold, grow):
     return moves[one]
 
 
+def _without_points(ob, dropped):
+    """A copy of `ob` without its points `dropped` (and their faces), the rest in their order: a garment without
+    its hoods, for its fits."""
+    every = np.array([v.co for v in ob.data.vertices])
+    kept = np.flatnonzero(~dropped)
+    number = np.full(len(every), -1)
+    number[kept] = np.arange(len(kept))
+    faces = [[int(number[i]) for i in poly.vertices] for poly in ob.data.polygons if not dropped[list(poly.vertices)].any()]
+    mesh = bpy.data.meshes.new(f"{ob.name}-core")
+    mesh.from_pydata([tuple(p) for p in every[kept]], [], faces)
+    mesh.update()
+    core = bpy.data.objects.new(mesh.name, mesh)
+    bpy.context.scene.collection.objects.link(core)
+    return core
+
+
 def make_clothes(C, joints, tails):
     """The garments (GARMENTS, `CLOTHES_ONLY=bra,panties` to make a few) and the character's own shirt and pants,
     each written as assets/models/realistic-cloth-<name>.glb: its cloth and its trim, bound to the pelvis (the
@@ -2969,10 +3246,32 @@ def make_clothes(C, joints, tails):
         # which the maker takes for a look's fit. Fitted is as it's made.)
         fits = GARMENTS.get(name, {}).get("fits")
         if fits:
-            points = np.array([v.co for v in ob.data.vertices])
-            moves = {"tight": tight_moves(ob, body, LAYER_CLEAR[layer])}
+            # (A hood isn't fitted with the rest (with_hoods): each of its points moves as the garment's nearest.)
+            core, hooded = ob, None
+            if "_HOOD" in ob.data.attributes:
+                hood = np.zeros((len(ob.data.vertices), 3), dtype=np.float32)
+                ob.data.attributes["_HOOD"].data.foreach_get("vector", hood.ravel())
+                hooded = hood[:, 0] > 0.5
+                core = _without_points(ob, hooded)
+            points = np.array([v.co for v in core.data.vertices])
+            moves = {"tight": tight_moves(core, body, LAYER_CLEAR[layer])}
             for fit, grow in FIT_GROWS.items():
-                moves[fit] = settled_moves(ob, body, fits(F, points), grow)  # (on the skin smoothed for cloth)
+                moves[fit] = settled_moves(core, body, fits(F, points), grow)  # (on the skin smoothed for cloth)
+            if hooded is not None:
+                every = np.array([v.co for v in ob.data.vertices])
+                tree = KDTree(len(points))
+                for i, p in enumerate(points):
+                    tree.insert(p, i)
+                tree.balance()
+                nearest = np.array([tree.find(p)[1] if h else 0 for p, h in zip(every, hooded)])
+                for fit, move in moves.items():
+                    whole = np.zeros((len(every), 3))
+                    whole[~hooded] = move
+                    whole[hooded] = move[nearest[hooded]]
+                    moves[fit] = whole
+                data = core.data
+                bpy.data.objects.remove(core)
+                bpy.data.meshes.remove(data)
             for fit, move in moves.items():
                 ob.data.attributes.new(f"_FIT_{fit.upper()}", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", move.ravel())
         skin_to(ob, rig, "pelvis")
@@ -3037,6 +3336,11 @@ def make_clothes(C, joints, tails):
                 cloth = tailor.hem(cloth, trim)
         # (Its seams cut through it as clean lines, where its pieces are sewn: the fabric is laid out piece by piece.)
         cloth = tailor.seamed(cloth, _seams(F, **seams))
+        # (Outerwear's hoods, up and down, pieces of its own beside it: with_hoods.)
+        if garment.get("hood"):
+            head = coarse.original[np.unique(coarse.tris[coarse.tri_part == "head"].ravel())]
+            head = head[head[:, 2] > joints["Head"][2] + HOOD_FROM]
+            cloth = with_hoods(cloth, F, _chart_of(F, cloth, body), head, body)
         # (A family built once for each of its `bases`, each its shape made (`shaped`): pants' legs pushed out to each
         # leg shape, shoes' soles each thickness.)
         bases = SPEC["families"].get(name, {}).get("bases")

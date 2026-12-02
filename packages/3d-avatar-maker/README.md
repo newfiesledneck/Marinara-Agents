@@ -117,13 +117,15 @@ file you save, and you import that file yourself.
   - Heels: pumps, block heels, heeled ankle boots and heeled knee boots. Any shoe can have a heel, low (5 cm) or
     high (9 cm), a block or a stiletto. In heels the avatar stands on its toes, its heels lifted, in the preview, in
     every motion and in a saved file; with no heel its feet are as before.
-  - Outerwear, worn over a top or a dress: a zip-up sweatshirt, a sweatshirt, an unzipped sweatshirt, a cardigan, a
-    long open cardigan, a denim jacket, a bomber jacket, a leather jacket and a denim vest. It's one garment with
-    choices: edges (ribbed cuffs and hem, a ribbed collar too, knitted bands, sewn-on bands or turned under), front
-    (zipped, unzipped, metal buttons, buttons, open, or pulled on over the head), neckline (crew, V, deep V, a
-    stand-up collar), length (cropped, short, to the hips, over the seat, to mid-thigh), sleeves (long,
-    three-quarter, short, none), seams and pockets (plain, a kangaroo pocket, or a denim jacket's yoke and chest
-    pockets) and the colour of its metal.
+  - Outerwear, worn over a top or a dress: a zip-up sweatshirt, a sweatshirt, an unzipped sweatshirt, a hoodie, a
+    zip-up hoodie, a cardigan, a long open cardigan, a denim jacket, a bomber jacket, a leather jacket and a denim
+    vest. It's one garment with choices: edges (ribbed cuffs and hem, a ribbed collar too, knitted bands, sewn-on
+    bands or turned under), front (zipped, unzipped, metal buttons, buttons, open, or pulled on over the head),
+    neckline (crew, V, deep V, a stand-up collar), length (cropped, short, to the hips, over the seat, to mid-thigh),
+    sleeves (long, three-quarter, short, none), seams and pockets (plain, a kangaroo pocket, or a denim jacket's yoke
+    and chest pockets), the colour of its metal, and a hood. The hood is offered with the crew neck and plain seams
+    or a kangaroo pocket: none, down (lying on the back) or up over the head, which turns with the head and hides the
+    hair. Its edge round the face is a drawstring channel, which can have a colour of its own.
   - Colours: one, or fading from one at the top to another at the bottom; a waistband or binding can have a colour
     of its own.
   - Fabrics: 30 of them. Cotton jersey, stretch, satin, smooth sportswear, scuba and fleece. Four denims and a
