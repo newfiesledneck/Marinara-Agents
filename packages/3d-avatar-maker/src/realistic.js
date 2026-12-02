@@ -28,6 +28,7 @@ import { liveCloth, liveDrape } from "./live-drape.js";
 import { applyLook } from "./look.js";
 import { FACE_MOVES } from "./face.js";
 import { gripHands, holdInFist, standFigure } from "./figure.js";
+import { wearHeels } from "./heels.js";
 import { geometryOf, load, rigOf, texture, urlOf, view } from "./kitfiles.js";
 import {
   EYE_COLOURS,
@@ -1149,6 +1150,7 @@ export async function createRealistic(look = {}) {
       letGo?.();
     });
   }
+  let heels = []; // (shoes on a heel: heels.js)
   const lower = []; // (what's worn on the hips and legs, kept out of the legs as they move: live-drape.js liveCloth)
   if (garments.length) {
     const clothes = wear({
@@ -1164,6 +1166,7 @@ export async function createRealistic(look = {}) {
     soft.wearClothes(clothes);
     owned.push(clothes.dispose);
     lower.push(...clothes.lower);
+    heels = clothes.heels;
   }
   // Horns, tusks and a tail, carried by the skin under their roots; the horns and tusks as large as the head's
   // made, the tail the skin's colour (realistic-parts.js).
@@ -1295,6 +1298,9 @@ export async function createRealistic(look = {}) {
     gripHands(figure, holding);
     for (const { made, grip } of held) if (grip) holdInFist(figure, made, grip);
   }
+  // (Shoes on a heel: the feet stood on their toes, made the figure's rest, the heels modelled under them, and the
+  // figure stood on them: heels.js.)
+  if (heels.length) owned.push(wearHeels(figure, heels));
   figure.springs = [];
   figure.colliders = [];
   figure.ceilings = ceilings; // (the hats' insides the hair was pressed under, as built: for the checks)

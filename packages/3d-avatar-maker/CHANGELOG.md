@@ -1,5 +1,9 @@
 # 3D Avatar Maker release notes
 
+## 0.1.84 — 2026-12-01
+
+- Heels, with 3D Avatar Maker: Clothes: pumps, block heels, heeled ankle boots and heeled knee boots, and a court shoe's cut for any shoe. Any shoe can have a low (5 cm) or high (9 cm) heel, block or stiletto. The feet stand on their toes in them, in the preview, its animations and a saved file.
+
 ## 0.1.83 — 2026-12-01
 
 - The overalls' straps fasten as real dungarees' do: a metal clasp hooked onto each bib button, and a slider on each strap, in the overalls' metal colour.
