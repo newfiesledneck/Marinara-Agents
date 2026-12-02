@@ -2224,6 +2224,31 @@ The user asked for hoods on the sweatshirts, so they can be hoodies.
   through a hood down, as it passes through the garment under it (the hair is draped on the skin). The drawstring's cord
   isn't modelled; its eyelets are drawn.
 
+## Built: shoes shaped as shoes
+
+The user asked for shoes that look made: a lower, flatter toe box, a crisp sole, and laces and detail that show.
+
+- **A last and a sole** (`make_realistic.py` `soled`, docs/GARMENTS.md, Shoes): the toe shaped for each base (an
+  almond toe on the thin sole, a rounder one on the thick), the underside flat (with a toe spring on the thick sole;
+  on the thin one it stood one heeled foot 4 mm higher than the other), the sole's side
+  straight up on its line and a ledge where the upper is sewn on, each a row of the cloth's own points. Before, the
+  cloth under the foot was drawn down and out and eased back over 1.4 cm, which read as a swollen band, and the
+  toe box was the foot's own shape.
+- **The sole's band is the whole sole:** the `sole` edge is measured in metres straight up (`metres`), so the band
+  ends just over the seam whatever the sole's slope. A shoe's top line turns across the foot at the throat with
+  rounded corners; the steep ramp it closed with before drew the collar's colour down into the sole.
+- **The style pictures:** a trainer's laces raised and in the thread's colour, six eyelets a side moved forward to
+  the vamp, an eyelet facing, the tongue in shadow, a heel counter and tab; an outsole line round a moulded sole; a
+  boot's heel stacked in layers. The thick sole's finish lost the groove it drew halfway up the old band.
+- **Fixed on the way:** outerwear's kangaroo pocket shared a name (`foot`) with the shoes' recipe, so socks' and
+  shoes' detail pictures failed to bake (renamed `pouch_foot`). Points nearly on a cut row are moved off it first
+  (`SOLE_OFF_ROW`), and the sole's line round the toe is measured from 4 cm back (`SOLE_TOE_FROM`): both left
+  folded or sliver triangles whose fabric smeared.
+- **The dev page** has `feet-back`, `foot` and `foot-top` views.
+- **Rough edges:** the laces are a picture (relief and the thread's colour), not modelled, so on a pale leather they
+  show only up close; a few triangles round the toe cap of a thick-soled shoe still lay their fabric out a little
+  stretched.
+
 ## Next, in order
 
 1. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and

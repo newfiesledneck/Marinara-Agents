@@ -221,13 +221,14 @@ def _along_shape(pos):
     return np.abs(pos[..., 0]) + pos[..., 2]
 
 
-def _patch(f, h, d, t, shape, lift=0.0006, rows=(0.002, 0.0075), width=0.0009, depth=0.0005):
+def _patch(f, h, d, t, shape, lift=0.0006, rows=(0.002, 0.0075), width=0.0009, depth=0.0005, thread=0.0):
     """A piece sewn on over the cloth (a pocket, a belt loop, a yoke): `shape` gives each pixel's place (x, y, z)
     a signed distance from its outline (metres, under 0 inside). Inside it stands `lift` proud, its edge is drawn
-    in, and rows of stitches run `rows` in from the edge."""
+    in, and rows of stitches run `rows` in from the edge; `thread` of it in thread's colour (a shoe's laces)."""
     dist = shape(f["pos"])
     inside = np.clip(-dist / 0.0012, 0, 1)
     h += lift * inside
+    t += thread * inside
     h -= depth * _gauss(dist, width)
     d += 0.35 * _gauss(dist, width) + 0.12 * _gauss(dist - 0.0015, 0.0015)  # (a little shade under its edge)
     along = _along_shape(f["pos"])

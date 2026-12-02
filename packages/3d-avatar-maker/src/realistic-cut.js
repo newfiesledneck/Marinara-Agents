@@ -261,12 +261,11 @@ function onArm(marks, x, y, z) {
 
 const HIP_RISE_FROM = [0.03, 0.15]; // metres across over which a waistband's `hipRise` comes in (EDGES.level)
 // A shoe's top line (EDGES.topline): it rises to its `heel` over this far before the back of the heel, comes down
-// from its `front` over this far behind its `throat`, and closes over the foot (this much higher) within this far
-// in front of it; and how far round the ankle is measured from (its `along`).
+// from its `front` over this far behind its `throat`, and turns across the foot at the throat, its corners rounded
+// this much; and how far round the ankle is measured from (its `along`).
 const TOPLINE_HEEL = 0.07;
 const TOPLINE_FRONT = 0.05;
-const TOPLINE_CLOSE = 0.02;
-const TOPLINE_CLOSED = 0.5;
+const TOPLINE_CORNER = 0.012;
 const TOPLINE_ROUND = 0.06;
 const SIDE_UNDER = 0.015; // metres under the waistband a pair of panties' leg openings reach at the hip, at most
 const GUSSET_STRIP = 0.8; // of a pair of panties' gusset's width either side of the middle the strip under the crotch is (EDGES.opening)…
@@ -312,6 +311,9 @@ export const EDGES = {
     const split = edge.keep === "above" ? splitOf(marks, edge, height) : null;
     const centre = { sides: Math.PI / 2, front: 0, back: Math.PI }[edge.splitAt ?? "sides"];
     return {
+      // (With `metres`, its field is the height over the line as it is, however the cloth slopes: a shoe's sole band
+      // reaches the same height up its side and round its toe spring, and covers its underside.)
+      metres: edge.metres === true,
       inside: (x, y, z) => {
         const dy = y - interp(marks.middle, "y", z);
         const round = Math.hypot(x, dy);
@@ -343,16 +345,24 @@ export const EDGES = {
     const heel = edge.heel ?? 0;
     const front = edge.front ?? 0;
     const throat = edge.throat ?? null;
-    const lineAt = (u) => {
-      let h = height + heel * smoothstep(long - TOPLINE_HEEL, long, u);
-      if (throat !== null) {
-        h += front * (1 - smoothstep(throat, throat + TOPLINE_FRONT, u));
-        h += TOPLINE_CLOSED * (1 - smoothstep(throat - TOPLINE_CLOSE, throat, u));
-      }
-      return h;
+    const lineAt = (u) =>
+      height +
+      heel * smoothstep(long - TOPLINE_HEEL, long, u) +
+      (throat === null ? 0 : front * (1 - smoothstep(throat, throat + TOPLINE_FRONT, u)));
+    // (In front of the throat everything is kept: the larger of how far under the line a point is and how far in front
+    // of the throat, rounded where they meet (by at most a quarter of TOPLINE_CORNER, right at the corner). Raised there
+    // by a steep ramp instead, the line's field counted the sole's side under it as near the top line, and drew the
+    // collar's colour down into the sole.)
+    const inside = (x, y, z) => {
+      const u = alongOf(x, y);
+      const under = lineAt(u) - z;
+      if (throat === null) return under;
+      const ahead = throat - u;
+      const near = Math.max(0, 1 - Math.abs(under - ahead) / TOPLINE_CORNER);
+      return Math.max(under, ahead) + (near * near * TOPLINE_CORNER) / 4;
     };
     return {
-      inside: (x, y, z) => lineAt(alongOf(x, y)) - z,
+      inside,
       // (Round the ankle: the angle from the foot's line, about a point TOPLINE_ROUND in front of the heel.)
       along: (x, y) => Math.atan2(acrossOf(x, y), alongOf(x, y) - (long - TOPLINE_ROUND)) * TOPLINE_ROUND,
     };

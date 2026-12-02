@@ -318,20 +318,39 @@ What's made differently from the other families:
 
 One family, `shoes`, made as socks are (cut from the feet and legs, a toe box over the toes) up to a knee-high boot,
 3 mm off the foot (`SHOE_CLEAR`) with its toe box 1.2 cm past the toes (`SHOE_TOE_ROOM`), and built once for each
-sole (its `bases`: thin, 9 mm, and thick, 2.2 cm). A sole is the cloth under the foot drawn down by its thickness at
-the floor, easing to nothing 1.4 cm up (`SOLE_RISE`), and out 6 mm from the foot's line (`soled`): the cloth that
-was under the foot is its underside, and the band round it its side. Shoes are worn over socks and under everything
-else, and the figure stands on their soles, as it's stood on the lowest point of all it wears.
+sole (its `bases`: thin, 9 mm, and thick, 2.2 cm), each shaped as a shoe's last and put on its sole (`soled`):
+
+- **The toe:** longer, narrower and lower towards its tip, easing in from 6 cm back (`TOE_SHAPED`). On the thin sole
+  it's 1.2 cm longer, narrowed by 16% and its top lowered by 15%, an almond toe; on the thick one 4 mm longer and
+  narrowed by 5%, a trainer's rounder toe.
+- **The underside:** the cloth facing down near the floor (`SOLE_FLAT`: within 6 mm of it, or within 2.5 cm and
+  1.2 cm in from the sole's line, under the arch), brought down flat to the sole's thickness under the floor and
+  evened out seen from above. On the thick sole it rises from the ball of the foot (6.5 cm back from the toes' tip)
+  to the toe by the base's `spring`, 12 mm. The thin one has none: in a heel its toes lie flat on the floor, and a
+  spring under them stood one heeled foot 4 mm higher than the other.
+- **The side:** the 4 mm of cloth up from it (`SOLE_WALL`) stands straight up on the sole's line (the cloth's
+  outline near the floor seen from above, out by `out`, 1.5 or 4 mm; a thick sole flares 2.5 mm further out at its
+  foot) to `wall` over the floor, 1 or 5 mm. Then a 1.5 mm ledge in to the upper (`SOLE_LEDGE`), where the upper is
+  sewn on (a seam), and the upper eases from straight down onto the sole to as it was fitted over 2 cm. Each of those
+  lines is a row of the cloth's own points, so the sole's corners stay sharp.
+
+Shoes are worn over socks and under everything else, and the figure stands on their soles, as it's stood on the
+lowest point of all it wears.
 
 - **Cut** (its `top`, a `topline` edge): a flat open over the top of the foot to 7.5 cm from the toes' tip, a low
   shoe under the ankle bones with its tongue over the instep, a high-top over them, boots to over the ankle,
   mid-calf and under the knee, and a court shoe, open to 8 cm from the toes' tip, low at the sides and higher at the
-  back of the heel.
+  back of the heel. Where a shoe closes over the foot, its top line turns across it, the corners rounded
+  (`TOPLINE_CORNER`).
 - **Sole:** thin or thick, the base and the sole's band (its `sole` edge: a `level` edge kept above, its line just
-  under the sole's underside, so it cuts nothing and its band is the sole's side, in the trim colour).
-- **Style:** the style picture and the top's finish. A trainer: a toe cap, two rows of eyelets up the instep and
-  laces criss-crossed through them, and a padded collar. Plain: stitched round over the sole and up the back of
-  the heel, its edge turned in. A boot: a toe cap and a seam up the back of the leg, its top turned in.
+  under the sole's underside, so it cuts nothing; measured in metres straight up (`metres`), its band is the whole
+  sole and a millimetre over its seam, in the trim colour).
+- **Style:** the style picture and the top's finish. A trainer: a toe cap, an eyelet facing either side of two rows
+  of six eyelets up the instep, laces criss-crossed through them (raised, in the thread's colour, the tongue in
+  shadow between), a heel counter, a heel tab and a padded collar. Plain: stitched round over the sole and up the
+  back of the heel, its edge turned in. A boot: a toe cap and a seam up the back of the leg, its top turned in. On
+  the thick sole a trainer's and a plain shoe's outsole has a line round its side, and a boot's heel is stacked in
+  layers.
 
 - **Heel:** none, low (5 cm) or high (9 cm); and its **shape** (shown with a heel): a block or a stiletto. A value's
   patch sets the variant's `heel` (`{ "height", "shape" }`), which moves no edge.
@@ -379,7 +398,9 @@ files serves with a heel and without, so heels add no file to the kit or the pac
 Rough edges: the cut edge of a court shoe's throat is a little wavy, over the toes' base where the toe box begins. In a
 boot the bend at the ankle swells its back over the heel a little, as the skin's does. A clip that turns the foot (sitting
 on the ground with the legs out) can take a heel's tip a little under the floor: the motions put the ankles and the
-balls of the feet back on it, not the heels.
+balls of the feet back on it, not the heels. A trainer's laces are drawn (raised, in the thread's colour), not
+modelled, so on a pale leather they show only up close; a few triangles round a thick-soled shoe's toe cap lay their
+fabric out a little stretched.
 
 ## Panties
 

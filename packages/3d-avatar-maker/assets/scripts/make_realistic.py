@@ -1983,28 +1983,221 @@ def toe_box_kept(fitted, made, clear):
 
 SHOE_CLEAR = 0.003  # metres a shoe's upper stands off the foot
 SHOE_TOE_ROOM = 0.012  # metres past the toes' tip a shoe's toe box reaches
-SOLE_RISE = 0.014  # metres over the floor from which a shoe's cloth is drawn down and out into its sole…
-SOLE_OUT = 0.006  # …and how far out past the foot its sole's edge stands
+# A shoe's sole and last (soled; the shoes family's `bases` give each sole's own numbers, the spec's).
+SOLE_FLAT = -0.65  # a shoe's cloth facing further down than this (its normal's up) is its sole's underside…
+SOLE_FLOORED = 0.006  # …where it's within this of the floor…
+SOLE_UNDER = 0.025  # …or within this and SOLE_INSET in from the sole's line, under the arch
+SOLE_INSET = 0.012
+SOLE_WALL = 0.004  # metres of the cloth, up from the underside, that are the sole's side…
+SOLE_LEDGE = 0.0015  # …then its top, where the upper is sewn on (a seam), rising this much inward (metres of cloth and of height)
+SOLE_STRAIGHT = 0.02  # metres up the upper over which it eases from straight down onto the sole to as it's fitted
+SOLE_LINE = 0.03  # metres over the floor within which the cloth's outline, seen from above (its convex hull), is the sole's line
+SOLE_SPRING_FROM = 0.065  # metres back from the toes' tip (the ball of the foot) the toe spring starts, rising to the tip
+TOE_SHAPED = 0.06  # metres back from the toes' tip the toe's shape (`toeLonger`, `toeNarrow`, `toeLower`) starts
+SOLE_OFF_ROW = 0.0003  # metres of the cloth a point nearer a row (_split_rows) than this is moved off it to, first
+SOLE_EVEN = 60  # times a sole's underside is evened out, seen from above (soled)
+SOLE_TOE_FROM = 0.04  # metres back from the toes' tip the foot's line ends, for the sole's line round the toe
+
+
+def _welded_ids(points):
+    """For each point, the number of the first point at its place (a seam's two sides are one)."""
+    first, same = {}, np.arange(len(points))
+    for i, p in enumerate(np.round(np.asarray(points), 6)):
+        same[i] = first.setdefault(tuple(p), i)
+    return same
+
+
+def _point_normals(cloth):
+    """Each point's normal: its triangles' (each as big as it is) added up, a seam's two sides as one."""
+    P, T = cloth.points, cloth.tris
+    same = _welded_ids(P)
+    normal = np.zeros_like(P)
+    faces = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+    for k in range(3):
+        np.add.at(normal, same[T[:, k]], faces)
+    normal = normal[same]
+    return normal / np.maximum(np.linalg.norm(normal, axis=1), 1e-12)[:, None]
+
+
+def _up_from_sole(cloth, under, reach=0.08):
+    """How far each point of the cloth is from its sole's underside (`under`, a flag a point), along the cloth (a seam's
+    two sides one), evened a little so lines of equal distance run smooth; -0.001 on the underside itself."""
+    import heapq
+
+    same = _welded_ids(cloth.points)
+    near = {}
+    for t in same[cloth.tris]:
+        for a, b in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])):
+            near.setdefault(int(a), set()).add(int(b))
+            near.setdefault(int(b), set()).add(int(a))
+    sole = np.zeros(len(same), dtype=bool)
+    sole[same[under]] = True
+    far = np.full(len(same), np.inf)
+    heap = [(0.0, int(i)) for i in np.flatnonzero(sole) if int(i) in near]
+    for _, i in heap:
+        far[i] = 0.0
+    while heap:
+        d, i = heapq.heappop(heap)
+        if d > far[i] or d > reach:
+            continue
+        for j in near[i]:
+            nd = d + float(np.linalg.norm(cloth.points[i] - cloth.points[j]))
+            if nd < far[j]:
+                far[j] = nd
+                heapq.heappush(heap, (nd, j))
+    far = np.minimum(far, reach)
+    keys = [i for i in near if not sole[i]]
+    rings = [list(near[i]) for i in keys]
+    for _ in range(4):
+        far[keys] = far[keys] * 0.5 + np.array([far[ring].mean() for ring in rings]) * 0.5
+    far[sole] = -0.001
+    return far[same]
+
+
+def _split_rows(cloth, field, levels):
+    """The cloth split along where `field` (a number a point) is each of `levels` (tailor.split_at), the points on each
+    line kept as cut (`on_seam`, which blender_object neither merges nor lightens away), and the field for every point
+    after. (A point nearly on a line is moved off it first, to SOLE_OFF_ROW: cut so near it, the cloth kept a sliver of a
+    triangle there that the unwrap failed on, and its fabric drew in a smear.)"""
+    for level in levels:
+        field = _off_row(field, level)
+        before = len(cloth.points)
+        flags = getattr(cloth, "on_seam", None)
+        flags = np.zeros(before, dtype=bool) if flags is None or len(flags) != before else flags
+        cloth, _under = tailor.split_at(cloth, field, level)
+        field = np.concatenate([field, np.full(len(cloth.points) - before, level)])
+        cloth.on_seam = np.concatenate([flags, np.ones(len(cloth.points) - before, dtype=bool)])
+    return cloth, field
+
+
+def _off_row(field, level):
+    """`field` with each value nearer `level` than SOLE_OFF_ROW moved to SOLE_OFF_ROW from it, the side it was on."""
+    near = np.abs(field - level) < SOLE_OFF_ROW
+    return np.where(near, level + np.where(field >= level, SOLE_OFF_ROW, -SOLE_OFF_ROW), field)
+
+
+def _toe_shaped(P, F, shaped):
+    """The shoes' points `P` (changed in place) with each toe shaped as the base says: `toeLonger` metres further past
+    the toes, narrowed to its middle by up to `toeNarrow` of its width, and its top brought down by up to `toeLower` of
+    its height over the sole; all of it most at the tip, easing out TOE_SHAPED back from the toes' tip."""
+    longer, narrow, lower = (shaped.get(key, 0.0) for key in ("toeLonger", "toeNarrow", "toeLower"))
+    for side in (1.0, -1.0):
+        tip, heel = (np.asarray(point)[:2] for point in F.feet[side])
+        ahead = (tip - heel) / np.linalg.norm(tip - heel)
+        across = np.array([-ahead[1], ahead[0]]) * (1 if -ahead[1] * side > 0 else -1)
+        on = np.flatnonzero((np.sign(P[:, 0]) == side) & (P[:, 2] < F.ankle))
+        u = (tip - P[on, :2]) @ ahead
+        v = (P[on, :2] - tip) @ across
+        front = u.min()
+        near_tip = u < 0.02
+        middle = 0.5 * (v[near_tip].min() + v[near_tip].max()) if near_tip.any() else 0.0
+        r = np.clip((TOE_SHAPED - u) / (TOE_SHAPED - front), 0, 1) ** 2
+        v = middle + (v - middle) * (1 - narrow * r)
+        u = u - longer * r
+        P[on, :2] = tip - np.outer(u, ahead) + np.outer(v, across)
+        h = P[on, 2] - F.sole
+        P[on, 2] -= np.maximum(0, h - SOLE_LINE / 2) * lower * r
+
+
+def _from_foot_line(P, F, side, hull):
+    """For points `P` of the foot on `side`, seen from above: the nearest point of the foot's line (heel to toe, ending
+    SOLE_TOE_FROM short of the toes' tip), how far out from it each is and which way, and how far out the sole's line
+    (`hull`) is that way. (Round the toe, from its tip itself: so near the cloth, its outline folded over itself.)"""
+    tip, heel = (np.asarray(point)[:2] for point in F.feet[side])
+    line = tip - heel
+    t = np.clip(((P[:, :2] - heel) @ line) / (line @ line), 0, 1 - SOLE_TOE_FROM / np.linalg.norm(line))
+    foot = heel + t[:, None] * line
+    away = P[:, :2] - foot
+    far = np.linalg.norm(away, axis=1)
+    way = away / np.maximum(far, 1e-9)[:, None]
+    return foot, far, way, np.array([_ray_out(hull, b, w) for b, w in zip(foot, way)])
 
 
 def soled(cloth, F, shaped):
-    """Shoes (`cloth`, fitted) with a sole `shaped["sole"]` metres thick: each point within SOLE_RISE of the floor drawn
-    down by that much at the floor, easing to none at SOLE_RISE, and out from its foot's line (heel to toe) by
-    SOLE_OUT, so the cloth under the foot is the sole's underside and the band round it its side. A copy."""
+    """Shoes (`cloth`, fitted and seamed) on a sole and shaped as a shoe's last, for a base of the family (`shaped`, the
+    spec's: its `sole` thickness, metres; `wall`, how high over the floor its side comes; `out`, how far it stands out
+    past the upper; `flare`, how much further out at its foot; `spring`, how far its underside rises at the toe; and the
+    toe's shape, _toe_shaped). A copy.
+
+    The cloth facing down near the floor is the sole's underside: brought down flat to the sole's thickness under the
+    floor, rising at the toe (the toe spring), and evened out seen from above (SOLE_EVEN). The SOLE_WALL of the cloth up from it is the sole's side, standing straight
+    up on the sole's line (the outline of the cloth near the floor, seen from above, out by `out` and `flare`) to `wall`
+    over the floor; then its top, a narrow ledge in to the upper, where the upper is sewn on (a seam). The upper eases
+    from straight down onto the sole to as it was fitted over SOLE_STRAIGHT. Each of those lines is a row of the cloth's
+    own points, so its corners stay sharp."""
     out = copy.copy(cloth)
     out.points = cloth.points.copy()
+    _toe_shaped(out.points, F, shaped)
+    # (Each foot's sole's line, and how far in from it each point is, seen from above.)
     P = out.points
-    low = 1 - smoothstep(0.0, SOLE_RISE, P[:, 2] - F.sole)
+    hulls = {side: tailor.convex_hull(P[(np.sign(P[:, 0]) == side) & (P[:, 2] - F.sole < SOLE_LINE), :2]) for side in (1.0, -1.0)}
+    inset = np.full(len(P), np.inf)
     for side in (1.0, -1.0):
+        on = np.flatnonzero(np.sign(P[:, 0]) == side)
+        _foot, far, _way, edge = _from_foot_line(P[on], F, side, hulls[side])
+        inset[on] = edge - far
+    # (Facing down: within SOLE_FLOORED of the floor, or further in than SOLE_INSET, under the arch. Not where the foot's
+    # outer edge bulges over the floor: taken down to it, the sole's side dipped there in a V.)
+    up = P[:, 2] - F.sole
+    under = (_point_normals(out)[:, 2] < SOLE_FLAT) & ((up < SOLE_FLOORED) | ((up < SOLE_UNDER) & (inset > SOLE_INSET)))
+    q = _up_from_sole(out, under)
+    out, q = _split_rows(out, q, (0.0, SOLE_WALL))
+    flags = out.on_seam
+    q = _off_row(q, SOLE_WALL + SOLE_LEDGE)
+    before = len(out.points)
+    out = tailor.seamed(out, [(lambda P, q=q: q - (SOLE_WALL + SOLE_LEDGE), None)])
+    q = np.concatenate([q, np.full(len(out.points) - before, SOLE_WALL + SOLE_LEDGE)])
+    out.on_seam[: len(flags)] |= flags
+    P = out.points
+    thick, wall, ledge, flare, spring = (shaped.get(key, 0.0) for key in ("sole", "wall", "out", "flare", "spring"))
+    top = F.sole + wall
+
+    def bottom_of(side, at):
+        """How high the underside is under the points `at` of the foot on `side`: rising at the toe (`spring`)."""
         tip, heel = (np.asarray(point)[:2] for point in F.feet[side])
-        on = np.flatnonzero((np.sign(P[:, 0]) == side) & (low > 0))
-        line = tip - heel
-        t = np.clip(((P[on, :2] - heel) @ line) / (line @ line), 0, 1)
-        away = P[on, :2] - (heel + t[:, None] * line)
-        far = np.linalg.norm(away, axis=1)
-        way = away / np.maximum(far, 1e-9)[:, None]
-        P[on, :2] += way * (SOLE_OUT * low[on] * np.minimum(1, far / 0.02))[:, None]
-    P[:, 2] -= shaped["sole"] * low
+        ahead = (tip - heel) / np.linalg.norm(tip - heel)
+        front = ((tip - hulls[side]) @ ahead).min()
+        u = (tip - at[:, :2]) @ ahead
+        return F.sole - thick + spring * np.clip((SOLE_SPRING_FROM - u) / (SOLE_SPRING_FROM - front), 0, 1) ** 2
+
+    for side in (1.0, -1.0):
+        mine = np.sign(P[:, 0]) == side
+        on = np.flatnonzero(mine & (q < SOLE_WALL + SOLE_LEDGE + SOLE_STRAIGHT))
+        foot, far, way, edge = _from_foot_line(P[on], F, side, hulls[side])
+        bottom = bottom_of(side, P[on])
+        z, s = P[on, 2], q[on]
+        sole_side = (s >= 0) & (s < SOLE_WALL)
+        on_top = (s >= SOLE_WALL) & (s < SOLE_WALL + SOLE_LEDGE)
+        upper = s >= SOLE_WALL + SOLE_LEDGE
+        k = s / SOLE_WALL
+        new_far = np.where(sole_side, edge + ledge + flare * (1 - k), far)
+        new_z = np.where(s < 0, bottom, np.where(sole_side, bottom + (top - bottom) * k, z))
+        k = (s - SOLE_WALL) / SOLE_LEDGE
+        new_far = np.where(on_top, edge + ledge * (1 - k), new_far)
+        new_z = np.where(on_top, top + SOLE_LEDGE * k, new_z)
+        k = smoothstep(0.0, SOLE_STRAIGHT, s - SOLE_WALL - SOLE_LEDGE)
+        straight = top + SOLE_LEDGE + (s - SOLE_WALL - SOLE_LEDGE)
+        new_far = np.where(upper, edge + (far - edge) * k, new_far)
+        new_z = np.where(upper, straight + (z - straight) * k, new_z)
+        moved = (s >= 0) & (far > 1e-6)
+        P[on[moved], :2] = foot[moved] + way[moved] * new_far[moved][:, None]
+        P[on, 2] = new_z
+    # (The underside evened out, seen from above, inside the bottom of the sole's side (held where it is): left where the
+    # cloth lay, it folded over itself where the toe box curves under, and its fabric smeared there.)
+    same = _welded_ids(P)
+    pairs = same[out.tris[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2)]
+    a, b = np.unique(np.sort(pairs, axis=1), axis=0).T
+    free = np.flatnonzero((q < 0) & (same == np.arange(len(P))))
+    count = np.bincount(a, minlength=len(P)) + np.bincount(b, minlength=len(P))
+    for _ in range(SOLE_EVEN):
+        total = np.zeros((len(P), 2))
+        np.add.at(total, a, P[b, :2])
+        np.add.at(total, b, P[a, :2])
+        P[free, :2] = total[free] / count[free, None]
+    P[:, :2] = P[same, :2]
+    for side in (1.0, -1.0):
+        below = np.flatnonzero((q < 0) & (np.sign(P[:, 0]) == side))
+        P[below, 2] = bottom_of(side, P[below])
     return out
 
 
@@ -2443,18 +2636,22 @@ def with_hoods(cloth, F, chart, head, body):
     return out
 
 
-def _seams(F, back=False, front=False, shoulders=False, inner_legs=False, sides=False, arms=False, socks=False, overalls=False):
+def _seams(F, back=False, front=False, shoulders=False, inner_legs=False, sides=False, arms=False, socks=False, shoes=False,
+           overalls=False):
     """A garment's seams, as lines through its cloth (tailor.seamed): the middle behind (`back`), in front
     (`front`), over the shoulders, down each side (from the crotch up; a height: from there up, a skirt's whole
     length), down the inside of each leg, and for sleeves (`arms`) round each armhole, where a sleeve is set in, and
     along the underside of each arm; `socks`, round each sole SOCK_SOLE over the floor and up the back of each leg
-    from it (a sock's layout, not drawn); `overalls`, their own (_overall_seams). Each is (its signed distance, where
-    it runs)."""
+    from it (a sock's layout, not drawn); `shoes`, only the one up the back (soled sews the upper onto the sole);
+    `overalls`, their own (_overall_seams). Each is (its signed distance, where it runs)."""
     out = _overall_seams(F) if overalls else []
     if socks:
         out.append((lambda P: P[:, 2] - (F.sole + SOCK_SOLE), None))
+    if socks or shoes:
+        # (A shoe's from the floor up: it crosses where the upper is sewn onto the sole, wherever that is round the heel.)
+        from_ = F.sole + (0.0 if shoes else SOCK_SOLE / 2)
         out.append((lambda P: P[:, 0] - np.sign(P[:, 0]) * np.interp(P[:, 2], F.leg_heights, np.abs(F.leg_x)),
-                    lambda P: (P[:, 1] > np.interp(P[:, 2], F.leg_heights, F.leg_y)) & (P[:, 2] > F.sole + SOCK_SOLE / 2)))
+                    lambda P: (P[:, 1] > np.interp(P[:, 2], F.leg_heights, F.leg_y)) & (P[:, 2] > from_)))
     fronting = lambda P: P[:, 1] - F.y_mid(P[:, 2])  # (behind the trunk's middle: over 0)
     # (Where front meets back: down each side, over the shoulders, and down the inside and the outside of each leg,
     # all one cut, so they meet where they join (at the hips, under the crotch) and the panels come apart.)
@@ -2633,19 +2830,56 @@ def _details(F):
                                                                               z(P) - (F.ankle + 0.04)), 1.0), by=0.4))
     out["socks-seamed"] = [toe_seam, *reinforced, cuban, back_seam]
     # Shoes (the spec's family), on each foot's own line (heel to toe: `along`, metres back from the toes' tip;
-    # `across`, out from it): every style stitched round just over the sole, and seamed up the back of the heel.
-    # Trainers: a toe cap across the toes, and laces criss-crossed through two rows of eyelets up the instep. Boots:
-    # a toe cap, and a seam up the back of the leg.
+    # `across`, out from it). Every style is sewn onto its sole (soled's seam, `line="seam"`) and up the back of the
+    # heel; the sole's side has its own lines: a moulded one's outsole a little over its foot (trainers' and plain
+    # shoes'), and a boot's heel stacked in layers.
+    # Trainers: a toe cap round the toes, an eyelet facing either side of the laces (two rows of eyelets up the instep,
+    # the laces criss-crossed through them, raised and in thread's colour, the tongue in shadow between), a heel
+    # counter over the back of each side and a tab up the back of the heel, all topstitched. Plain: stitched round
+    # over the sole (a thick one's outsole lined). Boots: a toe cap, a seam up the back of the leg and the stacked heel.
     tip, heel = (np.asarray(point)[:2] for point in F.feet[1.0])
     ahead = (tip - heel) / np.linalg.norm(tip - heel)
     foot_long = float(np.linalg.norm(tip - heel))
     along = lambda P: (tip[0] - np.abs(P[..., 0])) * ahead[0] + (tip[1] - P[..., 1]) * ahead[1]
     across = lambda P: (np.abs(P[..., 0]) - tip[0]) * -ahead[1] + (P[..., 1] - tip[1]) * ahead[0]
-    on_top = lambda P: z(P) > F.sole + SHOE_TOP_FROM
-    welt = ("line", dict(shape=lambda P: np.where(foot(P), z(P) - (F.sole + SOLE_RISE + 0.004), 1.0), width=0, rows=(0.0,)))
-    heel_seam = ("line", dict(shape=lambda P: np.where((along(P) > foot_long - 0.03) & foot(P), across(P) - SHOE_INSTEP, 1.0)))
-    toe_cap = ("line", dict(shape=lambda P: np.where(on_top(P) & foot(P), along(P) - SHOE_TOE_CAP, 1.0), rows=(0.002,)))
-    out["shoes-plain"] = [welt, heel_seam]
+    heel_across = float((heel[0] - tip[0]) * -ahead[1] + (heel[1] - tip[1]) * ahead[0])
+    up = lambda P: z(P) - F.sole
+    on_top = lambda P: up(P) > SHOE_TOP_FROM
+    shoe = lambda P: z(P) < F.ankle + 0.02
+
+    def side_line(points):
+        """A line on each side of the shoe through `points` ((along, height over the floor) each): each pixel's distance
+        from it, seen from the side; far from it away from the shoe's sides."""
+        pts = np.asarray(points, dtype=np.float64)
+
+        def shape(P):
+            u, h = along(P), up(P)
+            best = np.full(u.shape, np.inf)
+            for (au, ah), (bu, bh) in zip(pts[:-1], pts[1:]):
+                eu, eh = bu - au, bh - ah
+                t = np.clip(((u - au) * eu + (h - ah) * eh) / (eu * eu + eh * eh), 0, 1)
+                best = np.minimum(best, np.hypot(u - au - eu * t, h - ah - eh * t))
+            return np.where(shoe(P) & (up(P) > SHOE_UPPER_FROM), best, 1.0)
+
+        return shape
+
+    thick = SPEC["families"]["shoes"]["bases"]["thick"]
+    spring_from = -(SHOE_TOE_ROOM + thick["toeLonger"])
+    floor_of = lambda P: (F.sole - thick["sole"]
+                          + thick["spring"] * np.clip((SOLE_SPRING_FROM - along(P)) / (SOLE_SPRING_FROM - spring_from), 0, 1) ** 2)
+    in_sole = lambda P: shoe(P) & (up(P) < thick["wall"] - 0.0005)
+    outsole = ("line", dict(shape=lambda P: np.where(in_sole(P), z(P) - (floor_of(P) + SHOE_OUTSOLE), 1.0), width=0.0007, depth=0.0005))
+    seat = lambda P: along(P) > foot_long - SHOE_HEEL_SEAT
+    layer = lambda P: np.abs(np.mod(z(P) - (F.sole - thick["sole"]) + SHOE_STACK / 2, SHOE_STACK) - SHOE_STACK / 2)
+    stacked = [("line", dict(shape=lambda P: np.where(in_sole(P) & seat(P) & (z(P) > F.sole - thick["sole"] + 0.002), layer(P), 1.0),
+                             width=0.0004, depth=0.00025)),
+               ("line", dict(shape=lambda P: np.where(in_sole(P), along(P) - (foot_long - SHOE_HEEL_SEAT), 1.0), width=0.0008, depth=0.0006))]
+    sewn_on = ("stitch", dict(line="seam", at=(0.0035,), where=lambda P: up(P) > 0.0026))
+    heel_seam = ("line", dict(shape=lambda P: np.where((along(P) > foot_long - 0.03) & shoe(P), across(P) - heel_across, 1.0)))
+    toe_cap = ("line", dict(shape=lambda P: np.where(shoe(P) & (along(P) < SHOE_TOE_CAP + 0.04),
+                                                      along(P) - SHOE_TOE_CAP - 0.022 * (1 - np.clip(up(P) / 0.035, 0, 1)) ** 1.5, 1.0),
+                            rows=(0.002, 0.0045)))
+    out["shoes-plain"] = [sewn_on, heel_seam, outsole]
     eyelets = [(u, SHOE_INSTEP + side * SHOE_LACES) for u in np.linspace(*SHOE_EYELETS) for side in (-1, 1)]
     nearest = lambda P, points: np.min([np.hypot(along(P) - u, across(P) - v) for u, v in points], axis=0)
 
@@ -2661,11 +2895,29 @@ def _details(F):
                 best = np.minimum(best, np.hypot(pu - eu * t, pv - ev * t))
         return best
 
-    lacing = lambda P: on_top(P) & foot(P)
-    out["shoes-sneaker"] = [welt, heel_seam, toe_cap,
-                            ("line", dict(shape=lambda P: np.where(lacing(P), nearest(P, eyelets) - 0.0028, 1.0), width=0.0007, depth=0.0004)),
-                            ("patch", dict(shape=lambda P: np.where(lacing(P), laces(P) - 0.0022, 1.0), lift=0.0012, rows=()))]
-    out["shoes-boot"] = [welt, toe_cap, back_seam]
+    lacing = lambda P: on_top(P) & shoe(P)
+    from_instep = lambda P: np.abs(across(P) - SHOE_INSTEP)
+    first, last = SHOE_EYELETS[0] - 0.012, SHOE_EYELETS[1] + 0.02
+    facing = lambda P: np.where(lacing(P), np.maximum.reduce([from_instep(P) - (SHOE_LACES + SHOE_FACING), SHOE_LACES - SHOE_FACING - from_instep(P),
+                                                               first - along(P), along(P) - last]), 1.0)
+    tongue = lambda P: np.where(lacing(P), np.maximum.reduce([from_instep(P) - (SHOE_LACES - 0.004), first - along(P),
+                                                               SHOE_LACE_WIDE - laces(P)]), 1.0)
+    out["shoes-sneaker"] = [
+        sewn_on, heel_seam, toe_cap, outsole,
+        ("patch", dict(shape=facing, lift=0.0005, rows=(0.0018,))),
+        ("shade", dict(shape=tongue, by=0.32, soft=0.0025)),
+        ("line", dict(shape=lambda P: np.where(lacing(P), nearest(P, eyelets) - SHOE_EYELET, 1.0), width=0.0008, depth=0.0006)),
+        ("shade", dict(shape=lambda P: np.where(lacing(P), nearest(P, eyelets) - SHOE_EYELET * 0.6, 1.0), by=0.55, soft=0.001)),
+        ("patch", dict(shape=lambda P: np.where(lacing(P), laces(P) - SHOE_LACE_WIDE, 1.0), lift=0.0015, rows=(), width=0.0007, depth=0.0006,
+                       thread=1.0)),
+        ("line", dict(shape=side_line([(foot_long - 0.085, 0.0), (foot_long - 0.062, 0.024), (foot_long - 0.035, 0.04), (foot_long - 0.01, 0.046)]),
+                      rows=(-0.002, 0.002))),
+        ("line", dict(shape=side_line([(first - 0.002, 0.05), (first + 0.006, 0.026), (first + 0.02, 0.0)]), rows=(0.002,))),
+        ("patch", dict(shape=lambda P: np.where(shoe(P) & (along(P) > foot_long - 0.02),
+                                                 np.maximum(np.abs(across(P) - heel_across) - SHOE_TAB, F.sole + 0.034 - z(P)), 1.0),
+                       lift=0.0006, rows=(0.0018,))),
+    ]
+    out["shoes-boot"] = [sewn_on, toe_cap, back_seam, *stacked]
     # Skirts (the spec's family): seamed at the sides and down the middle behind; jeans ones topstitched, with what
     # _jeans sews on (the middle in front under the fly drawn), placed for each waist.
     out["skirt-plain"] = [seams]
@@ -2689,8 +2941,8 @@ def _details(F):
     outer = SPEC["families"]["outer"]
     lengths = {value: patch for value, _label, patch in outer["options"]["length"]["values"]}
     hip_hem = _height(F, _edge_with(outer["edges"]["hem"], lengths["hip"]["hem"]))
-    foot = hip_hem + SPEC["finishes"]["rib"]["width"] + 0.004
-    pouch = [(-0.085, foot + 0.17), (0.085, foot + 0.17), (0.135, foot + 0.065), (0.135, foot), (-0.135, foot), (-0.135, foot + 0.065)]
+    pouch_foot = hip_hem + SPEC["finishes"]["rib"]["width"] + 0.004
+    pouch = [(-0.085, pouch_foot + 0.17), (0.085, pouch_foot + 0.17), (0.135, pouch_foot + 0.065), (0.135, pouch_foot), (-0.135, pouch_foot), (-0.135, pouch_foot + 0.065)]
     out["outer-pouch"] = [outer_seams, ("patch", dict(shape=detail.polyline(pouch, infront, closed=True, mirror=False), rows=(0.0025, 0.009)))]
     yoke = F.armpit + 0.025
     topstitched = ("stitch", dict(line="seam", at=(0.003, 0.0095), where=lambda P: ~middle_front(P)))
@@ -2781,7 +3033,7 @@ GARMENTS = {
     # (Shoes: one family, cut from the feet and legs as socks are, a little further off them and with more room at the
     # toes; a sole for each of its `bases`, the cloth under the foot pushed down and out to it.)
     "shoes": dict(make=lambda F, P: _height(F, SPEC["families"]["shoes"]["built"]["top"]) - P[:, 2], toe_room=SHOE_TOE_ROOM,
-                  clear=SHOE_CLEAR, layer=0, pulls=30, seams=dict(socks=True), trim=None, parts=("legs",), apart=True,
+                  clear=SHOE_CLEAR, layer=0, pulls=30, seams=dict(shoes=True), trim=None, parts=("legs",), apart=True,
                   shaped=lambda cloth, F, shaped: soled(cloth, F, shaped)),
     # (Socks: one family, cut from the feet and legs, knitted in the round: only the toe is seamed (drawn); the pieces
     # are laid out apart from their soles and opened up the back of the leg, along lines that aren't drawn.)
@@ -2814,7 +3066,15 @@ SHOE_TOP_FROM = 0.03  # metres over the floor a shoe's toe cap and laces start (
 SHOE_TOE_CAP = 0.05  # metres back from the toes' tip a toe cap's seam runs across
 SHOE_INSTEP = 0.008  # metres out from the foot's line (heel to big toe) the middle of its instep is
 SHOE_LACES = 0.017  # metres either side of it a trainer's eyelets are…
-SHOE_EYELETS = (0.085, 0.145, 5)  # …from and to (metres back from the toes' tip), and how many each side
+SHOE_EYELETS = (0.072, 0.145, 6)  # …from and to (metres back from the toes' tip), and how many each side
+SHOE_EYELET = 0.0028  # metres round an eyelet's ring (its hole 60% of that)
+SHOE_LACE_WIDE = 0.0028  # metres either side of a lace's middle: a flat lace 5.6 mm wide
+SHOE_FACING = 0.007  # metres either side of the row of eyelets a trainer's eyelet facing reaches
+SHOE_TAB = 0.013  # metres either side of the back of the heel a trainer's heel tab reaches
+SHOE_OUTSOLE = 0.006  # metres over its foot a moulded sole's outsole meets its midsole (a line round its side)
+SHOE_HEEL_SEAT = 0.075  # metres forward of the back of the heel a sole's heel ends (a boot's stacked in layers)…
+SHOE_STACK = 0.005  # …each layer this thick
+SHOE_UPPER_FROM = 0.0065  # metres over the floor a trainer's panels' seams reach down to (just over a thick sole)
 SOCK_SOLE = 0.012  # metres over the floor a sock's sole is laid out apart from the rest of it
 SOCK_HEEL = 0.06  # metres forward from the back of the heel a sock's heel is knitted denser
 OUTER_FLARE = 0.06  # metres further out outerwear hangs for each metre under its hips (tailor.carried_down's `angle`)

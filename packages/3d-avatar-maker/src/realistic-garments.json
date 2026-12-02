@@ -490,13 +490,13 @@
     "sole_thin": {
       "hugs": false,
       "layers": 1,
-      "width": 0.016,
+      "width": 0.014,
       "says": "A thin sole, its edge stitched to the upper: a flat's or a dress shoe's."
     },
     "sole_thick": {
       "hugs": false,
       "layers": 1,
-      "width": 0.03,
+      "width": 0.031,
       "says": "A thick moulded sole with a line round its side: a trainer's or a boot's."
     },
     "zip": {
@@ -3667,6 +3667,7 @@
           "type": "level",
           "label": "Sole",
           "keep": "above",
+          "metres": true,
           "at": "floor",
           "by": -0.023
         }
@@ -3679,10 +3680,24 @@
       "base": "thick",
       "bases": {
         "thin": {
-          "sole": 0.009
+          "sole": 0.009,
+          "wall": 0.001,
+          "out": 0.0015,
+          "flare": 0,
+          "spring": 0,
+          "toeLonger": 0.012,
+          "toeNarrow": 0.16,
+          "toeLower": 0.15
         },
         "thick": {
-          "sole": 0.022
+          "sole": 0.022,
+          "wall": 0.005,
+          "out": 0.004,
+          "flare": 0.0025,
+          "spring": 0.012,
+          "toeLonger": 0.004,
+          "toeNarrow": 0.05,
+          "toeLower": 0
         }
       },
       "options": {
