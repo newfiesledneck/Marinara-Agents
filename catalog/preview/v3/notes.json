@@ -4,6 +4,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.85",
+          "date": "2026-12-01",
+          "notes": "- Hoods, with 3D Avatar Maker: Clothes 0.2.03: a hoodie and a zip-up hoodie, and any crew-neck sweatshirt or cardigan can have a hood, lying down on the back or up over the head. Up, it turns with the head and the hair goes under it. Its edge is a drawstring channel, which can have a colour of its own.\n- Fixed: crew and V-neck outerwear showed a strip of cloth round the back of the neck, above the neckline.",
+          "highlight": false
+        },
+        {
           "version": "0.1.84",
           "date": "2026-12-01",
           "notes": "- Heels, with 3D Avatar Maker: Clothes: pumps, block heels, heeled ankle boots and heeled knee boots, and a court shoe's cut for any shoe. Any shoe can have a low (5 cm) or high (9 cm) heel, block or stiletto. The feet stand on their toes in them, in the preview, its animations and a saved file.",
@@ -116,12 +122,6 @@
           "date": "2026-11-29",
           "notes": "- In a VRM saved with a toon look, worn patches and frayed edges keep their pale threads.",
           "highlight": false
-        },
-        {
-          "version": "0.1.65",
-          "date": "2026-11-29",
-          "notes": "- Saved avatars keep tears, worn patches and ragged hems, with the skin showing through, in both .glb and .vrm files. Each distressed garment adds about a megabyte to the file.",
-          "highlight": false
         }
       ]
     },
@@ -203,6 +203,12 @@
     },
     "3d-avatar-maker-wardrobe-clothes": {
       "versions": [
+        {
+          "version": "0.2.03",
+          "date": "2026-12-01",
+          "notes": "- Hoods: a hoodie and a zip-up hoodie, and the outerwear's hoods, down or up. Needs 3D Avatar Maker 0.1.85 or later.",
+          "highlight": false
+        },
         {
           "version": "0.2.02",
           "date": "2026-12-01",

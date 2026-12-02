@@ -7,7 +7,7 @@ and choices that go with them. Everything in it was made for the maker's body, b
 a saved avatar wearing it is free to share.
 
 This package holds data only. It has no Home tab, no code and no permissions. It needs **3D Avatar Maker
-0.1.82 or later**. The maker finds it when both are installed.
+0.1.85 or later**. The maker finds it when both are installed.
 
 ## Use it
 
