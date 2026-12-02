@@ -51,6 +51,7 @@ main { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: auto
 .cats .cat { text-align: left; background: transparent; border-color: transparent; min-height: 32px; padding: 5px 10px; }
 .cats .cat[aria-pressed="true"] { background: var(--raised); border-color: var(--accent); font-weight: 600; }
 .pick > .says { margin-bottom: 6px; }
+.cats > .pick { margin: 4px 0 10px; padding: 0 0 0 6px; border-left: 2px solid var(--accent); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
 .grid.small { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); margin: 0 0 8px; }
 .tile { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 4px; min-height: 0; }
@@ -130,7 +131,8 @@ pre.answer { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; 
   .stage .views { gap: 4px; left: 6px; right: 6px; bottom: 6px; }
   .stage .views button, .stage .views select { min-height: 28px; padding: 2px 7px; font-size: 12px; }
   .side, .panel, .panel.wide { width: auto; overflow: visible; border: 0; border-top: 1px solid var(--line); }
-  .cats { flex-direction: row; flex-wrap: wrap; }
+  /* (As tall as what's in them: the window scrolls, so a row squeezed to fit it left its last items over the next.) */
+  .side, .panel { min-height: auto; }
   .row { grid-template-columns: 96px minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }

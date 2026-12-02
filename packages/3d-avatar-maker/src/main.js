@@ -369,8 +369,18 @@ function mount(element, props) {
     store.write(LAST_KEY, state.owner ? { type: state.owner.type, id: state.owner.id } : null);
   }
 
-  /** Builds the figure for the look as it stands and shows it; a newer change wins over one still building. */
+  /**
+   * Builds the figure for the look as it stands and shows it; a newer change wins over one still building. One
+   * build at a time: a change made while one is building is built once it's done, the last of them only.
+   */
+  let busy = false;
+  let again = false;
   async function rebuildFigure() {
+    if (busy) {
+      again = true;
+      return;
+    }
+    busy = true;
     const turn = ++state.building;
     try {
       const figure = await createAvatar(state.look);
@@ -395,6 +405,12 @@ function mount(element, props) {
       note.className = "note bad";
       note.textContent =
         "The avatar's files couldn't be loaded. If you just installed or updated 3D Avatar Maker, reload the page and try again.";
+    } finally {
+      busy = false;
+      if (again && !destroyed) {
+        again = false;
+        void rebuildFigure();
+      }
     }
   }
 

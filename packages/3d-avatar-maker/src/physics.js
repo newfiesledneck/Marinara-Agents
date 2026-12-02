@@ -14,11 +14,11 @@
 
 /** The parts that can move: [the look's field, its name, what moves]. */
 export const PHYSICS_PARTS = [
-  ["hair", "Hair", "Hair that hangs below the head swings as the head and body move."],
-  ["bust", "Bust", "The breasts sway a little as the body moves, and the arms push them."],
-  ["butt", "Buttocks", "The buttocks shake a little as the hips move."],
-  ["skirt", "Skirts", "A skirt, and a dress below the waist, swings as the hips turn and the legs push it."],
-  ["tail", "Tail", "A tail swings as the hips move, and the legs push it aside."],
+  ["hair", "Hair physics", "Swings with motion."],
+  ["bust", "Bust physics", "Sways with motion."],
+  ["butt", "Buttock physics", "Moves with the hips."],
+  ["skirt", "Cloth physics", "Skirts and dresses swing with motion."],
+  ["tail", "Tail physics", "Swings with motion."],
 ];
 /** The amount's range, and the amount a part has unless the look says otherwise. */
 export const PHYSICS_AMOUNT = [0, 2];

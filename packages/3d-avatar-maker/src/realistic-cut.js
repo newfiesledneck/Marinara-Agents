@@ -130,27 +130,85 @@ export function tearOf(entry) {
 }
 const TUCK_UNDER = 0.015; // metres under the top of the waistband a tucked-in top is cut (variantOf `tuck`)
 const SLIT_WIDE = 0.007; // metres either side of a slit's line at its foot: a narrow V, the two edges nearly meeting
+// Where a split is (an edge's `splitAt`): each of its places, [angle, which]. Round the body from its middle in front
+// (the figure's left positive) for a hem; round each leg from its outside (in front negative) for pants' legs, the
+// left and right only on that leg.
+const SPLIT_ROUND = {
+  front: [[0, "front"]],
+  back: [[Math.PI, "back"]],
+  front_back: [
+    [0, "front"],
+    [Math.PI, "back"],
+  ],
+  left: [[Math.PI / 2, "side"]],
+  right: [[-Math.PI / 2, "side"]],
+  sides: [
+    [Math.PI / 2, "side"],
+    [-Math.PI / 2, "side"],
+  ],
+};
+const SPLIT_LEG = {
+  front: [[-Math.PI / 2, "front"]],
+  back: [[Math.PI / 2, "back"]],
+  front_back: [
+    [-Math.PI / 2, "front"],
+    [Math.PI / 2, "back"],
+  ],
+  left: [[0, "side"]],
+  right: [[0, "side"]],
+  sides: [[0, "side"]],
+};
+/** How far round from angle `c` angle `a` is (radians, 0…π). */
+const roundFrom = (a, c) => Math.abs(Math.atan2(Math.sin(a - c), Math.cos(a - c)));
+// Metres under the edge a split rises to that it stops, clear of that edge's band; and how long a split is, as
+// made, of the way up to there (a look's `splitHeight`, 0 to 1).
+const SPLIT_UNDER = 0.035;
+export const SPLIT_USUAL = 0.5;
+
+/**
+ * How high a split at `which` ("front", "back" or "side") can rise, metres: to the edge above it (`edge.splitTo`):
+ * "waistband", the garment's own top edge (pants', a skirt's); "waist"; or "top", a top's or a dress's neckline in
+ * front and behind and its armhole at the sides. SPLIT_UNDER under it.
+ */
+function splitTop(marks, edge, edges, which) {
+  const to = edge.splitTo ?? "waistband";
+  let top = marks.heights.waist;
+  if (to === "waistband" && edges?.top?.type === "level") top = heightOf(marks, edges.top);
+  if (to === "top") {
+    const { neck, arm } = edges ?? {};
+    if (which === "side") top = marks.heights.armpit - (arm && !(arm.sleeve > 0) ? (arm.drop ?? 0) : 0);
+    else if (neck?.shape === "level") top = heightOf(marks, neck);
+    else top = marks.heights.shoulder - ((which === "back" ? neck?.back : neck?.front) ?? 0.06);
+  }
+  return top - SPLIT_UNDER;
+}
 
 /**
  * A hem's split (`edge.splitShape`: "slit", a narrow V, or "arch", a rounded arch whose foot eases into the hem), as
- * a function of how far round the body or the leg a point is from the split's middle (`s`, metres) and how far the
- * point is from the body's or the leg's middle (`round`), giving how far over the hem the edge is there;
- * `splitHeight` metres tall, or with `splitTo` up to that landmark (the hips). Its foot is the shape's own width
- * either side (SLIT_WIDE, SPLIT_WIDE) at `splitWidth` 0, widening to a quarter of the way round at 1, as far as the
- * middle in front and behind from a side's split: the split's two sides then rise from there. Null for none.
- * `height`: the hem's.
+ * a function of how far round the body or the leg a point is from the split's middle (`s`, metres), how far the
+ * point is from the body's or the leg's middle (`round`) and which place it's at (`which`, SPLIT_ROUND's), giving
+ * how far over the hem the edge is there: `splitShare` of the way from the hem up to the edge above it (splitTop).
+ * Its foot is the shape's own width either side (SLIT_WIDE, SPLIT_WIDE) at `splitWidth` 0, widening to a quarter of
+ * the way round at 1, as far as the middle in front and behind from a side's split: the split's two sides then rise
+ * from there. Null for none. `height`: the hem's; `edges`: the garment's.
  */
-function splitOf(marks, edge, height) {
+function splitOf(marks, edge, height, edges) {
   if (!edge.splitShape || edge.splitShape === "none") return null;
-  const tall = edge.splitTo ? Math.max(0, marks.heights[edge.splitTo] - height) : (edge.splitHeight ?? 0);
-  if (!(tall > 0)) return null;
+  const share = edge.splitShare ?? SPLIT_USUAL;
+  if (!(share > 0)) return null;
+  const tall = Object.fromEntries(
+    ["front", "back", "side"].map((which) => [
+      which,
+      Math.max(0, splitTop(marks, edge, edges, which) - height) * share,
+    ]),
+  );
   const own = edge.splitShape === "slit" ? SLIT_WIDE : (edge.splitWide ?? SPLIT_WIDE);
   const widen = edge.splitWidth ?? 0;
   const wideAt = (round) => own + widen * Math.max(0, (round * Math.PI) / 2 - own);
-  if (edge.splitShape === "slit") return (s, round) => tall * Math.max(0, 1 - s / wideAt(round));
-  return (s, round) => {
+  if (edge.splitShape === "slit") return (s, round, which) => tall[which] * Math.max(0, 1 - s / wideAt(round));
+  return (s, round, which) => {
     const g = 1 - (s / wideAt(round)) ** 2;
-    return tall * Math.sqrt((g + Math.hypot(g, SPLIT_FOOT)) / 2);
+    return tall[which] * Math.sqrt((g + Math.hypot(g, SPLIT_FOOT)) / 2);
   };
 }
 // A leg cut that rises up the leg near the crotch (EDGES.leg: a hem within GAP_SHORT under the crotch, rising in
@@ -291,7 +349,7 @@ const BIB_SLIT_OVER = 0.03;
 export const EDGES = {
   // A level line round the body, dipping at the middle in front: a waistband. Keeps what's under it, or with `keep`
   // "above", what's over it (a top's hem).
-  level(marks, edge) {
+  level(marks, edge, edges) {
     const height = heightOf(marks, edge);
     const dip = edge.dip ?? 0;
     const backDip = edge.backDip ?? 0;
@@ -308,9 +366,9 @@ export const EDGES = {
         (dip * front + backDip * (1 - front)) * middle
       );
     };
-    // (A hem's split: round the body from its middle in front, `splitAt` the sides, the front or the back.)
-    const split = edge.keep === "above" ? splitOf(marks, edge, height) : null;
-    const centre = { sides: Math.PI / 2, front: 0, back: Math.PI }[edge.splitAt ?? "sides"];
+    // (A hem's split: round the body from its middle in front, at each of its `splitAt`'s places.)
+    const split = edge.keep === "above" ? splitOf(marks, edge, height, edges) : null;
+    const places = SPLIT_ROUND[edge.splitAt] ?? SPLIT_ROUND.sides;
     return {
       inside: (x, y, z) => {
         const dy = y - interp(marks.middle, "y", z);
@@ -318,8 +376,9 @@ export const EDGES = {
         // (A ragged hem runs up and down round the body.)
         const ragged = edge.ragged ? edge.ragged * raggedWave(Math.atan2(x, -dy) * round) : 0;
         if (!split) return sign * (height + shape(x, y, z) + ragged - z);
-        const from = Math.abs(Math.abs(Math.atan2(x, -dy)) - centre) * round;
-        return sign * (height + shape(x, y, z) + split(from, round) + ragged - z);
+        const angle = Math.atan2(x, -dy);
+        const rise = Math.max(...places.map(([c, which]) => split(roundFrom(angle, c) * round, round, which)));
+        return sign * (height + shape(x, y, z) + rise + ragged - z);
       },
       along: (x, y, z) => {
         const dy = y - interp(marks.middle, "y", z);
@@ -362,7 +421,7 @@ export const EDGES = {
   // the hip: from behind, a line from the crotch up and out, so no cloth is left under the buttock between the
   // thighs); and `side`, a dolphin short's split, a rounded arch up the outside of each leg, `sideWide` metres round
   // the leg either side of its top, its foot eased into the hem. Keeps what's over it.
-  leg(marks, edge) {
+  leg(marks, edge, edges) {
     const height = heightOf(marks, edge);
     const side = edge.side ?? 0;
     const sideWide = edge.sideWide ?? SPLIT_WIDE;
@@ -380,8 +439,10 @@ export const EDGES = {
     const crotch = marks.heights.crotch;
     const cutHigh = (front > 0 || back > 0) && height > crotch - GAP_SHORT;
     // (Its split: a dolphin short's `side`, or a hem's split, round each leg from its outside, its front or its back.)
-    const splitLeg = side ? (s) => side * arch(s) : splitOf(marks, edge, height);
-    const legCentre = { sides: 0, front: -Math.PI / 2, back: Math.PI / 2 }[edge.splitAt ?? "sides"];
+    const splitLeg = side ? (s) => side * arch(s) : splitOf(marks, edge, height, edges);
+    const legPlaces = SPLIT_LEG[edge.splitAt] ?? SPLIT_LEG.sides;
+    // (The left or the right: that leg's only, the figure's left at +x.)
+    const legSide = { left: 1, right: -1 }[edge.splitAt] ?? 0;
     return {
       inside: (x, y, z) => {
         const behind = smoothstep(-BACK_EASE, BACK_EASE, y - legY(z));
@@ -391,7 +452,10 @@ export const EDGES = {
           front * (1 - behind) * (1 - Math.exp(-Math.abs(x) / FRONT_SPREAD)) +
           back * behind * (1 - Math.exp(-(Math.abs(x) + cleft) / BACK_SPREAD));
         const round = Math.hypot(Math.abs(x) - legX(z), y - legY(z));
-        const split = splitLeg ? splitLeg(Math.abs(angleOf(x, y, z) - legCentre) * round, round) : 0;
+        const split =
+          splitLeg && (!legSide || Math.sign(x) === legSide)
+            ? Math.max(...legPlaces.map(([c, which]) => splitLeg(roundFrom(angleOf(x, y, z), c) * round, round, which)))
+            : 0;
         // (A ragged hem runs up and down round the leg.)
         const ragged = edge.ragged ? edge.ragged * raggedWave(angleOf(x, y, z) * round) : 0;
         const legs = z - (height + rise + split + ragged);
@@ -640,7 +704,7 @@ const HOOD_FRONT_STEEP = 10;
 export function variantOf(
   familyName,
   options = {},
-  { hemWidth = 1, splitWidth = 0, tuck = null, ragged = false, tears = [] } = {},
+  { hemWidth = 1, splitWidth = 0, splitHeight = SPLIT_USUAL, tuck = null, ragged = false, tears = [] } = {},
 ) {
   const family = GARMENTS.families[familyName];
   if (!family?.edges) return null;
@@ -688,10 +752,12 @@ export function variantOf(
     .map((option) => `${option}=${options[option] ?? ""}`)
     .join(",")}`;
   const file = family.bases ? `${familyName}-${base}` : familyName;
-  // (A split's foot widened by `splitWidth`, a look's, 0 to 1: splitOf.)
-  if (splitWidth > 0)
-    for (const edge of Object.values(edges))
-      if (edge.splitShape && edge.splitShape !== "none") edge.splitWidth = splitWidth;
+  // (A split's foot widened by `splitWidth`, and how long it is by `splitHeight`, a look's, 0 to 1 each: splitOf.)
+  for (const edge of Object.values(edges))
+    if (edge.splitShape && edge.splitShape !== "none") {
+      if (splitWidth > 0) edge.splitWidth = splitWidth;
+      edge.splitShare = splitHeight;
+    }
   // (Tucked in, a top: its hem cut along the waistband of what's worn below it, `tuck` (that edge's parameters),
   // TUCK_UNDER under its top, where the band covers it, with no split: realistic-clothes.js wornOf.)
   if (tuck && edges.hem?.type === "level")
@@ -722,7 +788,7 @@ export function variantOf(
   );
   const distressKey = `${ragged && hems.length ? ",ragged" : ""}${torn.length ? `,tears=${tearKey.join("+")}` : ""}`;
   // (Its hems and bands as wide as their finishes say, times `hemWidth`, a look's: looks.js HEM_WIDTH.)
-  const splitKey = `${splitWidth > 0 ? `,splitWidth=${splitWidth}` : ""}${tuckKey}${distressKey}`;
+  const splitKey = `${splitWidth > 0 ? `,splitWidth=${splitWidth}` : ""},splitHeight=${splitHeight}${tuckKey}${distressKey}`;
   // (Its finishes in the order of the edges' numbers in a point's hem: its edges', then what's sewn on's, sewOn.)
   const finishes = [
     ...Object.keys(edges).map((edge) => finish[edge]),

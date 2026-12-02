@@ -55,7 +55,7 @@ import {
   TINT,
 } from "./looks.js";
 import { PHYSICS_AMOUNT, PHYSICS_PARTS, physicsOf } from "./physics.js";
-import { TEAR_KINDS, TEAR_SHIFT, TEAR_SIZE, TEAR_SPOTS, tearOf, variantOf } from "./realistic-cut.js";
+import { SPLIT_USUAL, TEAR_KINDS, TEAR_SHIFT, TEAR_SIZE, TEAR_SPOTS, tearOf, variantOf } from "./realistic-cut.js";
 import { lookIsOn } from "./look.js";
 import { thumbStyle } from "./thumbs.js";
 import { accessoriesIn } from "./packs.js";
@@ -141,7 +141,8 @@ function select(options, value, onPick, label) {
 
 /**
  * A slider on a track from `least` to `most`, with what its ends are under it and a number box beside it.
- * `onInput` hears every move (the figure follows the thumb), with the value the look keeps. The box shows the
+ * `onInput` hears the value the look keeps once the thumb is let go (the box follows it as it's dragged): built
+ * on every move, the avatar was rebuilt again and again under the thumb, and dragging lagged. The box shows the
  * track's place as `toBox` gives it (a hundredth of the track each, so −100 to 100 or 0 to 100); a number typed
  * in it is read back by `fromBox`, kept to the track's ends and applied as a drag would be. `onReset` puts this
  * slider back where it starts (its own button beside the box).
@@ -171,8 +172,8 @@ function slider({
     "aria-describedby": `${id}-says`,
     oninput: () => {
       box.value = toBox(Number(control.value));
-      onInput(Number(control.value));
     },
+    onchange: () => onInput(Number(control.value)),
   });
   const box = h("input", {
     type: "number",
@@ -271,7 +272,8 @@ function colours(name, list, current, onPick, says = "") {
     value: hexText(current ?? list[0]?.[0] ?? 0x808080),
     title: `${name}: a colour of your own`,
     "aria-label": `${name}: a colour of your own`,
-    oninput: () => onPick(hexNumber(own.value), false),
+    // (Once the colour is picked, not as it's dragged round the picker: each colour rebuilt the avatar.)
+    onchange: () => onPick(hexNumber(own.value), false),
   });
   box.append(own);
   return h(
@@ -516,13 +518,13 @@ export function createPanel(actions) {
             checked: now.on,
             onchange: (event) => set({ on: event.target.checked }, true),
           }),
-          ` ${name} on springs. ${says} Unticked, nothing of this moves, and the spring bones for it are left out of the avatar and its saved file.`,
+          ` ${name}: ${says}`,
         ),
         now.on
           ? slider({
-              name: `${name}: how far`,
-              says: `How far it moves. The spring that holds it is that many times as soft, so at the right end it moves about twice as far and at the left end it is held still. In a saved VRM too.`,
-              ends: ["Held still", "Twice as far"],
+              name: `${name} strength`,
+              says: "How freely it moves, in a saved VRM too.",
+              ends: ["Stiff", "Loose"],
               least: PHYSICS_AMOUNT[0],
               most: PHYSICS_AMOUNT[1],
               at: now.amount,
@@ -634,7 +636,22 @@ export function createPanel(actions) {
                       says,
                     ),
                   ),
-                // (How wide a split is at its foot, when it has one: realistic-cut.js splitOf `splitWidth`.)
+                // (How long a split is, and how wide at its foot, when it has one: realistic-cut.js splitOf.)
+                chosen.split && chosen.split !== "none"
+                  ? slider({
+                      name: `${label}: split length`,
+                      says:
+                        slot === "bottom"
+                          ? "How far up the split goes, from the hem to just under the waistband."
+                          : "How far up the split goes, from the hem to just under the edge above it: the neckline in front and behind and the armhole at the sides (on a dress, the waist unless Split up to says the top).",
+                      ends: ["Short", "To the top"],
+                      least: 0,
+                      most: 1,
+                      at: worn.splitHeight ?? preset.splitHeight ?? SPLIT_USUAL,
+                      onInput: (value) => put({ ...worn, splitHeight: Math.round(value * 100) / 100 }, false),
+                      onReset: () => put({ ...worn, splitHeight: undefined }),
+                    })
+                  : null,
                 chosen.split && chosen.split !== "none"
                   ? slider({
                       name: `${label}: split width`,
@@ -1760,17 +1777,19 @@ export function createPanel(actions) {
   }
 
   /** A button for each of `list`'s categories, the one shown pressed; picking one draws the tab again. */
-  const categoryButtons = (tab, list, current) =>
+  /** The tab's categories, the one picked opened in place: its pictures (`open`) right under its name. */
+  const categoryButtons = (tab, list, current, open) =>
     h(
       "div",
       { class: "cats", role: "group", "aria-label": "Categories" },
-      ...list.map((each) =>
+      ...list.flatMap((each) => [
         h(
           "button",
           {
             type: "button",
             class: "cat",
             "aria-pressed": String(each === current),
+            "aria-expanded": open ? String(each === current) : undefined,
             onclick: () => {
               picked.set(tab, each.id);
               render(lastInfo);
@@ -1778,7 +1797,8 @@ export function createPanel(actions) {
           },
           each.label,
         ),
-      ),
+        each === current ? open : null,
+      ]),
     );
 
   function render(info) {
@@ -1807,9 +1827,13 @@ export function createPanel(actions) {
     const ready = Boolean(info.filled && info.choices);
     const list = ready ? (CATEGORIES[info.tab]?.(info) ?? null) : null;
     const category = list ? (list.find((each) => each.id === picked.get(info.tab)) ?? list[0]) : null;
-    // (Drawn again on the same category, the columns keep their scroll; on another, they start at the top.)
+    // (Drawn again on the same category, the columns keep their scroll; on another, the controls start at the top and
+    // the categories, on the same tab, stay where they were, the one picked opened in place.)
     const key = `${info.tab}/${category?.id ?? ""}`;
-    const [sideScroll, scroll] = key === shown ? [side.scrollTop, element.scrollTop] : [0, 0];
+    const moved = key !== shown;
+    const sameTab = (shown ?? "").split("/")[0] === info.tab;
+    const [sideScroll, scroll] =
+      key === shown ? [side.scrollTop, element.scrollTop] : [sameTab ? side.scrollTop : 0, 0];
     shown = key;
     side.hidden = !list;
     element.classList.toggle("wide", !list);
@@ -1819,18 +1843,16 @@ export function createPanel(actions) {
       element.replaceChildren(statusLine, ...(section ? section(info) : []).filter(Boolean));
     } else {
       const made = category.build();
+      const pick = made.grid
+        ? h(
+            "div",
+            { class: "pick" },
+            made.grid.says ? h("p", { class: "says" }, made.grid.says) : null,
+            made.grid.element,
+          )
+        : null;
       side.replaceChildren(
-        ...[
-          list.length > 1 ? categoryButtons(info.tab, list, category) : null,
-          made.grid
-            ? h(
-                "div",
-                { class: "pick" },
-                made.grid.says ? h("p", { class: "says" }, made.grid.says) : null,
-                made.grid.element,
-              )
-            : null,
-        ].filter(Boolean),
+        ...[list.length > 1 ? categoryButtons(info.tab, list, category, pick) : pick].filter(Boolean),
       );
       element.replaceChildren(
         ...[
@@ -1855,6 +1877,8 @@ export function createPanel(actions) {
     }
     side.scrollTop = sideScroll;
     element.scrollTop = scroll;
+    // (A category just picked: its name in view, its pictures opening under it.)
+    if (moved && sameTab) side.querySelector('.cat[aria-pressed="true"]')?.scrollIntoView({ block: "nearest" });
   }
 
   function setStatus(text, bad = false) {

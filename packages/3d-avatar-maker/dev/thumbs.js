@@ -5,10 +5,10 @@
 //
 //   /thumbs                 every sheet
 //   /thumbs?kinds=hair,beards   only the sheets named
+//   /thumbs?kinds=clothes&only=bra,trainers   a trial sheet of only those (kept as trial-<kind>.png)
 //
 // For development only; not part of the package.
 import {
-  Box3,
   DirectionalLight,
   HemisphereLight,
   PerspectiveCamera,
@@ -24,11 +24,11 @@ import {
   BUILT_IN_PRESETS,
   checkLook,
   garmentPreset,
+  kindOf,
   makeupPreset,
   NEUTRAL_LOOK,
   racePatch,
   REALISTIC_CLOTHES,
-  REALISTIC_GARMENTS,
 } from "../src/looks.js";
 import { SHEET_ACROSS, SHEETS, TILE } from "../src/thumbs.js";
 
@@ -36,6 +36,7 @@ setKitBase("/kit/");
 const said = document.getElementById("said");
 const asked = new URLSearchParams(location.search);
 const kinds = asked.get("kinds")?.split(",") ?? Object.keys(SHEETS);
+const only = asked.get("only")?.split(",");
 
 // (Each tile is drawn at twice its size and halved, for smooth edges.)
 const DRAWN = TILE * 2;
@@ -76,9 +77,13 @@ function lookOf(over, drop = []) {
   return checkLook(look);
 }
 
-/** The figure for `look`, posed and with its pictures loaded; `frame(figure)` aims the camera; the drawn tile. */
-async function tileOf(look, frame) {
+/**
+ * The figure for `look`, posed and with its pictures loaded; `frame(figure)` aims the camera; the drawn tile. With
+ * `alone`, only what's worn is drawn: the body, its hair and face hidden, as a garment is shown in a shop.
+ */
+async function tileOf(look, frame, alone = false) {
   const figure = await createAvatar(look);
+  if (alone) figure.object.traverse((part) => part.isMesh && !part.name.startsWith("cloth-") && (part.visible = false));
   scene.add(figure.object);
   await texturesReady();
   await new Promise((resolve) => setTimeout(resolve, 400));
@@ -97,42 +102,55 @@ async function tileOf(look, frame) {
 }
 
 const HEAD = (figure) => boneAt(figure, "head");
-const LONG_HAIR = new Set(["back", "eve", "curly", "lob", "fringe", "wavy", "braid"]);
 const TAILS = new Set(["ponytail", "low_ponytail", "braid", "bun", "twin_tails"]);
-const [first, bearded] = [BUILT_IN_PRESETS[0].look, BUILT_IN_PRESETS[7].look];
+// (Every face's figure in a plain T-shirt, and a whole figure in leggings too: no tile shows it bare.)
+const SHIRT = { top: { item: "fitted_tee", colour: 0xe4e1da } };
+const DRESSED = { ...SHIRT, bottom: { item: "leggings", colour: 0x2b2b31 } };
+const [first, bearded] = [
+  { ...BUILT_IN_PRESETS[0].look, realWear: SHIRT },
+  { ...BUILT_IN_PRESETS[7].look, realWear: SHIRT },
+];
+/**
+ * Each kind's frame (or else its family's) on its garments shown alone, heights from the figure's bones: the same
+ * for every garment of a kind, so its tiles are one size: [low, high]. Dresses and skirts to the calf, so a
+ * minidress isn't lost in a maxi's frame.
+ */
+const FRAMES = {
+  top: (b) => [b.hips - 0.2, b.shoulder + 0.09],
+  tshirt: (b) => [b.hips - 0.2, b.shoulder + 0.09],
+  outer: (b) => [b.hips - 0.2, b.shoulder + 0.09],
+  dress: (b) => [b.knee - 0.16, b.shoulder + 0.09],
+  onepiece: (b) => [b.hips - 0.2, b.shoulder + 0.09],
+  jumpsuit: (b) => [0.02, b.shoulder + 0.09],
+  overalls: (b) => [0.02, b.shoulder + 0.09],
+  skirt: (b) => [b.knee - 0.16, b.hips + 0.2],
+  pants: (b) => [0.02, b.hips + 0.2],
+  joggers: (b) => [0.02, b.hips + 0.2],
+  bra: (b) => [b.shoulder - 0.3, b.shoulder + 0.06],
+  panties: (b) => [b.hips - 0.2, b.hips + 0.16],
+  socks: (b) => [0, b.hips - 0.04],
+  shoes: () => [0, 0.42],
+};
 
 /** How each kind's tiles are made: value → a canvas `TILE` square. */
 const MAKERS = {
   // (Head and shoulders, three-quarters.)
   presets: (value) =>
-    tileOf(lookOf(BUILT_IN_PRESETS[Number(value)].look), (figure) => {
+    tileOf(lookOf({ ...BUILT_IN_PRESETS[Number(value)].look, realWear: SHIRT }), (figure) => {
       const head = HEAD(figure);
       aim({ low: head.y - 0.2, high: head.y + 0.24, x: head.x, z: head.z, turn: 0.4 });
     }),
-  // (The first preset's face with each style: wider for long styles, turned further for those tied behind.)
+  // (The first preset's face with each style, every style in one frame, turned further for those tied behind.)
   hair: (value) =>
     tileOf(lookOf({ ...first, realHair: value }), (figure) => {
       const head = HEAD(figure);
-      const long = LONG_HAIR.has(value);
-      aim({
-        low: head.y - (long ? 0.3 : 0.14),
-        high: head.y + (long ? 0.22 : 0.24),
-        x: head.x,
-        z: head.z,
-        turn: TAILS.has(value) ? 0.95 : 0.55,
-      });
+      aim({ low: head.y - 0.3, high: head.y + 0.24, x: head.x, z: head.z, turn: TAILS.has(value) ? 0.95 : 0.55 });
     }),
   // (The bearded preset with each beard, close on the jaw; no stubble, so "None" is a bare chin.)
   beards: (value) =>
     tileOf(lookOf({ ...bearded, realBeard: value === "none" ? undefined : value }, ["stubble"]), (figure) => {
       const head = HEAD(figure);
-      aim({
-        low: head.y - (value === "long" ? 0.2 : 0.08),
-        high: head.y + 0.16,
-        x: head.x,
-        z: head.z,
-        turn: 0.5,
-      });
+      aim({ low: head.y - 0.2, high: head.y + 0.16, x: head.x, z: head.z, turn: 0.5 });
     }),
   // (The first preset as each race, the whole figure, turned so a tail shows; every race in the same frame, so
   // the heights show.)
@@ -144,6 +162,7 @@ const MAKERS = {
       realShape: { ...first.realShape, ...patch.realShape },
       colours: { ...first.colours, ...patch.colours },
       realHair: "bun",
+      realWear: DRESSED,
     };
     return tileOf(lookOf(look), (figure) => {
       const head = HEAD(figure);
@@ -178,28 +197,35 @@ const MAKERS = {
       aim({ low: head.y + 0.02, high: head.y + 0.2, x: head.x, z: head.z, turn: 0.25 });
     });
   },
-  // (Each garment alone on a plain female build in its painted underwear, framed on the garment itself; overalls,
-  // which are worn over a top, over a white tank top.)
+  // (Each garment alone, the body hidden, in its family's frame: every garment of a family the same size.)
   clothes: (value) => {
     const [, , slot] = REALISTIC_CLOTHES.find(([name]) => name === value);
-    const overTop = REALISTIC_GARMENTS.families[garmentPreset(value)?.family]?.overTop;
-    const realWear = { [slot]: { item: value }, ...(overTop ? { top: { item: "tank_top", colour: 0xf2f0ea } } : {}) };
-    return tileOf(lookOf({ realHair: "bun", realWear }), (figure) => {
-      const box = new Box3();
-      figure.object.traverse((part) => {
-        if (part.isMesh && part.name.startsWith(`cloth-${value}`)) box.expandByObject(part, true);
-      });
-      const hips = boneAt(figure, "hips");
-      if (box.isEmpty()) return aim({ low: hips.y - 0.4, high: hips.y + 0.4, x: hips.x, z: hips.z });
-      // (A small garment gets a little of the body round it; a pair of low socks or shoes, both feet.)
-      const span = Math.max(
-        box.max.y - box.min.y,
-        slot === "socks" || slot === "shoes" ? box.max.x - box.min.x : 0,
-        0.3,
-      );
-      const middle = (box.max.y + box.min.y) / 2;
-      aim({ low: middle - span / 2, high: middle + span / 2, x: hips.x, z: hips.z, turn: 0.35, margin: 1.15 });
-    });
+    const family = garmentPreset(value)?.family;
+    return tileOf(
+      lookOf({ realHair: "bun", realWear: { [slot]: { item: value } } }),
+      (figure) => {
+        const hips = boneAt(figure, "hips");
+        const bones = {
+          hips: hips.y,
+          shoulder: boneAt(figure, "leftUpperArm").y,
+          knee: boneAt(figure, "leftLowerLeg").y,
+        };
+        const [low, high] = (FRAMES[kindOf(value)?.[0]] ?? FRAMES[family] ?? FRAMES.top)(bones);
+        // (Shoes and socks: both feet across, a little of each side from the front.)
+        const feet = slot === "shoes" || slot === "socks";
+        const span = Math.max(high - low, feet ? 0.5 : 0);
+        const middle = (low + high) / 2;
+        aim({
+          low: middle - span / 2,
+          high: middle + span / 2,
+          x: hips.x,
+          z: hips.z,
+          turn: feet ? 0.5 : 0.35,
+          margin: 1.06,
+        });
+      },
+      true,
+    );
   },
   // (A quarter of the fabric's strip enlarged so the weave shows: its colour third, its grey stretched to show the
   // weave, in one cloth colour, lit by its relief third from the upper left; mid grey shows through the holes of
@@ -252,8 +278,8 @@ async function keep(canvas, name, type, quality) {
 async function main() {
   const kept = [];
   for (const kind of kinds) {
-    const list = SHEETS[kind];
-    if (!list) continue;
+    const list = only ? SHEETS[kind]?.filter((value) => only.includes(value)) : SHEETS[kind];
+    if (!list?.length) continue;
     const sheet = document.createElement("canvas");
     sheet.width = SHEET_ACROSS * TILE;
     sheet.height = Math.ceil(list.length / SHEET_ACROSS) * TILE;
@@ -262,7 +288,7 @@ async function main() {
       said.textContent = `Drawing ${kind}: ${value} (${at + 1} of ${list.length})…`;
       context.drawImage(await MAKERS[kind](value), (at % SHEET_ACROSS) * TILE, Math.floor(at / SHEET_ACROSS) * TILE);
     }
-    await keep(sheet, `realistic-thumbs-${kind}.webp`, "image/webp", 0.9);
+    if (!only) await keep(sheet, `realistic-thumbs-${kind}.webp`, "image/webp", 0.9);
     // (The same on grey with each tile's value, to look over.)
     const check = document.createElement("canvas");
     check.width = sheet.width;
@@ -276,7 +302,7 @@ async function main() {
     list.forEach((value, at) =>
       look.fillText(value, (at % SHEET_ACROSS) * TILE + 3, Math.floor(at / SHEET_ACROSS) * TILE + 12),
     );
-    await keep(check, `thumbs-${kind}.png`, "image/png");
+    await keep(check, only ? `trial-${kind}.png` : `thumbs-${kind}.png`, "image/png");
     document.body.append(check);
     kept.push(kind);
   }

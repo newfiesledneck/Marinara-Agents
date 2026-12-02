@@ -20,7 +20,7 @@
 //     makeup: { eyeshadow: { colour, amount }, eyeliner, blush, lipstick: { amount } },  MAKEUP_LAYERS
 //     stubble: { shape, density, colour },  stubble painted on the skin (STUBBLE)
 //     toenails, realBare,              painted toenails or not; its painted underwear off
-//     realWear: { slot: { item, options, colour, colour2, blend, trims, fabric, thickness, hemThickness, hemWidth, splitWidth, fit } },
+//     realWear: { slot: { item, options, colour, colour2, blend, trims, fabric, thickness, hemThickness, hemWidth, splitWidth, splitHeight, fit } },
 //                                      its clothes (docs/GARMENTS.md)
 //     physics: { part: { on, amount } },  what moves on springs (physics.js)
 //     preset }                         the name of the preset it began from
@@ -127,9 +127,10 @@ export function checkLook(raw) {
       if (isRecord(entry.options)) {
         // (Pants' old Sides, a split up the sides, is a short rounded arch at the sides now.)
         const given =
-          entry.options.sides === "split"
-            ? { ...entry.options, split: "arch", splitAt: "sides", splitHeight: "short" }
-            : entry.options;
+          entry.options.sides === "split" ? { ...entry.options, split: "arch", splitAt: "sides" } : entry.options;
+        // (A split's height was a choice of four; it's a length now, of the way up to the edge above it.)
+        const height = OLD_SPLIT_HEIGHTS[given.splitHeight];
+        if (height !== undefined && !Number.isFinite(entry.splitHeight)) worn[slot].splitHeight = height;
         const options = {};
         for (const [option, { values }] of optionsOf(garmentPreset(item[0]).family))
           if (values.some(([value]) => value === given[option])) options[option] = given[option];
@@ -147,6 +148,9 @@ export function checkLook(raw) {
       // (And how wide its split's foot is, 0 (the split's own) to 1 (to the middle in front and behind): realistic-cut.js splitOf.)
       if (Number.isFinite(entry.splitWidth) && entry.splitWidth > 0)
         worn[slot].splitWidth = Math.round(Math.min(1, entry.splitWidth) * 100) / 100;
+      // (And how long it is, 0 to 1 of the way up to the edge above it: realistic-cut.js splitTop.)
+      if (Number.isFinite(entry.splitHeight))
+        worn[slot].splitHeight = Math.round(Math.max(0, Math.min(1, entry.splitHeight)) * 100) / 100;
       // (And how it fits, one of REALISTIC_FITS: a family's that has fits.)
       if (REALISTIC_FITS.some(([fit]) => fit === entry.fit)) worn[slot].fit = entry.fit;
       // (And a top tucked into what's worn below it: realistic-clothes.js wornOf.)
@@ -1057,6 +1061,8 @@ export const REALISTIC_FITS = [
 ];
 /** Where the Realistic body's clothes are worn, inner to outer: [slot, label]. One garment in each. */
 export const REALISTIC_SLOTS = GARMENTS.slots;
+/** A split's old heights (a choice before 0.1.86), each as a length of the way up to the edge above it. */
+const OLD_SPLIT_HEIGHTS = { notch: 0.08, short: 0.2, mid: 0.45, hip: 0.8 };
 /**
  * The Realistic body's clothes, as listed (the spec's presets): [name, label, slot, layer (0 lies on the skin, 1
  * over that, 2 over that, 3 outerwear over all), its fabric unless chosen, its colour unless chosen, what it is]. Each is a family's

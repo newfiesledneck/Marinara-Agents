@@ -1199,7 +1199,8 @@
           "label": "Hem",
           "at": "hips",
           "by": 0.035,
-          "keep": "above"
+          "keep": "above",
+          "splitTo": "top"
         }
       },
       "finish": {
@@ -1544,17 +1545,8 @@
         },
         "splitAt": {
           "label": "Split at",
-          "says": "Where the split is: up each side, at the middle in front, or at the middle behind.",
+          "says": "Where the split is: at the middle in front, behind, both, up the left or the right side, or both sides.",
           "values": [
-            [
-              "sides",
-              "The sides",
-              {
-                "hem": {
-                  "splitAt": "sides"
-                }
-              }
-            ],
             [
               "front",
               "The front",
@@ -1572,46 +1564,40 @@
                   "splitAt": "back"
                 }
               }
-            ]
-          ]
-        },
-        "splitHeight": {
-          "label": "Split height",
-          "says": "How far up the split goes: a small notch, short, halfway, or up to the hip.",
-          "values": [
+            ],
             [
-              "short",
-              "Short",
+              "front_back",
+              "Front and back",
               {
                 "hem": {
-                  "splitHeight": 0.06
+                  "splitAt": "front_back"
                 }
               }
             ],
             [
-              "notch",
-              "A notch",
+              "left",
+              "The left side",
               {
                 "hem": {
-                  "splitHeight": 0.025
+                  "splitAt": "left"
                 }
               }
             ],
             [
-              "mid",
-              "Halfway",
+              "right",
+              "The right side",
               {
                 "hem": {
-                  "splitHeight": 0.14
+                  "splitAt": "right"
                 }
               }
             ],
             [
-              "hip",
-              "Up to the hip",
+              "sides",
+              "Both sides",
               {
                 "hem": {
-                  "splitTo": "hips"
+                  "splitAt": "sides"
                 }
               }
             ]
@@ -1721,7 +1707,8 @@
           "label": "Hem",
           "at": "crotch",
           "by": -0.115,
-          "keep": "above"
+          "keep": "above",
+          "splitTo": "waist"
         }
       },
       "finish": {
@@ -2092,17 +2079,8 @@
         },
         "splitAt": {
           "label": "Split at",
-          "says": "Where the split is: up each side, at the middle in front, or at the middle behind.",
+          "says": "Where the split is: at the middle in front, behind, both, up the left or the right side, or both sides.",
           "values": [
-            [
-              "sides",
-              "The sides",
-              {
-                "hem": {
-                  "splitAt": "sides"
-                }
-              }
-            ],
             [
               "front",
               "The front",
@@ -2120,46 +2098,67 @@
                   "splitAt": "back"
                 }
               }
+            ],
+            [
+              "front_back",
+              "Front and back",
+              {
+                "hem": {
+                  "splitAt": "front_back"
+                }
+              }
+            ],
+            [
+              "left",
+              "The left side",
+              {
+                "hem": {
+                  "splitAt": "left"
+                }
+              }
+            ],
+            [
+              "right",
+              "The right side",
+              {
+                "hem": {
+                  "splitAt": "right"
+                }
+              }
+            ],
+            [
+              "sides",
+              "Both sides",
+              {
+                "hem": {
+                  "splitAt": "sides"
+                }
+              }
             ]
           ]
         },
-        "splitHeight": {
-          "label": "Split height",
-          "says": "How far up the split goes: a small notch, short, halfway, or up to the hip.",
+        "splitTop": {
+          "label": "Split up to",
+          "says": "How high the split can go at its longest: the waist, or the top (the neckline in front and behind, the armhole at the sides).",
+          "onlyWith": {
+            "split": ["slit", "arch"]
+          },
           "values": [
             [
-              "short",
-              "Short",
+              "waist",
+              "The waist",
               {
                 "hem": {
-                  "splitHeight": 0.06
+                  "splitTo": "waist"
                 }
               }
             ],
             [
-              "notch",
-              "A notch",
+              "top",
+              "The top",
               {
                 "hem": {
-                  "splitHeight": 0.025
-                }
-              }
-            ],
-            [
-              "mid",
-              "Halfway",
-              {
-                "hem": {
-                  "splitHeight": 0.14
-                }
-              }
-            ],
-            [
-              "hip",
-              "Up to the hip",
-              {
-                "hem": {
-                  "splitTo": "hips"
+                  "splitTo": "top"
                 }
               }
             ]
@@ -2217,7 +2216,8 @@
           "label": "Hem",
           "at": "crotch",
           "by": -0.115,
-          "keep": "above"
+          "keep": "above",
+          "splitTo": "waistband"
         }
       },
       "finish": {
@@ -2576,17 +2576,8 @@
         },
         "splitAt": {
           "label": "Split at",
-          "says": "Where the split is: up each side, at the middle in front, or at the middle behind.",
+          "says": "Where the split is: at the middle in front, behind, both, up the left or the right side, or both sides.",
           "values": [
-            [
-              "sides",
-              "The sides",
-              {
-                "hem": {
-                  "splitAt": "sides"
-                }
-              }
-            ],
             [
               "front",
               "The front",
@@ -2604,46 +2595,40 @@
                   "splitAt": "back"
                 }
               }
-            ]
-          ]
-        },
-        "splitHeight": {
-          "label": "Split height",
-          "says": "How far up the split goes: a small notch, short, halfway, or up to the hip.",
-          "values": [
+            ],
             [
-              "short",
-              "Short",
+              "front_back",
+              "Front and back",
               {
                 "hem": {
-                  "splitHeight": 0.06
+                  "splitAt": "front_back"
                 }
               }
             ],
             [
-              "notch",
-              "A notch",
+              "left",
+              "The left side",
               {
                 "hem": {
-                  "splitHeight": 0.025
+                  "splitAt": "left"
                 }
               }
             ],
             [
-              "mid",
-              "Halfway",
+              "right",
+              "The right side",
               {
                 "hem": {
-                  "splitHeight": 0.14
+                  "splitAt": "right"
                 }
               }
             ],
             [
-              "hip",
-              "Up to the hip",
+              "sides",
+              "Both sides",
               {
                 "hem": {
-                  "splitTo": "hips"
+                  "splitAt": "sides"
                 }
               }
             ]
@@ -2682,7 +2667,8 @@
           "at": "ankle",
           "by": 0.035,
           "side": 0,
-          "back": 0
+          "back": 0,
+          "splitTo": "waistband"
         }
       },
       "finish": {
@@ -3189,17 +3175,8 @@
         },
         "splitAt": {
           "label": "Split at",
-          "says": "Where the split is: up each side, at the middle in front, or at the middle behind. On pants, round each leg.",
+          "says": "Where the split is: in front, behind, both, up the outside of the left or the right leg, or both legs.",
           "values": [
-            [
-              "sides",
-              "The sides",
-              {
-                "leg": {
-                  "splitAt": "sides"
-                }
-              }
-            ],
             [
               "front",
               "The front",
@@ -3217,46 +3194,40 @@
                   "splitAt": "back"
                 }
               }
-            ]
-          ]
-        },
-        "splitHeight": {
-          "label": "Split height",
-          "says": "How far up the split goes: a small notch, short, halfway, or up to the hip.",
-          "values": [
+            ],
             [
-              "short",
-              "Short",
+              "front_back",
+              "Front and back",
               {
                 "leg": {
-                  "splitHeight": 0.06
+                  "splitAt": "front_back"
                 }
               }
             ],
             [
-              "notch",
-              "A notch",
+              "left",
+              "The left side",
               {
                 "leg": {
-                  "splitHeight": 0.025
+                  "splitAt": "left"
                 }
               }
             ],
             [
-              "mid",
-              "Halfway",
+              "right",
+              "The right side",
               {
                 "leg": {
-                  "splitHeight": 0.14
+                  "splitAt": "right"
                 }
               }
             ],
             [
-              "hip",
-              "Up to the hip",
+              "sides",
+              "Both sides",
               {
                 "leg": {
-                  "splitTo": "hips"
+                  "splitAt": "sides"
                 }
               }
             ]
@@ -3857,18 +3828,60 @@
           "label": "Heel",
           "says": "A heel under the back of the shoe: none, low (5 cm) or high (9 cm). In a heel the foot stands on its toes, its heel lifted.",
           "values": [
-            ["none", "No heel", { "heel": { "height": 0 } }],
-            ["low", "Low (5 cm)", { "heel": { "height": 0.05 } }],
-            ["high", "High (9 cm)", { "heel": { "height": 0.09 } }]
+            [
+              "none",
+              "No heel",
+              {
+                "heel": {
+                  "height": 0
+                }
+              }
+            ],
+            [
+              "low",
+              "Low (5 cm)",
+              {
+                "heel": {
+                  "height": 0.05
+                }
+              }
+            ],
+            [
+              "high",
+              "High (9 cm)",
+              {
+                "heel": {
+                  "height": 0.09
+                }
+              }
+            ]
           ]
         },
         "heelShape": {
           "label": "Heel shape",
           "says": "A block heel, broad all the way down, or a stiletto, narrowing to a point.",
-          "onlyWith": { "heel": ["low", "high"] },
+          "onlyWith": {
+            "heel": ["low", "high"]
+          },
           "values": [
-            ["block", "Block", { "heel": { "shape": "block" } }],
-            ["stiletto", "Stiletto", { "heel": { "shape": "stiletto" } }]
+            [
+              "block",
+              "Block",
+              {
+                "heel": {
+                  "shape": "block"
+                }
+              }
+            ],
+            [
+              "stiletto",
+              "Stiletto",
+              {
+                "heel": {
+                  "shape": "stiletto"
+                }
+              }
+            ]
           ]
         }
       }
@@ -5722,15 +5735,15 @@
         "length": "micro",
         "style": "sport",
         "split": "arch",
-        "splitAt": "sides",
-        "splitHeight": "short"
+        "splitAt": "sides"
       },
       "fabric": "satin",
       "colour": "#2457d6",
       "trims": {
         "leg": "#f4f4f2"
       },
-      "says": "High-waisted short shorts split up each side, with contrast binding."
+      "says": "High-waisted short shorts split up each side, with contrast binding.",
+      "splitHeight": 0.2
     },
     {
       "name": "skinny_jeans",
@@ -6281,41 +6294,73 @@
       "name": "pumps",
       "label": "Pumps",
       "family": "shoes",
-      "options": { "cut": "court", "sole": "thin", "style": "plain", "heel": "high", "heelShape": "stiletto" },
+      "options": {
+        "cut": "court",
+        "sole": "thin",
+        "style": "plain",
+        "heel": "high",
+        "heelShape": "stiletto"
+      },
       "fabric": "leather_smooth",
       "colour": "#141216",
       "says": "Black court shoes on a high stiletto heel.",
-      "trims": { "sole": "#101012" }
+      "trims": {
+        "sole": "#101012"
+      }
     },
     {
       "name": "block_heels",
       "label": "Block heels",
       "family": "shoes",
-      "options": { "cut": "court", "sole": "thin", "style": "plain", "heel": "low", "heelShape": "block" },
+      "options": {
+        "cut": "court",
+        "sole": "thin",
+        "style": "plain",
+        "heel": "low",
+        "heelShape": "block"
+      },
       "fabric": "leather_smooth",
       "colour": "#b98b6e",
       "says": "Tan court shoes on a low block heel.",
-      "trims": { "sole": "#5a3b2a" }
+      "trims": {
+        "sole": "#5a3b2a"
+      }
     },
     {
       "name": "heeled_ankle_boots",
       "label": "Heeled ankle boots",
       "family": "shoes",
-      "options": { "cut": "ankle_boot", "sole": "thin", "style": "boot", "heel": "low", "heelShape": "block" },
+      "options": {
+        "cut": "ankle_boot",
+        "sole": "thin",
+        "style": "boot",
+        "heel": "low",
+        "heelShape": "block"
+      },
       "fabric": "leather_smooth",
       "colour": "#2a211c",
       "says": "Leather boots to over the ankle on a low block heel.",
-      "trims": { "sole": "#17120f" }
+      "trims": {
+        "sole": "#17120f"
+      }
     },
     {
       "name": "heeled_knee_boots",
       "label": "Heeled knee boots",
       "family": "shoes",
-      "options": { "cut": "knee", "sole": "thin", "style": "boot", "heel": "high", "heelShape": "stiletto" },
+      "options": {
+        "cut": "knee",
+        "sole": "thin",
+        "style": "boot",
+        "heel": "high",
+        "heelShape": "stiletto"
+      },
       "fabric": "leather_smooth",
       "colour": "#151317",
       "says": "Smooth leather boots to the knee on a high stiletto heel.",
-      "trims": { "sole": "#141215" }
+      "trims": {
+        "sole": "#141215"
+      }
     },
     {
       "name": "zip_sweatshirt",

@@ -2422,14 +2422,11 @@ for (const figure of Object.values(made)) figure.dispose();
         pointsOf(
           cutMeshes(
             parts,
-            variantOf("pants", {
-              rise: "high",
-              length: "micro",
-              style: "sport",
-              split,
-              splitAt: "sides",
-              splitHeight: "short",
-            }),
+            variantOf(
+              "pants",
+              { rise: "high", length: "micro", style: "sport", split, splitAt: "sides" },
+              { splitHeight: 0.2 },
+            ),
             marks,
           ),
         );
@@ -2438,7 +2435,7 @@ for (const figure of Object.values(made)) figure.dispose();
           ...points.filter(([x, y, z]) => Math.abs(x) > 0.15 && Math.abs(y - middleY(z)) < 0.03).map(([, , z]) => z),
         );
       assert.ok(
-        outside(legs("arch")) - outside(legs("none")) > 0.05,
+        outside(legs("arch")) - outside(legs("none")) > 0.04,
         "dolphin shorts: split up the outside of each leg",
       );
 
@@ -3324,8 +3321,8 @@ for (const figure of Object.values(made)) figure.dispose();
           ]),
         ),
       );
-      const skirtOf = (chosen) => {
-        const variant = variantOf("skirt", chosen);
+      const skirtOf = (chosen, extra = {}) => {
+        const variant = variantOf("skirt", chosen, extra);
         return { variant, cut: cutMeshes(skirtBases[variant.file.slice("skirt-".length)], variant, marks) };
       };
       for (const chosen of combinations(skirtFamily.options)) {
@@ -3380,7 +3377,7 @@ for (const figure of Object.values(made)) figure.dispose();
               .map(([, , z]) => z),
           );
         const plain = skirtOf({}).cut;
-        const slit = skirtOf({ split: "slit", splitAt: "back", splitHeight: "mid" }).cut;
+        const slit = skirtOf({ split: "slit", splitAt: "back" }).cut;
         const behind = ([x, y, z]) => Math.abs(x) < 0.004 && y - middleY(z) > 0.02;
         const beside = ([x, y, z]) => Math.abs(x) > 0.1 && Math.abs(y - middleY(z)) < 0.03;
         assert.ok(
@@ -3388,17 +3385,57 @@ for (const figure of Object.values(made)) figure.dispose();
             Math.abs(lowestAt(slit, beside) - lowestAt(plain, beside)) < 0.01,
           "splits: a back slit rises behind, the hem elsewhere as it was",
         );
-        const arched = skirtOf({ split: "arch", splitAt: "sides", splitHeight: "hip" }).cut;
-        assert.ok(
-          Math.abs(lowestAt(arched, beside) - marks.heights.hips) < 0.03,
-          `splits: an arch up a skirt's sides to the hip reaches the hips (${lowestAt(arched, beside).toFixed(3)} m)`,
+        // (Its length a share of the way from the hem up to just under the waistband, rising evenly.)
+        const shares = [0.25, 0.5, 0.75, 1].map(
+          (splitHeight) =>
+            lowestAt(skirtOf({ split: "slit", splitAt: "back" }, { splitHeight }).cut, behind) -
+            lowestAt(plain, behind),
         );
-        // (Widened all the way, a side arch lifts the hem halfway round to the front too, where the usual one doesn't.)
+        const step = shares[3] / 4;
+        assert.ok(
+          shares.every((rise, k) => Math.abs(rise - step * (k + 1)) < 0.03),
+          `splits: a quarter, half, three quarters and all the way (${shares.map((rise) => rise.toFixed(3)).join(", ")} m)`,
+        );
+        // (At the left or the right only, or in front and behind: on the side's line, as a slit is narrow.)
+        const leftSide = ([x, y, z]) => x > 0.1 && Math.abs(y - middleY(z)) < 0.004;
+        const rightSide = ([x, y, z]) => x < -0.1 && Math.abs(y - middleY(z)) < 0.004;
+        const left = skirtOf({ split: "slit", splitAt: "left" }).cut;
+        assert.ok(
+          lowestAt(left, leftSide) > lowestAt(plain, leftSide) + 0.05 &&
+            Math.abs(lowestAt(left, rightSide) - lowestAt(plain, rightSide)) < 0.01,
+          "splits: a left split rises on the left, the right as it was",
+        );
+        const inFront = ([x, y, z]) => Math.abs(x) < 0.004 && middleY(z) - y > 0.02;
+        const both = skirtOf({ split: "slit", splitAt: "front_back" }).cut;
+        assert.ok(
+          lowestAt(both, inFront) > lowestAt(plain, inFront) + 0.05 &&
+            lowestAt(both, behind) > lowestAt(plain, behind) + 0.05,
+          "splits: a split in front and behind rises at both",
+        );
+        const longest = skirtOf({ split: "arch", splitAt: "sides" }, { splitHeight: 1 });
+        const band = heightOf(marks, longest.variant.edges.top) - 0.035;
+        assert.ok(
+          Math.abs(lowestAt(longest.cut, beside) - band) < 0.03,
+          `splits: an arch up a skirt's sides all the way reaches just under the waistband (${lowestAt(longest.cut, beside).toFixed(3)} m)`,
+        );
+        assert.deepEqual(
+          ["waist", "top"].map((splitTop) => variantOf("dress", { split: "slit", splitTop }).edges.hem.splitTo),
+          ["waist", "top"],
+          "splits: a dress's split up to the waist or the top",
+        );
+        assert.equal(
+          checkLook({ realWear: { bottom: { item: "miniskirt", options: { split: "slit", splitHeight: "mid" } } } })
+            .realWear.bottom.splitHeight,
+          0.45,
+          "splits: an old look's split height opens as a length",
+        );
+        // (Widened all the way, a side arch lifts the hem halfway round to the front too, where the usual one's foot
+        // barely does.)
         const halfway = ([x, y, z]) => {
           const dy = middleY(z) - y;
           return dy > 0.03 && Math.abs(Math.abs(x) - dy) < 0.01;
         };
-        const sides = { split: "arch", splitAt: "sides", splitHeight: "mid" };
+        const sides = { split: "arch", splitAt: "sides" };
         const usual = skirtOf(sides).cut;
         const wide = cutMeshes(
           skirtBases[skirtOf(sides).variant.file.slice("skirt-".length)],
@@ -3406,7 +3443,7 @@ for (const figure of Object.values(made)) figure.dispose();
           marks,
         );
         assert.ok(
-          Math.abs(lowestAt(usual, halfway) - lowestAt(plain, halfway)) < 0.01 &&
+          Math.abs(lowestAt(usual, halfway) - lowestAt(plain, halfway)) < 0.02 &&
             lowestAt(wide, halfway) > lowestAt(plain, halfway) + 0.04,
           `splits: a side arch widened all the way rises halfway to the front (${lowestAt(plain, halfway).toFixed(3)}, ${lowestAt(usual, halfway).toFixed(3)}, ${lowestAt(wide, halfway).toFixed(3)} m)`,
         );

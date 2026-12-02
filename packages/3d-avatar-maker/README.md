@@ -164,10 +164,10 @@ Long hair and skirts swing, and the bust and the buttocks move a little as the b
 a saved VRM. Each has its own controls under **Movement**: the bust and buttocks on the Body tab, the hair on
 the Hair tab, skirts on the Outfit tab.
 
-- The tick box turns a part's movement off. Its spring bones are then left out of the avatar and its saved
-  file.
-- The slider sets how far it moves, from held still at the left to about twice as far at the right. The middle
-  is how it is made.
+- Each part's physics (hair, bust, buttocks, cloth for skirts and dresses, tail) has a tick box that turns it
+  off. Its spring bones are then left out of the avatar and its saved file.
+- Its strength slider runs from stiff at the left to loose at the right, about twice as far as made. The middle is
+  how it is made.
 
 A build has a bust to move once it stands out: a female build, or a raised breast size on any build.
 

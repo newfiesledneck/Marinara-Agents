@@ -29,7 +29,7 @@ import { CLOTH, hangPlan, rigChains } from "./hair.js";
 import { geometryOf, load, textureOf } from "./kitfiles.js";
 import { garmentPreset, REALISTIC_FABRICS, REALISTIC_GARMENTS, REALISTIC_SLOTS, wornOptions } from "./looks.js";
 import { fabricHere, filesHere, presetOffered } from "./wardrobe.js";
-import { cutMeshes, variantOf } from "./realistic-cut.js";
+import { cutMeshes, SPLIT_USUAL, variantOf } from "./realistic-cut.js";
 import { finishedPicture } from "./realistic-finish.js";
 import { knotOf, metalOf } from "./realistic-metal.js";
 import { jointAt } from "./physics.js";
@@ -184,6 +184,7 @@ export function wornOf(look) {
       variant: variantOf(preset.family, options, {
         hemWidth: entry.hemWidth ?? 1,
         splitWidth: entry.splitWidth ?? 0,
+        splitHeight: entry.splitHeight ?? preset.splitHeight ?? SPLIT_USUAL,
         ragged: Boolean(entry.ragged),
         tears: entry.tears ?? [],
       }),
@@ -200,6 +201,7 @@ export function wornOf(look) {
       underShows: entry.underShows ?? 1,
       hemWidth: entry.hemWidth ?? 1,
       splitWidth: entry.splitWidth ?? 0,
+      splitHeight: entry.splitHeight ?? preset.splitHeight ?? SPLIT_USUAL,
       colour,
       colour2: entry.blend === "gradient" && Number.isInteger(entry.colour2) ? entry.colour2 : null,
       trims: Object.fromEntries(
@@ -227,6 +229,7 @@ export function wornOf(look) {
       top.variant = variantOf(top.family, top.options, {
         hemWidth: top.hemWidth,
         splitWidth: top.splitWidth,
+        splitHeight: top.splitHeight,
         tuck: waistband,
         ragged: top.ragged,
       });

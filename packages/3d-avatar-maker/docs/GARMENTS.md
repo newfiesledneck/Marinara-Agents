@@ -444,14 +444,18 @@ half as wide again (`withDetail`, `SCALLOPS_FROM`, `SOLID_SPAN`).
 
 ## Splits
 
-Tops, skirts, dresses and pants have three choices for a split up from the hem (`realistic-cut.js` `splitOf`):
+Tops, skirts, dresses and pants can have a split up from the hem (`realistic-cut.js` `splitOf`):
 
 - **Split:** none, a slit (a narrow V 7 mm either side of its line at its foot, the edges nearly meeting) or a
   rounded arch (a half ellipse 7 cm either side of its top, its foot eased into the hem).
-- **Split at:** the sides, the middle in front or the middle behind. On a trunk's hem (a `level` edge kept above)
-  it's measured round the body from the middle in front; on pants (a `leg` edge) round each leg from its outside.
-- **Split height:** a notch (2.5 cm), short (6 cm), halfway (14 cm) or up to the hip (`splitTo` "hips": to the
-  hips' height, nothing on a top whose hem is over them).
+- **Split at:** the front, the back, both, the left side, the right side or both sides (`SPLIT_ROUND`, `SPLIT_LEG`).
+  On a trunk's hem (a `level` edge kept above) it's measured round the body from the middle in front; on pants (a
+  `leg` edge) round each leg from its outside, the left and right on that leg only.
+- **Split length**, a slider (a look's realWear `splitHeight`, 0 to 1; a preset's own, else half): how far of the way
+  up to the edge above it the split rises, stopping 3.5 cm under that edge (`splitTop`, the edge's `splitTo`). Pants
+  and skirts rise to their waistband; tops to the neckline in front and behind and the armhole at the sides; dresses
+  to the waist, or with **Split up to** the top, to the neckline and armhole as tops. A saved look's old Split height
+  (a notch, short, halfway, up to the hip) opens as a length (`looks.js` `OLD_SPLIT_HEIGHTS`).
 - **Split width**, a slider shown while there's a split (a look's realWear `splitWidth`, 0 to 1): how wide the
   split is where it meets the hem. At 0 it's the shape's own width above; it widens towards a quarter of the way
   round the body or the leg at 1, from a split at the sides as far as the middle in front and behind, so the hem
@@ -459,7 +463,8 @@ Tops, skirts, dresses and pants have three choices for a split up from the hem (
   of the variant's key only when it isn't 0.
 
 Pants' old Sides option is gone: a saved look with `sides: "split"` opens as a short rounded arch at the sides,
-the dolphin shorts' (`looks.js`).
+the dolphin shorts' (`looks.js`). The dolphin shorts' split is a fifth of the way to their waistband (their preset's
+`splitHeight`).
 
 ## Bras
 

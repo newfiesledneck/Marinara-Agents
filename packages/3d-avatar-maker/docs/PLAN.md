@@ -2278,3 +2278,24 @@ The user asked for hoods on the sweatshirts, so they can be hoodies.
   fingers can close on nothing.
 - Drafts live in the browser only.
 - The lipstick multiplies over the lips, so it can't be brighter than the lips it's on.
+
+## Built: split length, physics wording, open-in-place sections and dressed pictures (0.1.86)
+
+The user found the split heights too alike, asked for the split to be a slider up to the garment's top edge, more
+places for it, plainer physics wording, sections that open where they're clicked, no lag while dragging, and option
+pictures with the figure dressed or left out.
+
+- **Split length** is a slider (realWear `splitHeight`, 0 to 1, half by default), the share of the way from the hem
+  to the edge above it, stopping 3.5 cm under that edge (`realistic-cut.js` `splitTop`). Each family's hem says which
+  edge (`splitTo`): pants and skirts their waistband, tops their neckline in front and behind and the armhole at the
+  sides, dresses the waist or, with the new Split up to choice, the top. Old looks' four heights open as lengths
+  (`looks.js` `OLD_SPLIT_HEIGHTS`), and the dolphin shorts' preset keeps its short split (`splitHeight` 0.2).
+- **Split at** has six places: the front, the back, both, the left side, the right side, both sides.
+- **Physics wording**: each part says "Hair physics: Swings with motion." and the like, and its slider is
+  "Hair physics strength", Stiff to Loose (`physics.js` `PHYSICS_PARTS`, `panel.js`).
+- **Sections open in place**: a pressed category's items show under its button (`panel.js` `categoryButtons`), and
+  the side list keeps its scroll on the same tab.
+- **No rebuild while dragging**: sliders and colour pickers only update their number box until they're let go, and
+  the figure is rebuilt one build at a time, the latest choice last (`main.js` `rebuildFigure`).
+- **Pictures**: clothes are drawn on their own with the body hidden, each kind in its own fixed frame; presets, hair
+  and beards wear a plain T-shirt, races a T-shirt and leggings (`dev/thumbs.js`).
