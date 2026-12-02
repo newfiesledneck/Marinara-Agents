@@ -2224,6 +2224,98 @@ The user asked for hoods on the sweatshirts, so they can be hoodies.
   through a hood down, as it passes through the garment under it (the hair is draped on the skin). The drawstring's cord
   isn't modelled; its eyelets are drawn.
 
+## Built: hair colouring and a length slider
+
+The user asked for hair coloured in more than one colour, in the usual styles, and a length slider for each hairstyle
+within a range that suits it.
+
+- **Colouring** (looks.js `HAIR_DYES`, `src/realistic-hair.js`; a look's `hairDye`: `{ style, colour, colour3,
+amount }`): highlights, balayage, streaks, half and half, ombré, dark roots, coloured tips and peekaboo, each with
+  its own second colour and an amount slider; highlights (as lowlights), streaks and the ombré take a third. On the Hair
+  tab's new Colouring page. The brows, beard and stubble keep the main colour.
+- **How it's drawn:** each strand is found as the points its triangles join (`strandsOf`; the strands' own shade `u`
+  can't tell them apart, as two in a row sometimes share one). The dyed hair is drawn with a picture of four bands
+  (`dyePicture`), each a colour along the strand from tip to root, shaded as the one-colour hair's picture is, and the
+  material white. Each strand's `u` is moved into one band (`dyedUvs`), keeping its own shade there: by chance for
+  highlights and balayage, by where its root is round the head for streaks and peekaboo, by its root's side for half
+  and half. The ombré, roots and tips are along the strand, so every strand is on one band. Picture and coordinates
+  are what a GLB and a VRM keep, and the Look tab's toon shading reads the same picture, so the preview, the GLB on
+  the check page and the VRM match. Under dark roots the scalp is painted in the roots' colour.
+- **Length** (looks.js `HAIR_LENGTHS`, `cutHair`; a look's `hairLength`, -1 to 1 on the style's own range, 0 as
+  made): each style has a shortest and longest share of itself, from a pixie's 60% to 135% to a bob's 40% to 220%;
+  the bun has one length. A short style is cut or grown along the whole strand; a long one from where it last goes
+  under the hang line (realistic-physics.js `hairLine`), so its top and fringe stay, and hair up into a tie and down a
+  tail is measured from the tail. A strand is cut back along its own path, its points spread along what's left, or
+  grown on from its tip the way its end points, bent down. The points stay the same points, so the hair's chains
+  follow it: each joint is placed in the middle of the same points, wherever they are now.
+- **Generate** lists both fields, with each colouring's colours and what its amount does.
+- **Checked** in the regression test: checkLook bounds and drops what doesn't belong; every strand found; cut to each
+  end of a style's range the strands are that share (a short style) or what hangs is (a long one), the roots where
+  they grow; long hair cut short ends higher and grown long lower, with all its chains; every colouring puts strands
+  on its bands, its picture holds the second colour and the brows keep the hair's; a saved GLB keeps the strands on
+  their bands and the colouring in its look.
+- **Rough edges:** hair grown past its tip is straight, so a curly or wavy style grown long has straight ends (their
+  ranges are short for it), and a lob's ends that flare at the shoulders flare further. Highlights are single strands,
+  not the fine sections a colourist paints. Peekaboo on a bob barely shows, as its lowest strands lie under the rest.
+  The thumbnails show each style as made.
+
+## Built: skirts that hang between the legs
+
+Reported: with cloth physics on, skirts and dresses still followed the legs as if fixed to them, where they should
+hang and swing.
+
+- **Why.** Since 0.1.33 each of a skirt's chains has swung towards where the skin would carry its cloth
+  (`springs.js` `follows`, `realistic-clothes.js` `followOf`), so that seated, a skirt lies over the thighs. The
+  skin it went by was the cloth's own weights, and a chain hanging over one thigh has most of its weight on that
+  thigh. So walking, each side of the skirt was drawn after its own leg: the chains in front of the forward thigh
+  went forward and those beside them in front of the other thigh went back. The hem split between the legs into two
+  tubes, parted by about a third of the knees' gap (10 to 14 cm on the maxi skirt and maxi dress, 13 cm on the
+  pencil skirt), and nothing swung of its own. The weights, the stiffness and the live drape weren't the cause:
+  with the chains hanging straight from the hips, the split was a third as wide.
+- **What changed** (`followOf`). What a chain's cloth has on a thigh or calf stays on that leg only as much as it
+  lies on the skin (its share off the chains, `swingWeights`, now handed on), and the rest is shared by both legs
+  alike. Free cloth is carried by the two legs together and the hips: as one thigh goes forward and the other back,
+  it hangs from the hips and swings, and seated, with both thighs level, it still turns forward over them. A pencil
+  skirt's cloth lies on the legs and still goes with them.
+- **The shins push the hem** (`springs.js` `carried`). A swinging chain was kept off no leg before, as the leg was
+  in its target already. Now the calves push it (a maxi skirt's front had the forward shin come through it). The
+  thighs still don't: pushed by both, a seated skirt's front was lifted and bunched into the lap.
+- **Not changed:** with skirt physics off, a skirt follows the body as fitted. A saved VRM's spring bones, weights
+  and colliders are as they were; `follows` and `carried` are the preview's only.
+- **Measured** on the regression test's walk, the hem in front 1.2 to 6 cm either side of the middle: how far its
+  two sides part, as a share of the knees' gap. Before: 0.20 to 0.39 (maxi skirt 0.34, sundress 0.30, pencil 0.39).
+  After: 0.02 to 0.11. The test checks the maxi skirt and the sundress stay under 0.15.
+- Looked over on the motions page (a new `view=side`) standing, walking and sitting: the maxi skirt, the sundress
+  (an A-line knee dress), the pleated miniskirt, the pencil skirt and the maxi dress.
+- **Rough edges:** walking, a pencil skirt's hem still shows the forward knee under it at the top of the stride,
+  as the knee rises past a hem cut at the knee; seated, the pencil skirt's front is as ragged between the knees as
+  before. The maxi skirt swings as one bell rather than in folds.
+
+## Built: shoes shaped as shoes
+
+The user asked for shoes that look made: a lower, flatter toe box, a crisp sole, and laces and detail that show.
+
+- **A last and a sole** (`make_realistic.py` `soled`, docs/GARMENTS.md, Shoes): the toe shaped for each base (an
+  almond toe on the thin sole, a rounder one on the thick), the underside flat (with a toe spring on the thick sole;
+  on the thin one it stood one heeled foot 4 mm higher than the other), the sole's side
+  straight up on its line and a ledge where the upper is sewn on, each a row of the cloth's own points. Before, the
+  cloth under the foot was drawn down and out and eased back over 1.4 cm, which read as a swollen band, and the
+  toe box was the foot's own shape.
+- **The sole's band is the whole sole:** the `sole` edge is measured in metres straight up (`metres`), so the band
+  ends just over the seam whatever the sole's slope. A shoe's top line turns across the foot at the throat with
+  rounded corners; the steep ramp it closed with before drew the collar's colour down into the sole.
+- **The style pictures:** a trainer's laces raised and in the thread's colour, six eyelets a side moved forward to
+  the vamp, an eyelet facing, the tongue in shadow, a heel counter and tab; an outsole line round a moulded sole; a
+  boot's heel stacked in layers. The thick sole's finish lost the groove it drew halfway up the old band.
+- **Fixed on the way:** outerwear's kangaroo pocket shared a name (`foot`) with the shoes' recipe, so socks' and
+  shoes' detail pictures failed to bake (renamed `pouch_foot`). Points nearly on a cut row are moved off it first
+  (`SOLE_OFF_ROW`), and the sole's line round the toe is measured from 4 cm back (`SOLE_TOE_FROM`): both left
+  folded or sliver triangles whose fabric smeared.
+- **The dev page** has `feet-back`, `foot` and `foot-top` views.
+- **Rough edges:** the laces are a picture (relief and the thread's colour), not modelled, so on a pale leather they
+  show only up close; a few triangles round the toe cap of a thick-soled shoe still lay their fabric out a little
+  stretched.
+
 ## Next, in order
 
 1. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and
@@ -2278,3 +2370,30 @@ The user asked for hoods on the sweatshirts, so they can be hoodies.
   fingers can close on nothing.
 - Drafts live in the browser only.
 - The lipstick multiplies over the lips, so it can't be brighter than the lips it's on.
+
+## Built: split length, physics wording, open-in-place sections and dressed pictures (0.1.86)
+
+The user found the split heights too alike, asked for the split to be a slider up to the garment's top edge, more
+places for it, plainer physics wording, sections that open where they're clicked, no lag while dragging, and option
+pictures with the figure dressed or left out.
+
+- **Split length** is a slider (realWear `splitHeight`, 0 to 1, half by default), the share of the way from the hem
+  to the edge above it, stopping 3.5 cm under that edge (`realistic-cut.js` `splitTop`). Each family's hem says which
+  edge (`splitTo`): pants and skirts their waistband, tops their neckline in front and behind and the armhole at the
+  sides, dresses the waist or, with the new Split up to choice, the top. Old looks' four heights open as lengths
+  (`looks.js` `OLD_SPLIT_HEIGHTS`), and the dolphin shorts' preset keeps its short split (`splitHeight` 0.2).
+- **Split at** is toggles for the front, the back, the left side and the right side, any of them at once (a `many`
+  option, its values joined with "+": `realistic-cut.js` `optionValue`); an old pair opens as its two.
+- **Sloped from**, toggles for the same four sides, slopes the hem up towards them, and **Slope height** sets how
+  high (`realistic-cut.js` `slopeOf`): one side from the top there down to the hem opposite, two opposite sides
+  meeting the hem between them, two neighbouring ones from that corner to the one opposite. The dress's Split up to
+  is Split and slope up to, shown always.
+- **Physics wording**: each part says "Hair physics: Swings with motion." and the like, and its slider is
+  "Hair physics strength", Stiff to Loose (`physics.js` `PHYSICS_PARTS`, `panel.js`).
+- **Sections open in place**: a pressed category's items show under its button (`panel.js` `categoryButtons`), and
+  the side list keeps its scroll on the same tab.
+- **No rebuild while dragging**: sliders and colour pickers only update their number box until they're let go, and
+  the figure is rebuilt one build at a time, the latest choice last (`main.js` `rebuildFigure`).
+- **Pictures**: clothes are drawn on their own with the body hidden, each kind at its own scale (socks and shoes by
+  how high they come), centred on the garment itself; presets, hair and beards wear a plain T-shirt, races a T-shirt
+  and leggings (`dev/thumbs.js`).

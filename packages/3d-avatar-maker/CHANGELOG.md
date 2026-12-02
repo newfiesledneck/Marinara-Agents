@@ -1,5 +1,16 @@
 # 3D Avatar Maker release notes
 
+## 0.1.86 — 2026-12-01
+
+- Hair colouring (highlights, balayage, streaks, half and half, ombré, roots, tips, peekaboo) and a length slider for each hairstyle.
+- Split at is four toggles (front, back, left, right), and the split's length is a slider up to the edge above it.
+- Sloped hems: Sloped from slopes a hem up towards any sides picked, with a height slider.
+- Skirts and dresses hang and swing between the legs as one piece.
+- Shoes shaped as shoes, with 3D Avatar Maker: Clothes 0.2.04.
+- Physics labels read "Hair physics" and the like, with a strength slider from stiff to loose.
+- Sections open in place, and sliders and colour pickers update the avatar once let go, so dragging doesn't lag.
+- The option pictures are redrawn: clothes on their own and centred, and presets and hair in a plain T-shirt.
+
 ## 0.1.85 — 2026-12-01
 
 - Hoods, with 3D Avatar Maker: Clothes 0.2.03: a hoodie and a zip-up hoodie, and any crew-neck sweatshirt or cardigan can have a hood, lying down on the back or up over the head. Up, it turns with the head and the hair goes under it. Its edge is a drawstring channel, which can have a colour of its own.

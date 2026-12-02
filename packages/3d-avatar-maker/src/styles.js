@@ -51,6 +51,7 @@ main { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: auto
 .cats .cat { text-align: left; background: transparent; border-color: transparent; min-height: 32px; padding: 5px 10px; }
 .cats .cat[aria-pressed="true"] { background: var(--raised); border-color: var(--accent); font-weight: 600; }
 .pick > .says { margin-bottom: 6px; }
+.cats > .pick { margin: 4px 0 10px; padding: 0 0 0 6px; border-left: 2px solid var(--accent); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
 .grid.small { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); margin: 0 0 8px; }
 .tile { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 4px; min-height: 0; }
@@ -103,6 +104,8 @@ input.value { flex: 0 0 62px; width: 62px; font: inherit; color: var(--text); ba
 .swatches { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .swatch { width: 28px; height: 28px; min-height: 28px; padding: 0; border-radius: 50%; border: 2px solid var(--line); }
 .swatch[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.swatches > button:not(.swatch)[aria-pressed="true"] { background: var(--raised); border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent); font-weight: 600; }
 input[type="color"] { width: 38px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: var(--round); background: var(--raised); }
 .piece { border: 1px solid var(--line); border-radius: var(--round-large); padding: 8px; margin: 0 0 8px; background: var(--raised); }
 .piece .row { margin-bottom: 6px; }
@@ -130,7 +133,8 @@ pre.answer { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; 
   .stage .views { gap: 4px; left: 6px; right: 6px; bottom: 6px; }
   .stage .views button, .stage .views select { min-height: 28px; padding: 2px 7px; font-size: 12px; }
   .side, .panel, .panel.wide { width: auto; overflow: visible; border: 0; border-top: 1px solid var(--line); }
-  .cats { flex-direction: row; flex-wrap: wrap; }
+  /* (As tall as what's in them: the window scrolls, so a row squeezed to fit it left its last items over the next.) */
+  .side, .panel { min-height: auto; }
   .row { grid-template-columns: 96px minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }

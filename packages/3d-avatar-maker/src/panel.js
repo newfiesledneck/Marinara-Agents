@@ -13,6 +13,8 @@ import {
   EYE_COLOURS,
   EYE_PICTURES,
   HAIR_COLOURS,
+  HAIR_DYES,
+  HAIR_LENGTHS,
   REALISTIC,
   REALISTIC_BEARDS,
   REALISTIC_BLENDS,
@@ -55,7 +57,16 @@ import {
   TINT,
 } from "./looks.js";
 import { PHYSICS_AMOUNT, PHYSICS_PARTS, physicsOf } from "./physics.js";
-import { TEAR_KINDS, TEAR_SHIFT, TEAR_SIZE, TEAR_SPOTS, tearOf, variantOf } from "./realistic-cut.js";
+import {
+  SLOPE_USUAL,
+  SPLIT_USUAL,
+  TEAR_KINDS,
+  TEAR_SHIFT,
+  TEAR_SIZE,
+  TEAR_SPOTS,
+  tearOf,
+  variantOf,
+} from "./realistic-cut.js";
 import { lookIsOn } from "./look.js";
 import { thumbStyle } from "./thumbs.js";
 import { accessoriesIn } from "./packs.js";
@@ -141,7 +152,8 @@ function select(options, value, onPick, label) {
 
 /**
  * A slider on a track from `least` to `most`, with what its ends are under it and a number box beside it.
- * `onInput` hears every move (the figure follows the thumb), with the value the look keeps. The box shows the
+ * `onInput` hears the value the look keeps once the thumb is let go (the box follows it as it's dragged): built
+ * on every move, the avatar was rebuilt again and again under the thumb, and dragging lagged. The box shows the
  * track's place as `toBox` gives it (a hundredth of the track each, so −100 to 100 or 0 to 100); a number typed
  * in it is read back by `fromBox`, kept to the track's ends and applied as a drag would be. `onReset` puts this
  * slider back where it starts (its own button beside the box).
@@ -171,8 +183,8 @@ function slider({
     "aria-describedby": `${id}-says`,
     oninput: () => {
       box.value = toBox(Number(control.value));
-      onInput(Number(control.value));
     },
+    onchange: () => onInput(Number(control.value)),
   });
   const box = h("input", {
     type: "number",
@@ -251,6 +263,34 @@ function grid(kind, items, current, onPick, label, small = false) {
   );
 }
 
+/**
+ * Buttons to turn each of `values` ([value, label]) on or off, for a garment option whose values are joined with
+ * "+" (realistic-cut.js optionValue): `current` the ones on. The last one can't be turned off unless `none` may be.
+ */
+function toggles(values, current, none, onPick, label) {
+  const on = String(current ?? "").split("+");
+  return h(
+    "div",
+    { class: "swatches", role: "group", "aria-label": label },
+    ...values.map(([value, text]) =>
+      h(
+        "button",
+        {
+          type: "button",
+          "aria-pressed": String(on.includes(value)),
+          onclick: () => {
+            const next = values
+              .map(([each]) => each)
+              .filter((each) => (each === value ? !on.includes(each) : on.includes(each)));
+            if (next.length || none) onPick(next.join("+"));
+          },
+        },
+        text,
+      ),
+    ),
+  );
+}
+
 /** Round swatches to pick a colour from `list` ([hex, label]), and a colour of one's own beside them. */
 function colours(name, list, current, onPick, says = "") {
   const box = h("div", { class: "swatches", role: "group", "aria-label": name });
@@ -271,7 +311,8 @@ function colours(name, list, current, onPick, says = "") {
     value: hexText(current ?? list[0]?.[0] ?? 0x808080),
     title: `${name}: a colour of your own`,
     "aria-label": `${name}: a colour of your own`,
-    oninput: () => onPick(hexNumber(own.value), false),
+    // (Once the colour is picked, not as it's dragged round the picker: each colour rebuilt the avatar.)
+    onchange: () => onPick(hexNumber(own.value), false),
   });
   box.append(own);
   return h(
@@ -516,13 +557,13 @@ export function createPanel(actions) {
             checked: now.on,
             onchange: (event) => set({ on: event.target.checked }, true),
           }),
-          ` ${name} on springs. ${says} Unticked, nothing of this moves, and the spring bones for it are left out of the avatar and its saved file.`,
+          ` ${name}: ${says}`,
         ),
         now.on
           ? slider({
-              name: `${name}: how far`,
-              says: `How far it moves. The spring that holds it is that many times as soft, so at the right end it moves about twice as far and at the left end it is held still. In a saved VRM too.`,
-              ends: ["Held still", "Twice as far"],
+              name: `${name} strength`,
+              says: "How freely it moves, in a saved VRM too.",
+              ends: ["Stiff", "Loose"],
               least: PHYSICS_AMOUNT[0],
               most: PHYSICS_AMOUNT[1],
               at: now.amount,
@@ -615,26 +656,65 @@ export function createPanel(actions) {
                   .filter(([, { onlyWith }]) =>
                     Object.entries(onlyWith ?? {}).every(([other, list]) => list.includes(chosen[other])),
                   )
-                  .map(([option, { label: name, says, values }]) =>
+                  .map(([option, { label: name, says, values, many, none }]) =>
                     row(
                       name,
-                      select(
-                        // (Each choice whose files are at hand: without the clothing pack, the maker's own garments'.)
-                        values
-                          .filter(
-                            ([value]) =>
-                              value === chosen[option] ||
-                              filesHere(preset.family, { ...chosen, [option]: value }, fabric),
+                      many
+                        ? toggles(
+                            values,
+                            chosen[option],
+                            none,
+                            (value) => put({ ...worn, options: { ...worn.options, [option]: value } }),
+                            `${label}: ${name}`,
                           )
-                          .map(([value, text]) => [value, text]),
-                        chosen[option],
-                        (value) => put({ ...worn, options: { ...worn.options, [option]: value } }),
-                        `${label}: ${name}`,
-                      ),
+                        : select(
+                            // (Each choice whose files are at hand: without the clothing pack, the maker's own garments'.)
+                            values
+                              .filter(
+                                ([value]) =>
+                                  value === chosen[option] ||
+                                  filesHere(preset.family, { ...chosen, [option]: value }, fabric),
+                              )
+                              .map(([value, text]) => [value, text]),
+                            chosen[option],
+                            (value) => put({ ...worn, options: { ...worn.options, [option]: value } }),
+                            `${label}: ${name}`,
+                          ),
                       says,
                     ),
                   ),
-                // (How wide a split is at its foot, when it has one: realistic-cut.js splitOf `splitWidth`.)
+                // (How high a slope is, when it has one: realistic-cut.js slopeOf.)
+                chosen.slope
+                  ? slider({
+                      name: `${label}: slope height`,
+                      says:
+                        slot === "bottom"
+                          ? "How high the hem rises where it's sloped from, from the hem to just under the waistband."
+                          : "How high the hem rises where it's sloped from, from the hem to just under the edge above it: the neckline in front and behind and the armhole at the sides (on a dress, the waist unless Split and slope up to says the top).",
+                      ends: ["Low", "To the top"],
+                      least: 0,
+                      most: 1,
+                      at: worn.slopeHeight ?? preset.slopeHeight ?? SLOPE_USUAL,
+                      onInput: (value) => put({ ...worn, slopeHeight: Math.round(value * 100) / 100 }, false),
+                      onReset: () => put({ ...worn, slopeHeight: undefined }),
+                    })
+                  : null,
+                // (How long a split is, and how wide at its foot, when it has one: realistic-cut.js splitOf.)
+                chosen.split && chosen.split !== "none"
+                  ? slider({
+                      name: `${label}: split length`,
+                      says:
+                        slot === "bottom"
+                          ? "How far up the split goes, from the hem to just under the waistband."
+                          : "How far up the split goes, from the hem to just under the edge above it: the neckline in front and behind and the armhole at the sides (on a dress, the waist unless Split and slope up to says the top).",
+                      ends: ["Short", "To the top"],
+                      least: 0,
+                      most: 1,
+                      at: worn.splitHeight ?? preset.splitHeight ?? SPLIT_USUAL,
+                      onInput: (value) => put({ ...worn, splitHeight: Math.round(value * 100) / 100 }, false),
+                      onReset: () => put({ ...worn, splitHeight: undefined }),
+                    })
+                  : null,
                 chosen.split && chosen.split !== "none"
                   ? slider({
                       name: `${label}: split width`,
@@ -1216,6 +1296,20 @@ export function createPanel(actions) {
               (hex, redraw) => change({ hairTint: hex, hairColour: undefined }, redraw),
               "The colour of the hair, and unless they have one of their own, of the brows, beard and stubble.",
             ),
+            HAIR_LENGTHS[filled.realHair]
+              ? slider({
+                  name: "Length",
+                  says: `How long the hair is, cut shorter or grown longer, from ${Math.round(HAIR_LENGTHS[filled.realHair][0] * 100)}% to ${Math.round(HAIR_LENGTHS[filled.realHair][1] * 100)}% of this style as made. ${HAIR_LENGTHS[filled.realHair][2] === "hang" ? "Only what hangs below the head changes: the top and any fringe stay as they are." : "The whole style is cut or grown."} In the middle it's as made.`,
+                  ends: ["Shorter", "Longer"],
+                  least: -1,
+                  most: 1,
+                  at: filled.hairLength ?? 0,
+                  onReset: () => change({ hairLength: undefined }),
+                  onInput: (value) => change({ hairLength: value || undefined }, false),
+                })
+              : filled.realHair && filled.realHair !== "none"
+                ? pickedLine("Length", "This style has one length.")
+                : null,
             group(
               "Movement",
               "Hair that hangs below the head swings: the long styles, the tails and the braid, and a bob a little at its ends. Short styles and the bun stay as they are. The roots stay on the scalp.",
@@ -1223,6 +1317,69 @@ export function createPanel(actions) {
             ),
           ],
         }),
+      },
+      {
+        id: "colouring",
+        label: "Colouring",
+        build: () => {
+          // (The look's colouring, HAIR_DYES: its style, its colours and its amount, sent whole on every change.)
+          const dye = filled.hairDye;
+          const [style, label, says, how] = HAIR_DYES.find(([value]) => value === dye?.style) ?? HAIR_DYES[0];
+          let now = dye;
+          const set = (patch, redraw = true) => {
+            now = { ...now, ...patch };
+            change({ hairDye: now }, redraw);
+          };
+          return {
+            says: "Colour the hair in more than one colour, beside its own (on the Hairstyle page). The brows, beard and stubble keep to the hair's own colour.",
+            controls: [
+              row(
+                "Colouring",
+                select(
+                  HAIR_DYES.map(([value, text]) => [value, text]),
+                  style,
+                  (value) => change({ hairDye: value === "solid" ? undefined : { ...dye, style: value } }),
+                  "Colouring",
+                ),
+                "How the hair is coloured: all one colour, or with a second colour in highlights, streaks, a split, a fade, the roots, the tips or an underlayer.",
+              ),
+              pickedLine(label, says),
+              how.colour === undefined
+                ? null
+                : colours(
+                    "Second colour",
+                    HAIR_COLOURS,
+                    dye?.colour ?? how.colour,
+                    (hex, redraw) => set({ colour: hex }, redraw),
+                    "The colour laid over the hair's own.",
+                  ),
+              how.third
+                ? colours(
+                    "Third colour",
+                    HAIR_COLOURS,
+                    dye?.colour3,
+                    (hex, redraw) => set({ colour3: hex }, redraw),
+                    `${how.third} Left alone, there's no third colour.`,
+                  )
+                : null,
+              how.third && Number.isInteger(dye?.colour3)
+                ? h("button", { type: "button", onclick: () => set({ colour3: undefined }) }, "No third colour")
+                : null,
+              how.amount
+                ? slider({
+                    name: how.amount.name,
+                    says: how.amount.says,
+                    ends: how.amount.ends,
+                    least: 0,
+                    most: 1,
+                    at: dye?.amount ?? how.amount.usual,
+                    onReset: () => set({ amount: undefined }),
+                    onInput: (value) => set({ amount: value }, false),
+                  })
+                : null,
+            ],
+          };
+        },
       },
       {
         id: "facial",
@@ -1760,17 +1917,19 @@ export function createPanel(actions) {
   }
 
   /** A button for each of `list`'s categories, the one shown pressed; picking one draws the tab again. */
-  const categoryButtons = (tab, list, current) =>
+  /** The tab's categories, the one picked opened in place: its pictures (`open`) right under its name. */
+  const categoryButtons = (tab, list, current, open) =>
     h(
       "div",
       { class: "cats", role: "group", "aria-label": "Categories" },
-      ...list.map((each) =>
+      ...list.flatMap((each) => [
         h(
           "button",
           {
             type: "button",
             class: "cat",
             "aria-pressed": String(each === current),
+            "aria-expanded": open ? String(each === current) : undefined,
             onclick: () => {
               picked.set(tab, each.id);
               render(lastInfo);
@@ -1778,7 +1937,8 @@ export function createPanel(actions) {
           },
           each.label,
         ),
-      ),
+        each === current ? open : null,
+      ]),
     );
 
   function render(info) {
@@ -1807,9 +1967,13 @@ export function createPanel(actions) {
     const ready = Boolean(info.filled && info.choices);
     const list = ready ? (CATEGORIES[info.tab]?.(info) ?? null) : null;
     const category = list ? (list.find((each) => each.id === picked.get(info.tab)) ?? list[0]) : null;
-    // (Drawn again on the same category, the columns keep their scroll; on another, they start at the top.)
+    // (Drawn again on the same category, the columns keep their scroll; on another, the controls start at the top and
+    // the categories, on the same tab, stay where they were, the one picked opened in place.)
     const key = `${info.tab}/${category?.id ?? ""}`;
-    const [sideScroll, scroll] = key === shown ? [side.scrollTop, element.scrollTop] : [0, 0];
+    const moved = key !== shown;
+    const sameTab = (shown ?? "").split("/")[0] === info.tab;
+    const [sideScroll, scroll] =
+      key === shown ? [side.scrollTop, element.scrollTop] : [sameTab ? side.scrollTop : 0, 0];
     shown = key;
     side.hidden = !list;
     element.classList.toggle("wide", !list);
@@ -1819,18 +1983,16 @@ export function createPanel(actions) {
       element.replaceChildren(statusLine, ...(section ? section(info) : []).filter(Boolean));
     } else {
       const made = category.build();
+      const pick = made.grid
+        ? h(
+            "div",
+            { class: "pick" },
+            made.grid.says ? h("p", { class: "says" }, made.grid.says) : null,
+            made.grid.element,
+          )
+        : null;
       side.replaceChildren(
-        ...[
-          list.length > 1 ? categoryButtons(info.tab, list, category) : null,
-          made.grid
-            ? h(
-                "div",
-                { class: "pick" },
-                made.grid.says ? h("p", { class: "says" }, made.grid.says) : null,
-                made.grid.element,
-              )
-            : null,
-        ].filter(Boolean),
+        ...[list.length > 1 ? categoryButtons(info.tab, list, category, pick) : pick].filter(Boolean),
       );
       element.replaceChildren(
         ...[
@@ -1855,6 +2017,8 @@ export function createPanel(actions) {
     }
     side.scrollTop = sideScroll;
     element.scrollTop = scroll;
+    // (A category just picked: its name in view, its pictures opening under it.)
+    if (moved && sameTab) side.querySelector('.cat[aria-pressed="true"]')?.scrollIntoView({ block: "nearest" });
   }
 
   function setStatus(text, bad = false) {

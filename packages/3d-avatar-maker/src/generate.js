@@ -18,6 +18,8 @@ import {
   REALISTIC_SLOTS,
   REALISTIC_HAIR,
   REALISTIC_SHAPES,
+  HAIR_DYES,
+  HAIR_LENGTHS,
   readRealisticDesign,
   EYE_PICTURES,
   HEIGHTS,
@@ -134,6 +136,15 @@ export function realisticMenu() {
     }),
     "realTone: 0 to 1, their skin from light (0) to dark (1)",
     `realHair: ${REALISTIC_HAIR.map(([value, label]) => `${value} (${label})`).join(", ")}; hairTint: their hair's colour`,
+    `hairDye (left out for hair all in one colour): { style, colour (the second colour), colour3 (a third, only where said), amount (0 to 1) }, style one of: ${HAIR_DYES.filter(
+      ([value]) => value !== "solid",
+    )
+      .map(
+        ([value, , what, how]) =>
+          `${value} (${what}${how.third ? ` colour3: ${how.third}` : ""}${how.amount ? ` amount: ${how.amount.says.toLowerCase()}, 0 ${how.amount.ends[0].toLowerCase()} to 1 ${how.amount.ends[1].toLowerCase()}` : ""})`,
+      )
+      .join("; ")}`,
+    `hairLength: -1 (the style cut as short as it goes) to 1 (grown as long as it goes), 0 as made; only for ${Object.keys(HAIR_LENGTHS).join(", ")}`,
     `eyePicture: ${TINT} (then colours.eyes is their eye colour), or a real eye: ${EYE_PICTURES.map(([value]) => value).join(", ")}`,
     `realBrows: 1 to ${REALISTIC_BROWS} (the brows' style, from thin to thick and bushy)`,
     `realBeard: ${REALISTIC_BEARDS.map(([value, label]) => `${value} (${label})`).join(", ")}`,
@@ -170,7 +181,10 @@ export function realisticMenu() {
           )
             .map(([value]) => value)
             .join(", ")}: ${Object.entries(family.options)
-            .map(([option, { values }]) => `${option} (${values.map(([value]) => value).join(", ")})`)
+            .map(
+              ([option, { values, many, none }]) =>
+                `${option} (${many ? "any of " : ""}${values.map(([value]) => value).join(", ")}${many ? `, joined with +${none ? ", or empty for none" : ""}` : ""})`,
+            )
             .join("; ")}; edges for trims: ${Object.keys(family.edges).join(", ")}`,
       ),
   ].join("\n");
@@ -194,6 +208,12 @@ export function lookForModel(look) {
   if (isRecord(out.realShape))
     out.realShape = Object.fromEntries(Object.entries(out.realShape).filter(([, value]) => value !== 0));
   if (Number.isInteger(out.hairTint)) out.hairTint = hexText(out.hairTint);
+  if (isRecord(out.hairDye))
+    out.hairDye = {
+      ...out.hairDye,
+      ...(Number.isInteger(out.hairDye.colour) ? { colour: hexText(out.hairDye.colour) } : {}),
+      ...(Number.isInteger(out.hairDye.colour3) ? { colour3: hexText(out.hairDye.colour3) } : {}),
+    };
   if (isRecord(out.colours))
     out.colours = hexes(
       Object.fromEntries(

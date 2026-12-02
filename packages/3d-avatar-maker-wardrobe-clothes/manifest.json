@@ -10,8 +10,8 @@
   },
   "id": "3d-avatar-maker-wardrobe-clothes",
   "name": "3D Avatar Maker: Clothes",
-  "version": "0.2.03",
-  "description": "The rest of 3D Avatar Maker's clothes, beside the few it has itself: more tops, dresses, skirts, leggings, jeans, trousers and shorts, socks and stockings, shoes and boots, outerwear, and more fabrics, all made for its body (CC0, free to share). Needs 3D Avatar Maker 0.1.85 or later. Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Outfit.",
+  "version": "0.2.04",
+  "description": "The rest of 3D Avatar Maker's clothes, beside the few it has itself: more tops, dresses, skirts, leggings, jeans, trousers and shorts, socks and stockings, shoes and boots, outerwear, and more fabrics, all made for its body (CC0, free to share). Needs 3D Avatar Maker 0.1.86 or later. Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Outfit.",
   "engine": {
     "min": "2.4.6",
     "maxExclusive": "4.0.0"
@@ -120,12 +120,12 @@
   "files": [
     {
       "path": "agents.json",
-      "sha256": "15224d178d33592d3aa05631aa013847798394a4540ccda94954322fcb234ecf",
+      "sha256": "6f6925a9a7e91c6c85eb2c8f9c7c4397ee9e58326033da3e690d6be8cf6c04cd",
       "bytes": 851
     },
     {
       "path": "avatar-pack.json",
-      "sha256": "4f4d336dfd580b291f5c6e1f85c9a0fb66126f0a19175b235f4d43648b846491",
+      "sha256": "edc102f9e1b1d71a0cd7a20e15a71437f4c3201c60f6394d3758a0e215c0659a",
       "bytes": 4329
     },
     {
@@ -340,33 +340,33 @@
     },
     {
       "path": "garments/realistic-cloth-shoes-thick-boot-detail.webp",
-      "sha256": "dba1e8c374dc355c843e2961da8733a6a8fb85231709ba0e663f352524bbf44c",
-      "bytes": 37554
+      "sha256": "a552290cd4da62909917cf431e15156b5e6b39c52749b75b68c016103c5adda7",
+      "bytes": 77462
     },
     {
       "path": "garments/realistic-cloth-shoes-thick-plain-detail.webp",
-      "sha256": "eb3dd854907c255cbb6baafae6253491a9b6e554d9977834b5c469e71a52a419",
-      "bytes": 19842
+      "sha256": "be837e2dc5628ba6c800e73cd6df376ddb46b083df7be63eb6aeaa36b663d05b",
+      "bytes": 56396
     },
     {
       "path": "garments/realistic-cloth-shoes-thin-boot-detail.webp",
-      "sha256": "7469ede8cd3b934575035b594caffc06d7cfbff413f53ea31ff70f48b3ed547b",
-      "bytes": 36964
+      "sha256": "094537b686f977be77fb370f22cf41513d82568213ab5ebaffc34b198ffc829d",
+      "bytes": 65980
     },
     {
       "path": "garments/realistic-cloth-shoes-thin-plain-detail.webp",
-      "sha256": "9093119cabeb9079cfa01b83f1a67349c3528bdd9e3ee38fa1fafd05dfa3ec9a",
-      "bytes": 19590
+      "sha256": "d775bba2c8398c2b83e69425ec5f1b1f5de73a8b2b4d2de4c2bd8d39f27629de",
+      "bytes": 40308
     },
     {
       "path": "garments/realistic-cloth-shoes-thin-sneaker-detail.webp",
-      "sha256": "d0b545bb29ff45e90fb0fea787f314e4b45a8ee512bdfd9c342e4866a89ce741",
-      "bytes": 33032
+      "sha256": "bec59d35b5f5d62cbf4713908a6181f1b6b00433dd8c9c1d717742253a310016",
+      "bytes": 90496
     },
     {
       "path": "garments/realistic-cloth-shoes-thin.pack.png",
-      "sha256": "188b02fe28a41222e70d5404ccaa7554fc8c206aa31e810281941ed1371a96fc",
-      "bytes": 152504
+      "sha256": "d56a7b4b3436e2657273e7fdc25634b55b0abd0427acdbc2c83a56ad290b139f",
+      "bytes": 168375
     },
     {
       "path": "garments/realistic-cloth-skirt-aline-denim-high-detail.webp",

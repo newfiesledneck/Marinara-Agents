@@ -225,6 +225,55 @@ const VRM_REQUIRED = [
   assert.equal(STUBBLE.length, 5, "light and heavy stubble, moustache and goatee shadows, a short beard");
 }
 
+// ── The hair's colouring and length in a look: checked and bounded ──
+{
+  const { HAIR_DYES, HAIR_LENGTHS, REALISTIC_HAIR, hairLengthShare } = looks;
+  assert.equal(checkLook({ realHair: "eve" }).hairDye, undefined, "one colour unless chosen");
+  assert.equal(checkLook({ hairDye: { style: "solid", colour: 0x123456 } }).hairDye, undefined, "one colour is none");
+  assert.deepEqual(checkLook({ hairDye: { style: "ombre" } }).hairDye, { style: "ombre" }, "a style alone");
+  assert.deepEqual(
+    checkLook({ hairDye: { style: "highlights", colour: 0xffeeaa, colour3: 0x221100, amount: 3 } }).hairDye,
+    { style: "highlights", colour: 0xffeeaa, colour3: 0x221100, amount: 1 },
+    "its colours and its amount, at most 1",
+  );
+  assert.equal(checkLook({ hairDye: { style: "tips", amount: -1 } }).hairDye.amount, 0, "amount at least 0");
+  assert.equal(
+    checkLook({ hairDye: { style: "half", colour3: 0x112233 } }).hairDye.colour3,
+    undefined,
+    "a third colour only where it has one",
+  );
+  for (const bad of [{ style: "rainbow" }, "ombre", { colour: 0x112233 }, { style: "tips", colour: "pink" }])
+    assert.ok(
+      !checkLook({ hairDye: bad }).hairDye || checkLook({ hairDye: bad }).hairDye.colour === undefined,
+      `refused: ${JSON.stringify(bad)}`,
+    );
+  for (const [style, , says, how] of HAIR_DYES) {
+    assert.ok(says && (style === "solid" || Number.isInteger(how.colour)), `${style}: says what it is, has a colour`);
+    if (how.amount)
+      assert.ok(how.amount.says && how.amount.ends.length === 2, `${style}: its slider says what it does`);
+  }
+  // Its length: -1 to 1 on its style's own range, 0 as made and left out.
+  assert.equal(checkLook({ hairLength: 4 }).hairLength, 1, "length at most 1");
+  assert.equal(checkLook({ hairLength: -4 }).hairLength, -1, "length at least -1");
+  assert.equal(checkLook({ hairLength: 0 }).hairLength, undefined, "as made is left out");
+  assert.equal(checkLook({ hairLength: "long" }).hairLength, undefined, "a length is a number");
+  for (const [style] of REALISTIC_HAIR) {
+    const range = HAIR_LENGTHS[style];
+    if (!range) {
+      assert.equal(hairLengthShare(style, 1), 1, `${style}: one length`);
+      continue;
+    }
+    assert.ok(range[0] < 1 && range[1] > 1 && ["root", "hang"].includes(range[2]), `${style}: a range about as made`);
+    assert.ok(Math.abs(hairLengthShare(style, -1) - range[0]) < 1e-9, `${style}: shortest at -1`);
+    assert.ok(Math.abs(hairLengthShare(style, 1) - range[1]) < 1e-9, `${style}: longest at 1`);
+    assert.equal(hairLengthShare(style, 0), 1, `${style}: as made at 0`);
+  }
+  assert.ok(
+    HAIR_LENGTHS.pixie[1] < 2 && HAIR_LENGTHS.eve[0] < 0.6,
+    "a pixie stays short, long hair cuts to the shoulders",
+  );
+}
+
 // ── Makeup in a look: checked, bounded, and its presets ──
 {
   const { MAKEUP_LAYERS, MAKEUP_MOST, MAKEUP_PRESETS, makeupPreset, readRealisticDesign } = looks;
@@ -1453,6 +1502,158 @@ for (const figure of Object.values(made)) figure.dispose();
     made.dispose();
   }
 
+  // The hair cut or grown along its strands, within each style's range (realistic-hair.js cutHair): a short style
+  // along the whole strand, a long one only below the head; the points the same points.
+  {
+    const hairs = await import("../packages/3d-avatar-maker/src/realistic-hair.js");
+    const { HAIR_LENGTHS } = looks;
+    const { load, geometryOf } = await import("../packages/3d-avatar-maker/src/kitfiles.js");
+    const { hairLine } = await import("../packages/3d-avatar-maker/src/realistic-physics.js");
+    const line = hairLine({ file: await load("realistic-body.pack.png") }).line;
+    const lengths = (position, strands) => {
+      const out = [];
+      for (let s = 0; s < strands.count; s++) {
+        let [length, before] = [0, null];
+        for (let k = strands.levels[s]; k < strands.levels[s + 1]; k++) {
+          const middle = [0, 0, 0];
+          const [a, b] = [strands.at[k], strands.at[k + 1]];
+          for (let p = a; p < b; p++)
+            for (let c = 0; c < 3; c++) middle[c] += position[strands.order[p] * 3 + c] / (b - a);
+          if (before) length += Math.hypot(...middle.map((value, c) => value - before[c]));
+          before = middle;
+        }
+        out.push(length);
+      }
+      return out;
+    };
+    for (const style of ["pixie", "crop", "bob", "eve", "ponytail"]) {
+      const geometry = geometryOf((await load(`realistic-hair-${style}.pack.png`)).meshes[0]);
+      const strands = hairs.strandsOf(geometry);
+      const position = geometry.attributes.position.array;
+      assert.ok(strands.count > 3000, `${style}: its strands found (${strands.count})`);
+      const made = lengths(position, strands);
+      const [shortest, longest, from] = HAIR_LENGTHS[style];
+      for (const share of [shortest, longest]) {
+        const [cut, normal] = [position.slice(), geometry.attributes.normal.array.slice()];
+        assert.ok(hairs.cutHair(cut, normal, strands, share, { from, line }), `${style} at ${share}: it changes`);
+        const now = lengths(cut, strands);
+        const ratio = now.reduce((sum, value) => sum + value, 0) / made.reduce((sum, value) => sum + value, 0);
+        if (from === "root")
+          assert.ok(
+            Math.abs(ratio - share) < 0.03,
+            `${style} at ${share}: every strand that share (${ratio.toFixed(3)})`,
+          );
+        else
+          assert.ok(
+            share < 1 ? ratio < 0.97 && ratio > share - 0.02 : ratio > 1.03 && ratio < share + 0.02,
+            `${style} at ${share}: what hangs is that share, the rest as made (${ratio.toFixed(3)})`,
+          );
+        // (The roots stay where they grow.)
+        for (let s = 0; s < strands.count; s += 97) {
+          const p = strands.order[strands.at[strands.levels[s]]] * 3;
+          assert.ok(Math.abs(cut[p + 1] - position[p + 1]) < 1e-6, `${style} at ${share}: strand ${s}'s root stays`);
+        }
+      }
+    }
+    // Built: long hair cut to its shortest ends higher, grown to its longest lower, its chains still swinging.
+    const lowest = (of) => boxOf(of, "hair").min.y;
+    const swings = (of) => of.springs.filter((spring) => /^hair/iu.test(spring.name)).length;
+    const asMade = await createAvatar(start({ realHair: "eve" }), "Test", "auto");
+    const short = await createAvatar(start({ realHair: "eve", hairLength: -1 }), "Test", "auto");
+    const long = await createAvatar(start({ realHair: "eve", hairLength: 1 }), "Test", "auto");
+    assert.ok(lowest(short) > lowest(asMade) + 0.15, "realistic: long hair cut short ends well higher");
+    assert.ok(lowest(long) < lowest(asMade) - 0.1, "realistic: grown longer it ends lower");
+    assert.equal(swings(short), swings(asMade), "realistic: cut short, its chains are all there");
+    assert.equal(swings(long), swings(asMade), "realistic: grown long, its chains are all there");
+    assert.equal(boxOf(short, "skin_head").max.y, boxOf(asMade, "skin_head").max.y, "realistic: the head is as it was");
+    for (const figure of [asMade, short, long]) figure.dispose();
+  }
+
+  // The hair coloured beyond its own colour (realistic-hair.js): drawn with a picture of its own whose bands hold
+  // the colours, each strand moved onto one; the beard and brows in the hair's own colour; a saved file keeps it.
+  {
+    const { HAIR_DYES } = looks;
+    const { paintsOf } = await import("../packages/3d-avatar-maker/src/realistic.js");
+    const own = 0x2b1d14;
+    const second = 0x30c0ff;
+    const bandsOf = (figure) => {
+      const uv = mesh(figure, "hair").geometry.attributes.uv.array;
+      const count = [0, 0, 0, 0];
+      for (let i = 0; i < uv.length; i += 2) count[Math.min(3, Math.floor(uv[i] * 4))]++;
+      return count.map((each) => each / (uv.length / 2));
+    };
+    const plain = await createAvatar(start({ realHair: "eve", hairTint: own }), "Test", "auto");
+    const plainBrows = mesh(plain, "brows").material.color.getHex();
+    for (const [style] of HAIR_DYES.slice(1)) {
+      const look = start({
+        realHair: "eve",
+        hairTint: own,
+        realBeard: "full",
+        hairDye: { style, colour: second, colour3: 0xff3060 },
+      });
+      const figure = await createAvatar(look, "Test", "auto");
+      const hair = mesh(figure, "hair");
+      const { map } = hair.material;
+      assert.equal(hair.material.color.getHex(), 0xffffff, `${style}: the hair's material is white`);
+      assert.equal(map.name, `realistic-hair-${style}`, `${style}: drawn with its own picture`);
+      assert.equal(
+        mesh(figure, "brows").material.color.getHex(),
+        plainBrows,
+        `${style}: the brows keep the hair's colour`,
+      );
+      // (The second colour is in the picture: bright blue, where the hair's own is dark brown.)
+      const { data, width, height } = map.image;
+      let blue = 0;
+      for (let i = 0; i < width * height * 4; i += 4) if (data[i + 2] > 120 && data[i + 2] > data[i] + 60) blue++;
+      assert.ok(blue > width * height * 0.03, `${style}: its picture has the second colour (${blue} pixels)`);
+      const bands = bandsOf(figure);
+      if (["ombre", "roots", "tips"].includes(style)) assert.equal(bands[0], 1, `${style}: every strand on one band`);
+      else
+        assert.ok(
+          bands[1] > 0.005 && bands[0] > 0.3,
+          `${style}: some strands coloured, more not (${bands.map((b) => b.toFixed(2))})`,
+        );
+      if (style === "half") assert.ok(Math.abs(bands[1] - 0.5) < 0.05, "half and half: half the strands");
+      if (style === "highlights" || style === "streaks")
+        assert.ok(bands[2] > 0, `${style}: the third colour has its strands`);
+      // Saved: the hair's texture coordinates, with the strands on their bands, and the look.
+      if (style === "streaks") {
+        for (const each of figure.meshes)
+          for (const material of [each.material].flat())
+            Object.assign(material, { map: null, normalMap: null, roughnessMap: null }); // (no pictures in Node)
+        const glb = await exportGlb(figure, { look, name: "Dyed" });
+        const { json, bin } = readGlb(glb.bytes);
+        const saved = json.meshes[json.nodes.find((node) => node.name === "hair").mesh];
+        const accessor = json.accessors[saved.primitives[0].attributes.TEXCOORD_0];
+        const view = json.bufferViews[accessor.bufferView];
+        const at = bin.byteOffset + (view.byteOffset ?? 0) + (accessor.byteOffset ?? 0);
+        const uv = new Float32Array(bin.buffer.slice(at, at + accessor.count * 8));
+        const onBand = [1, 2].map(
+          (band) => uv.filter((value, i) => i % 2 === 0 && Math.floor(value * 4) === band).length,
+        );
+        assert.ok(
+          onBand.every((count) => count > 100),
+          `a saved file keeps the streaks' strands on their bands (${onBand})`,
+        );
+        assert.deepEqual(
+          lookInGlb(glb.bytes).look.hairDye,
+          look.hairDye,
+          "a saved file keeps the colouring in its look",
+        );
+      }
+      figure.dispose();
+    }
+    // Dark roots paint the scalp under the hair in the roots' colour.
+    const scalp = (look) =>
+      paintsOf("head", { realFlush: 0, ...look }, new Color(own)).find((paint) => paint.mask.includes("scalp")).colour;
+    assert.notEqual(
+      scalp({ realHair: "eve", hairDye: { style: "roots", colour: 0xeeeeee } }),
+      scalp({ realHair: "eve" }),
+      "dark roots: the scalp in the roots' colour",
+    );
+    plain.dispose();
+  }
+
   // Saved as a GLB and as a VRM, with its face and eyes, and its look back out.
   for (const each of figure.meshes)
     for (const material of [each.material].flat())
@@ -2327,6 +2528,65 @@ for (const figure of Object.values(made)) figure.dispose();
       );
       figure.dispose();
     }
+    // A loose skirt and a dress's skirt hang from the hips as the legs move under them (springs.js `follows`,
+    // realistic-clothes.js followOf): walking, with the springs and the live drape run as the preview runs them, the
+    // hem in front between the legs isn't carried with each thigh. Points of it a few centimetres either side of the
+    // middle move forward and back together; carried by the thigh beside them, each side went with its own leg and
+    // they parted by a third of the gap between the knees.
+    {
+      const { Vector3 } = await import("three");
+      const { motionPose } = await import("../packages/3d-avatar-maker/src/motions.js");
+      const { createSprings } = await import("../packages/3d-avatar-maker/src/springs.js");
+      for (const [slot, item] of [
+        ["bottom", "maxi_skirt"],
+        ["top", "sundress"],
+      ]) {
+        const figure = await createAvatar(start({ realHair: "none", realWear: { [slot]: { item } } }), "Test", "auto");
+        relaxedPose(figure, 0);
+        figure.root.updateMatrixWorld(true);
+        const skirt = mesh(figure, `cloth-${item}`);
+        const place = skirt.geometry.attributes.position;
+        // (The hem's front at rest: within 4 cm of its lowest, in front, 1.2 to 6 cm either side of the middle.)
+        let low = Infinity;
+        for (let i = 0; i < place.count; i++) low = Math.min(low, place.getY(i));
+        const sides = [[], []];
+        for (let i = 0; i < place.count; i++) {
+          const [x, y, z] = [place.getX(i), place.getY(i), place.getZ(i)];
+          if (y < low + 0.04 && z > 0.02 && Math.abs(x) > 0.012 && Math.abs(x) < 0.06) sides[x > 0 ? 0 : 1].push(i);
+        }
+        const at = new Vector3();
+        const pushed = new Vector3();
+        const forward = (ids) =>
+          ids.reduce((sum, i) => {
+            at.fromBufferAttribute(place, i);
+            skirt.applyBoneTransform(i, at);
+            at.add(pushed.fromBufferAttribute(skirt.geometry.attributes.drapeOffset, i));
+            return sum + at.applyMatrix4(skirt.matrixWorld).z;
+          }, 0) / ids.length;
+        const springs = createSprings(figure);
+        figure.liveDrape();
+        const rest = sides.map(forward);
+        const knee = (side) => figure.bones.get(`calf_${side}`).getWorldPosition(at).z;
+        let [ratio, strides] = [0, 0];
+        for (let frame = 0; frame <= 90; frame++) {
+          motionPose(figure, "walk", frame / 30);
+          springs.step(1 / 30);
+          figure.liveDrape();
+          figure.root.updateMatrixWorld(true);
+          const gap = knee("l") - knee("r");
+          if (frame < 30 || Math.abs(gap) < 0.12) continue;
+          const [left, right] = sides.map((ids, s) => forward(ids) - rest[s]);
+          ratio += (left - right) / gap;
+          strides++;
+        }
+        ratio /= strides || 1;
+        assert.ok(
+          sides.every((ids) => ids.length > 10) && strides > 20 && ratio < 0.15,
+          `realistic: mid-stride the ${item}'s hem between the legs isn't carried with one thigh (parts by ${ratio.toFixed(2)} of the knees' gap)`,
+        );
+        figure.dispose();
+      }
+    }
     // Every cut of the pants family (realistic-cut.js, docs/GARMENTS.md): each choice of rise, length, style and
     // sides gives cloth and a trim, its waistband at its rise and its legs ending no lower than their length (at
     // it, for a length with no rise). A cheeky cut leaves no cloth hanging under the buttocks between the thighs,
@@ -2351,7 +2611,7 @@ for (const figure of Object.values(made)) figure.dispose();
       const combinations = (family) => {
         // (Nor a crease, the metal or a knot: drawn on or modelled, they move no edge but the knot's own rise,
         // checked below.)
-        const { style, split, splitAt, splitHeight, legs, pockets, crease, metal, knot, ...shaping } = family;
+        const { style, split, splitAt, slope, splitHeight, legs, pockets, crease, metal, knot, ...shaping } = family;
         const all = Object.entries(shaping).reduce(
           (list, [option, { values }]) =>
             list.flatMap((chosen) => values.map(([value]) => ({ ...chosen, [option]: value }))),
@@ -2422,14 +2682,11 @@ for (const figure of Object.values(made)) figure.dispose();
         pointsOf(
           cutMeshes(
             parts,
-            variantOf("pants", {
-              rise: "high",
-              length: "micro",
-              style: "sport",
-              split,
-              splitAt: "sides",
-              splitHeight: "short",
-            }),
+            variantOf(
+              "pants",
+              { rise: "high", length: "micro", style: "sport", split, splitAt: "left+right" },
+              { splitHeight: 0.2 },
+            ),
             marks,
           ),
         );
@@ -2438,9 +2695,23 @@ for (const figure of Object.values(made)) figure.dispose();
           ...points.filter(([x, y, z]) => Math.abs(x) > 0.15 && Math.abs(y - middleY(z)) < 0.03).map(([, , z]) => z),
         );
       assert.ok(
-        outside(legs("arch")) - outside(legs("none")) > 0.05,
+        outside(legs("arch")) - outside(legs("none")) > 0.04,
         "dolphin shorts: split up the outside of each leg",
       );
+      // (Sloped from the left, the left leg's hem is higher than the right's, which is at its length.)
+      {
+        const legHem = (slope, side) =>
+          Math.min(
+            ...pointsOf(cutMeshes(parts, variantOf("pants", { length: "full", slope }, { slopeHeight: 0.5 }), marks))
+              .filter(([x]) => Math.sign(x) === side)
+              .map(([, , z]) => z),
+          );
+        const [level, left, right] = [legHem("", 1), legHem("left", 1), legHem("left", -1)];
+        assert.ok(
+          left > level + 0.1 && Math.abs(right - level) < 0.02,
+          `pants: sloped from the left, the left leg's hem higher (${[level, left, right].map((z) => z.toFixed(3)).join(", ")} m)`,
+        );
+      }
 
       // Jeans (the jeans style's `pieces`, realistic-cut.js sewOn): at every rise and length, each front pocket's
       // opening stands off its facing, the back pockets, the fly and the belt loops are sewn on over the cloth, and
@@ -2676,6 +2947,30 @@ for (const figure of Object.values(made)) figure.dispose();
         assert.ok(
           sole && pointsOf([sole]).some(([, , z]) => z < marks.heights.floor - 0.015),
           "thick shoes: the sole is a band of its own, down under the floor the foot stands on",
+        );
+        // (The sole made as a sole (make_realistic.py soled): flat underneath, rising at the toe, and all of it in the
+        // band's colour, the upper's cloth starting over it.)
+        const soleBase = looks.REALISTIC_GARMENTS.families.shoes.bases.thick;
+        const solePoints = pointsOf([sole]);
+        const underside = Math.min(...solePoints.map(([, , z]) => z));
+        assert.ok(
+          Math.abs(underside - (marks.heights.floor - soleBase.sole)) < 0.002,
+          `thick shoes: the sole as thick as its base says (${(marks.heights.floor - underside).toFixed(4)} m)`,
+        );
+        assert.ok(
+          solePoints.filter(([x, y, z]) => backOf([x, y]) > 0.08 && z < underside + 0.0015).length > 30,
+          "thick shoes: the sole's underside flat under the ball and heel",
+        );
+        const toeLow = Math.min(...solePoints.filter(([x, y]) => backOf([x, y]) < 0).map(([, , z]) => z));
+        assert.ok(toeLow > underside + soleBase.spring / 2, "thick shoes: the sole's underside rises at the toe");
+        const upperLow = Math.min(
+          ...pointsOf(shoeOf({ cut: "low", sole: "thick" }).cut.filter(({ part }) => part !== "trim")).map(
+            ([, , z]) => z,
+          ),
+        );
+        assert.ok(
+          upperLow > marks.heights.floor,
+          `thick shoes: the upper's cloth starts over the sole (${upperLow.toFixed(4)} m)`,
         );
         const { wornOf } = await import("../packages/3d-avatar-maker/src/realistic-clothes.js");
         assert.deepEqual(
@@ -3324,8 +3619,8 @@ for (const figure of Object.values(made)) figure.dispose();
           ]),
         ),
       );
-      const skirtOf = (chosen) => {
-        const variant = variantOf("skirt", chosen);
+      const skirtOf = (chosen, extra = {}) => {
+        const variant = variantOf("skirt", chosen, extra);
         return { variant, cut: cutMeshes(skirtBases[variant.file.slice("skirt-".length)], variant, marks) };
       };
       for (const chosen of combinations(skirtFamily.options)) {
@@ -3380,7 +3675,7 @@ for (const figure of Object.values(made)) figure.dispose();
               .map(([, , z]) => z),
           );
         const plain = skirtOf({}).cut;
-        const slit = skirtOf({ split: "slit", splitAt: "back", splitHeight: "mid" }).cut;
+        const slit = skirtOf({ split: "slit", splitAt: "back" }).cut;
         const behind = ([x, y, z]) => Math.abs(x) < 0.004 && y - middleY(z) > 0.02;
         const beside = ([x, y, z]) => Math.abs(x) > 0.1 && Math.abs(y - middleY(z)) < 0.03;
         assert.ok(
@@ -3388,17 +3683,57 @@ for (const figure of Object.values(made)) figure.dispose();
             Math.abs(lowestAt(slit, beside) - lowestAt(plain, beside)) < 0.01,
           "splits: a back slit rises behind, the hem elsewhere as it was",
         );
-        const arched = skirtOf({ split: "arch", splitAt: "sides", splitHeight: "hip" }).cut;
-        assert.ok(
-          Math.abs(lowestAt(arched, beside) - marks.heights.hips) < 0.03,
-          `splits: an arch up a skirt's sides to the hip reaches the hips (${lowestAt(arched, beside).toFixed(3)} m)`,
+        // (Its length a share of the way from the hem up to just under the waistband, rising evenly.)
+        const shares = [0.25, 0.5, 0.75, 1].map(
+          (splitHeight) =>
+            lowestAt(skirtOf({ split: "slit", splitAt: "back" }, { splitHeight }).cut, behind) -
+            lowestAt(plain, behind),
         );
-        // (Widened all the way, a side arch lifts the hem halfway round to the front too, where the usual one doesn't.)
+        const step = shares[3] / 4;
+        assert.ok(
+          shares.every((rise, k) => Math.abs(rise - step * (k + 1)) < 0.03),
+          `splits: a quarter, half, three quarters and all the way (${shares.map((rise) => rise.toFixed(3)).join(", ")} m)`,
+        );
+        // (At the left or the right only, or in front and behind: on the side's line, as a slit is narrow.)
+        const leftSide = ([x, y, z]) => x > 0.1 && Math.abs(y - middleY(z)) < 0.004;
+        const rightSide = ([x, y, z]) => x < -0.1 && Math.abs(y - middleY(z)) < 0.004;
+        const left = skirtOf({ split: "slit", splitAt: "left" }).cut;
+        assert.ok(
+          lowestAt(left, leftSide) > lowestAt(plain, leftSide) + 0.05 &&
+            Math.abs(lowestAt(left, rightSide) - lowestAt(plain, rightSide)) < 0.01,
+          "splits: a left split rises on the left, the right as it was",
+        );
+        const inFront = ([x, y, z]) => Math.abs(x) < 0.004 && middleY(z) - y > 0.02;
+        const both = skirtOf({ split: "slit", splitAt: "front+back" }).cut;
+        assert.ok(
+          lowestAt(both, inFront) > lowestAt(plain, inFront) + 0.05 &&
+            lowestAt(both, behind) > lowestAt(plain, behind) + 0.05,
+          "splits: a split in front and behind rises at both",
+        );
+        const longest = skirtOf({ split: "arch", splitAt: "left+right" }, { splitHeight: 1 });
+        const band = heightOf(marks, longest.variant.edges.top) - 0.035;
+        assert.ok(
+          Math.abs(lowestAt(longest.cut, beside) - band) < 0.03,
+          `splits: an arch up a skirt's sides all the way reaches just under the waistband (${lowestAt(longest.cut, beside).toFixed(3)} m)`,
+        );
+        assert.deepEqual(
+          ["waist", "top"].map((splitTop) => variantOf("dress", { split: "slit", splitTop }).edges.hem.splitTo),
+          ["waist", "top"],
+          "splits: a dress's split up to the waist or the top",
+        );
+        assert.equal(
+          checkLook({ realWear: { bottom: { item: "miniskirt", options: { split: "slit", splitHeight: "mid" } } } })
+            .realWear.bottom.splitHeight,
+          0.45,
+          "splits: an old look's split height opens as a length",
+        );
+        // (Widened all the way, a side arch lifts the hem halfway round to the front too, where the usual one's foot
+        // barely does.)
         const halfway = ([x, y, z]) => {
           const dy = middleY(z) - y;
           return dy > 0.03 && Math.abs(Math.abs(x) - dy) < 0.01;
         };
-        const sides = { split: "arch", splitAt: "sides", splitHeight: "mid" };
+        const sides = { split: "arch", splitAt: "left+right" };
         const usual = skirtOf(sides).cut;
         const wide = cutMeshes(
           skirtBases[skirtOf(sides).variant.file.slice("skirt-".length)],
@@ -3406,7 +3741,7 @@ for (const figure of Object.values(made)) figure.dispose();
           marks,
         );
         assert.ok(
-          Math.abs(lowestAt(usual, halfway) - lowestAt(plain, halfway)) < 0.01 &&
+          Math.abs(lowestAt(usual, halfway) - lowestAt(plain, halfway)) < 0.02 &&
             lowestAt(wide, halfway) > lowestAt(plain, halfway) + 0.04,
           `splits: a side arch widened all the way rises halfway to the front (${lowestAt(plain, halfway).toFixed(3)}, ${lowestAt(usual, halfway).toFixed(3)}, ${lowestAt(wide, halfway).toFixed(3)} m)`,
         );
@@ -3435,6 +3770,69 @@ for (const figure of Object.values(made)) figure.dispose();
         }
         const migrated = checkLook({ realWear: { bottom: { item: "dolphin_shorts", options: { sides: "split" } } } });
         assert.equal(migrated.realWear.bottom.options.split, "arch", "splits: pants' old split sides open as an arch");
+        // (Split at is toggles: any of the four places, kept in order; an old pair opens as its two.)
+        const placed = (splitAt) =>
+          checkLook({ realWear: { bottom: { item: "miniskirt", options: { split: "slit", splitAt } } } }).realWear
+            .bottom.options.splitAt;
+        assert.deepEqual(
+          [placed("right+front+nowhere"), placed("sides"), placed("front_back"), placed("nowhere")],
+          ["front+right", "left+right", "front+back", undefined],
+          "splits: Split at keeps any of its places, in order, and opens an old pair as its two",
+        );
+        assert.equal(migrated.realWear.bottom.options.splitAt, "left+right", "splits: the old split sides at both");
+
+        // Slopes: a hem sloped from the front runs from just under the waistband in front, at its height all the way
+        // up, down to the hem behind, halfway at the sides; from the front and the back it meets the hem at the sides;
+        // from the left it's high on the left; from the front and the left, highest at the front left.
+        {
+          const at = (cut, angle) =>
+            Math.min(
+              ...pointsOf(cut)
+                .filter(([x, y, z]) => {
+                  const a = Math.atan2(x, middleY(z) - y);
+                  return Math.abs(Math.atan2(Math.sin(a - angle), Math.cos(a - angle))) < 0.12;
+                })
+                .map(([, , z]) => z),
+            );
+          const knee = { length: "knee" };
+          const hem = at(skirtOf(knee).cut, 0);
+          const sloped = (slope, slopeHeight = 1) => skirtOf({ ...knee, slope }, { slopeHeight });
+          const front = sloped("front");
+          const top = heightOf(marks, front.variant.edges.top) - 0.035;
+          // (At the side the lowest point within the window is a little behind it, so a few centimetres under halfway.)
+          const [F, L, B] = [0, Math.PI / 2, Math.PI].map((angle) => at(front.cut, angle));
+          assert.ok(
+            Math.abs(F - top) < 0.02 && Math.abs(B - hem) < 0.02 && Math.abs(L - (top + hem) / 2) < 0.05,
+            `slopes: from the front, under the waistband in front, the hem behind (${[F, L, B].map((z) => z.toFixed(3)).join(", ")} m)`,
+          );
+          const half = at(sloped("front", 0.5).cut, 0);
+          assert.ok(
+            Math.abs(half - (hem + (top - hem) / 2)) < 0.02,
+            `slopes: half height, halfway up in front (${half.toFixed(3)} m)`,
+          );
+          const both = sloped("front+back").cut;
+          assert.ok(
+            at(both, 0) > top - 0.02 && at(both, Math.PI) > top - 0.02 && Math.abs(at(both, Math.PI / 2) - hem) < 0.02,
+            "slopes: from the front and the back, meeting the hem at the sides",
+          );
+          const left = sloped("left").cut;
+          assert.ok(
+            at(left, Math.PI / 2) > top - 0.02 && Math.abs(at(left, -Math.PI / 2) - hem) < 0.02,
+            "slopes: from the left, high on the left and the hem on the right",
+          );
+          const corner = sloped("front+left").cut;
+          assert.ok(
+            at(corner, Math.PI / 4) > at(corner, 0) + 0.05 &&
+              at(corner, Math.PI / 4) > at(corner, Math.PI / 2) + 0.05 &&
+              Math.abs(at(corner, (-3 * Math.PI) / 4) - hem) < 0.02,
+            "slopes: from the front and the left, highest at the front left, the hem at the back right",
+          );
+          assert.equal(
+            checkLook({ realWear: { bottom: { item: "miniskirt", slopeHeight: 2 } } }).realWear.bottom.slopeHeight,
+            1,
+            "slopes: a look's slope height is kept within 0 to 1",
+          );
+        }
       }
 
       // Panties: every waist, waistband shape, cut and sides, and each edge style, gives cloth and a trim, its

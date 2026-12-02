@@ -66,7 +66,14 @@ file you save, and you import that file yourself.
 - **Hair:** twenty styles, each made of thousands of separate strands, in any colour: four that came with the model,
   and sixteen grown for this package (buzz cut, short crop, pixie, side part, undercut, mohawk, afro, curly,
   straight to the shoulders, long with a fringe, long and wavy, ponytail, low ponytail, braid, bun, twin tails). The
-  scalp under a style is painted in the hair's colour, so no skin shows between the strands. Fourteen brow styles
+  scalp under a style is painted in the hair's colour, so no skin shows between the strands. Each style but the bun
+  has a **Length** slider, which cuts it shorter or grows it longer within what suits it: a pixie stays short, and
+  long hair can go up to the shoulders. On a long style only what hangs below the head changes, so the top and a
+  fringe stay as they are. The **Colouring** page gives the hair a second colour beside its own: highlights,
+  balayage, two bold streaks at the front, half and half, an ombré, dark roots, coloured tips or a peekaboo
+  underlayer, each with a slider for how much or where, and a third colour for highlights (as lowlights), streaks
+  and the ombré. Saved files and the Look tab's toon shading keep the colours, and the brows, beard and stubble
+  stay in the hair's own colour. Fourteen brow styles
   (on the Face tab), in the hair's colour or their own, and eyelashes in the brows' colour, darker, which close with
   the eyes. Eight beards, also of separate strands, moving with the face (short, full and long beards, a goatee, a
   moustache, a walrus moustache, a chin curtain and mutton chops), in the hair's colour or their own; and stubble
@@ -97,8 +104,8 @@ file you save, and you import that file yourself.
   - The pants are one garment with choices: rise (high, regular, low), length (full, 7/8, capri, knee, bike, short
     shorts, micro, cheeky), leg shape (skinny, straight, bootcut, flared, wide), a pressed crease, style
     (panelled, seamless knit, jeans, sporty with binding, trousers or cargo), pockets, the colour of its metal
-    (brass, silver, gold, antique brass, copper, gunmetal, black) and a split up from the hem. Pick an item, then
-    change any of them.
+    (brass, silver, gold, antique brass, copper, gunmetal, black), a split up from the hem and a hem sloped up from
+    any side. Pick an item, then change any of them.
   - The skirts are one garment with choices: waist (high, mid, low), length (micro, mini, above the knee, to the
     knee, midi, maxi), cut (straight, A-line, pleated) and style (tailored, jeans, or an elastic waist).
   - One-pieces, worn as the top: a swimsuit, a leotard, a bodysuit and a lace bodysuit; a romper, a jumpsuit and a
@@ -164,10 +171,10 @@ Long hair and skirts swing, and the bust and the buttocks move a little as the b
 a saved VRM. Each has its own controls under **Movement**: the bust and buttocks on the Body tab, the hair on
 the Hair tab, skirts on the Outfit tab.
 
-- The tick box turns a part's movement off. Its spring bones are then left out of the avatar and its saved
-  file.
-- The slider sets how far it moves, from held still at the left to about twice as far at the right. The middle
-  is how it is made.
+- Each part's physics (hair, bust, buttocks, cloth for skirts and dresses, tail) has a tick box that turns it
+  off. Its spring bones are then left out of the avatar and its saved file.
+- Its strength slider runs from stiff at the left to loose at the right, about twice as far as made. The middle is
+  how it is made.
 
 A build has a bust to move once it stands out: a female build, or a raised breast size on any build.
 
@@ -178,8 +185,10 @@ it, and falls back into its style when that moves away. A saved file can't do th
 the springs: there the hair rests draped as the body stands and swings on its chains.
 
 The skirts and the dresses' skirts swing where they stand off the body, towards the hem; where they lie
-close on the hips and thighs they move with the skin. In the preview they also follow the legs, so seated the
-skirt lies over the thighs. A saved VRM swings them from the hips.
+close on the hips and thighs they move with the skin. In the preview they hang from the hips: walking, the hem
+sways and trails as one piece between the legs, and a knee or shin coming forward pushes it out. Seated, the
+skirt lies over the thighs. A tight skirt, such as a pencil skirt, goes with the legs it's stretched over more
+than a loose one does. A saved VRM swings them from the hips.
 
 ## Keeping your work
 

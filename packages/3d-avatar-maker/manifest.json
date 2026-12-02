@@ -10,7 +10,7 @@
   },
   "id": "3d-avatar-maker",
   "name": "3D Avatar Maker",
-  "version": "0.1.85",
+  "version": "0.1.86",
   "description": "Build a realistic 3D avatar for a character or persona on its own Home tab: start from a ready-made face, shape the body and face, pick skin, eyes, hair and clothes, then save it as a VRM or GLB file and import it under the 3D Avatars agent. No other software is needed. Alpha: the avatar blinks, talks, shows feelings and swings its hair; more is coming. Install it, then open Home → 3D Avatar Maker.",
   "engine": {
     "min": "2.4.6",
@@ -198,8 +198,8 @@
     },
     {
       "path": "client.js",
-      "sha256": "9db07ec06efa59a655c9d00930f12e0b60febd3c9a6cead1d18cebb60e43f251",
-      "bytes": 1619477
+      "sha256": "327cc45c850a9b04bef1be098ef048a25522718b1ff03c5362438124542cad00",
+      "bytes": 1637926
     },
     {
       "path": "3d-avatar-maker-icon.webp",
@@ -413,13 +413,13 @@
     },
     {
       "path": "kit/avatar/realistic-cloth-shoes-thick-sneaker-detail.webp",
-      "sha256": "00769d1186e69277d03d5c7b1e5022df7fb8409a8865070b7ecad9f35ddf918e",
-      "bytes": 33340
+      "sha256": "d459d6575249148e5f4e02bd6d2bdd93fe1e6ce24eb633771bc575c0df8a3c76",
+      "bytes": 105558
     },
     {
       "path": "kit/avatar/realistic-cloth-shoes-thick.pack.png",
-      "sha256": "6b913518d1ad7e9fb89b2bd1ad234fc6334b8e43dc2343b6162226f5a5528d1e",
-      "bytes": 152533
+      "sha256": "7a75d628ca42bcb430e9327983118526d227b105050c23686e2817c3a3edd1c8",
+      "bytes": 168244
     },
     {
       "path": "kit/avatar/realistic-cloth-socks-knit-detail.webp",
@@ -913,18 +913,18 @@
     },
     {
       "path": "kit/avatar/realistic-thumbs-beards.webp",
-      "sha256": "384d515d65c4b3a49408e2b89f218dfb06f1fce55c513bd441243943f8764ee5",
-      "bytes": 29302
+      "sha256": "c7ab5570f09d75a702606bc71d4390eab6d45eca3dfaa98fb138646054ee7389",
+      "bytes": 24532
     },
     {
       "path": "kit/avatar/realistic-thumbs-brows.webp",
-      "sha256": "80253545bdb0d5311d3fd4738e041b2d81996022526e418cd13d9a2b767f3ed1",
-      "bytes": 30500
+      "sha256": "d7c363043afc1e0f89134d7fc76111f40d9d6dac0c5fdaf25e1e8f11462f3f1e",
+      "bytes": 30766
     },
     {
       "path": "kit/avatar/realistic-thumbs-clothes.webp",
-      "sha256": "192d4756d47e2669bbc71926fa6ac27d073995c5259429435d5fffa43a7aef8a",
-      "bytes": 302822
+      "sha256": "1c9fa4c666a6b992b391d56ff0d00ed8416fa451d6ed6b582aa26b9cfefc1d40",
+      "bytes": 164396
     },
     {
       "path": "kit/avatar/realistic-thumbs-fabrics.webp",
@@ -933,33 +933,33 @@
     },
     {
       "path": "kit/avatar/realistic-thumbs-hair.webp",
-      "sha256": "ae3b73e9afdcd3359d99b7057590031241c878a40306dc681c4fd20fbc2a9f19",
-      "bytes": 70294
+      "sha256": "5f7ab740d81159fcad8495528496dfea45b44af74c8d07257367a0a5e3f9c75a",
+      "bytes": 56774
     },
     {
       "path": "kit/avatar/realistic-thumbs-horns.webp",
-      "sha256": "c04de268ca07bdddd59600300b8ee42d7a15122b60c26084d801d1794ae9162b",
-      "bytes": 8964
+      "sha256": "571bdf021444ab56df4d91a73553d87944c30cd736242226f26a79b229fc7c9c",
+      "bytes": 9282
     },
     {
       "path": "kit/avatar/realistic-thumbs-makeup.webp",
-      "sha256": "21b0dce2bf12b58b5c1bd415ed4fa458759bb01221ce7c2e37b97942d35809a2",
-      "bytes": 27422
+      "sha256": "381c1d2755d46ba18a8af18db40353ce909681e523570d4a38984926c237c606",
+      "bytes": 26486
     },
     {
       "path": "kit/avatar/realistic-thumbs-presets.webp",
-      "sha256": "05fb63e74340e9651c7ee0831bea6d8720b43f9bfe2854d1961d75c78c713e86",
-      "bytes": 28168
+      "sha256": "00ce0a706d9a7b268cc5066b8da7d6dcf648b320f80247c16c495fdd1eb9bac1",
+      "bytes": 29390
     },
     {
       "path": "kit/avatar/realistic-thumbs-races.webp",
-      "sha256": "bdc55a7f2e69ee051a850bb4522f01fd5d711c718c5f4000ced74fe98989f033",
-      "bytes": 15830
+      "sha256": "c4c0855f8a501e3c1110f355f242a54ebf7d74e9190d5796e53b2b811c0d2b03",
+      "bytes": 14352
     },
     {
       "path": "kit/avatar/realistic-thumbs-tusks.webp",
-      "sha256": "79aa47a919c67140490ecf7747d04d11bea30e402b3b30a3576d18d78c4ed0fe",
-      "bytes": 10112
+      "sha256": "ccfe442f39cea9df390817ed4f414914a3cd7ecd97a338b2f63eb7f8954e4ef5",
+      "bytes": 10088
     }
   ],
   "permissions": [

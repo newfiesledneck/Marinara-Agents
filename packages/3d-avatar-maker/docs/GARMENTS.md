@@ -318,20 +318,39 @@ What's made differently from the other families:
 
 One family, `shoes`, made as socks are (cut from the feet and legs, a toe box over the toes) up to a knee-high boot,
 3 mm off the foot (`SHOE_CLEAR`) with its toe box 1.2 cm past the toes (`SHOE_TOE_ROOM`), and built once for each
-sole (its `bases`: thin, 9 mm, and thick, 2.2 cm). A sole is the cloth under the foot drawn down by its thickness at
-the floor, easing to nothing 1.4 cm up (`SOLE_RISE`), and out 6 mm from the foot's line (`soled`): the cloth that
-was under the foot is its underside, and the band round it its side. Shoes are worn over socks and under everything
-else, and the figure stands on their soles, as it's stood on the lowest point of all it wears.
+sole (its `bases`: thin, 9 mm, and thick, 2.2 cm), each shaped as a shoe's last and put on its sole (`soled`):
+
+- **The toe:** longer, narrower and lower towards its tip, easing in from 6 cm back (`TOE_SHAPED`). On the thin sole
+  it's 1.2 cm longer, narrowed by 16% and its top lowered by 15%, an almond toe; on the thick one 4 mm longer and
+  narrowed by 5%, a trainer's rounder toe.
+- **The underside:** the cloth facing down near the floor (`SOLE_FLAT`: within 6 mm of it, or within 2.5 cm and
+  1.2 cm in from the sole's line, under the arch), brought down flat to the sole's thickness under the floor and
+  evened out seen from above. On the thick sole it rises from the ball of the foot (6.5 cm back from the toes' tip)
+  to the toe by the base's `spring`, 12 mm. The thin one has none: in a heel its toes lie flat on the floor, and a
+  spring under them stood one heeled foot 4 mm higher than the other.
+- **The side:** the 4 mm of cloth up from it (`SOLE_WALL`) stands straight up on the sole's line (the cloth's
+  outline near the floor seen from above, out by `out`, 1.5 or 4 mm; a thick sole flares 2.5 mm further out at its
+  foot) to `wall` over the floor, 1 or 5 mm. Then a 1.5 mm ledge in to the upper (`SOLE_LEDGE`), where the upper is
+  sewn on (a seam), and the upper eases from straight down onto the sole to as it was fitted over 2 cm. Each of those
+  lines is a row of the cloth's own points, so the sole's corners stay sharp.
+
+Shoes are worn over socks and under everything else, and the figure stands on their soles, as it's stood on the
+lowest point of all it wears.
 
 - **Cut** (its `top`, a `topline` edge): a flat open over the top of the foot to 7.5 cm from the toes' tip, a low
   shoe under the ankle bones with its tongue over the instep, a high-top over them, boots to over the ankle,
   mid-calf and under the knee, and a court shoe, open to 8 cm from the toes' tip, low at the sides and higher at the
-  back of the heel.
+  back of the heel. Where a shoe closes over the foot, its top line turns across it, the corners rounded
+  (`TOPLINE_CORNER`).
 - **Sole:** thin or thick, the base and the sole's band (its `sole` edge: a `level` edge kept above, its line just
-  under the sole's underside, so it cuts nothing and its band is the sole's side, in the trim colour).
-- **Style:** the style picture and the top's finish. A trainer: a toe cap, two rows of eyelets up the instep and
-  laces criss-crossed through them, and a padded collar. Plain: stitched round over the sole and up the back of
-  the heel, its edge turned in. A boot: a toe cap and a seam up the back of the leg, its top turned in.
+  under the sole's underside, so it cuts nothing; measured in metres straight up (`metres`), its band is the whole
+  sole and a millimetre over its seam, in the trim colour).
+- **Style:** the style picture and the top's finish. A trainer: a toe cap, an eyelet facing either side of two rows
+  of six eyelets up the instep, laces criss-crossed through them (raised, in the thread's colour, the tongue in
+  shadow between), a heel counter, a heel tab and a padded collar. Plain: stitched round over the sole and up the
+  back of the heel, its edge turned in. A boot: a toe cap and a seam up the back of the leg, its top turned in. On
+  the thick sole a trainer's and a plain shoe's outsole has a line round its side, and a boot's heel is stacked in
+  layers.
 
 - **Heel:** none, low (5 cm) or high (9 cm); and its **shape** (shown with a heel): a block or a stiletto. A value's
   patch sets the variant's `heel` (`{ "height", "shape" }`), which moves no edge.
@@ -379,7 +398,9 @@ files serves with a heel and without, so heels add no file to the kit or the pac
 Rough edges: the cut edge of a court shoe's throat is a little wavy, over the toes' base where the toe box begins. In a
 boot the bend at the ankle swells its back over the heel a little, as the skin's does. A clip that turns the foot (sitting
 on the ground with the legs out) can take a heel's tip a little under the floor: the motions put the ankles and the
-balls of the feet back on it, not the heels.
+balls of the feet back on it, not the heels. A trainer's laces are drawn (raised, in the thread's colour), not
+modelled, so on a pale leather they show only up close; a few triangles round a thick-soled shoe's toe cap lay their
+fabric out a little stretched.
 
 ## Panties
 
@@ -444,22 +465,45 @@ half as wide again (`withDetail`, `SCALLOPS_FROM`, `SOLID_SPAN`).
 
 ## Splits
 
-Tops, skirts, dresses and pants have three choices for a split up from the hem (`realistic-cut.js` `splitOf`):
+Tops, skirts, dresses and pants can have a split up from the hem (`realistic-cut.js` `splitOf`):
 
 - **Split:** none, a slit (a narrow V 7 mm either side of its line at its foot, the edges nearly meeting) or a
   rounded arch (a half ellipse 7 cm either side of its top, its foot eased into the hem).
-- **Split at:** the sides, the middle in front or the middle behind. On a trunk's hem (a `level` edge kept above)
-  it's measured round the body from the middle in front; on pants (a `leg` edge) round each leg from its outside.
-- **Split height:** a notch (2.5 cm), short (6 cm), halfway (14 cm) or up to the hip (`splitTo` "hips": to the
-  hips' height, nothing on a top whose hem is over them).
+- **Split at:** toggles for the front, the back, the left side and the right side, any of them at once
+  (`SPLIT_ROUND`, `SPLIT_LEG`). On a trunk's hem (a `level` edge kept above) each is measured round the body from
+  the middle in front; on pants (a `leg` edge) round each leg from its outside, the left and right on that leg only.
+- **Split length**, a slider (a look's realWear `splitHeight`, 0 to 1; a preset's own, else half): how far of the way
+  up to the edge above it the split rises, stopping 3.5 cm under that edge (`splitTop`, the edge's `splitTo`). Pants
+  and skirts rise to their waistband; tops to the neckline in front and behind and the armhole at the sides; dresses
+  to the waist, or with **Split and slope up to** the top, to the neckline and armhole as tops. A saved look's old Split height
+  (a notch, short, halfway, up to the hip) opens as a length (`looks.js` `OLD_SPLIT_HEIGHTS`).
 - **Split width**, a slider shown while there's a split (a look's realWear `splitWidth`, 0 to 1): how wide the
   split is where it meets the hem. At 0 it's the shape's own width above; it widens towards a quarter of the way
   round the body or the leg at 1, from a split at the sides as far as the middle in front and behind, so the hem
   rises from there to the split's height (a shirttail hem from two side arches, a wide V from a slit). It's part
   of the variant's key only when it isn't 0.
 
+A toggles option (`many` in the spec) keeps its values joined with "+" in the option's order (`"front+left"`), and
+sets one field of its edges to that (`sets`); one with `none` may have none (`""`), and the panel won't turn off the
+last of one without (`realistic-cut.js` `optionValue`). A saved look's old pairs open as their two places
+(`front_back`, `sides`: `looks.js` `OLD_SPLIT_PLACES`).
+
+### Slopes
+
+Tops, skirts, dresses and pants can slope their hem up towards one or more sides (`realistic-cut.js` `slopeOf`):
+
+- **Sloped from:** toggles for the front, the back, the left and the right, none picked for a level hem. Each axis
+  picked gives a share round the hem: one side runs from the top there to the hem at the other; both sides of an
+  axis run from the top at each to the hem between them. Two axes are averaged, so the front and the left run from
+  the front left down to the back right, and the front and the back meet the hem at the sides.
+- **Slope height**, a slider (a look's realWear `slopeHeight`, 0 to 1, half by default): how far of the way up to
+  the lowest of the picked sides' edges above (`splitTop`, as a split) the high end rises. A split on a sloped hem
+  starts from the slope and stops at that edge too.
+- On pants, across the two legs from the left to the right, and round each leg from the front to the back.
+
 Pants' old Sides option is gone: a saved look with `sides: "split"` opens as a short rounded arch at the sides,
-the dolphin shorts' (`looks.js`).
+the dolphin shorts' (`looks.js`). The dolphin shorts' split is a fifth of the way to their waistband (their preset's
+`splitHeight`).
 
 ## Bras
 

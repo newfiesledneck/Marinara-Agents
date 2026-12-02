@@ -164,12 +164,11 @@ export const FINISHES = {
     stitch(o, d, a, w - 0.003);
     return o;
   },
-  // A thick moulded sole: a groove round its side, and where it meets the upper.
+  // A thick moulded sole: a groove where it meets the upper. (Its outsole's line round its side, and a boot's stacked
+  // heel, are in the style's picture: make_realistic.py _details.)
   sole_thick(d, a, w) {
     const o = made();
     seam(o, d, w);
-    seam(o, d, w * 0.45);
-    o.k += 0.06 * gauss(d - w * 0.7, 0.003);
     return o;
   },
   // Cut clean and bonded inside: a faint ridge where the bonding tape ends.

@@ -26,6 +26,12 @@
     "3d-avatar-maker": {
       "versions": [
         {
+          "version": "0.1.86",
+          "date": "2026-12-01",
+          "notes": "- Hair colouring (highlights, balayage, streaks, half and half, ombré, roots, tips, peekaboo) and a length slider for each hairstyle.\n- Split at is four toggles (front, back, left, right), and the split's length is a slider up to the edge above it.\n- Sloped hems: Sloped from slopes a hem up towards any sides picked, with a height slider.\n- Skirts and dresses hang and swing between the legs as one piece.\n- Shoes shaped as shoes, with 3D Avatar Maker: Clothes 0.2.04.\n- Physics labels read \"Hair physics\" and the like, with a strength slider from stiff to loose.\n- Sections open in place, and sliders and colour pickers update the avatar once let go, so dragging doesn't lag.\n- The option pictures are redrawn: clothes on their own and centred, and presets and hair in a plain T-shirt.",
+          "highlight": false
+        },
+        {
           "version": "0.1.85",
           "date": "2026-12-01",
           "notes": "- Hoods, with 3D Avatar Maker: Clothes 0.2.03: a hoodie and a zip-up hoodie, and any crew-neck sweatshirt or cardigan can have a hood, lying down on the back or up over the head. Up, it turns with the head and the hair goes under it. Its edge is a drawstring channel, which can have a colour of its own.\n- Fixed: crew and V-neck outerwear showed a strip of cloth round the back of the neck, above the neckline.",
@@ -138,12 +144,6 @@
           "date": "2026-11-29",
           "notes": "- A top worn over a skirt no longer shows the skirt's waistband and belt loop through it behind.",
           "highlight": false
-        },
-        {
-          "version": "0.1.66",
-          "date": "2026-11-29",
-          "notes": "- In a VRM saved with a toon look, worn patches and frayed edges keep their pale threads.",
-          "highlight": false
         }
       ]
     },
@@ -225,6 +225,12 @@
     },
     "3d-avatar-maker-wardrobe-clothes": {
       "versions": [
+        {
+          "version": "0.2.04",
+          "date": "2026-12-01",
+          "notes": "- Shoes shaped as shoes: an almond or a round toe, a flat sole with a crisp edge, and trainers with raised laces, eyelets, a heel counter and a heel tab. Needs 3D Avatar Maker 0.1.86 or later.",
+          "highlight": false
+        },
         {
           "version": "0.2.03",
           "date": "2026-12-01",
