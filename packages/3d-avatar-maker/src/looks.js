@@ -8,6 +8,8 @@
 //     realTone, realFlush, realFreckles, realSkinTint,  its skin's tone (0 light to 1 dark), the flush of blood
 //                                      under it, freckles and how much of a fantasy colour (colours.skin), 0 to 1
 //     realHair, hairTint,              a hair style (REALISTIC_HAIR) and its colour (0xRRGGBB)
+//     hairDye: { style, colour, colour3, amount },  how it's coloured beyond that (HAIR_DYES)
+//     hairLength,                      its length, -1 to 1 on its style's own range (HAIR_LENGTHS), 0 as made
 //     realBrows, realBeard,            a brow style (1 … REALISTIC_BROWS) and a beard (REALISTIC_BEARDS)
 //     realAccessories: { slot: [{ id, side }] },  accessories from installed packs (packs.js), one in each of
 //                                      ACCESSORY_SLOTS or several in a MANY_SLOTS one, each on its SIDES (missing: as
@@ -78,6 +80,20 @@ export function checkLook(raw) {
   if (isColour(raw.hairTint)) look.hairTint = raw.hairTint;
   else if (Number.isInteger(raw.hairColour) && HAIR_COLOURS[raw.hairColour])
     look.hairTint = HAIR_COLOURS[raw.hairColour][0];
+  // (How it's coloured beyond that, HAIR_DYES: a style of colouring, its colours and its amount, 0 to 1. And its
+  // length, a place on its style's range: -1 shortest, 0 as made, 1 longest; HAIR_LENGTHS.)
+  const dye = isRecord(raw.hairDye) ? HAIR_DYES.find(([style]) => style === raw.hairDye.style) : null;
+  if (dye && dye[0] !== "solid") {
+    look.hairDye = { style: dye[0] };
+    if (isColour(raw.hairDye.colour)) look.hairDye.colour = raw.hairDye.colour;
+    if (dye[3].third && isColour(raw.hairDye.colour3)) look.hairDye.colour3 = raw.hairDye.colour3;
+    if (dye[3].amount && Number.isFinite(raw.hairDye.amount))
+      look.hairDye.amount = Math.round(Math.max(0, Math.min(1, raw.hairDye.amount)) * 1000) / 1000;
+  }
+  if (Number.isFinite(raw.hairLength)) {
+    const place = Math.round(Math.max(-1, Math.min(1, raw.hairLength)) * 1000) / 1000;
+    if (place !== 0) look.hairLength = place;
+  }
   if (Number.isInteger(raw.realBrows) && raw.realBrows >= 1 && raw.realBrows <= REALISTIC_BROWS)
     look.realBrows = raw.realBrows;
   if (REALISTIC_BEARDS.some(([style]) => style === raw.realBeard)) look.realBeard = raw.realBeard;
@@ -1140,6 +1156,150 @@ export const REALISTIC_HAIR = [
   ["twin_tails", "Twin tails"],
 ];
 /**
+ * How long each hair style may be cut or grown (realistic-hair.js cutHair): { style: [shortest, longest, from] },
+ * the shortest and longest as shares of the style as made, measured `from` "root" (the whole strand, for short
+ * styles) or "hang" (only what hangs below the head, so the top and a fringe stay as made). A look's
+ * `hairLength` is a place on the style's own range, -1 (shortest) to 1 (longest), 0 as made. A style that
+ * isn't here (the bun) has one length.
+ */
+export const HAIR_LENGTHS = {
+  bob: [0.4, 2.2, "hang"],
+  slicked: [0.6, 1.4, "root"],
+  back: [0.5, 1.6, "hang"],
+  eve: [0.45, 1.4, "hang"],
+  buzz: [0.5, 2, "root"],
+  crop: [0.6, 1.6, "root"],
+  pixie: [0.6, 1.35, "root"],
+  side_part: [0.6, 1.5, "root"],
+  undercut: [0.6, 1.4, "root"],
+  mohawk: [0.5, 1.5, "root"],
+  afro: [0.6, 1.3, "root"],
+  curly: [0.5, 1.3, "hang"],
+  lob: [0.5, 1.35, "hang"],
+  fringe: [0.45, 1.4, "hang"],
+  wavy: [0.45, 1.35, "hang"],
+  ponytail: [0.4, 1.6, "hang"],
+  low_ponytail: [0.4, 1.6, "hang"],
+  braid: [0.5, 1.25, "hang"],
+  twin_tails: [0.4, 1.5, "hang"],
+};
+/** The share of its length as made a style is drawn at for a look's `hairLength` (-1 … 1): 1 for one it can't change. */
+export function hairLengthShare(style, place = 0) {
+  const range = HAIR_LENGTHS[style];
+  const at = Math.max(-1, Math.min(1, Number(place) || 0));
+  if (!range || !at) return 1;
+  return at < 0 ? 1 + at * (1 - range[0]) : 1 + at * (range[1] - 1);
+}
+/**
+ * Ways of colouring the hair beyond its own colour (realistic-hair.js): [value, label, what it is, how]. `how`
+ * says the second colour it starts with (`colour`), whether it may have a third (`third`: what that one does) and
+ * what its amount slider changes (`amount`: { name, says, ends, usual }), if it has one. A look's `hairDye` is
+ * { style, colour, colour3, amount (0 to 1) }, left out for one colour.
+ */
+export const HAIR_DYES = [
+  ["solid", "One colour", "The hair all in its own colour.", {}],
+  [
+    "highlights",
+    "Highlights",
+    "Fine strands of a second colour scattered through the hair.",
+    {
+      colour: 0xe0c890,
+      third: "Lowlights: a few more strands in a third colour.",
+      amount: { name: "How many", says: "How many strands are coloured.", ends: ["A few", "Many"], usual: 0.4 },
+    },
+  ],
+  [
+    "balayage",
+    "Balayage",
+    "Strands scattered through the hair fading into a second colour towards their ends, as if painted on by hand.",
+    {
+      colour: 0xe0c890,
+      amount: { name: "How many", says: "How many strands are painted.", ends: ["A few", "Many"], usual: 0.5 },
+    },
+  ],
+  [
+    "streaks",
+    "Streaks",
+    "Two bold chunks of a second colour, one each side of the face, from the hairline back.",
+    {
+      colour: 0xd06a8c,
+      third: "The chunk on the avatar's right in a third colour.",
+      amount: { name: "Width", says: "How wide each chunk is.", ends: ["Thin", "Wide"], usual: 0.4 },
+    },
+  ],
+  [
+    "half",
+    "Half and half",
+    "The hair split down the middle: the avatar's left (your right, facing it) in a second colour.",
+    {
+      colour: 0x1a1a1a,
+      amount: {
+        name: "Split",
+        says: "How much of the hair, from the avatar's left, is in the second colour.",
+        ends: ["Less", "More"],
+        usual: 0.5,
+      },
+    },
+  ],
+  [
+    "ombre",
+    "Ombré",
+    "The hair fading from its own colour at the roots into a second colour at the ends.",
+    {
+      colour: 0xe0c890,
+      third: "Three colours: the second in the middle, the third at the ends.",
+      amount: {
+        name: "Fade",
+        says: "Where the fade begins along the hair: near the ends, or high up.",
+        ends: ["Near the ends", "High up"],
+        usual: 0.5,
+      },
+    },
+  ],
+  [
+    "roots",
+    "Dark roots",
+    "The roots in a second colour, as hair grows out after it's dyed; the scalp under it in the roots' colour too.",
+    {
+      colour: 0x2b1d14,
+      amount: {
+        name: "Roots",
+        says: "How far down the hair the roots' colour reaches.",
+        ends: ["Short", "Long"],
+        usual: 0.3,
+      },
+    },
+  ],
+  [
+    "tips",
+    "Coloured tips",
+    "The ends of the hair dipped in a second colour, with a short fade.",
+    {
+      colour: 0xd06a8c,
+      amount: {
+        name: "Tips",
+        says: "How far up the hair the tips' colour reaches.",
+        ends: ["Short", "Long"],
+        usual: 0.35,
+      },
+    },
+  ],
+  [
+    "peekaboo",
+    "Peekaboo",
+    "An underlayer of a second colour at the back and sides, low on the head, that shows under the hair on top.",
+    {
+      colour: 0x4a6fa8,
+      amount: {
+        name: "Layer",
+        says: "How high up the head the underlayer reaches.",
+        ends: ["Low", "High"],
+        usual: 0.4,
+      },
+    },
+  ],
+];
+/**
  * Stubble and a short beard painted on the skin, the way games often do short facial hair: [value, label,
  * what it is]. A look's `stubble` is { shape, density (0..1,
  * how many hairs), colour (0xRRGGBB; missing: the hair's) }; missing: none.
@@ -1635,6 +1795,8 @@ export const REALISTIC_FIELDS = [
   "realTone",
   "realHair",
   "hairTint",
+  "hairDye",
+  "hairLength",
   "realBrows",
   "realBeard",
   "eyePicture",
@@ -1678,6 +1840,9 @@ export function readRealisticDesign(raw) {
     ...raw,
     body: REALISTIC,
     hairTint: designColour(raw.hairTint),
+    hairDye: isRecord(raw.hairDye)
+      ? { ...raw.hairDye, colour: designColour(raw.hairDye.colour), colour3: designColour(raw.hairDye.colour3) }
+      : undefined,
     colours,
     realWear,
     ...designPaints(raw),

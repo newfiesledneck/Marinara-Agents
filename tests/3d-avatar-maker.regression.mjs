@@ -225,6 +225,55 @@ const VRM_REQUIRED = [
   assert.equal(STUBBLE.length, 5, "light and heavy stubble, moustache and goatee shadows, a short beard");
 }
 
+// ── The hair's colouring and length in a look: checked and bounded ──
+{
+  const { HAIR_DYES, HAIR_LENGTHS, REALISTIC_HAIR, hairLengthShare } = looks;
+  assert.equal(checkLook({ realHair: "eve" }).hairDye, undefined, "one colour unless chosen");
+  assert.equal(checkLook({ hairDye: { style: "solid", colour: 0x123456 } }).hairDye, undefined, "one colour is none");
+  assert.deepEqual(checkLook({ hairDye: { style: "ombre" } }).hairDye, { style: "ombre" }, "a style alone");
+  assert.deepEqual(
+    checkLook({ hairDye: { style: "highlights", colour: 0xffeeaa, colour3: 0x221100, amount: 3 } }).hairDye,
+    { style: "highlights", colour: 0xffeeaa, colour3: 0x221100, amount: 1 },
+    "its colours and its amount, at most 1",
+  );
+  assert.equal(checkLook({ hairDye: { style: "tips", amount: -1 } }).hairDye.amount, 0, "amount at least 0");
+  assert.equal(
+    checkLook({ hairDye: { style: "half", colour3: 0x112233 } }).hairDye.colour3,
+    undefined,
+    "a third colour only where it has one",
+  );
+  for (const bad of [{ style: "rainbow" }, "ombre", { colour: 0x112233 }, { style: "tips", colour: "pink" }])
+    assert.ok(
+      !checkLook({ hairDye: bad }).hairDye || checkLook({ hairDye: bad }).hairDye.colour === undefined,
+      `refused: ${JSON.stringify(bad)}`,
+    );
+  for (const [style, , says, how] of HAIR_DYES) {
+    assert.ok(says && (style === "solid" || Number.isInteger(how.colour)), `${style}: says what it is, has a colour`);
+    if (how.amount)
+      assert.ok(how.amount.says && how.amount.ends.length === 2, `${style}: its slider says what it does`);
+  }
+  // Its length: -1 to 1 on its style's own range, 0 as made and left out.
+  assert.equal(checkLook({ hairLength: 4 }).hairLength, 1, "length at most 1");
+  assert.equal(checkLook({ hairLength: -4 }).hairLength, -1, "length at least -1");
+  assert.equal(checkLook({ hairLength: 0 }).hairLength, undefined, "as made is left out");
+  assert.equal(checkLook({ hairLength: "long" }).hairLength, undefined, "a length is a number");
+  for (const [style] of REALISTIC_HAIR) {
+    const range = HAIR_LENGTHS[style];
+    if (!range) {
+      assert.equal(hairLengthShare(style, 1), 1, `${style}: one length`);
+      continue;
+    }
+    assert.ok(range[0] < 1 && range[1] > 1 && ["root", "hang"].includes(range[2]), `${style}: a range about as made`);
+    assert.ok(Math.abs(hairLengthShare(style, -1) - range[0]) < 1e-9, `${style}: shortest at -1`);
+    assert.ok(Math.abs(hairLengthShare(style, 1) - range[1]) < 1e-9, `${style}: longest at 1`);
+    assert.equal(hairLengthShare(style, 0), 1, `${style}: as made at 0`);
+  }
+  assert.ok(
+    HAIR_LENGTHS.pixie[1] < 2 && HAIR_LENGTHS.eve[0] < 0.6,
+    "a pixie stays short, long hair cuts to the shoulders",
+  );
+}
+
 // ── Makeup in a look: checked, bounded, and its presets ──
 {
   const { MAKEUP_LAYERS, MAKEUP_MOST, MAKEUP_PRESETS, makeupPreset, readRealisticDesign } = looks;
@@ -1451,6 +1500,158 @@ for (const figure of Object.values(made)) figure.dispose();
       assert.ok(scalp.length > 1000, `realistic: the kit has the ${style} style's scalp picture`);
     }
     made.dispose();
+  }
+
+  // The hair cut or grown along its strands, within each style's range (realistic-hair.js cutHair): a short style
+  // along the whole strand, a long one only below the head; the points the same points.
+  {
+    const hairs = await import("../packages/3d-avatar-maker/src/realistic-hair.js");
+    const { HAIR_LENGTHS } = looks;
+    const { load, geometryOf } = await import("../packages/3d-avatar-maker/src/kitfiles.js");
+    const { hairLine } = await import("../packages/3d-avatar-maker/src/realistic-physics.js");
+    const line = hairLine({ file: await load("realistic-body.pack.png") }).line;
+    const lengths = (position, strands) => {
+      const out = [];
+      for (let s = 0; s < strands.count; s++) {
+        let [length, before] = [0, null];
+        for (let k = strands.levels[s]; k < strands.levels[s + 1]; k++) {
+          const middle = [0, 0, 0];
+          const [a, b] = [strands.at[k], strands.at[k + 1]];
+          for (let p = a; p < b; p++)
+            for (let c = 0; c < 3; c++) middle[c] += position[strands.order[p] * 3 + c] / (b - a);
+          if (before) length += Math.hypot(...middle.map((value, c) => value - before[c]));
+          before = middle;
+        }
+        out.push(length);
+      }
+      return out;
+    };
+    for (const style of ["pixie", "crop", "bob", "eve", "ponytail"]) {
+      const geometry = geometryOf((await load(`realistic-hair-${style}.pack.png`)).meshes[0]);
+      const strands = hairs.strandsOf(geometry);
+      const position = geometry.attributes.position.array;
+      assert.ok(strands.count > 3000, `${style}: its strands found (${strands.count})`);
+      const made = lengths(position, strands);
+      const [shortest, longest, from] = HAIR_LENGTHS[style];
+      for (const share of [shortest, longest]) {
+        const [cut, normal] = [position.slice(), geometry.attributes.normal.array.slice()];
+        assert.ok(hairs.cutHair(cut, normal, strands, share, { from, line }), `${style} at ${share}: it changes`);
+        const now = lengths(cut, strands);
+        const ratio = now.reduce((sum, value) => sum + value, 0) / made.reduce((sum, value) => sum + value, 0);
+        if (from === "root")
+          assert.ok(
+            Math.abs(ratio - share) < 0.03,
+            `${style} at ${share}: every strand that share (${ratio.toFixed(3)})`,
+          );
+        else
+          assert.ok(
+            share < 1 ? ratio < 0.97 && ratio > share - 0.02 : ratio > 1.03 && ratio < share + 0.02,
+            `${style} at ${share}: what hangs is that share, the rest as made (${ratio.toFixed(3)})`,
+          );
+        // (The roots stay where they grow.)
+        for (let s = 0; s < strands.count; s += 97) {
+          const p = strands.order[strands.at[strands.levels[s]]] * 3;
+          assert.ok(Math.abs(cut[p + 1] - position[p + 1]) < 1e-6, `${style} at ${share}: strand ${s}'s root stays`);
+        }
+      }
+    }
+    // Built: long hair cut to its shortest ends higher, grown to its longest lower, its chains still swinging.
+    const lowest = (of) => boxOf(of, "hair").min.y;
+    const swings = (of) => of.springs.filter((spring) => /^hair/iu.test(spring.name)).length;
+    const asMade = await createAvatar(start({ realHair: "eve" }), "Test", "auto");
+    const short = await createAvatar(start({ realHair: "eve", hairLength: -1 }), "Test", "auto");
+    const long = await createAvatar(start({ realHair: "eve", hairLength: 1 }), "Test", "auto");
+    assert.ok(lowest(short) > lowest(asMade) + 0.15, "realistic: long hair cut short ends well higher");
+    assert.ok(lowest(long) < lowest(asMade) - 0.1, "realistic: grown longer it ends lower");
+    assert.equal(swings(short), swings(asMade), "realistic: cut short, its chains are all there");
+    assert.equal(swings(long), swings(asMade), "realistic: grown long, its chains are all there");
+    assert.equal(boxOf(short, "skin_head").max.y, boxOf(asMade, "skin_head").max.y, "realistic: the head is as it was");
+    for (const figure of [asMade, short, long]) figure.dispose();
+  }
+
+  // The hair coloured beyond its own colour (realistic-hair.js): drawn with a picture of its own whose bands hold
+  // the colours, each strand moved onto one; the beard and brows in the hair's own colour; a saved file keeps it.
+  {
+    const { HAIR_DYES } = looks;
+    const { paintsOf } = await import("../packages/3d-avatar-maker/src/realistic.js");
+    const own = 0x2b1d14;
+    const second = 0x30c0ff;
+    const bandsOf = (figure) => {
+      const uv = mesh(figure, "hair").geometry.attributes.uv.array;
+      const count = [0, 0, 0, 0];
+      for (let i = 0; i < uv.length; i += 2) count[Math.min(3, Math.floor(uv[i] * 4))]++;
+      return count.map((each) => each / (uv.length / 2));
+    };
+    const plain = await createAvatar(start({ realHair: "eve", hairTint: own }), "Test", "auto");
+    const plainBrows = mesh(plain, "brows").material.color.getHex();
+    for (const [style] of HAIR_DYES.slice(1)) {
+      const look = start({
+        realHair: "eve",
+        hairTint: own,
+        realBeard: "full",
+        hairDye: { style, colour: second, colour3: 0xff3060 },
+      });
+      const figure = await createAvatar(look, "Test", "auto");
+      const hair = mesh(figure, "hair");
+      const { map } = hair.material;
+      assert.equal(hair.material.color.getHex(), 0xffffff, `${style}: the hair's material is white`);
+      assert.equal(map.name, `realistic-hair-${style}`, `${style}: drawn with its own picture`);
+      assert.equal(
+        mesh(figure, "brows").material.color.getHex(),
+        plainBrows,
+        `${style}: the brows keep the hair's colour`,
+      );
+      // (The second colour is in the picture: bright blue, where the hair's own is dark brown.)
+      const { data, width, height } = map.image;
+      let blue = 0;
+      for (let i = 0; i < width * height * 4; i += 4) if (data[i + 2] > 120 && data[i + 2] > data[i] + 60) blue++;
+      assert.ok(blue > width * height * 0.03, `${style}: its picture has the second colour (${blue} pixels)`);
+      const bands = bandsOf(figure);
+      if (["ombre", "roots", "tips"].includes(style)) assert.equal(bands[0], 1, `${style}: every strand on one band`);
+      else
+        assert.ok(
+          bands[1] > 0.005 && bands[0] > 0.3,
+          `${style}: some strands coloured, more not (${bands.map((b) => b.toFixed(2))})`,
+        );
+      if (style === "half") assert.ok(Math.abs(bands[1] - 0.5) < 0.05, "half and half: half the strands");
+      if (style === "highlights" || style === "streaks")
+        assert.ok(bands[2] > 0, `${style}: the third colour has its strands`);
+      // Saved: the hair's texture coordinates, with the strands on their bands, and the look.
+      if (style === "streaks") {
+        for (const each of figure.meshes)
+          for (const material of [each.material].flat())
+            Object.assign(material, { map: null, normalMap: null, roughnessMap: null }); // (no pictures in Node)
+        const glb = await exportGlb(figure, { look, name: "Dyed" });
+        const { json, bin } = readGlb(glb.bytes);
+        const saved = json.meshes[json.nodes.find((node) => node.name === "hair").mesh];
+        const accessor = json.accessors[saved.primitives[0].attributes.TEXCOORD_0];
+        const view = json.bufferViews[accessor.bufferView];
+        const at = bin.byteOffset + (view.byteOffset ?? 0) + (accessor.byteOffset ?? 0);
+        const uv = new Float32Array(bin.buffer.slice(at, at + accessor.count * 8));
+        const onBand = [1, 2].map(
+          (band) => uv.filter((value, i) => i % 2 === 0 && Math.floor(value * 4) === band).length,
+        );
+        assert.ok(
+          onBand.every((count) => count > 100),
+          `a saved file keeps the streaks' strands on their bands (${onBand})`,
+        );
+        assert.deepEqual(
+          lookInGlb(glb.bytes).look.hairDye,
+          look.hairDye,
+          "a saved file keeps the colouring in its look",
+        );
+      }
+      figure.dispose();
+    }
+    // Dark roots paint the scalp under the hair in the roots' colour.
+    const scalp = (look) =>
+      paintsOf("head", { realFlush: 0, ...look }, new Color(own)).find((paint) => paint.mask.includes("scalp")).colour;
+    assert.notEqual(
+      scalp({ realHair: "eve", hairDye: { style: "roots", colour: 0xeeeeee } }),
+      scalp({ realHair: "eve" }),
+      "dark roots: the scalp in the roots' colour",
+    );
+    plain.dispose();
   }
 
   // Saved as a GLB and as a VRM, with its face and eyes, and its look back out.
