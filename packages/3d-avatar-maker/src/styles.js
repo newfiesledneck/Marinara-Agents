@@ -104,6 +104,8 @@ input.value { flex: 0 0 62px; width: 62px; font: inherit; color: var(--text); ba
 .swatches { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .swatch { width: 28px; height: 28px; min-height: 28px; padding: 0; border-radius: 50%; border: 2px solid var(--line); }
 .swatch[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.swatches > button:not(.swatch)[aria-pressed="true"] { background: var(--raised); border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent); font-weight: 600; }
 input[type="color"] { width: 38px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: var(--round); background: var(--raised); }
 .piece { border: 1px solid var(--line); border-radius: var(--round-large); padding: 8px; margin: 0 0 8px; background: var(--raised); }
 .piece .row { margin-bottom: 6px; }

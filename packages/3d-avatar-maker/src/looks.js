@@ -22,12 +22,12 @@
 //     makeup: { eyeshadow: { colour, amount }, eyeliner, blush, lipstick: { amount } },  MAKEUP_LAYERS
 //     stubble: { shape, density, colour },  stubble painted on the skin (STUBBLE)
 //     toenails, realBare,              painted toenails or not; its painted underwear off
-//     realWear: { slot: { item, options, colour, colour2, blend, trims, fabric, thickness, hemThickness, hemWidth, splitWidth, splitHeight, fit } },
+//     realWear: { slot: { item, options, colour, colour2, blend, trims, fabric, thickness, hemThickness, hemWidth, splitWidth, splitHeight, slopeHeight, fit } },
 //                                      its clothes (docs/GARMENTS.md)
 //     physics: { part: { on, amount } },  what moves on springs (physics.js)
 //     preset }                         the name of the preset it began from
 import { checkPhysics } from "./physics.js";
-import { TEAR_SPOTS, tearOf } from "./realistic-cut.js";
+import { optionUsual, optionValue, TEAR_SPOTS, tearOf } from "./realistic-cut.js";
 import GARMENTS from "./realistic-garments.json" with { type: "json" };
 import REACH from "./realistic-reach.json" with { type: "json" };
 
@@ -141,15 +141,21 @@ export function checkLook(raw) {
       if (REALISTIC_FABRICS.some(([fabric]) => fabric === entry.fabric)) worn[slot].fabric = entry.fabric;
       // (Its family's options, only values it has; a second colour and how it's laid over the first; a trim colour.)
       if (isRecord(entry.options)) {
-        // (Pants' old Sides, a split up the sides, is a short rounded arch at the sides now.)
+        // (Pants' old Sides, a split up the sides, is a short rounded arch at the sides now; and Split at was one
+        // place or a pair, toggles now.)
         const given =
-          entry.options.sides === "split" ? { ...entry.options, split: "arch", splitAt: "sides" } : entry.options;
+          entry.options.sides === "split"
+            ? { ...entry.options, split: "arch", splitAt: "sides" }
+            : { ...entry.options };
+        given.splitAt = OLD_SPLIT_PLACES[given.splitAt] ?? given.splitAt;
         // (A split's height was a choice of four; it's a length now, of the way up to the edge above it.)
         const height = OLD_SPLIT_HEIGHTS[given.splitHeight];
         if (height !== undefined && !Number.isFinite(entry.splitHeight)) worn[slot].splitHeight = height;
         const options = {};
-        for (const [option, { values }] of optionsOf(garmentPreset(item[0]).family))
-          if (values.some(([value]) => value === given[option])) options[option] = given[option];
+        for (const [option, spec] of optionsOf(garmentPreset(item[0]).family)) {
+          const value = optionValue(spec, given[option]);
+          if (value !== undefined) options[option] = value;
+        }
         if (Object.keys(options).length) worn[slot].options = options;
       }
       if (isColour(entry.colour2)) worn[slot].colour2 = entry.colour2;
@@ -167,6 +173,9 @@ export function checkLook(raw) {
       // (And how long it is, 0 to 1 of the way up to the edge above it: realistic-cut.js splitTop.)
       if (Number.isFinite(entry.splitHeight))
         worn[slot].splitHeight = Math.round(Math.max(0, Math.min(1, entry.splitHeight)) * 100) / 100;
+      // (And how high its slope is, 0 to 1 of the way up to the edge above it: realistic-cut.js slopeOf.)
+      if (Number.isFinite(entry.slopeHeight))
+        worn[slot].slopeHeight = Math.round(Math.max(0, Math.min(1, entry.slopeHeight)) * 100) / 100;
       // (And how it fits, one of REALISTIC_FITS: a family's that has fits.)
       if (REALISTIC_FITS.some(([fit]) => fit === entry.fit)) worn[slot].fit = entry.fit;
       // (And a top tucked into what's worn below it: realistic-clothes.js wornOf.)
@@ -1079,6 +1088,8 @@ export const REALISTIC_FITS = [
 export const REALISTIC_SLOTS = GARMENTS.slots;
 /** A split's old heights (a choice before 0.1.86), each as a length of the way up to the edge above it. */
 const OLD_SPLIT_HEIGHTS = { notch: 0.08, short: 0.2, mid: 0.45, hip: 0.8 };
+// Split at's old pairs, toggles now.
+const OLD_SPLIT_PLACES = { front_back: "front+back", sides: "left+right" };
 /**
  * The Realistic body's clothes, as listed (the spec's presets): [name, label, slot, layer (0 lies on the skin, 1
  * over that, 2 over that, 3 outerwear over all), its fabric unless chosen, its colour unless chosen, what it is]. Each is a family's
@@ -1119,10 +1130,8 @@ export const optionsOf = (family) => Object.entries(GARMENTS.families[family]?.o
  */
 export function wornOptions(preset, chosen = {}) {
   const out = {};
-  for (const [option, { values }] of optionsOf(preset.family)) {
-    const value = chosen?.[option];
-    out[option] = values.some(([name]) => name === value) ? value : (preset.options?.[option] ?? values[0][0]);
-  }
+  for (const [option, spec] of optionsOf(preset.family))
+    out[option] = optionValue(spec, chosen?.[option]) ?? preset.options?.[option] ?? optionUsual(spec);
   return out;
 }
 /** How a garment's second colour is laid over its first: [blend, label]. */

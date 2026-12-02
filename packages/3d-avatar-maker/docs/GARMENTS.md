@@ -448,19 +448,37 @@ Tops, skirts, dresses and pants can have a split up from the hem (`realistic-cut
 
 - **Split:** none, a slit (a narrow V 7 mm either side of its line at its foot, the edges nearly meeting) or a
   rounded arch (a half ellipse 7 cm either side of its top, its foot eased into the hem).
-- **Split at:** the front, the back, both, the left side, the right side or both sides (`SPLIT_ROUND`, `SPLIT_LEG`).
-  On a trunk's hem (a `level` edge kept above) it's measured round the body from the middle in front; on pants (a
-  `leg` edge) round each leg from its outside, the left and right on that leg only.
+- **Split at:** toggles for the front, the back, the left side and the right side, any of them at once
+  (`SPLIT_ROUND`, `SPLIT_LEG`). On a trunk's hem (a `level` edge kept above) each is measured round the body from
+  the middle in front; on pants (a `leg` edge) round each leg from its outside, the left and right on that leg only.
 - **Split length**, a slider (a look's realWear `splitHeight`, 0 to 1; a preset's own, else half): how far of the way
   up to the edge above it the split rises, stopping 3.5 cm under that edge (`splitTop`, the edge's `splitTo`). Pants
   and skirts rise to their waistband; tops to the neckline in front and behind and the armhole at the sides; dresses
-  to the waist, or with **Split up to** the top, to the neckline and armhole as tops. A saved look's old Split height
+  to the waist, or with **Split and slope up to** the top, to the neckline and armhole as tops. A saved look's old Split height
   (a notch, short, halfway, up to the hip) opens as a length (`looks.js` `OLD_SPLIT_HEIGHTS`).
 - **Split width**, a slider shown while there's a split (a look's realWear `splitWidth`, 0 to 1): how wide the
   split is where it meets the hem. At 0 it's the shape's own width above; it widens towards a quarter of the way
   round the body or the leg at 1, from a split at the sides as far as the middle in front and behind, so the hem
   rises from there to the split's height (a shirttail hem from two side arches, a wide V from a slit). It's part
   of the variant's key only when it isn't 0.
+
+A toggles option (`many` in the spec) keeps its values joined with "+" in the option's order (`"front+left"`), and
+sets one field of its edges to that (`sets`); one with `none` may have none (`""`), and the panel won't turn off the
+last of one without (`realistic-cut.js` `optionValue`). A saved look's old pairs open as their two places
+(`front_back`, `sides`: `looks.js` `OLD_SPLIT_PLACES`).
+
+### Slopes
+
+Tops, skirts, dresses and pants can slope their hem up towards one or more sides (`realistic-cut.js` `slopeOf`):
+
+- **Sloped from:** toggles for the front, the back, the left and the right, none picked for a level hem. Each axis
+  picked gives a share round the hem: one side runs from the top there to the hem at the other; both sides of an
+  axis run from the top at each to the hem between them. Two axes are averaged, so the front and the left run from
+  the front left down to the back right, and the front and the back meet the hem at the sides.
+- **Slope height**, a slider (a look's realWear `slopeHeight`, 0 to 1, half by default): how far of the way up to
+  the lowest of the picked sides' edges above (`splitTop`, as a split) the high end rises. A split on a sloped hem
+  starts from the slope and stops at that edge too.
+- On pants, across the two legs from the left to the right, and round each leg from the front to the back.
 
 Pants' old Sides option is gone: a saved look with `sides: "split"` opens as a short rounded arch at the sides,
 the dolphin shorts' (`looks.js`). The dolphin shorts' split is a fifth of the way to their waistband (their preset's

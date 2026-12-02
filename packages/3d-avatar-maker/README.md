@@ -104,8 +104,8 @@ file you save, and you import that file yourself.
   - The pants are one garment with choices: rise (high, regular, low), length (full, 7/8, capri, knee, bike, short
     shorts, micro, cheeky), leg shape (skinny, straight, bootcut, flared, wide), a pressed crease, style
     (panelled, seamless knit, jeans, sporty with binding, trousers or cargo), pockets, the colour of its metal
-    (brass, silver, gold, antique brass, copper, gunmetal, black) and a split up from the hem. Pick an item, then
-    change any of them.
+    (brass, silver, gold, antique brass, copper, gunmetal, black), a split up from the hem and a hem sloped up from
+    any side. Pick an item, then change any of them.
   - The skirts are one garment with choices: waist (high, mid, low), length (micro, mini, above the knee, to the
     knee, midi, maxi), cut (straight, A-line, pleated) and style (tailored, jeans, or an elastic waist).
   - One-pieces, worn as the top: a swimsuit, a leotard, a bodysuit and a lace bodysuit; a romper, a jumpsuit and a

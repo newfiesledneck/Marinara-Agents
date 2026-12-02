@@ -57,7 +57,16 @@ import {
   TINT,
 } from "./looks.js";
 import { PHYSICS_AMOUNT, PHYSICS_PARTS, physicsOf } from "./physics.js";
-import { SPLIT_USUAL, TEAR_KINDS, TEAR_SHIFT, TEAR_SIZE, TEAR_SPOTS, tearOf, variantOf } from "./realistic-cut.js";
+import {
+  SLOPE_USUAL,
+  SPLIT_USUAL,
+  TEAR_KINDS,
+  TEAR_SHIFT,
+  TEAR_SIZE,
+  TEAR_SPOTS,
+  tearOf,
+  variantOf,
+} from "./realistic-cut.js";
 import { lookIsOn } from "./look.js";
 import { thumbStyle } from "./thumbs.js";
 import { accessoriesIn } from "./packs.js";
@@ -249,6 +258,34 @@ function grid(kind, items, current, onPick, label, small = false) {
         },
         h("span", { class: "pic", style: thumbStyle(kind, value) || undefined, "aria-hidden": "true" }),
         h("span", { class: "label" }, text),
+      ),
+    ),
+  );
+}
+
+/**
+ * Buttons to turn each of `values` ([value, label]) on or off, for a garment option whose values are joined with
+ * "+" (realistic-cut.js optionValue): `current` the ones on. The last one can't be turned off unless `none` may be.
+ */
+function toggles(values, current, none, onPick, label) {
+  const on = String(current ?? "").split("+");
+  return h(
+    "div",
+    { class: "swatches", role: "group", "aria-label": label },
+    ...values.map(([value, text]) =>
+      h(
+        "button",
+        {
+          type: "button",
+          "aria-pressed": String(on.includes(value)),
+          onclick: () => {
+            const next = values
+              .map(([each]) => each)
+              .filter((each) => (each === value ? !on.includes(each) : on.includes(each)));
+            if (next.length || none) onPick(next.join("+"));
+          },
+        },
+        text,
       ),
     ),
   );
@@ -619,25 +656,49 @@ export function createPanel(actions) {
                   .filter(([, { onlyWith }]) =>
                     Object.entries(onlyWith ?? {}).every(([other, list]) => list.includes(chosen[other])),
                   )
-                  .map(([option, { label: name, says, values }]) =>
+                  .map(([option, { label: name, says, values, many, none }]) =>
                     row(
                       name,
-                      select(
-                        // (Each choice whose files are at hand: without the clothing pack, the maker's own garments'.)
-                        values
-                          .filter(
-                            ([value]) =>
-                              value === chosen[option] ||
-                              filesHere(preset.family, { ...chosen, [option]: value }, fabric),
+                      many
+                        ? toggles(
+                            values,
+                            chosen[option],
+                            none,
+                            (value) => put({ ...worn, options: { ...worn.options, [option]: value } }),
+                            `${label}: ${name}`,
                           )
-                          .map(([value, text]) => [value, text]),
-                        chosen[option],
-                        (value) => put({ ...worn, options: { ...worn.options, [option]: value } }),
-                        `${label}: ${name}`,
-                      ),
+                        : select(
+                            // (Each choice whose files are at hand: without the clothing pack, the maker's own garments'.)
+                            values
+                              .filter(
+                                ([value]) =>
+                                  value === chosen[option] ||
+                                  filesHere(preset.family, { ...chosen, [option]: value }, fabric),
+                              )
+                              .map(([value, text]) => [value, text]),
+                            chosen[option],
+                            (value) => put({ ...worn, options: { ...worn.options, [option]: value } }),
+                            `${label}: ${name}`,
+                          ),
                       says,
                     ),
                   ),
+                // (How high a slope is, when it has one: realistic-cut.js slopeOf.)
+                chosen.slope
+                  ? slider({
+                      name: `${label}: slope height`,
+                      says:
+                        slot === "bottom"
+                          ? "How high the hem rises where it's sloped from, from the hem to just under the waistband."
+                          : "How high the hem rises where it's sloped from, from the hem to just under the edge above it: the neckline in front and behind and the armhole at the sides (on a dress, the waist unless Split and slope up to says the top).",
+                      ends: ["Low", "To the top"],
+                      least: 0,
+                      most: 1,
+                      at: worn.slopeHeight ?? preset.slopeHeight ?? SLOPE_USUAL,
+                      onInput: (value) => put({ ...worn, slopeHeight: Math.round(value * 100) / 100 }, false),
+                      onReset: () => put({ ...worn, slopeHeight: undefined }),
+                    })
+                  : null,
                 // (How long a split is, and how wide at its foot, when it has one: realistic-cut.js splitOf.)
                 chosen.split && chosen.split !== "none"
                   ? slider({

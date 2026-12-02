@@ -2357,7 +2357,12 @@ pictures with the figure dressed or left out.
   edge (`splitTo`): pants and skirts their waistband, tops their neckline in front and behind and the armhole at the
   sides, dresses the waist or, with the new Split up to choice, the top. Old looks' four heights open as lengths
   (`looks.js` `OLD_SPLIT_HEIGHTS`), and the dolphin shorts' preset keeps its short split (`splitHeight` 0.2).
-- **Split at** has six places: the front, the back, both, the left side, the right side, both sides.
+- **Split at** is toggles for the front, the back, the left side and the right side, any of them at once (a `many`
+  option, its values joined with "+": `realistic-cut.js` `optionValue`); an old pair opens as its two.
+- **Sloped from**, toggles for the same four sides, slopes the hem up towards them, and **Slope height** sets how
+  high (`realistic-cut.js` `slopeOf`): one side from the top there down to the hem opposite, two opposite sides
+  meeting the hem between them, two neighbouring ones from that corner to the one opposite. The dress's Split up to
+  is Split and slope up to, shown always.
 - **Physics wording**: each part says "Hair physics: Swings with motion." and the like, and its slider is
   "Hair physics strength", Stiff to Loose (`physics.js` `PHYSICS_PARTS`, `panel.js`).
 - **Sections open in place**: a pressed category's items show under its button (`panel.js` `categoryButtons`), and

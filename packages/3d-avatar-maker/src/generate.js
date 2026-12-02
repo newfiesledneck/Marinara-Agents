@@ -181,7 +181,10 @@ export function realisticMenu() {
           )
             .map(([value]) => value)
             .join(", ")}: ${Object.entries(family.options)
-            .map(([option, { values }]) => `${option} (${values.map(([value]) => value).join(", ")})`)
+            .map(
+              ([option, { values, many, none }]) =>
+                `${option} (${many ? "any of " : ""}${values.map(([value]) => value).join(", ")}${many ? `, joined with +${none ? ", or empty for none" : ""}` : ""})`,
+            )
             .join("; ")}; edges for trims: ${Object.keys(family.edges).join(", ")}`,
       ),
   ].join("\n");

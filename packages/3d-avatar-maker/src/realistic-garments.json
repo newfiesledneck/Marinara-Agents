@@ -1545,62 +1545,34 @@
         },
         "splitAt": {
           "label": "Split at",
-          "says": "Where the split is: at the middle in front, behind, both, up the left or the right side, or both sides.",
+          "says": "Where the split is: any of the middle in front, the middle behind, the left side and the right side. Pick as many as you like.",
+          "onlyWith": {
+            "split": ["slit", "arch"]
+          },
+          "many": true,
+          "sets": {
+            "hem": "splitAt"
+          },
           "values": [
-            [
-              "front",
-              "The front",
-              {
-                "hem": {
-                  "splitAt": "front"
-                }
-              }
-            ],
-            [
-              "back",
-              "The back",
-              {
-                "hem": {
-                  "splitAt": "back"
-                }
-              }
-            ],
-            [
-              "front_back",
-              "Front and back",
-              {
-                "hem": {
-                  "splitAt": "front_back"
-                }
-              }
-            ],
-            [
-              "left",
-              "The left side",
-              {
-                "hem": {
-                  "splitAt": "left"
-                }
-              }
-            ],
-            [
-              "right",
-              "The right side",
-              {
-                "hem": {
-                  "splitAt": "right"
-                }
-              }
-            ],
-            [
-              "sides",
-              "Both sides",
-              {
-                "hem": {
-                  "splitAt": "sides"
-                }
-              }
-            ]
+            ["front", "Front"],
+            ["back", "Back"],
+            ["left", "Left"],
+            ["right", "Right"]
+          ]
+        },
+        "slope": {
+          "label": "Sloped from",
+          "says": "A hem that slopes up towards the sides picked, as high as the slope height: the front alone runs from high in front down to the hem behind, the left alone from high on the left down to the right; the front and the back slope down to meet at the sides, and the front and the left run from the front left down to the back right. None picked, the hem is level.",
+          "many": true,
+          "none": true,
+          "sets": {
+            "hem": "slopeFrom"
+          },
+          "values": [
+            ["front", "Front"],
+            ["back", "Back"],
+            ["left", "Left"],
+            ["right", "Right"]
           ]
         },
         "knot": {
@@ -2079,70 +2051,39 @@
         },
         "splitAt": {
           "label": "Split at",
-          "says": "Where the split is: at the middle in front, behind, both, up the left or the right side, or both sides.",
-          "values": [
-            [
-              "front",
-              "The front",
-              {
-                "hem": {
-                  "splitAt": "front"
-                }
-              }
-            ],
-            [
-              "back",
-              "The back",
-              {
-                "hem": {
-                  "splitAt": "back"
-                }
-              }
-            ],
-            [
-              "front_back",
-              "Front and back",
-              {
-                "hem": {
-                  "splitAt": "front_back"
-                }
-              }
-            ],
-            [
-              "left",
-              "The left side",
-              {
-                "hem": {
-                  "splitAt": "left"
-                }
-              }
-            ],
-            [
-              "right",
-              "The right side",
-              {
-                "hem": {
-                  "splitAt": "right"
-                }
-              }
-            ],
-            [
-              "sides",
-              "Both sides",
-              {
-                "hem": {
-                  "splitAt": "sides"
-                }
-              }
-            ]
-          ]
-        },
-        "splitTop": {
-          "label": "Split up to",
-          "says": "How high the split can go at its longest: the waist, or the top (the neckline in front and behind, the armhole at the sides).",
+          "says": "Where the split is: any of the middle in front, the middle behind, the left side and the right side. Pick as many as you like.",
           "onlyWith": {
             "split": ["slit", "arch"]
           },
+          "many": true,
+          "sets": {
+            "hem": "splitAt"
+          },
+          "values": [
+            ["front", "Front"],
+            ["back", "Back"],
+            ["left", "Left"],
+            ["right", "Right"]
+          ]
+        },
+        "slope": {
+          "label": "Sloped from",
+          "says": "A hem that slopes up towards the sides picked, as high as the slope height: the front alone runs from high in front down to the hem behind, the left alone from high on the left down to the right; the front and the back slope down to meet at the sides, and the front and the left run from the front left down to the back right. None picked, the hem is level.",
+          "many": true,
+          "none": true,
+          "sets": {
+            "hem": "slopeFrom"
+          },
+          "values": [
+            ["front", "Front"],
+            ["back", "Back"],
+            ["left", "Left"],
+            ["right", "Right"]
+          ]
+        },
+        "splitTop": {
+          "label": "Split and slope up to",
+          "says": "How high a split or a slope can go at its longest: the waist, or the top (the neckline in front and behind, the armhole at the sides).",
           "values": [
             [
               "waist",
@@ -2576,62 +2517,34 @@
         },
         "splitAt": {
           "label": "Split at",
-          "says": "Where the split is: at the middle in front, behind, both, up the left or the right side, or both sides.",
+          "says": "Where the split is: any of the middle in front, the middle behind, the left side and the right side. Pick as many as you like.",
+          "onlyWith": {
+            "split": ["slit", "arch"]
+          },
+          "many": true,
+          "sets": {
+            "hem": "splitAt"
+          },
           "values": [
-            [
-              "front",
-              "The front",
-              {
-                "hem": {
-                  "splitAt": "front"
-                }
-              }
-            ],
-            [
-              "back",
-              "The back",
-              {
-                "hem": {
-                  "splitAt": "back"
-                }
-              }
-            ],
-            [
-              "front_back",
-              "Front and back",
-              {
-                "hem": {
-                  "splitAt": "front_back"
-                }
-              }
-            ],
-            [
-              "left",
-              "The left side",
-              {
-                "hem": {
-                  "splitAt": "left"
-                }
-              }
-            ],
-            [
-              "right",
-              "The right side",
-              {
-                "hem": {
-                  "splitAt": "right"
-                }
-              }
-            ],
-            [
-              "sides",
-              "Both sides",
-              {
-                "hem": {
-                  "splitAt": "sides"
-                }
-              }
-            ]
+            ["front", "Front"],
+            ["back", "Back"],
+            ["left", "Left"],
+            ["right", "Right"]
+          ]
+        },
+        "slope": {
+          "label": "Sloped from",
+          "says": "A hem that slopes up towards the sides picked, as high as the slope height: the front alone runs from high in front down to the hem behind, the left alone from high on the left down to the right; the front and the back slope down to meet at the sides, and the front and the left run from the front left down to the back right. None picked, the hem is level.",
+          "many": true,
+          "none": true,
+          "sets": {
+            "hem": "slopeFrom"
+          },
+          "values": [
+            ["front", "Front"],
+            ["back", "Back"],
+            ["left", "Left"],
+            ["right", "Right"]
           ]
         }
       }
@@ -3175,62 +3088,34 @@
         },
         "splitAt": {
           "label": "Split at",
-          "says": "Where the split is: in front, behind, both, up the outside of the left or the right leg, or both legs.",
+          "says": "Where the split is: any of the front, the back, the outside of the left leg and the outside of the right leg. Pick as many as you like.",
+          "onlyWith": {
+            "split": ["slit", "arch"]
+          },
+          "many": true,
+          "sets": {
+            "leg": "splitAt"
+          },
           "values": [
-            [
-              "front",
-              "The front",
-              {
-                "leg": {
-                  "splitAt": "front"
-                }
-              }
-            ],
-            [
-              "back",
-              "The back",
-              {
-                "leg": {
-                  "splitAt": "back"
-                }
-              }
-            ],
-            [
-              "front_back",
-              "Front and back",
-              {
-                "leg": {
-                  "splitAt": "front_back"
-                }
-              }
-            ],
-            [
-              "left",
-              "The left side",
-              {
-                "leg": {
-                  "splitAt": "left"
-                }
-              }
-            ],
-            [
-              "right",
-              "The right side",
-              {
-                "leg": {
-                  "splitAt": "right"
-                }
-              }
-            ],
-            [
-              "sides",
-              "Both sides",
-              {
-                "leg": {
-                  "splitAt": "sides"
-                }
-              }
-            ]
+            ["front", "Front"],
+            ["back", "Back"],
+            ["left", "Left"],
+            ["right", "Right"]
+          ]
+        },
+        "slope": {
+          "label": "Sloped from",
+          "says": "Legs whose hems slope up towards the sides picked, as high as the slope height: the front alone runs from high in front down to the hem behind, the left alone from high on the left leg down to the right; the front and the back slope down to meet at the sides of each leg. None picked, the hems are level.",
+          "many": true,
+          "none": true,
+          "sets": {
+            "leg": "slopeFrom"
+          },
+          "values": [
+            ["front", "Front"],
+            ["back", "Back"],
+            ["left", "Left"],
+            ["right", "Right"]
           ]
         }
       }
@@ -5735,7 +5620,7 @@
         "length": "micro",
         "style": "sport",
         "split": "arch",
-        "splitAt": "sides"
+        "splitAt": "left+right"
       },
       "fabric": "satin",
       "colour": "#2457d6",

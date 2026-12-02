@@ -2611,7 +2611,7 @@ for (const figure of Object.values(made)) figure.dispose();
       const combinations = (family) => {
         // (Nor a crease, the metal or a knot: drawn on or modelled, they move no edge but the knot's own rise,
         // checked below.)
-        const { style, split, splitAt, splitHeight, legs, pockets, crease, metal, knot, ...shaping } = family;
+        const { style, split, splitAt, slope, splitHeight, legs, pockets, crease, metal, knot, ...shaping } = family;
         const all = Object.entries(shaping).reduce(
           (list, [option, { values }]) =>
             list.flatMap((chosen) => values.map(([value]) => ({ ...chosen, [option]: value }))),
@@ -2684,7 +2684,7 @@ for (const figure of Object.values(made)) figure.dispose();
             parts,
             variantOf(
               "pants",
-              { rise: "high", length: "micro", style: "sport", split, splitAt: "sides" },
+              { rise: "high", length: "micro", style: "sport", split, splitAt: "left+right" },
               { splitHeight: 0.2 },
             ),
             marks,
@@ -2698,6 +2698,20 @@ for (const figure of Object.values(made)) figure.dispose();
         outside(legs("arch")) - outside(legs("none")) > 0.04,
         "dolphin shorts: split up the outside of each leg",
       );
+      // (Sloped from the left, the left leg's hem is higher than the right's, which is at its length.)
+      {
+        const legHem = (slope, side) =>
+          Math.min(
+            ...pointsOf(cutMeshes(parts, variantOf("pants", { length: "full", slope }, { slopeHeight: 0.5 }), marks))
+              .filter(([x]) => Math.sign(x) === side)
+              .map(([, , z]) => z),
+          );
+        const [level, left, right] = [legHem("", 1), legHem("left", 1), legHem("left", -1)];
+        assert.ok(
+          left > level + 0.1 && Math.abs(right - level) < 0.02,
+          `pants: sloped from the left, the left leg's hem higher (${[level, left, right].map((z) => z.toFixed(3)).join(", ")} m)`,
+        );
+      }
 
       // Jeans (the jeans style's `pieces`, realistic-cut.js sewOn): at every rise and length, each front pocket's
       // opening stands off its facing, the back pockets, the fly and the belt loops are sewn on over the cloth, and
@@ -3666,13 +3680,13 @@ for (const figure of Object.values(made)) figure.dispose();
           "splits: a left split rises on the left, the right as it was",
         );
         const inFront = ([x, y, z]) => Math.abs(x) < 0.004 && middleY(z) - y > 0.02;
-        const both = skirtOf({ split: "slit", splitAt: "front_back" }).cut;
+        const both = skirtOf({ split: "slit", splitAt: "front+back" }).cut;
         assert.ok(
           lowestAt(both, inFront) > lowestAt(plain, inFront) + 0.05 &&
             lowestAt(both, behind) > lowestAt(plain, behind) + 0.05,
           "splits: a split in front and behind rises at both",
         );
-        const longest = skirtOf({ split: "arch", splitAt: "sides" }, { splitHeight: 1 });
+        const longest = skirtOf({ split: "arch", splitAt: "left+right" }, { splitHeight: 1 });
         const band = heightOf(marks, longest.variant.edges.top) - 0.035;
         assert.ok(
           Math.abs(lowestAt(longest.cut, beside) - band) < 0.03,
@@ -3695,7 +3709,7 @@ for (const figure of Object.values(made)) figure.dispose();
           const dy = middleY(z) - y;
           return dy > 0.03 && Math.abs(Math.abs(x) - dy) < 0.01;
         };
-        const sides = { split: "arch", splitAt: "sides" };
+        const sides = { split: "arch", splitAt: "left+right" };
         const usual = skirtOf(sides).cut;
         const wide = cutMeshes(
           skirtBases[skirtOf(sides).variant.file.slice("skirt-".length)],
@@ -3732,6 +3746,69 @@ for (const figure of Object.values(made)) figure.dispose();
         }
         const migrated = checkLook({ realWear: { bottom: { item: "dolphin_shorts", options: { sides: "split" } } } });
         assert.equal(migrated.realWear.bottom.options.split, "arch", "splits: pants' old split sides open as an arch");
+        // (Split at is toggles: any of the four places, kept in order; an old pair opens as its two.)
+        const placed = (splitAt) =>
+          checkLook({ realWear: { bottom: { item: "miniskirt", options: { split: "slit", splitAt } } } }).realWear
+            .bottom.options.splitAt;
+        assert.deepEqual(
+          [placed("right+front+nowhere"), placed("sides"), placed("front_back"), placed("nowhere")],
+          ["front+right", "left+right", "front+back", undefined],
+          "splits: Split at keeps any of its places, in order, and opens an old pair as its two",
+        );
+        assert.equal(migrated.realWear.bottom.options.splitAt, "left+right", "splits: the old split sides at both");
+
+        // Slopes: a hem sloped from the front runs from just under the waistband in front, at its height all the way
+        // up, down to the hem behind, halfway at the sides; from the front and the back it meets the hem at the sides;
+        // from the left it's high on the left; from the front and the left, highest at the front left.
+        {
+          const at = (cut, angle) =>
+            Math.min(
+              ...pointsOf(cut)
+                .filter(([x, y, z]) => {
+                  const a = Math.atan2(x, middleY(z) - y);
+                  return Math.abs(Math.atan2(Math.sin(a - angle), Math.cos(a - angle))) < 0.12;
+                })
+                .map(([, , z]) => z),
+            );
+          const knee = { length: "knee" };
+          const hem = at(skirtOf(knee).cut, 0);
+          const sloped = (slope, slopeHeight = 1) => skirtOf({ ...knee, slope }, { slopeHeight });
+          const front = sloped("front");
+          const top = heightOf(marks, front.variant.edges.top) - 0.035;
+          // (At the side the lowest point within the window is a little behind it, so a few centimetres under halfway.)
+          const [F, L, B] = [0, Math.PI / 2, Math.PI].map((angle) => at(front.cut, angle));
+          assert.ok(
+            Math.abs(F - top) < 0.02 && Math.abs(B - hem) < 0.02 && Math.abs(L - (top + hem) / 2) < 0.05,
+            `slopes: from the front, under the waistband in front, the hem behind (${[F, L, B].map((z) => z.toFixed(3)).join(", ")} m)`,
+          );
+          const half = at(sloped("front", 0.5).cut, 0);
+          assert.ok(
+            Math.abs(half - (hem + (top - hem) / 2)) < 0.02,
+            `slopes: half height, halfway up in front (${half.toFixed(3)} m)`,
+          );
+          const both = sloped("front+back").cut;
+          assert.ok(
+            at(both, 0) > top - 0.02 && at(both, Math.PI) > top - 0.02 && Math.abs(at(both, Math.PI / 2) - hem) < 0.02,
+            "slopes: from the front and the back, meeting the hem at the sides",
+          );
+          const left = sloped("left").cut;
+          assert.ok(
+            at(left, Math.PI / 2) > top - 0.02 && Math.abs(at(left, -Math.PI / 2) - hem) < 0.02,
+            "slopes: from the left, high on the left and the hem on the right",
+          );
+          const corner = sloped("front+left").cut;
+          assert.ok(
+            at(corner, Math.PI / 4) > at(corner, 0) + 0.05 &&
+              at(corner, Math.PI / 4) > at(corner, Math.PI / 2) + 0.05 &&
+              Math.abs(at(corner, (-3 * Math.PI) / 4) - hem) < 0.02,
+            "slopes: from the front and the left, highest at the front left, the hem at the back right",
+          );
+          assert.equal(
+            checkLook({ realWear: { bottom: { item: "miniskirt", slopeHeight: 2 } } }).realWear.bottom.slopeHeight,
+            1,
+            "slopes: a look's slope height is kept within 0 to 1",
+          );
+        }
       }
 
       // Panties: every waist, waistband shape, cut and sides, and each edge style, gives cloth and a trim, its
