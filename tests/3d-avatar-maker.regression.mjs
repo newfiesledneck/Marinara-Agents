@@ -3094,6 +3094,69 @@ for (const figure of Object.values(made)) figure.dispose();
         assert.ok(EDGES.front(marks, { open: 0 }).inside(0, y - 0.1, 1.2) > 0, "no opening: a pullover");
         assert.equal(variantOf("outer", { front: "pullover" }).fasten, null, "a pullover has nothing to close");
         assert.equal(variantOf("outer", { front: "open" }).fasten, null, "an open front has nothing to close");
+        // A hood (the Hood choice; make_realistic.py with_hoods): pieces of the garment's own, kept only when chosen,
+        // its face edge a drawstring channel and the neckline a band under its seam; up round the head, down on the
+        // back. Only with the crew neck and plain seams or a kangaroo pocket. A front opening cuts its front ends,
+        // nothing within the opening; zipped or pulled over, they meet at the middle in front.
+        const { HOODS } = await import("../packages/3d-avatar-maker/src/realistic-cut.js");
+        const hoodPoints = (cut) =>
+          cut.flatMap(({ part, geometry }) => {
+            const { position, hood, hem } = geometry.attributes;
+            return Array.from({ length: position.count }, (_, i) => ({
+              at: [position.getX(i), -position.getZ(i), position.getY(i)],
+              hood: Math.round(hood.getX(i)),
+              band: part === "trim" && hem.getZ(i) === 4,
+            })).filter((point) => point.hood > 0);
+          });
+        const hooded = { front: "pullover", neck: "crew", length: "hip", pockets: "pouch" };
+        assert.equal(hoodPoints(cutMeshes(outer, variantOf("outer", hooded), marks)).length, 0, "no hood: none of it");
+        const { shoulder } = marks.heights;
+        for (const hood of HOODS) {
+          const variant = variantOf("outer", { ...hooded, hood });
+          assert.equal(variant.hood, hood, `a hood ${hood}`);
+          assert.deepEqual(
+            [variant.finish.face, variant.finish.neck],
+            ["drawstring", "neckband"],
+            `a hood ${hood}'s finishes`,
+          );
+          const points = hoodPoints(cutMeshes(outer, variant, marks));
+          assert.ok(points.length > 1000, `a hood ${hood}: ${points.length} points of it`);
+          assert.ok(
+            points.every((point) => point.hood === HOODS.indexOf(hood) + 1),
+            `a hood ${hood}: only that one`,
+          );
+          assert.ok(points.filter((point) => point.band).length > 100, `a hood ${hood}: its face edge's channel`);
+          const zs = points.map(({ at }) => at[2]);
+          if (hood === "up")
+            assert.ok(Math.max(...zs) > shoulder + 0.25, `a hood up: over the head (${Math.max(...zs).toFixed(3)} m)`);
+          else {
+            const low = points.find(({ at }) => at[2] === Math.min(...zs)).at;
+            assert.ok(
+              Math.max(...zs) < shoulder + 0.05 && low[2] < shoulder - 0.15 && low[1] > middleY(low[2]),
+              `a hood down: lying on the back (${low.map((c) => c.toFixed(3))})`,
+            );
+          }
+          const front = (chosen) =>
+            hoodPoints(cutMeshes(outer, variantOf("outer", { ...hooded, front: chosen, hood }), marks))
+              .map(({ at }) => at)
+              .filter(([, y, z]) => z < shoulder && y < middleY(z));
+          const open = variantOf("outer", { front: "unzipped" }).edges.front.open;
+          assert.ok(
+            !front("unzipped").some(([x]) => Math.abs(x) < open - 0.0007),
+            `a hood ${hood}: nothing within the opening unzipped`,
+          );
+          for (const closed of ["zip", "pullover"])
+            assert.ok(
+              front(closed).some(([x]) => Math.abs(x) < 0.003),
+              `a hood ${hood}: its front ends meet at the middle, ${closed}`,
+            );
+        }
+        for (const [other, why] of [
+          [{ neck: "v" }, "a V neck"],
+          [{ neck: "stand" }, "a stand-up collar"],
+          [{ pockets: "trucker" }, "a denim jacket's yoke"],
+        ])
+          assert.equal(variantOf("outer", { ...hooded, ...other, hood: "up" }).hood, null, `no hood with ${why}`);
       }
       // Outerwear is worn on a layer of its own, over everything else (realistic-clothes.js wornOf): over a top and
       // what's worn below it, tucked in or not, and over a dress; further off the skin than any.
@@ -4411,6 +4474,15 @@ for (const figure of Object.values(made)) figure.dispose();
         "with its Movement off, no chain",
       );
       for (const made of [worn, grown, still]) made.dispose();
+    }
+    // Outerwear's hood up leaves the hair out, as a pack's hood does (realistic.js); down, the hair is there.
+    {
+      const hooded = (hood) => real({ realHair: "eve", realWear: { outer: { item: "hoodie", options: { hood } } } });
+      const up = bare(await createAvatar(hooded("up"), "Test", "auto"));
+      const down = bare(await createAvatar(hooded("down"), "Test", "auto"));
+      assert.ok(mesh(up, "cloth-hoodie") && !mesh(up, "hair"), "realistic: no hair under a hoodie's hood up");
+      assert.ok(mesh(down, "hair"), "realistic: the hair over a hoodie's hood down");
+      for (const made of [up, down]) made.dispose();
     }
     // Accessories from a pack (packs.js, realistic-accessories.js): its index read as untrusted data, its pieces
     // worn on the head as the sliders shape it, a hood leaving the hair out, a mask opening with the mouth, and a

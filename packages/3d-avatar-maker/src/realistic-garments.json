@@ -541,6 +541,12 @@
       "layers": 2.5,
       "width": 0.05,
       "says": "A jacket's cuff, sewn on and topstitched along both edges."
+    },
+    "drawstring": {
+      "hugs": false,
+      "layers": 2.5,
+      "width": 0.024,
+      "says": "A hood's drawstring channel round its face edge: the edge turned back and stitched along its inner side, an eyelet each side at the front."
     }
   },
   "slots": [
@@ -3919,13 +3925,18 @@
           "type": "front",
           "label": "Front",
           "open": 0.0008
+        },
+        "face": {
+          "type": "hood",
+          "label": "Hood's edge"
         }
       },
       "finish": {
         "neck": "narrow_rib",
         "arm": "rib",
         "hem": "rib",
-        "front": "button_band"
+        "front": "button_band",
+        "face": "drawstring"
       },
       "picture": "plain",
       "options": {
@@ -4304,6 +4315,37 @@
               "Black",
               {
                 "metal": "black"
+              }
+            ]
+          ]
+        },
+        "hood": {
+          "label": "Hood",
+          "says": "A hood sewn into the neckline: none, down (lying on the back, its lining showing inside its edge), or up over the head (the hair goes under it). Its face edge has a drawstring channel. With the crew neck, and plain seams or a kangaroo pocket.",
+          "onlyWith": {
+            "neck": ["crew"],
+            "pockets": ["plain", "pouch"]
+          },
+          "values": [
+            ["none", "None", {}],
+            [
+              "down",
+              "Down",
+              {
+                "hood": "down",
+                "finish": {
+                  "neck": "neckband"
+                }
+              }
+            ],
+            [
+              "up",
+              "Up",
+              {
+                "hood": "up",
+                "finish": {
+                  "neck": "neckband"
+                }
               }
             ]
           ]
@@ -4962,8 +5004,8 @@
     {
       "name": "sweatshirt",
       "label": "Sweatshirt",
-      "says": "A fleece sweatshirt worn over a top: pulled over the head or zipped up, with ribbed cuffs and hem.",
-      "presets": ["zip_sweatshirt", "sweatshirt", "unzipped_sweatshirt"]
+      "says": "A fleece sweatshirt worn over a top: pulled over the head or zipped up, with ribbed cuffs and hem, with a hood or without.",
+      "presets": ["zip_sweatshirt", "sweatshirt", "unzipped_sweatshirt", "hoodie", "zip_hoodie"]
     },
     {
       "name": "cardigan",
@@ -6537,6 +6579,41 @@
       "colour": "#5b6b4a",
       "says": "A long-sleeved boiler suit, close to the legs.",
       "fit": "relaxed"
+    },
+    {
+      "name": "hoodie",
+      "label": "Hoodie",
+      "family": "outer",
+      "options": {
+        "style": "ribbed",
+        "front": "pullover",
+        "neck": "crew",
+        "length": "hip",
+        "sleeves": "long",
+        "pockets": "pouch",
+        "hood": "down"
+      },
+      "fabric": "fleece",
+      "colour": "#3f4a5c",
+      "says": "A fleece hoodie pulled on over the head, its hood down, with a kangaroo pocket and ribbed cuffs and hem."
+    },
+    {
+      "name": "zip_hoodie",
+      "label": "Zip-up hoodie",
+      "family": "outer",
+      "options": {
+        "style": "ribbed",
+        "front": "zip",
+        "neck": "crew",
+        "length": "hip",
+        "sleeves": "long",
+        "pockets": "pouch",
+        "metal": "silver",
+        "hood": "down"
+      },
+      "fabric": "fleece",
+      "colour": "#8a2f35",
+      "says": "A fleece hoodie zipped up the front, its hood down, with a kangaroo pocket and ribbed cuffs and hem."
     }
   ]
 }
