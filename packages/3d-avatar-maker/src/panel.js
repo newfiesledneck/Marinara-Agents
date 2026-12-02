@@ -55,7 +55,7 @@ import {
   TINT,
 } from "./looks.js";
 import { PHYSICS_AMOUNT, PHYSICS_PARTS, physicsOf } from "./physics.js";
-import { TEAR_KINDS, TEAR_SHIFT, TEAR_SIZE, TEAR_SPOTS, tearOf } from "./realistic-cut.js";
+import { TEAR_KINDS, TEAR_SHIFT, TEAR_SIZE, TEAR_SPOTS, tearOf, variantOf } from "./realistic-cut.js";
 import { lookIsOn } from "./look.js";
 import { thumbStyle } from "./thumbs.js";
 import { accessoriesIn } from "./packs.js";
@@ -667,7 +667,9 @@ export function createPanel(actions) {
                     )
                   : null,
                 // (Each edge's band its own colour, or the cloth's a little darker: a contrast waistband or binding.)
-                ...Object.entries(family?.edges ?? {}).flatMap(([edge, { label: band }]) => {
+                ...Object.entries(family?.edges ?? {}).flatMap(([edge, { label: band, type }]) => {
+                  // (A hood's edge only with a hood: realistic-cut.js variantOf `hood`.)
+                  if (type === "hood" && !variantOf(preset.family, chosen)?.hood) return [];
                   // (The garment's own band colours once any is set, else its preset's; unticking one leaves it out.)
                   const trims =
                     worn.trims ??

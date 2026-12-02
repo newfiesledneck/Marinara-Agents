@@ -896,6 +896,10 @@ def blender_object(cloth, name, materials, keep=0.4):
     seam_points = getattr(cloth, "on_seam", None)
     if seam_points is not None and len(seam_points) == len(mesh.vertices):
         mesh.attributes.new("seam", "INT", "POINT").data.foreach_set("value", seam_points.astype(np.int32))
+    # (And any of its own, three numbers a point: a hood's, make_realistic.py with_hoods.)
+    for named, values in getattr(cloth, "attributes", {}).items():
+        if len(values) == len(mesh.vertices):
+            mesh.attributes.new(named, "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.asarray(values, dtype=np.float32).ravel())
     ob = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(ob)
     # (Its fabric laid out first, while the cuts along its seams are exact: merged and made lighter, a cut can be

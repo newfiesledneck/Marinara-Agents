@@ -36,8 +36,9 @@ wears one of the pack's garments keeps it: the garment comes back when the pack 
 - **Socks and stockings:** no-show, ankle, knee, over-the-knee and thigh-high socks, stockings, lace-top and seamed
   stockings, and sheer knee-highs.
 - **Shoes and boots:** canvas trainers, high-tops, ballet flats, loafers, and ankle, mid-calf and knee-high boots.
-- **Outerwear:** a zip-up, a plain and an unzipped sweatshirt, a cardigan and a long open cardigan, a denim jacket, a
-  bomber jacket, a leather jacket and a denim vest.
+- **Outerwear:** a zip-up, a plain and an unzipped sweatshirt, a hoodie and a zip-up hoodie, a cardigan and a long
+  open cardigan, a denim jacket, a bomber jacket, a leather jacket and a denim vest. Each sweatshirt can have a hood,
+  down or up, under Hood on the Outfit tab.
 - **Underwear:** balconette, demi, full-cup, triangle, strapless, sports and longline bras, a bralette and a bandeau;
   bikini, lace-trimmed, high-cut, string bikini, Brazilian and hipster panties, a thong, boyshorts, a G-string and a
   tanga.

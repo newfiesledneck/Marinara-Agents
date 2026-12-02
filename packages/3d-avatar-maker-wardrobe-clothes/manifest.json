@@ -170,23 +170,23 @@
     },
     {
       "path": "garments/realistic-cloth-outer-plain-detail.webp",
-      "sha256": "78f00b7b0bdf59f20bb667774c31025fe89b5b97139d69c8ea1d44aacda69565",
-      "bytes": 44616
+      "sha256": "efb63699790a87bf9e7ac4d87973aeaac948d4f4b4b829678714fe1b58322ba7",
+      "bytes": 39154
     },
     {
       "path": "garments/realistic-cloth-outer-pouch-detail.webp",
-      "sha256": "f73877eccbf64464a77e39caaaf64afc81e077c3936aa26f11e8c5ed6fe29c89",
-      "bytes": 55904
+      "sha256": "218d29dded897ac35871da9595fa9d9597857868ca28f7b594d5cf91bd82103e",
+      "bytes": 47344
     },
     {
       "path": "garments/realistic-cloth-outer-trucker-detail.webp",
-      "sha256": "e3cfe12ad6a8f60e883ab233c16d868819f19c55def8bccba144a9bb338daed7",
-      "bytes": 228840
+      "sha256": "40fc4e6e31db372eeecbc16142ab7e0d820b698758a31474fa70bbb4ce7b0c02",
+      "bytes": 169142
     },
     {
       "path": "garments/realistic-cloth-outer.pack.png",
-      "sha256": "6bd3a61071cb903de0c821ff55ff5ffa04ec9defe46a01b0e66c775789f9cae0",
-      "bytes": 315800
+      "sha256": "f0113e768beaa162825ab49fe2fae76fcad617e98a146f34c934455b9dd70eda",
+      "bytes": 407107
     },
     {
       "path": "garments/realistic-cloth-overalls-straight-denim-detail.webp",

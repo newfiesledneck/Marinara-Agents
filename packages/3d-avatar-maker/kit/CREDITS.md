@@ -51,7 +51,7 @@ Upliner (the original Antonia rigging), AgentA1CR (node help, eyebrow conversion
   `-skirt-pleated`, `-dress-straight`, `-dress-aline`, `-dress-pleated`, `-outer`: clothes cut and fitted on the character's
   shape by ThatOneCan (`assets/scripts/tailor.py`, the recipes in `make_realistic.py` `GARMENTS`; CC0; the tops,
   pants, skirts, dresses and outerwear built
-  at their fullest, for the maker to cut), and
+  at their fullest, for the maker to cut; the outerwear's hoods, up and down, made beside it), and
   their detail pictures, `avatar/realistic-cloth-<name>-detail.webp` and `-<name>-<style>-detail.webp`: seams,
   stitching, pockets, yokes and rivets drawn by ThatOneCan (`assets/scripts/detail.py`; CC0).
 - `avatar/realistic-cloth-tshirt.pack.png`, `-joggers`: the character's own shirt and pants (its `assets/Shirt.blend`

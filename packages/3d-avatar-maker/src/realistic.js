@@ -1099,7 +1099,9 @@ export async function createRealistic(look = {}) {
   await loadPacks();
   // (The clothes worn, and the skin under them that isn't drawn: realistic-clothes.js.)
   const garments = await garmentsOf(body, filled);
-  const drawn = hidesHair(filled) ? { ...filled, realHair: "none" } : filled;
+  // (And under outerwear's hood up, as under a hood from the packs: realistic-cut.js HOODS.)
+  const hooded = garments.some((worn) => worn.variant?.hood === "up");
+  const drawn = hidesHair(filled) || hooded ? { ...filled, realHair: "none" } : filled;
   const covered = coveredSkin(body, garments);
   const owned = [];
   const skins = []; // the skin the hair is draped over, as shaped

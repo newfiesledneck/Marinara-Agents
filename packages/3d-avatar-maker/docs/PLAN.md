@@ -2171,9 +2171,32 @@ The user asked for overalls (dungarees, and shortalls) in the bottom place, worn
   under them as a narrow gap, as they would unbuttoned below the button. Baggy, the legs stack at the ankles as the
   pants' do.
 
+## Built: hoods on outerwear
+
+The user asked for hoods on the sweatshirts, so they can be hoodies.
+
+- **A Hood choice** on outerwear (docs/GARMENTS.md, The hood): none, down or up, with the crew neck and plain seams or a
+  kangaroo pocket. Both hoods are built as pieces of the garment's own (`make_realistic.py` `with_hoods`): two side
+  panels sewn down the middle, sewn into the neckline over the garment's own, which gets a band under the seam.
+- **Not cut by the edges:** each hood point says which hood it's of and how far it is from the hood's face edge and
+  along it (`_HOOD`, the kit's `hood`). The maker keeps the hood chosen and finishes its face edge from those numbers
+  (`EDGES.hood`); a front opening cuts its front ends, so an unzipped one ends at the zip. This is why the hood was
+  left out before: an edge measured from where a point is couldn't tell a hood lying down the back from the back.
+- **Up:** on the convex hull of the head and the seam, a Coons patch between the seam, the face edge and the seam down
+  the middle. It turns with the head, and the hair is left out under it, as under the accessory pack's hoods.
+- **Down:** flattened on the back, folded at its crown, its lining showing inside its face edge, a narrow roll round the
+  front of the neck.
+- **A drawstring channel** round the face edge (`drawstring`), with an eyelet each side.
+- **Two presets** in the clothing pack: a hoodie and a zip-up hoodie, hood down. The sweatshirts keep their names.
+- **Fixed on the way:** a crew or V neckline on outerwear kept a strip of the collar as built round the back of the
+  neck, as a point far enough up the neck, unrolled, is as far from the ridge as one down the back (`NECK_UP`).
+- **Rough edges:** the hood up is a smooth shell, with no folds where a real one bunches at the neck. Long hair passes
+  through a hood down, as it passes through the garment under it (the hair is draped on the skin). The drawstring's cord
+  isn't modelled; its eyelets are drawn.
+
 ## Next, in order
 
-1. **New items:** a hood for the sweatshirts, and heels for the shoes.
+1. **New items:** heels for the shoes.
 2. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and
    the hair swinging.
 3. **Smaller saved files.** three's exporter writes each face key for every vertex of the body; sparse

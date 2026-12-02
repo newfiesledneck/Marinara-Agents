@@ -119,6 +119,9 @@ A height is written `{"at": "navel", "by": -0.022}` (the navel's height, 2.2 cm 
 | `sleeve`   | the body's side                                                     | `sleeve`: metres along the arm from the shoulder joint where a sleeve is cut straight across it; 0 for bare arms, with an armhole from the ridge of the shoulders, `strap` metres out past the neckline's width (the strap left over the shoulder), round the arm to `drop` under the armpit                                                                                  |
 | `front`    | the sides                                                           | `open`: metres either side of the middle in front its two edges are (a zip's or buttons' 0.8 mm, which the maker closes up as a seam; more, hanging open); none with `open` 0 (a pullover). Measured across, and on round behind the trunk's middle; taken in metres as it is (`metres`): it has no slope on the middle line itself                                           |
 
+A `hood` edge (a hood's face edge) has no parameters: its field is each point's own, measured as the hood is made
+(Outerwear, The hood).
+
 A cut is a field: for every point of the garment, how far it is inside the edge (under 0, outside), worked out
 from the primitive and divided by how steeply it changes along the cloth. Edges that run at a slant are
 measured in true metres too (with the normals of a seam's two sides made one, so a band runs on across it). The
@@ -149,6 +152,7 @@ apply to the whole garment:
 - `knot`: `true` for a top's hem tied in a knot in front.
 - `fasten`: what closes a front opening (outerwear): `zip` (its pull at the top), `zip_low` (at the foot, unzipped),
   `button` or `flat` (buttons down it, metal or horn).
+- `hood`: which of the garment's hoods is kept, `up` or `down` (outerwear: Outerwear, The hood).
 
 Patches are merged in the options' order, so a later option can override an earlier one. An option with `onlyWith`
 (`{ "style": ["jeans", "cargo"] }`) is shown only when those options have one of those values; with any other, the
@@ -453,7 +457,7 @@ thinned where they run flat and a top bulging over a waistband came through betw
 - **Seams:** at the sides from the hem up, over the shoulders, round the armholes, under the sleeves, and down the
   middle in front, where it opens. A pullover's front is one piece: its style pictures draw no seam there.
 
-Its edges are `neck`, `arm`, `hem` and `front`, a new kind of edge for the opening down the middle in front
+Its edges are `neck`, `arm`, `hem`, `front` and the hood's `face` (below), `front` a new kind of edge for the opening down the middle in front
 (`realistic-cut.js` `EDGES.front`, `make_realistic.py` `_opening`). Zipped or buttoned, its two edges are 0.8 mm
 either side of the middle, and the maker closes them up as a seam (realistic-clothes.js `SEAM_CLOSE`), so nothing
 shows through between them; unzipped or open, they hang 8 or 9 cm apart.
@@ -480,10 +484,50 @@ Its ribbed bands that hug draw in to the skin only where nothing worn under it i
 `wear`): drawn onto the skin, a sweatshirt's hem went in under a top's hem standing off the belly, further in than
 anything pushes it back out from. Over a top it hangs as made; at a bare wrist its cuff still draws in.
 
-Nine presets: a zip-up sweatshirt, a sweatshirt, an unzipped sweatshirt, a cardigan, a long open cardigan, a denim
-jacket, a bomber jacket, a leather jacket and a denim vest, in three kinds (Sweatshirt, Cardigan, Jacket). It has no
-hood: a hood is cloth that lies off the body, not cut from the skin, and lying down the back over the cloth under
-it, the maker's edges (fields of where a point is) couldn't tell it from the back to cut it away.
+A round neckline keeps nothing more than 2 cm over the shoulders' ridge by the neck (`realistic-cut.js` `NECK_UP`):
+unrolled, a point far enough up the back of the neck is as far from the ridge as one down the back, and the collar
+as built kept a strip round the back of the neck over a crew neckline.
+
+Eleven presets: a zip-up sweatshirt, a sweatshirt, an unzipped sweatshirt, a hoodie, a zip-up hoodie, a cardigan, a
+long open cardigan, a denim jacket, a bomber jacket, a leather jacket and a denim vest, in three kinds (Sweatshirt,
+Cardigan, Jacket).
+
+### The hood
+
+The **Hood** choice: none, down or up, shown with the crew neck and plain seams or a kangaroo pocket (its `onlyWith`).
+A hood isn't cut from the skin. It lies off the body, and lying down the back over the cloth under it, an edge
+measured from where a point is couldn't tell it from the back to cut it away. So both hoods are built as pieces of
+the garment's own beside its cloth (`make_realistic.py` `with_hoods`), and the maker keeps the one chosen:
+
+- **Pieces:** each hood is two side panels sewn down the middle, as a real hood is, its seam the crew neckline 1 cm
+  further out (`HOOD_SEAM`), 4 mm over the garment's cloth (`HOOD_OFF`), so it covers the garment's own neckline, which
+  the maker cuts at the crew and finishes with a band (the value's patch: `neckband`).
+- **Each point says** which hood it's of (1 up, 2 down, 0 the rest of the garment), how far in from the hood's face
+  edge it is and how far along it from the nearer front end (`_HOOD`, packed as the mesh's `hood`). The maker drops the
+  other hood's triangles (`realistic-cut.js` `cutMeshes`, `HOODS`); a new kind of edge, `hood` (`EDGES.hood`), takes its
+  field from those numbers instead of measuring it. No other edge cuts a hood, but a front opening cuts its front ends
+  (in front of the neck, no higher than 3 cm over the shoulders: `HOOD_FRONT_TOP`), so unzipped they end at the zip.
+- **The grid:** both are made on one grid for each panel, along its seam from the front's middle to the middle behind,
+  and from its seam to its face edge.
+- **Up** (`hood_up`): on a shell round the head, the convex hull of the head's skin 2.1 cm out (`HOOD_ROOM`) and of the
+  seam, so it spans from the back of the head and the jaw down to the neckline as a hood hangs. The face edge runs
+  from the front's middle up beside the cheeks and over the forehead (`HOOD_FACE`), and the grid between the seam,
+  the face edge and the seam down the middle (from behind over the crown to the forehead) is a Coons patch on the
+  directions round the left of the head. Its rows are evened out round the hood, and nothing is nearer the skin than
+  its seam. Worn, it's weighted as the head under it, so it turns with the head, and the hair is left out under it,
+  as under a hood from the accessory pack (`realistic.js`).
+- **Down** (`hood_down`): as a hood flattened when it's let down. From each point of the seam it runs out over the
+  shoulders and down the back on the garment's cloth, folds over at its crown, and comes back on top to its face edge,
+  which rises a little off the layer under it (`HOOD_DOWN`, `HOOD_FOLD`). So it lies 25 cm down the middle of the back
+  with its lining showing inside its face edge, a narrow roll round the front of the neck, nothing at the front's
+  middle. It's drawn on the body unrolled round the shoulders (`_chart_of`).
+- **Fits:** the garment is fitted without its hoods, and each hood point moves as the garment's nearest point.
+- **Its face edge** is a drawstring channel, `drawstring` (`realistic-finish.js`): turned back, rounded over the cord,
+  stitched along its inner side, an eyelet each side 5.5 cm up from the front. It's the garment's fabric and colour;
+  its band can take a colour of its own (the edge `face`, Hood's edge, shown only with a hood).
+
+The hoodie and the zip-up hoodie wear theirs down. Left out: the drawstring's cord, a hood's lining in a fabric of its
+own, and folds in it.
 
 ## Overalls
 
