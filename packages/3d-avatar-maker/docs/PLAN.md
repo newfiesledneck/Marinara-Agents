@@ -2394,5 +2394,6 @@ pictures with the figure dressed or left out.
   the side list keeps its scroll on the same tab.
 - **No rebuild while dragging**: sliders and colour pickers only update their number box until they're let go, and
   the figure is rebuilt one build at a time, the latest choice last (`main.js` `rebuildFigure`).
-- **Pictures**: clothes are drawn on their own with the body hidden, each kind in its own fixed frame; presets, hair
-  and beards wear a plain T-shirt, races a T-shirt and leggings (`dev/thumbs.js`).
+- **Pictures**: clothes are drawn on their own with the body hidden, each kind at its own scale (socks and shoes by
+  how high they come), centred on the garment itself; presets, hair and beards wear a plain T-shirt, races a T-shirt
+  and leggings (`dev/thumbs.js`).

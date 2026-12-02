@@ -10,8 +10,8 @@
   },
   "id": "3d-avatar-maker-wardrobe-clothes",
   "name": "3D Avatar Maker: Clothes",
-  "version": "0.2.03",
-  "description": "The rest of 3D Avatar Maker's clothes, beside the few it has itself: more tops, dresses, skirts, leggings, jeans, trousers and shorts, socks and stockings, shoes and boots, outerwear, and more fabrics, all made for its body (CC0, free to share). Needs 3D Avatar Maker 0.1.85 or later. Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Outfit.",
+  "version": "0.2.04",
+  "description": "The rest of 3D Avatar Maker's clothes, beside the few it has itself: more tops, dresses, skirts, leggings, jeans, trousers and shorts, socks and stockings, shoes and boots, outerwear, and more fabrics, all made for its body (CC0, free to share). Needs 3D Avatar Maker 0.1.86 or later. Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Outfit.",
   "engine": {
     "min": "2.4.6",
     "maxExclusive": "4.0.0"
@@ -120,12 +120,12 @@
   "files": [
     {
       "path": "agents.json",
-      "sha256": "15224d178d33592d3aa05631aa013847798394a4540ccda94954322fcb234ecf",
+      "sha256": "6f6925a9a7e91c6c85eb2c8f9c7c4397ee9e58326033da3e690d6be8cf6c04cd",
       "bytes": 851
     },
     {
       "path": "avatar-pack.json",
-      "sha256": "4f4d336dfd580b291f5c6e1f85c9a0fb66126f0a19175b235f4d43648b846491",
+      "sha256": "edc102f9e1b1d71a0cd7a20e15a71437f4c3201c60f6394d3758a0e215c0659a",
       "bytes": 4329
     },
     {

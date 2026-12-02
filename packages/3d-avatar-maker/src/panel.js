@@ -706,7 +706,7 @@ export function createPanel(actions) {
                       says:
                         slot === "bottom"
                           ? "How far up the split goes, from the hem to just under the waistband."
-                          : "How far up the split goes, from the hem to just under the edge above it: the neckline in front and behind and the armhole at the sides (on a dress, the waist unless Split up to says the top).",
+                          : "How far up the split goes, from the hem to just under the edge above it: the neckline in front and behind and the armhole at the sides (on a dress, the waist unless Split and slope up to says the top).",
                       ends: ["Short", "To the top"],
                       least: 0,
                       most: 1,

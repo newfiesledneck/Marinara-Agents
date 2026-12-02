@@ -9,6 +9,7 @@
 //
 // For development only; not part of the package.
 import {
+  Box3,
   DirectionalLight,
   HemisphereLight,
   PerspectiveCamera,
@@ -128,8 +129,21 @@ const FRAMES = {
   joggers: (b) => [0.02, b.hips + 0.2],
   bra: (b) => [b.shoulder - 0.3, b.shoulder + 0.06],
   panties: (b) => [b.hips - 0.2, b.hips + 0.16],
-  socks: (b) => [0, b.hips - 0.04],
-  shoes: () => [0, 0.42],
+  // (Socks and shoes by how high they come: each group the same size, the short ones not lost in a tall frame.)
+  socks: (b, { length }) =>
+    ["no_show", "ankle", "crew"].includes(length)
+      ? [0, 0.3]
+      : length === "knee"
+        ? [0, b.knee + 0.12]
+        : [0, b.hips - 0.04],
+  shoes: (b, { cut }) =>
+    cut === "knee"
+      ? [0, b.knee + 0.1]
+      : cut === "mid_calf"
+        ? [0, 0.42]
+        : ["ankle_boot", "high_top"].includes(cut)
+          ? [0, 0.26]
+          : [0, 0.18],
 };
 
 /** How each kind's tiles are made: value → a canvas `TILE` square. */
@@ -210,17 +224,29 @@ const MAKERS = {
           shoulder: boneAt(figure, "leftUpperArm").y,
           knee: boneAt(figure, "leftLowerLeg").y,
         };
-        const [low, high] = (FRAMES[kindOf(value)?.[0]] ?? FRAMES[family] ?? FRAMES.top)(bones);
+        const [low, high] = (FRAMES[kindOf(value)?.[0]] ?? FRAMES[family] ?? FRAMES.top)(
+          bones,
+          garmentPreset(value)?.options ?? {},
+        );
         // (Shoes and socks: both feet across, a little of each side from the front.)
         const feet = slot === "shoes" || slot === "socks";
-        const span = Math.max(high - low, feet ? 0.5 : 0);
-        const middle = (low + high) / 2;
+        const turn = feet ? 0.5 : 0.35;
+        // (The frame's size is its kind's, so a kind's garments are drawn to one scale, but it's centred on the
+        // garment itself, and grown to fit one bigger than the frame.)
+        const box = new Box3();
+        figure.object.traverse(
+          (part) => part.isMesh && part.visible && part.name.startsWith("cloth-") && box.expandByObject(part, true),
+        );
+        const centre = box.getCenter(new Vector3());
+        const size = box.getSize(new Vector3());
+        const across = Math.abs(size.x * Math.cos(turn)) + Math.abs(size.z * Math.sin(turn));
+        const span = Math.max(high - low, size.y, across, feet ? 0.4 : 0);
         aim({
-          low: middle - span / 2,
-          high: middle + span / 2,
-          x: hips.x,
-          z: hips.z,
-          turn: feet ? 0.5 : 0.35,
+          low: centre.y - span / 2,
+          high: centre.y + span / 2,
+          x: centre.x,
+          z: centre.z,
+          turn,
           margin: 1.06,
         });
       },

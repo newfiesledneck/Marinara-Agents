@@ -1,5 +1,9 @@
 # 3D Avatar Maker: Clothes release notes
 
+## 0.2.04 — 2026-12-01
+
+- Shoes shaped as shoes: an almond or a round toe, a flat sole with a crisp edge, and trainers with raised laces, eyelets, a heel counter and a heel tab. Needs 3D Avatar Maker 0.1.86 or later.
+
 ## 0.2.03 — 2026-12-01
 
 - Hoods: a hoodie and a zip-up hoodie, and the outerwear's hoods, down or up. Needs 3D Avatar Maker 0.1.85 or later.
