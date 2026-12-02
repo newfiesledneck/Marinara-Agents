@@ -112,8 +112,11 @@ file you save, and you import that file yourself.
     with a lace top, or seamed with a Cuban heel) and sheer knee-highs. They're one garment with choices: length,
     style (knitted, sheer, or sheer with a seam up the back) and top (a ribbed cuff, a welt or a band of lace).
   - Shoes and boots: trainers, canvas trainers, high-tops, ballet flats, loafers, and ankle, mid-calf and knee-high
-    boots. They're one garment with choices: cut, a thin or thick sole (in a colour of its own), and style
-    (trainer, plain or boot). The avatar stands on their soles.
+    boots. They're one garment with choices: cut (a court shoe's too), a thin or thick sole (in a colour of its
+    own), style (trainer, plain or boot) and a heel. The avatar stands on their soles.
+  - Heels: pumps, block heels, heeled ankle boots and heeled knee boots. Any shoe can have a heel, low (5 cm) or
+    high (9 cm), a block or a stiletto. In heels the avatar stands on its toes, its heels lifted, in the preview, in
+    every motion and in a saved file; with no heel its feet are as before.
   - Outerwear, worn over a top or a dress: a zip-up sweatshirt, a sweatshirt, an unzipped sweatshirt, a cardigan, a
     long open cardigan, a denim jacket, a bomber jacket, a leather jacket and a denim vest. It's one garment with
     choices: edges (ribbed cuffs and hem, a ribbed collar too, knitted bands, sewn-on bands or turned under), front

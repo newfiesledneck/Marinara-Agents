@@ -168,11 +168,12 @@ async function main() {
     vrm: Boolean(vrm),
     springs: vrm?.springBoneManager?.joints.size ?? 0,
   };
-  // (For looking closer from the console or a test: window.look("leftHand", 0.35) puts the camera on a bone.)
-  window.look = (bone, distance = 0.5) => {
+  // (For looking closer from the console or a test: window.look("leftHand", 0.35) puts the camera on a bone;
+  // window.look("leftFoot", 0.4, [1, 0, 0]) looks at it from the figure's left.)
+  window.look = (bone, distance = 0.5, from = [0.25, 0.2, 1]) => {
     const at = (byName.get(bone) ?? humanoid.getRawBoneNode(bone) ?? nodes.head).getWorldPosition(new Vector3());
     controls.target.copy(at);
-    camera.position.set(at.x + distance * 0.25, at.y + distance * 0.2, at.z + distance);
+    camera.position.set(at.x + distance * from[0], at.y + distance * from[1], at.z + distance * from[2]);
     controls.update();
   };
 

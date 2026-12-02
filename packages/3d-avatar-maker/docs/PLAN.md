@@ -2171,9 +2171,32 @@ The user asked for overalls (dungarees, and shortalls) in the bottom place, worn
   under them as a narrow gap, as they would unbuttoned below the button. Baggy, the legs stack at the ankles as the
   pants' do.
 
+## Built: heels
+
+The user asked for heels on the shoes, low and high, with the foot posed on them in the preview, its motions and a
+saved file.
+
+- **Two choices on the shoes family:** Heel (none, low 5 cm, high 9 cm) and Heel shape (block or stiletto), and a court
+  shoe's cut. Four presets in the clothing pack, kind Heels: pumps, block heels, heeled ankle boots and heeled knee
+  boots. They need no new file: they're the thin-soled shoes.
+- **The foot on its toes** (`src/heels.js`, docs/GARMENTS.md, Heels): each ankle turned toes-down and its toes back
+  up until the sole at the heel's back is the heel's height over the sole under the toes, measured on the shoe as
+  skinned; made the figure's rest, as a grip is. The flat shoe bends with the foot; the heel is modelled under it as
+  it's posed, down to the floor, weighted to the foot's bone; the figure is stood again on the heels and the toes.
+- **Everywhere from the rest pose:** the preview's stands and motions (the feet put back on the floor from where they
+  rest), a .glb (its bones rest posed) and a .vrm (its T-pose baked from the rest pose). The Engine turns no leg
+  bone, so in a chat the feet stay on the heels.
+- **Tried and dropped:** the heel's top on the plane of the foot's bone (it stood out behind the shoe, whose sole the
+  skinning bends a little differently: it's on the skinned sole now), and the heel's height measured at its middle
+  (a 9 cm heel took the ankle to 50°: it's measured at its back, as a shoe's is).
+- **Rough edges:** a court shoe's throat edge is a little wavy over the toes' base. A boot's back swells a little over
+  the heel where the ankle bends. A clip that turns the foot, sitting on the ground with the legs out, can take a
+  heel's tip a little under the floor. Left out: a pointed toe, a strap over the instep, and a platform shaped for a
+  heel (the thick sole with a heel is the thick sole bent with the foot).
+
 ## Next, in order
 
-1. **New items:** a hood for the sweatshirts, and heels for the shoes.
+1. **New items:** a hood for the sweatshirts.
 2. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and
    the hair swinging.
 3. **Smaller saved files.** three's exporter writes each face key for every vertex of the body; sparse

@@ -1110,6 +1110,7 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
   const owned = [];
   const springs = [];
   const dressed = [];
+  const heels = []; // (shoes on a heel: the foot posed on it and the heel modelled once the figure stands, heels.js)
   const names = bones.map((bone) => bone.name);
   const heightOf = (name) => rig.get(name)?.getWorldPosition(new Vector3()).y;
   const [hip, knee] = [heightOf("thigh_l"), heightOf("calf_l")];
@@ -1394,6 +1395,13 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
         material.dispose();
       });
     }
+    if (garment.variant?.heel) {
+      // (In the sole's colour: its band's, else the cloth's a little darker, as a band is.)
+      const sole = Number.isInteger(garment.trims.sole)
+        ? new Color().setHex(garment.trims.sole, SRGBColorSpace)
+        : new Color().setHex(garment.colour, SRGBColorSpace).multiplyScalar(TRIM_SHADE);
+      heels.push({ ...garment.variant.heel, name: garment.name, colour: sole, meshes: placedNow.drawn });
+    }
     if (metal) {
       const drawn = metalMesh(garment, metal, skinIndex, skinWeight, skeleton);
       placedNow.metal = { mesh: drawn, at: metal.at };
@@ -1433,7 +1441,7 @@ export function wear({ garments, body, shaped, made, covered, root, rig, skirt }
     }
   }
   hideUnder(placed);
-  return { meshes, lower, springs, dressed, dispose: () => owned.forEach((letGo) => letGo()) };
+  return { meshes, lower, springs, dressed, heels, dispose: () => owned.forEach((letGo) => letGo()) };
 }
 
 /**

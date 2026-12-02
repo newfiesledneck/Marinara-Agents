@@ -4,7 +4,7 @@
 //
 //   /motions?motions=idle,walk&frames=8&step=0.6&view=body&name=sheet
 //
-// `view`: body (the default), back, hand, feet, legs, hips, hips-side, hips-back, face, bust, bust-side, bust-back, eyes,
+// `view`: body (the default), back, hand, feet, feet-side, legs, hips, hips-side, hips-back, face, bust, bust-side, bust-back, eyes,
 // eyes-side, head-side, head-back, head-top, mouth, mouth-side or mouth-below. `w` and `h` size a picture (pixels),
 // and `zoom=3` brings the camera three times as close (a seam, a hem, the lashes). `faces=1` draws each
 // face of the Face list in place of the animations, and `keys=aa,oh:0.5` the face's own keys, each alone.
@@ -101,6 +101,11 @@ function aim(figure, view) {
     at.x *= 0.5;
     at.y += 0.06;
     camera.position.set(at.x + 0.25, at.y + 0.12, at.z + 1.1);
+  } else if (view === "feet-side") {
+    // (The left foot from its left, level with the floor: a heel and the sole on the floor.)
+    (n.leftFoot ?? n.hips).getWorldPosition(at);
+    at.set(at.x, 0.07, at.z + 0.04);
+    camera.position.set(at.x + 0.9, 0.08, at.z);
   } else if (view === "legs") {
     n.hips.getWorldPosition(at).y *= 0.55;
     camera.position.set(at.x + 0.5, at.y + 0.2, at.z + 2.3);

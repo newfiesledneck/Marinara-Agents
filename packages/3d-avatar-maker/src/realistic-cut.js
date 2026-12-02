@@ -635,6 +635,7 @@ export function variantOf(
   let knot = false;
   let fasten = null;
   let rivets = false;
+  let heel = null;
   // (An option only for some values of others, `onlyWith`, is its first value with any other: the panel hides it.)
   const chosen = (option) => options[option] ?? family.options[option].values[0][0];
   for (const [option, { values, onlyWith }] of Object.entries(family.options ?? {})) {
@@ -655,6 +656,8 @@ export function variantOf(
       else if (key === "fasten") fasten = part;
       // (Overalls' rivets at their front pockets' ends, placeBib.)
       else if (key === "rivets") rivets = part === true;
+      // (A shoe's heel, its height and shape: heels.js, which poses the foot on it and models it.)
+      else if (key === "heel") heel = { ...heel, ...part };
       else edges[key] = edgeWith(edges[key], part);
     }
   }
@@ -719,6 +722,7 @@ export function variantOf(
     knot: knot && edges.hem?.type === "level" && edges.hem.keep === "above",
     fasten: edges.front?.type === "front" && edges.front.open > 0 ? fasten : null,
     rivets: rivets && edges.top?.type === "bib",
+    heel: heel?.height > 0 ? { shape: "block", ...heel } : null,
   };
 }
 
