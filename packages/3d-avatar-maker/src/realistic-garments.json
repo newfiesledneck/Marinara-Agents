@@ -3682,7 +3682,7 @@
       "options": {
         "cut": {
           "label": "Cut",
-          "says": "How high the shoe comes: a flat open over the top of the foot, a low shoe under the ankle bones, a high-top over them, or a boot to the ankle, mid-calf or the knee.",
+          "says": "How high the shoe comes: a flat open over the top of the foot, a low shoe under the ankle bones, a high-top over them, a boot to the ankle, mid-calf or the knee, or a court shoe, open over the toes and low at the sides.",
           "values": [
             [
               "flat",
@@ -3761,6 +3761,19 @@
                   "throat": null
                 }
               }
+            ],
+            [
+              "court",
+              "Court shoe",
+              {
+                "top": {
+                  "at": "floor",
+                  "by": 0.03,
+                  "heel": 0.028,
+                  "front": 0,
+                  "throat": 0.08
+                }
+              }
             ]
           ]
         },
@@ -3832,6 +3845,24 @@
                 }
               }
             ]
+          ]
+        },
+        "heel": {
+          "label": "Heel",
+          "says": "A heel under the back of the shoe: none, low (5 cm) or high (9 cm). In a heel the foot stands on its toes, its heel lifted.",
+          "values": [
+            ["none", "No heel", { "heel": { "height": 0 } }],
+            ["low", "Low (5 cm)", { "heel": { "height": 0.05 } }],
+            ["high", "High (9 cm)", { "heel": { "height": 0.09 } }]
+          ]
+        },
+        "heelShape": {
+          "label": "Heel shape",
+          "says": "A block heel, broad all the way down, or a stiletto, narrowing to a point.",
+          "onlyWith": { "heel": ["low", "high"] },
+          "values": [
+            ["block", "Block", { "heel": { "shape": "block" } }],
+            ["stiletto", "Stiletto", { "heel": { "shape": "stiletto" } }]
           ]
         }
       }
@@ -4884,6 +4915,12 @@
         "mid_calf_boots",
         "knee_boots"
       ]
+    },
+    {
+      "name": "heels",
+      "label": "Heels",
+      "says": "Court shoes on a stiletto or a block heel, and heeled boots to the ankle or the knee.",
+      "presets": ["pumps", "block_heels", "heeled_ankle_boots", "heeled_knee_boots"]
     },
     {
       "name": "bra",
@@ -6197,6 +6234,46 @@
       "trims": {
         "sole": "#141215"
       }
+    },
+    {
+      "name": "pumps",
+      "label": "Pumps",
+      "family": "shoes",
+      "options": { "cut": "court", "sole": "thin", "style": "plain", "heel": "high", "heelShape": "stiletto" },
+      "fabric": "leather_smooth",
+      "colour": "#141216",
+      "says": "Black court shoes on a high stiletto heel.",
+      "trims": { "sole": "#101012" }
+    },
+    {
+      "name": "block_heels",
+      "label": "Block heels",
+      "family": "shoes",
+      "options": { "cut": "court", "sole": "thin", "style": "plain", "heel": "low", "heelShape": "block" },
+      "fabric": "leather_smooth",
+      "colour": "#b98b6e",
+      "says": "Tan court shoes on a low block heel.",
+      "trims": { "sole": "#5a3b2a" }
+    },
+    {
+      "name": "heeled_ankle_boots",
+      "label": "Heeled ankle boots",
+      "family": "shoes",
+      "options": { "cut": "ankle_boot", "sole": "thin", "style": "boot", "heel": "low", "heelShape": "block" },
+      "fabric": "leather_smooth",
+      "colour": "#2a211c",
+      "says": "Leather boots to over the ankle on a low block heel.",
+      "trims": { "sole": "#17120f" }
+    },
+    {
+      "name": "heeled_knee_boots",
+      "label": "Heeled knee boots",
+      "family": "shoes",
+      "options": { "cut": "knee", "sole": "thin", "style": "boot", "heel": "high", "heelShape": "stiletto" },
+      "fabric": "leather_smooth",
+      "colour": "#151317",
+      "says": "Smooth leather boots to the knee on a high stiletto heel.",
+      "trims": { "sole": "#141215" }
     },
     {
       "name": "zip_sweatshirt",

@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Box3, Color, Vector3 } from "three";
+import { Box3, Color, Matrix4, Quaternion, Vector3 } from "three";
 
 const kitRoot = join(dirname(fileURLToPath(import.meta.url)), "../packages/3d-avatar-maker/kit");
 const packagesRoot = join(dirname(fileURLToPath(import.meta.url)), "../packages");
@@ -481,6 +481,109 @@ for (const [name, figure] of Object.entries(made)) {
   const lift = footOf(shod) - footOf(made.plain);
   assert.ok(lift > 0.015 && lift < 0.03, `in trainers the feet stand on their soles (${lift.toFixed(3)} m higher)`);
   assert.ok(Math.abs(new Box3().setFromObject(shod.object).min.y) < 0.01, "in trainers: stands on the floor");
+}
+// In heels (heels.js) the feet stand on their toes, made the rest, and the figure on each heel's tip and the sole under
+// its toes; with no heel the feet are as they were; a saved file keeps the feet as they rest.
+{
+  const { motionPose } = await import("../packages/3d-avatar-maker/src/motions.js");
+  const { exportVrm } = await import("../packages/3d-avatar-maker/src/exporter.js");
+  const pumps = (options = {}) =>
+    createAvatar(startOf("female", { realWear: { shoes: { item: "pumps", options } } }), "Test", "auto");
+  const [heeled, low, flat] = [
+    await pumps(),
+    await pumps({ heel: "low", heelShape: "block" }),
+    await pumps({ heel: "none" }),
+  ];
+  const turnOf = (figure, bone) => figure.humanoid[bone].getWorldQuaternion(new Quaternion());
+  // (No heel: no heel modelled, and every bone of the feet as bare feet have them.)
+  assert.equal(flat.heeled, undefined, "court shoes with no heel: the feet aren't posed");
+  assert.ok(!flat.meshes.some((mesh) => mesh.name.endsWith("-heel")), "court shoes with no heel: no heel modelled");
+  for (const bone of ["leftFoot", "leftToes", "rightFoot", "rightToes"])
+    assert.ok(turnOf(flat, bone).angleTo(turnOf(made.plain, bone)) < 1e-3, `no heel: the ${bone} as bare feet have it`);
+  // (A heel: the ankle turned toes-down, the toes back up to lie flat, higher the higher the heel.)
+  for (const side of ["left", "right"]) {
+    const turn = heeled.heeled.turn[side];
+    assert.ok(turn > 0.35 && turn < 0.9, `9 cm heels: the ${side} ankle turned (${turn.toFixed(2)} rad)`);
+    assert.ok(low.heeled.turn[side] > 0.15 && low.heeled.turn[side] < turn, `5 cm heels: turned less`);
+    const foot = turnOf(heeled, `${side}Foot`).angleTo(turnOf(flat, `${side}Foot`));
+    const toes = turnOf(heeled, `${side}Toes`).angleTo(turnOf(flat, `${side}Toes`));
+    assert.ok(Math.abs(foot - turn) < 0.02 && toes < 0.02, `heels: the ${side} toes flat as the foot turns`);
+  }
+  for (const [bone, rest] of heeled.rest)
+    assert.ok(heeled.bones.get(bone).quaternion.equals(rest), "heels: the pose is the figure's rest");
+  /** The lowest (or with `most` Math.max, the highest) of the points of `meshes` that `keep` keeps, as posed. */
+  const lowest = (meshes, keep = () => true, most = Math.min) => {
+    const at = new Vector3();
+    let low = most === Math.min ? Infinity : -Infinity;
+    for (const mesh of meshes)
+      for (let v = 0; v < mesh.geometry.attributes.position.count; v++) {
+        mesh.getVertexPosition(v, at).applyMatrix4(mesh.matrixWorld);
+        if (keep(at)) low = most(low, at.y);
+      }
+    return low;
+  };
+  /** The lowest of the heels' tips, and of the sole under each foot's toes (ahead of its ball), as the figure stands. */
+  const standing = (figure) => {
+    const heels = figure.meshes.filter((mesh) => mesh.name.endsWith("-heel"));
+    const shoes = figure.meshes.filter((mesh) => /^cloth-pumps(-trim)?$/u.test(mesh.name));
+    const toes = ["left", "right"].map((side) => {
+      const ball = figure.humanoid[`${side}Toes`].getWorldPosition(new Vector3());
+      const ahead = ball.clone().sub(figure.humanoid[`${side}Foot`].getWorldPosition(new Vector3())).setY(0);
+      return lowest(
+        shoes,
+        (point) => Math.sign(point.x) === Math.sign(ball.x) && point.clone().sub(ball).dot(ahead) > 0,
+      );
+    });
+    return { heels: heels.map((mesh) => lowest([mesh])), toes };
+  };
+  const still = standing(heeled);
+  assert.equal(still.heels.length, 2, "heels: a heel under each shoe");
+  for (const y of [...still.heels, ...still.toes])
+    assert.ok(Math.abs(y) < 0.004, `heels: stands on each heel's tip and the sole under its toes (${y.toFixed(4)} m)`);
+  const heelTop = lowest(
+    heeled.meshes.filter((mesh) => mesh.name.endsWith("-heel")),
+    () => true,
+    Math.max,
+  );
+  assert.ok(heelTop > 0.08 && heelTop < 0.12, `9 cm heels: the heel reaches up to the sole (${heelTop.toFixed(3)} m)`);
+  const raised =
+    heeled.humanoid.hips.getWorldPosition(new Vector3()).y - flat.humanoid.hips.getWorldPosition(new Vector3()).y;
+  assert.ok(raised > 0.04 && raised < 0.1, `9 cm heels: the figure stands taller (${raised.toFixed(3)} m)`);
+  // (The preview's stand and a chat's: still on the heels' tips and the toes. Standing at ease, its lower foot down.)
+  motionPose(heeled, "chat-idle", 1);
+  const chat = standing(heeled);
+  for (const y of [...chat.heels, ...chat.toes])
+    assert.ok(Math.abs(y) < 0.006, `heels, in a chat: on the heels and toes (${y.toFixed(4)} m)`);
+  motionPose(heeled, "idle", 1);
+  const idle = standing(heeled);
+  assert.ok(Math.abs(Math.min(...idle.heels, ...idle.toes)) < 0.01, "heels, standing at ease: on the floor");
+  restPose(heeled);
+  // (Saved: a .glb's foot bones rest turned, and a .vrm, its points baked as it rests, has each heel's tip on its floor.)
+  const footIn = async (figure) => {
+    const { json } = readGlb((await exportGlb(unpainted(figure), { look: {} })).bytes);
+    // (three's exporter writes each node's place and turn as one matrix.)
+    const { matrix } = json.nodes.find((node) => node.name === HUMANOID_BONES.leftFoot);
+    const turn = new Quaternion();
+    if (matrix) new Matrix4().fromArray(matrix).decompose(new Vector3(), turn, new Vector3());
+    return turn;
+  };
+  const savedTurn = (await footIn(heeled)).angleTo(await footIn(flat));
+  assert.ok(
+    Math.abs(savedTurn - heeled.heeled.turn.left) < 0.02,
+    `a saved .glb rests on its heels (${savedTurn.toFixed(2)})`,
+  );
+  const { json: vrm } = readGlb((await exportVrm(heeled, { look: {}, terms: { author: "Tester" } })).bytes);
+  const lowOf = (mesh) =>
+    Math.min(...mesh.primitives.map((primitive) => vrm.accessors[primitive.attributes.POSITION].min[1]));
+  const floor = Math.min(...vrm.meshes.map(lowOf));
+  const vrmHeels = vrm.nodes.filter((node) => node.name?.endsWith("-heel")).map((node) => vrm.meshes[node.mesh]);
+  assert.equal(vrmHeels.length, 2, "a saved .vrm has both heels");
+  for (const mesh of vrmHeels)
+    assert.ok(
+      lowOf(mesh) - floor < 0.004,
+      `a saved .vrm: each heel's tip on its floor (${(lowOf(mesh) - floor).toFixed(4)})`,
+    );
+  for (const figure of [heeled, low, flat]) figure.dispose();
 }
 // ── The head's size: the head, its eyes and its hair larger round the Head joint, the body as it was ──
 {

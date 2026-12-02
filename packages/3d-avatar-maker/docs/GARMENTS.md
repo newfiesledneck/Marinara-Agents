@@ -320,16 +320,62 @@ was under the foot is its underside, and the band round it its side. Shoes are w
 else, and the figure stands on their soles, as it's stood on the lowest point of all it wears.
 
 - **Cut** (its `top`, a `topline` edge): a flat open over the top of the foot to 7.5 cm from the toes' tip, a low
-  shoe under the ankle bones with its tongue over the instep, a high-top over them, and boots to over the ankle,
-  mid-calf and under the knee.
+  shoe under the ankle bones with its tongue over the instep, a high-top over them, boots to over the ankle,
+  mid-calf and under the knee, and a court shoe, open to 8 cm from the toes' tip, low at the sides and higher at the
+  back of the heel.
 - **Sole:** thin or thick, the base and the sole's band (its `sole` edge: a `level` edge kept above, its line just
   under the sole's underside, so it cuts nothing and its band is the sole's side, in the trim colour).
 - **Style:** the style picture and the top's finish. A trainer: a toe cap, two rows of eyelets up the instep and
   laces criss-crossed through them, and a padded collar. Plain: stitched round over the sole and up the back of
   the heel, its edge turned in. A boot: a toe cap and a seam up the back of the leg, its top turned in.
 
-Eight presets: trainers, canvas trainers, high-tops, ballet flats, loafers, and ankle, mid-calf and knee-high
-boots. Heels aren't made yet: a heel tips the foot, which the body's pose would have to follow.
+- **Heel:** none, low (5 cm) or high (9 cm); and its **shape** (shown with a heel): a block or a stiletto. A value's
+  patch sets the variant's `heel` (`{ "height", "shape" }`), which moves no edge.
+
+Twelve presets: trainers, canvas trainers, high-tops, ballet flats, loafers, and ankle, mid-calf and knee-high boots;
+and in a kind of their own, Heels, pumps (court shoes on a high stiletto), block heels (court shoes on a low block
+heel), heeled ankle boots (a low block heel) and heeled knee boots (a high stiletto), all on the thin sole.
+
+### Heels
+
+In a heel the foot stands on its toes: the ankle turned toes-down and the toes turned back up by as much, so they lie
+flat on the floor, the sole curving between. `src/heels.js` (`wearHeels`, run once the figure stands, after a grip):
+
+- **The pose.** Each ankle is turned about the axis across the foot, by halving, until the sole at the heel's back is
+  the heel's height over the sole under the toes, both measured on the shoe as it's skinned (the low points of its
+  cloth and trim at rest: under the heel within 7 cm of the sole's back, under the toes past the ball of the foot).
+  About 0.32 radians for 5 cm and 0.6 for 9 cm on the base build. The toes' bone is turned back by as much in the
+  world, so the toes keep their turn. The pose is made the figure's rest (`figure.rest`), as a grip is.
+- **The shoe** is the one the family has without a heel, built flat. Its cloth is weighted as the skin under it, so
+  the pose bends it with the foot: under the toes (the toes' bone) it stays flat on the floor, under the heel (the
+  foot's) it lifts, and between, where its points are weighted to both, it curves.
+- **The heel** is modelled once the foot is posed: rings from its top, on the sole's underside (the lowest of the
+  sole's points within 8 mm across, 4 mm up into it) 3.1 cm forward of the sole's back, straight down to the floor
+  under the toes. A block narrows a little and is nearly square; a stiletto is wide at the top and narrows fast to a
+  point 1 cm across, a little forward (`HEEL_SHAPES`). It's in the sole's colour (its band's), weighted wholly to the
+  foot's bone, its points carried back to where that bone puts them as built (its skinning undone), and named
+  `cloth-<garment>-heel`. Then the figure is stood again on the lowest point of all it wears: the heels' tips and the
+  soles under the toes.
+- **Motions** start from the rest pose, so they keep it: `motions.js` measures where each foot rests (its ankle and
+  the ball of its foot) at rest, and a recorded clip turns each bone from a T-pose taken from the rest pose, the feet
+  as they rest. So the feet stay on the heels standing, walking and sitting, and the hips come down to them.
+- **Saved files** rest in it too. A .glb's bones are written as they rest (its inverse bind matrices are the flat
+  foot's, so a reader that poses nothing draws the feet on the heels); a .vrm's T-pose is made from the rest pose and
+  baked into its points, feet and all. The Engine's 3D Avatars agent turns only the hips, spine, chest, neck, head and
+  upper and lower arms, from the rest pose, so in a chat the feet stay on their heels; a VRM app that plays its own
+  motions turns the feet from there.
+- **No heel:** nothing of this is run, and the feet are as before.
+
+Why the shoe isn't built for the posed foot: posed in Blender, the shoe would have to be carried back to the flat foot
+for the maker to carry it over the sliders' shapes and weight it, and back again by skinning, which comes back the
+same only for the weights it was carried back by; and a heel built there would stand on the floor only for the base
+build. Modelled in the maker on the shoe as it's posed, the heel reaches the floor on every build, and one set of shoe
+files serves with a heel and without, so heels add no file to the kit or the pack.
+
+Rough edges: the cut edge of a court shoe's throat is a little wavy, over the toes' base where the toe box begins. In a
+boot the bend at the ankle swells its back over the heel a little, as the skin's does. A clip that turns the foot (sitting
+on the ground with the legs out) can take a heel's tip a little under the floor: the motions put the ankles and the
+balls of the feet back on it, not the heels.
 
 ## Panties
 

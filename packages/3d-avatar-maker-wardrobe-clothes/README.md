@@ -2,7 +2,7 @@
 
 The rest of [3D Avatar Maker](../3d-avatar-maker/README.md)'s clothes. The maker has a few garments of its own for
 each build: a plunge bra, cheeky panties, briefs and boxer briefs, a tank top, a fitted T-shirt and a loose one,
-leggings, skinny jeans, joggers, a minidress, crew socks and white trainers. This pack adds 93 more, and the fabrics
+leggings, skinny jeans, joggers, a minidress, crew socks and white trainers. This pack adds 97 more, and the fabrics
 and choices that go with them. Everything in it was made for the maker's body, by ThatOneCan in Blender, and is CC0:
 a saved avatar wearing it is free to share.
 
@@ -36,6 +36,7 @@ wears one of the pack's garments keeps it: the garment comes back when the pack 
 - **Socks and stockings:** no-show, ankle, knee, over-the-knee and thigh-high socks, stockings, lace-top and seamed
   stockings, and sheer knee-highs.
 - **Shoes and boots:** canvas trainers, high-tops, ballet flats, loafers, and ankle, mid-calf and knee-high boots.
+- **Heels:** pumps, block heels, heeled ankle boots and heeled knee boots.
 - **Outerwear:** a zip-up, a plain and an unzipped sweatshirt, a cardigan and a long open cardigan, a denim jacket, a
   bomber jacket, a leather jacket and a denim vest.
 - **Underwear:** balconette, demi, full-cup, triangle, strapless, sports and longline bras, a bralette and a bandeau;
