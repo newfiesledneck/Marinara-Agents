@@ -13,6 +13,8 @@ import {
   EYE_COLOURS,
   EYE_PICTURES,
   HAIR_COLOURS,
+  HAIR_DYES,
+  HAIR_LENGTHS,
   REALISTIC,
   REALISTIC_BEARDS,
   REALISTIC_BLENDS,
@@ -1216,6 +1218,20 @@ export function createPanel(actions) {
               (hex, redraw) => change({ hairTint: hex, hairColour: undefined }, redraw),
               "The colour of the hair, and unless they have one of their own, of the brows, beard and stubble.",
             ),
+            HAIR_LENGTHS[filled.realHair]
+              ? slider({
+                  name: "Length",
+                  says: `How long the hair is, cut shorter or grown longer, from ${Math.round(HAIR_LENGTHS[filled.realHair][0] * 100)}% to ${Math.round(HAIR_LENGTHS[filled.realHair][1] * 100)}% of this style as made. ${HAIR_LENGTHS[filled.realHair][2] === "hang" ? "Only what hangs below the head changes: the top and any fringe stay as they are." : "The whole style is cut or grown."} In the middle it's as made.`,
+                  ends: ["Shorter", "Longer"],
+                  least: -1,
+                  most: 1,
+                  at: filled.hairLength ?? 0,
+                  onReset: () => change({ hairLength: undefined }),
+                  onInput: (value) => change({ hairLength: value || undefined }, false),
+                })
+              : filled.realHair && filled.realHair !== "none"
+                ? pickedLine("Length", "This style has one length.")
+                : null,
             group(
               "Movement",
               "Hair that hangs below the head swings: the long styles, the tails and the braid, and a bob a little at its ends. Short styles and the bun stay as they are. The roots stay on the scalp.",
@@ -1223,6 +1239,69 @@ export function createPanel(actions) {
             ),
           ],
         }),
+      },
+      {
+        id: "colouring",
+        label: "Colouring",
+        build: () => {
+          // (The look's colouring, HAIR_DYES: its style, its colours and its amount, sent whole on every change.)
+          const dye = filled.hairDye;
+          const [style, label, says, how] = HAIR_DYES.find(([value]) => value === dye?.style) ?? HAIR_DYES[0];
+          let now = dye;
+          const set = (patch, redraw = true) => {
+            now = { ...now, ...patch };
+            change({ hairDye: now }, redraw);
+          };
+          return {
+            says: "Colour the hair in more than one colour, beside its own (on the Hairstyle page). The brows, beard and stubble keep to the hair's own colour.",
+            controls: [
+              row(
+                "Colouring",
+                select(
+                  HAIR_DYES.map(([value, text]) => [value, text]),
+                  style,
+                  (value) => change({ hairDye: value === "solid" ? undefined : { ...dye, style: value } }),
+                  "Colouring",
+                ),
+                "How the hair is coloured: all one colour, or with a second colour in highlights, streaks, a split, a fade, the roots, the tips or an underlayer.",
+              ),
+              pickedLine(label, says),
+              how.colour === undefined
+                ? null
+                : colours(
+                    "Second colour",
+                    HAIR_COLOURS,
+                    dye?.colour ?? how.colour,
+                    (hex, redraw) => set({ colour: hex }, redraw),
+                    "The colour laid over the hair's own.",
+                  ),
+              how.third
+                ? colours(
+                    "Third colour",
+                    HAIR_COLOURS,
+                    dye?.colour3,
+                    (hex, redraw) => set({ colour3: hex }, redraw),
+                    `${how.third} Left alone, there's no third colour.`,
+                  )
+                : null,
+              how.third && Number.isInteger(dye?.colour3)
+                ? h("button", { type: "button", onclick: () => set({ colour3: undefined }) }, "No third colour")
+                : null,
+              how.amount
+                ? slider({
+                    name: how.amount.name,
+                    says: how.amount.says,
+                    ends: how.amount.ends,
+                    least: 0,
+                    most: 1,
+                    at: dye?.amount ?? how.amount.usual,
+                    onReset: () => set({ amount: undefined }),
+                    onInput: (value) => set({ amount: value }, false),
+                  })
+                : null,
+            ],
+          };
+        },
       },
       {
         id: "facial",

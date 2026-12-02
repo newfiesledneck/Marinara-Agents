@@ -2224,6 +2224,41 @@ The user asked for hoods on the sweatshirts, so they can be hoodies.
   through a hood down, as it passes through the garment under it (the hair is draped on the skin). The drawstring's cord
   isn't modelled; its eyelets are drawn.
 
+## Built: hair colouring and a length slider
+
+The user asked for hair coloured in more than one colour, in the usual styles, and a length slider for each hairstyle
+within a range that suits it.
+
+- **Colouring** (looks.js `HAIR_DYES`, `src/realistic-hair.js`; a look's `hairDye`: `{ style, colour, colour3,
+amount }`): highlights, balayage, streaks, half and half, ombré, dark roots, coloured tips and peekaboo, each with
+  its own second colour and an amount slider; highlights (as lowlights), streaks and the ombré take a third. On the Hair
+  tab's new Colouring page. The brows, beard and stubble keep the main colour.
+- **How it's drawn:** each strand is found as the points its triangles join (`strandsOf`; the strands' own shade `u`
+  can't tell them apart, as two in a row sometimes share one). The dyed hair is drawn with a picture of four bands
+  (`dyePicture`), each a colour along the strand from tip to root, shaded as the one-colour hair's picture is, and the
+  material white. Each strand's `u` is moved into one band (`dyedUvs`), keeping its own shade there: by chance for
+  highlights and balayage, by where its root is round the head for streaks and peekaboo, by its root's side for half
+  and half. The ombré, roots and tips are along the strand, so every strand is on one band. Picture and coordinates
+  are what a GLB and a VRM keep, and the Look tab's toon shading reads the same picture, so the preview, the GLB on
+  the check page and the VRM match. Under dark roots the scalp is painted in the roots' colour.
+- **Length** (looks.js `HAIR_LENGTHS`, `cutHair`; a look's `hairLength`, -1 to 1 on the style's own range, 0 as
+  made): each style has a shortest and longest share of itself, from a pixie's 60% to 135% to a bob's 40% to 220%;
+  the bun has one length. A short style is cut or grown along the whole strand; a long one from where it last goes
+  under the hang line (realistic-physics.js `hairLine`), so its top and fringe stay, and hair up into a tie and down a
+  tail is measured from the tail. A strand is cut back along its own path, its points spread along what's left, or
+  grown on from its tip the way its end points, bent down. The points stay the same points, so the hair's chains
+  follow it: each joint is placed in the middle of the same points, wherever they are now.
+- **Generate** lists both fields, with each colouring's colours and what its amount does.
+- **Checked** in the regression test: checkLook bounds and drops what doesn't belong; every strand found; cut to each
+  end of a style's range the strands are that share (a short style) or what hangs is (a long one), the roots where
+  they grow; long hair cut short ends higher and grown long lower, with all its chains; every colouring puts strands
+  on its bands, its picture holds the second colour and the brows keep the hair's; a saved GLB keeps the strands on
+  their bands and the colouring in its look.
+- **Rough edges:** hair grown past its tip is straight, so a curly or wavy style grown long has straight ends (their
+  ranges are short for it), and a lob's ends that flare at the shoulders flare further. Highlights are single strands,
+  not the fine sections a colourist paints. Peekaboo on a bob barely shows, as its lowest strands lie under the rest.
+  The thumbnails show each style as made.
+
 ## Next, in order
 
 1. **Check it in a real Engine:** a VRM and a GLB imported under 3D Avatars, talking, feeling, looking, and

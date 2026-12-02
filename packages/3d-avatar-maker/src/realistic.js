@@ -47,7 +47,8 @@ import {
 } from "./looks.js";
 import { physicsOf } from "./physics.js";
 import { coveredSkin, garmentsOf, LAYER_CLEAR, uncovered, wear } from "./realistic-clothes.js";
-import { softParts } from "./realistic-physics.js";
+import { hairLine, softParts } from "./realistic-physics.js";
+import { bandsOf, cutHair, dyedUvs, dyeOf, dyePicture, lengthOf, scalpColourOf, strandsOf } from "./realistic-hair.js";
 import { partsFor } from "./realistic-parts.js";
 import { accessoriesFor, pressHair } from "./realistic-accessories.js";
 import { hidesHair, loadPacks } from "./packs.js";
@@ -808,7 +809,11 @@ export function paintsOf(part, look, hair) {
     if (look.realFreckles > 0)
       tint("freckles", "made-freckles", toneColour(FRECKLE_COLOURS, tone), look.realFreckles, true);
     if (look.realHair !== "none")
-      paints.push({ mask: `realistic-hair-${look.realHair}-scalp`, colour: cssOf(hair, SCALP_SHADE), strength: 0.96 });
+      paints.push({
+        mask: `realistic-hair-${look.realHair}-scalp`,
+        colour: cssOf(scalpColourOf(look, hair), SCALP_SHADE),
+        strength: 0.96,
+      });
     // (Under a beard the skin is painted in its colour, darker, so none shows between its strands.)
     if (look.realBeard && look.realBeard !== "none")
       paints.push({
@@ -1248,10 +1253,16 @@ export async function createRealistic(look = {}) {
   if (filled.realBeard !== "none") strands.push([beardFile(filled.realBeard), true, BEARD_CLEAR]);
   // (The hair as styled, before it's draped as the body rests: in the preview it's draped again as the body moves.)
   const lives = [];
+  // (The hair cut or grown, and coloured, as the look says: realistic-hair.js.)
+  const cut = lengthOf(drawn);
+  const dye = dyeOf(drawn);
   for (const [file, faces, drape] of strands) {
     const kept = await strandKit(body, file, faces, drape);
     for (const mesh of kept.meshes) {
       const position = mesh.position.slice();
+      const hair = mesh.part === "hair";
+      const normal = hair && cut ? mesh.geometry.attributes.normal.array.slice() : null;
+      if (normal) cutHair(position, normal, strandsOf(mesh.geometry), cut.share, { ...cut, line: hairLine(body).line });
       carry(position, mesh.tied, headMove, 1);
       // (Under a hat, the hair pressed in under it: realistic-accessories.js pressHair.)
       if (mesh.part === "hair" && mesh.order && ceilings.length) pressHair(position, mesh.order, ceilings);
@@ -1264,7 +1275,7 @@ export async function createRealistic(look = {}) {
           mesh,
           skins,
           bones,
-          JSON.stringify([weights, ceilings.length ? filled.realAccessories.head : null]),
+          JSON.stringify([weights, ceilings.length ? filled.realAccessories.head : null, hair ? cut?.share : null]),
         );
         if (mesh.part === "hair" && ceilings.length) pressHair(position, mesh.order, ceilings);
       }
@@ -1272,12 +1283,25 @@ export async function createRealistic(look = {}) {
       geometry.setAttribute("position", new BufferAttribute(position, 3));
       for (const name of ["normal", "uv", "skinIndex", "skinWeight"])
         geometry.setAttribute(name, mesh.geometry.attributes[name]);
+      if (normal) geometry.setAttribute("normal", new BufferAttribute(normal, 3));
+      const dyed = hair && dye ? strandsOf(mesh.geometry) : null;
+      if (dyed)
+        geometry.setAttribute(
+          "uv",
+          new BufferAttribute(dyedUvs(mesh.geometry.attributes.uv.array, dyed, bandsOf(dyed, dye)), 2),
+        );
       geometry.setIndex(mesh.geometry.index);
       if (mesh.faceMoves.length) {
         geometry.morphAttributes.position = mesh.faceMoves;
         geometry.morphTargetsRelative = true;
       }
       const { material } = await materialFor(mesh, filled, hairColour);
+      // (Dyed hair: its colours in a picture of its own, the material white.)
+      const picture = dyed ? dyePicture(dye, hairColour) : null;
+      if (picture) {
+        material.color.setRGB(1, 1, 1);
+        material.map = picture;
+      }
       const made = skinned(mesh.part, geometry, material, kept.file.joints, bones, root);
       if (mesh.faceMoves.length) {
         made.morphTargetDictionary = Object.fromEntries(mesh.faceMoves.map((move, i) => [move.name, i]));
@@ -1288,6 +1312,7 @@ export async function createRealistic(look = {}) {
       owned.push(() => {
         geometry.dispose();
         material.dispose();
+        picture?.dispose();
       });
     }
   }

@@ -66,7 +66,14 @@ file you save, and you import that file yourself.
 - **Hair:** twenty styles, each made of thousands of separate strands, in any colour: four that came with the model,
   and sixteen grown for this package (buzz cut, short crop, pixie, side part, undercut, mohawk, afro, curly,
   straight to the shoulders, long with a fringe, long and wavy, ponytail, low ponytail, braid, bun, twin tails). The
-  scalp under a style is painted in the hair's colour, so no skin shows between the strands. Fourteen brow styles
+  scalp under a style is painted in the hair's colour, so no skin shows between the strands. Each style but the bun
+  has a **Length** slider, which cuts it shorter or grows it longer within what suits it: a pixie stays short, and
+  long hair can go up to the shoulders. On a long style only what hangs below the head changes, so the top and a
+  fringe stay as they are. The **Colouring** page gives the hair a second colour beside its own: highlights,
+  balayage, two bold streaks at the front, half and half, an ombré, dark roots, coloured tips or a peekaboo
+  underlayer, each with a slider for how much or where, and a third colour for highlights (as lowlights), streaks
+  and the ombré. Saved files and the Look tab's toon shading keep the colours, and the brows, beard and stubble
+  stay in the hair's own colour. Fourteen brow styles
   (on the Face tab), in the hair's colour or their own, and eyelashes in the brows' colour, darker, which close with
   the eyes. Eight beards, also of separate strands, moving with the face (short, full and long beards, a goatee, a
   moustache, a walrus moustache, a chin curtain and mutton chops), in the hair's colour or their own; and stubble

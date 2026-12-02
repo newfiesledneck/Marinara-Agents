@@ -316,15 +316,23 @@ function strandsAlong(mesh, scalp, line, centre) {
 }
 
 const busts = new WeakMap(); // a body → { shape, bust }: the bust last found on it, and the sliders it was found with
+/**
+ * Where the body's hair leaves the head to hang, as built: { centre (the Head joint), line (the height, HAIR_BELOW
+ * under the eyes) }. realistic-hair.js cuts and grows hair from there too.
+ */
+export function hairLine(body) {
+  const { joints: named, inverseBind } = body.file;
+  const jointAtRest = (name) =>
+    new Vector3().setFromMatrixPosition(new Matrix4().fromArray(inverseBind, named.indexOf(name) * 16).invert());
+  const centre = jointAtRest("Head");
+  return { centre, line: (named.includes("eye_l") ? jointAtRest("eye_l").y : centre.y + 0.05) - HAIR_BELOW };
+}
+
 const hairPlans = new WeakMap(); // a hair style's mesh (realistic.js hairKit) → its plan (hair.js hangPlan), or null
 /** How a hair style's mesh is rigged to swing, made once a style; null for a style with nothing hanging far enough. */
 function hairPlanOf(body, mesh, joints) {
   if (!hairPlans.has(mesh)) {
-    const { joints: named, inverseBind } = body.file;
-    const jointAtRest = (name) =>
-      new Vector3().setFromMatrixPosition(new Matrix4().fromArray(inverseBind, named.indexOf(name) * 16).invert());
-    const centre = jointAtRest("Head");
-    const line = (named.includes("eye_l") ? jointAtRest("eye_l").y : centre.y + 0.05) - HAIR_BELOW;
+    const { centre, line } = hairLine(body);
     const along = strandsAlong(mesh, body.head.position, line, centre);
     const plan = hangPlan(mesh.geometry, joints, { ...HAIR, along, line, centre, from: "Head" });
     // (Each chain's joints are placed in the middle of the points round them, on every rebuild: a band has
