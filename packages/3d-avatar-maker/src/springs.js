@@ -5,8 +5,9 @@
 // model) does, so what the maker shows is what a VRM app shows. In three things the preview does more, for
 // its animations, which move the legs as a chat never does: a breast pressed by an arm is squashed, hanging
 // cloth is carried by the legs under it and tied side to side (createSprings), where a VRM app only pushes
-// each chain away from its colliders, and a fitted skirt's chains (the Realistic body's: a spring's `follows`)
-// swing towards where the skin would carry the cloth, where a VRM app's hang from the hips.
+// each chain away from its colliders, and a skirt's chains (the Realistic body's: a spring's `follows`) swing
+// towards where the body would carry the cloth (both legs alike, but a leg the cloth lies on carries it more),
+// where a VRM app's hang from the hips.
 import { Matrix4, Quaternion, Vector3 } from "three";
 import { relaxedPose, tPose, restPose } from "./figure.js";
 
@@ -77,7 +78,7 @@ const LEG_ASIDE = 0.1; // metres aside of a leg over which that eases to nothing
 const RING_STRETCH = 1.1;
 const RING_EVEN = 0.5;
 const RING_PASSES = 2;
-// How far a fitted skirt's chain (a spring's `follows`) may shrink and stretch, of its length as built.
+// How far a skirt's chain (a spring's `follows`) may shrink and stretch, of its length as built.
 const FOLLOW_STRETCH = [0.6, 1.8];
 const TURN_MOST = 0.35; // radians the arms may turn a breast in the preview; pressed further, it squashes
 
@@ -479,6 +480,7 @@ export function createSprings(figure) {
           : [];
       }),
     );
+    const shins = legs.filter(({ bone }) => bone.name.startsWith("calf"));
     for (const joint of cloth) {
       const tip = joint.child.clone().applyMatrix4(joint.bone.matrixWorld);
       // (Which way it hangs at rest, as the bone its chain hangs from sees it: where it's drawn back to, however
@@ -492,8 +494,9 @@ export function createSprings(figure) {
       // (Out from the body, for this chain: from the bone it hangs from to its root, level.)
       const out = joint.root.getWorldPosition(new Vector3()).sub(joint.root.parent.getWorldPosition(new Vector3()));
       out.setY(0).normalize();
-      // (Not a fitted skirt's: where the skin would carry it already has the legs in it.)
-      joint.carried = (joint.follows ? [] : legs).flatMap(({ bone, from, to }) => {
+      // (A skirt that swings towards where the body would carry it (`follows`) has the thighs in that already, and
+      // pushed by them too, both thighs lifted bunched its front into the lap. The shins still push its hem.)
+      joint.carried = (joint.follows ? shins : legs).flatMap(({ bone, from, to }) => {
         const span = line.copy(to).sub(from);
         const along = offset.copy(tip).sub(from).dot(span) / (span.lengthSq() || 1);
         const t = Math.max(0, Math.min(1, along));

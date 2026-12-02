@@ -178,8 +178,10 @@ it, and falls back into its style when that moves away. A saved file can't do th
 the springs: there the hair rests draped as the body stands and swings on its chains.
 
 The skirts and the dresses' skirts swing where they stand off the body, towards the hem; where they lie
-close on the hips and thighs they move with the skin. In the preview they also follow the legs, so seated the
-skirt lies over the thighs. A saved VRM swings them from the hips.
+close on the hips and thighs they move with the skin. In the preview they hang from the hips: walking, the hem
+sways and trails as one piece between the legs, and a knee or shin coming forward pushes it out. Seated, the
+skirt lies over the thighs. A tight skirt, such as a pencil skirt, goes with the legs it's stretched over more
+than a loose one does. A saved VRM swings them from the hips.
 
 ## Keeping your work
 

@@ -2327,6 +2327,65 @@ for (const figure of Object.values(made)) figure.dispose();
       );
       figure.dispose();
     }
+    // A loose skirt and a dress's skirt hang from the hips as the legs move under them (springs.js `follows`,
+    // realistic-clothes.js followOf): walking, with the springs and the live drape run as the preview runs them, the
+    // hem in front between the legs isn't carried with each thigh. Points of it a few centimetres either side of the
+    // middle move forward and back together; carried by the thigh beside them, each side went with its own leg and
+    // they parted by a third of the gap between the knees.
+    {
+      const { Vector3 } = await import("three");
+      const { motionPose } = await import("../packages/3d-avatar-maker/src/motions.js");
+      const { createSprings } = await import("../packages/3d-avatar-maker/src/springs.js");
+      for (const [slot, item] of [
+        ["bottom", "maxi_skirt"],
+        ["top", "sundress"],
+      ]) {
+        const figure = await createAvatar(start({ realHair: "none", realWear: { [slot]: { item } } }), "Test", "auto");
+        relaxedPose(figure, 0);
+        figure.root.updateMatrixWorld(true);
+        const skirt = mesh(figure, `cloth-${item}`);
+        const place = skirt.geometry.attributes.position;
+        // (The hem's front at rest: within 4 cm of its lowest, in front, 1.2 to 6 cm either side of the middle.)
+        let low = Infinity;
+        for (let i = 0; i < place.count; i++) low = Math.min(low, place.getY(i));
+        const sides = [[], []];
+        for (let i = 0; i < place.count; i++) {
+          const [x, y, z] = [place.getX(i), place.getY(i), place.getZ(i)];
+          if (y < low + 0.04 && z > 0.02 && Math.abs(x) > 0.012 && Math.abs(x) < 0.06) sides[x > 0 ? 0 : 1].push(i);
+        }
+        const at = new Vector3();
+        const pushed = new Vector3();
+        const forward = (ids) =>
+          ids.reduce((sum, i) => {
+            at.fromBufferAttribute(place, i);
+            skirt.applyBoneTransform(i, at);
+            at.add(pushed.fromBufferAttribute(skirt.geometry.attributes.drapeOffset, i));
+            return sum + at.applyMatrix4(skirt.matrixWorld).z;
+          }, 0) / ids.length;
+        const springs = createSprings(figure);
+        figure.liveDrape();
+        const rest = sides.map(forward);
+        const knee = (side) => figure.bones.get(`calf_${side}`).getWorldPosition(at).z;
+        let [ratio, strides] = [0, 0];
+        for (let frame = 0; frame <= 90; frame++) {
+          motionPose(figure, "walk", frame / 30);
+          springs.step(1 / 30);
+          figure.liveDrape();
+          figure.root.updateMatrixWorld(true);
+          const gap = knee("l") - knee("r");
+          if (frame < 30 || Math.abs(gap) < 0.12) continue;
+          const [left, right] = sides.map((ids, s) => forward(ids) - rest[s]);
+          ratio += (left - right) / gap;
+          strides++;
+        }
+        ratio /= strides || 1;
+        assert.ok(
+          sides.every((ids) => ids.length > 10) && strides > 20 && ratio < 0.15,
+          `realistic: mid-stride the ${item}'s hem between the legs isn't carried with one thigh (parts by ${ratio.toFixed(2)} of the knees' gap)`,
+        );
+        figure.dispose();
+      }
+    }
     // Every cut of the pants family (realistic-cut.js, docs/GARMENTS.md): each choice of rise, length, style and
     // sides gives cloth and a trim, its waistband at its rise and its legs ending no lower than their length (at
     // it, for a length with no rise). A cheeky cut leaves no cloth hanging under the buttocks between the thighs,
