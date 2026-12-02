@@ -516,8 +516,10 @@ crossed, the two together) are a piece of their own.
   patch pocket on each buttock, a jeans hem. Plain: one row of topstitching, the same pockets but slant ones in front,
   a deep blind hem.
 - **Edges:** the bib, the straps, the waist and the side openings `faced` (turned in and topstitched in two rows, 1 cm).
-- **Metal:** the pants' colours, for a modelled button on each of the bib's top corners where a strap fastens, one on
-  the front edge of each side opening, and with denim a rivet at each end of each front pocket's opening
+- **Metal:** the pants' colours, for each strap's fastening as real dungarees have it (a button on the bib's top
+  corner with a clasp hooked onto it, `buckle`, the strap looped round the clasp's top bar; and a slider on the strap
+  7.5 cm over the bib, which sets its length, `slider`: `realistic-metal.js`), a button on the front edge of each side
+  opening, and with denim a rivet at each end of each front pocket's opening
   (`realistic-cut.js` `placeBib`, a variant's `rivets`; `OVERALL_RIVETS` in both files).
 
 Worn over a top (the family's `overTop`, `realistic-clothes.js` `wornOf`): a tee or a tank top goes under the bib and
@@ -525,7 +527,7 @@ the straps, tucked in or not, and its hem isn't cut: it hangs inside the overall
 dress hangs, and is still worn over them.
 
 Three presets, in the clothing pack: denim overalls, shortalls and black overalls (cotton twill). Left out: other
-leg shapes, a strap's slider buckle (the button is modelled, the strap runs on over it), a hammer loop and a fly.
+leg shapes, a hammer loop and a fly.
 
 ## Worn over and under
 

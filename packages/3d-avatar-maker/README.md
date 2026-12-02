@@ -104,8 +104,8 @@ file you save, and you import that file yourself.
   - One-pieces, worn as the top: a swimsuit, a leotard, a bodysuit and a lace bodysuit; a romper, a jumpsuit and a
     boiler suit. They're one garment with choices: edges, the tops' sleeves and necklines, legs (high-cut, cheeky,
     brief, boy shorts, shorts, to the knee, three-quarter, full length) and, with legs, fitted or wide.
-  - Overalls (dungarees) are worn over a top, its hem left inside them: a bib with a pocket, two straps buttoned at
-    the bib's corners, buttoned openings at the sides and straight legs. They're one garment with choices: length
+  - Overalls (dungarees) are worn over a top, its hem left inside them: a bib with a pocket, two straps with sliders,
+    clasped onto buttons at the bib's corners, buttoned openings at the sides and straight legs. They're one garment with choices: length
     (full, cropped, to the knee, shorts), straps (crossed behind or straight down), style (denim, with rivets and
     two rows of topstitching, or plain) and the colour of its metal.
   - Socks and stockings: no-show, ankle, crew, knee, over-the-knee and thigh-high socks, sheer stockings (plain,

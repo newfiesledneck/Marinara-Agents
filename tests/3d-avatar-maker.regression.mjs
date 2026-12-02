@@ -3135,9 +3135,9 @@ for (const figure of Object.values(made)) figure.dispose();
               );
               const count = (kind) => anchors.filter((each) => each === kind).length;
               assert.deepEqual(
-                [count("button"), count("rivet")],
-                [4, style === "denim" ? 4 : 0],
-                `${named}: buttons on the bib and the side openings${style === "denim" ? ", and rivets" : ""}`,
+                [count("buckle"), count("slider"), count("button"), count("rivet")],
+                [2, 2, 2, style === "denim" ? 4 : 0],
+                `${named}: a clasp on each of the bib's buttons, a slider on each strap, buttons on the side openings${style === "denim" ? ", and rivets" : ""}`,
               );
             }
         assert.equal(variantOf("overalls", { metal: "black" }).metal, "black", "overalls: their metal's colour");

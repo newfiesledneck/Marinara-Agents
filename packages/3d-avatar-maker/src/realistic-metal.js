@@ -64,6 +64,17 @@ export const METAL_FINISHES = {
   black: { button: 0x26262a, rivet: 0x242428, zip: 0x2a2a2e, snap: 0x252529, flat: HORN },
 };
 const LIFT = 0.0002; // metres out from the cloth each sits
+// Dungarees' strap fastenings (realistic-cut.js placeBib), in the garment's metal, a button's colour: the bib's button
+// with a clasp hooked onto it, a plate BUCKLE across, high and thick, its middle BUCKLE_OVER over the button, with a
+// bar across its top the strap loops round (BUCKLE_BAR: how much wider, high and deep), its face BUCKLE_SHADE of the
+// button's colour (a flat plate catches the light whole); and a slider, a frame SLIDE across, high and deep, of bars
+// SLIDE_BAR wide, with one across its middle.
+const BUCKLE = [0.034, 0.036, 0.0012];
+const BUCKLE_OVER = 0.012;
+const BUCKLE_SHADE = 0.45;
+const BUCKLE_BAR = [0.006, 0.006, 0.003];
+const SLIDE = [0.044, 0.024, 0.0025];
+const SLIDE_BAR = 0.004;
 
 // A top's knot: a lump of cloth KNOT across, high and deep, KNOT_DOWN under the hem's edge and KNOT_OUT off the
 // cloth, twisted in KNOT_FOLDS; its two ends hang from under it TAIL_LONG down, TAIL_WIDE across at the knot
@@ -177,6 +188,25 @@ export function knotOf(anchors, position, normal) {
 
 /** A piece of `kind`'s shape, in its own axes: x across, y up, z out of the cloth. */
 function shapeOf(kind) {
+  if (kind === "buckle") {
+    const plate = new BoxGeometry(...BUCKLE).translate(0, BUCKLE_OVER, BUCKLE[2] / 2);
+    const bar = new BoxGeometry(BUCKLE[0] + BUCKLE_BAR[0], BUCKLE_BAR[1], BUCKLE_BAR[2]).translate(
+      0,
+      BUCKLE_OVER + BUCKLE[1] / 2,
+      BUCKLE_BAR[2] / 2,
+    );
+    // (The button on the plate, through its slot.)
+    const [button] = shapeOf("button");
+    button.translate(0, 0, BUCKLE[2]);
+    plate.userData.shade = BUCKLE_SHADE;
+    return [plate, bar, button];
+  }
+  if (kind === "slider") {
+    const [wide, high, deep] = SLIDE;
+    const across = (y) => new BoxGeometry(wide, SLIDE_BAR, deep).translate(0, y, deep / 2);
+    const side = (x) => new BoxGeometry(SLIDE_BAR, high, deep).translate(x, 0, deep / 2);
+    return [across(high / 2), across(0), across(-high / 2), side(wide / 2), side(-wide / 2)];
+  }
   if (kind === "zip") {
     const slider = new BoxGeometry(...SLIDER).translate(0, 0, SLIDER[2] / 2);
     const pull = new BoxGeometry(...PULL).translate(0, -SLIDER[1] / 2 - PULL[1] / 2 + 0.001, SLIDER[2] * 0.6);
@@ -205,12 +235,13 @@ export function metalOf(anchors, position, normal, finish = "brass") {
     // (A knot is cloth: knotOf.)
     if (kind === "knot") continue;
     const placed = placedAt(p, position, normal);
-    const colour = new Color().setHex(colours[kind], SRGBColorSpace);
+    const colour = new Color().setHex(colours[kind] ?? colours.button, SRGBColorSpace);
     for (const shape of shapeOf(kind)) {
+      const shade = shape.userData.shade ?? 1;
       const geometry = (shape.index ? shape.toNonIndexed() : shape).applyMatrix4(placed);
       const count = geometry.attributes.position.count;
       const colours = new Float32Array(count * 3);
-      for (let i = 0; i < count; i++) colours.set([colour.r, colour.g, colour.b], i * 3);
+      for (let i = 0; i < count; i++) colours.set([colour.r * shade, colour.g * shade, colour.b * shade], i * 3);
       geometry.setAttribute("color", new BufferAttribute(colours, 3));
       parts.push(geometry);
       for (let i = 0; i < count; i++) at.push(p);
