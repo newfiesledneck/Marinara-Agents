@@ -22,6 +22,9 @@
 // - The scenes are written and read through the story routes (S/story/beats.ts): each date beat has one choice whose
 //   options carry hidden scores, and the client never sees them before the date ends. A date's beats pay nothing on
 //   their own; its chapter still counts as read once its last scene is.
+// - #2615: P26 chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts), by the date's
+//   title, premise, place, invitation and company, among those every scene of it may know (shared, or his own), and
+//   saves them on the chapter (`recalled`), so each of its scenes sends exactly those.
 // - A gift (#2128): the protagonist may bring one gift bought in the Shop (SH/shop.ts) that she still owns, the
 //   aphrodisiac only under NSFW Heat. It is refused before anything is worn or planned (checkPulledDate: 409
 //   `conflict` with none left, 409 `locked` for the aphrodisiac under SFW), so a refusal costs nothing, and spent by the same write
@@ -32,18 +35,18 @@
 //   their newest one would reach surfaces kept SFW (the Home note, Read Him, Read Me).
 // - Finish (POST /dates/:key/finish): once the last scene is read, the total over the first-play picks gives the
 //   outcome (SH/dates.ts dateOutcome). One revision-checked write of `${R}:state` counts it exactly once: 120 Starlight
-//   and 100 affection within the day's activity caps, whatever the outcome (failure pays; caps limit rewards, never
-//   play), the affection split evenly among those it pays (SH/dates.ts datePayees: a pulled date's first-timers,
-//   Date Night's love interest or two), a gift's own affection (SH/shop.ts GIFT_AFFECTION) beside it, split among
-//   everyone on the date and never capped as it was paid for in Starlight (its own `gift` grant), the "first date"
-//   timeline entry for each it pays, and on a Make it right date whose rupture still
-//   stands, whose every scene had its choice made and whose outcome is good or great, the rupture's grievance addressed
-//   (whether it mends is the player's choices: a scene eased off before its choice decides nothing). The rupture then
-//   clears, or stands on the next rupture-severity grievance still owed, as a scene's resolve moves it, and the date
-//   mended it only when none is left. The once-only mark is the finish's own entry in `chapters[key].applied`
-//   (`${nodes}/finish`, applied through applyChoiceEffects); a Make it right finish leaves what it found beside it
-//   (`${nodes}/make-it-right-mended` or `-standing`). A replay answers with the same outcome, the same mend and no
-//   grants.
+//   within the day's activity cap and 100 affection, never capped and never counted toward the day's (#2608), whatever
+//   the outcome (failure pays; caps limit rewards, never play), the affection split evenly among those it pays
+//   (SH/dates.ts datePayees: a pulled date's first-timers, Date Night's love interest or two), a gift's own affection
+//   (SH/shop.ts GIFT_AFFECTION) beside it, split among everyone on the date and never capped as it was paid for in
+//   Starlight (its own `gift` grant), the "first date" timeline entry for each it pays, and on a Make it right date
+//   whose rupture still stands, whose every scene had its choice made and whose outcome is good or great, the
+//   rupture's grievance addressed (whether it mends is the player's choices: a scene eased off before its choice
+//   decides nothing). The rupture then clears, or stands on the next rupture-severity grievance still owed, as a
+//   scene's resolve moves it, and the date mended it only when none is left. The once-only mark is the finish's own
+//   entry in `chapters[key].applied` (`${nodes}/finish`, applied through applyChoiceEffects); a Make it right finish
+//   leaves what it found beside it (`${nodes}/make-it-right-mended` or `-standing`). A replay answers with the same
+//   outcome, the same mend and no grants.
 // - #2156: while his grievance with her stands (SH/dates.ts heldAgainst) every date with him waits: the Dates hub opens
 //   none, and starting (or resuming) a date with him in it and finishing one, starting, answering or finishing Read
 //   Them, Read Me or Tarot night, finishing a Claw round or a Kitty Cards game, and the Photo Shoot are a 409 `locked`
@@ -81,6 +84,7 @@ import {
 import {
   BASE_LOOK,
   DATE_BEATS,
+  PARTNER_CHOICE,
   PULLED_PLACE,
   dateCast,
   dateOutcome,
@@ -106,8 +110,8 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import { sameName } from "../../../../../client/src/features/otome-forge/shared/faces.js";
 import { GIFT_AFFECTION, giftsFor, type GiftId } from "../../../../../client/src/features/otome-forge/shared/shop.js";
-import { cgReferences, cgSubjects } from "../art/cg.js";
-import { galleryRef, worldStyle, type ImageClient } from "../art/image-client.js";
+import { cgReferences, cgSubjects, outfitCutouts } from "../art/cg.js";
+import { galleryRef, imageConnectionFor, worldStyle, type ImageClient } from "../art/image-client.js";
 import { imagesOf, updateIfChanged, type ArtDeps } from "../art/paint.js";
 import { placeKey } from "../art/places.js";
 import {
@@ -131,6 +135,7 @@ import type { OtomeStore } from "../store.js";
 import { canonPicks, type BeatDeps } from "../story/beats.js";
 import { itemView, readItem } from "../items/open.js";
 import { canonicalSegments, readBeat, readChapter, recallText } from "../story/canon.js";
+import { ME, chapterEndLooks, dressed, lookOf } from "../story/scene-looks.js";
 import { ANGST_TYPES, CHAPTER_TAGS } from "../story/replies.js";
 import { withPersonaStoryAbout } from "../setup/cast.js";
 
@@ -152,7 +157,7 @@ const DATES_LISTED = 24;
 const DATE_KEY = /^date-([1-9]\d{0,5})$/;
 const TEXT_MAX = 4000;
 
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Forge run.", "not-found");
+const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 const dateNotFound = () => new OtomeForgeError(404, "No such date.", "not-found");
 const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not-found");
 const conflict = (message: string) => new OtomeForgeError(409, message, "conflict");
@@ -279,7 +284,7 @@ export function normalizeDatePlanReply(
 // ── Reading the run's dates ──
 
 /** A love interest the run has, with a bible (a date needs one), or a 404. */
-function partnerOf(run: RunDocuments, li: LiId): Unit {
+export function partnerOf(run: RunDocuments, li: LiId): Unit {
   const unit = run.units.find((item) => item.id === li);
   if (!run.state.lis[li] || !unit?.bible) throw liNotFound();
   return unit;
@@ -332,7 +337,7 @@ const readBeats = (store: Pick<OtomeStore, "readDoc">, runId: string, chapter: C
   Promise.all(chapter.nodes.map((node: ChapterNode) => readBeat(store, runId, chapter.key, node.i)));
 
 /** One date as the client sees it. `outcome` is given for a finished date. */
-function entryOf(runId: string, chapter: Chapter, state: RunState, outcome: DateOutcome | null): DateEntry {
+export function entryOf(runId: string, chapter: Chapter, state: RunState, outcome: DateOutcome | null): DateEntry {
   const date = chapter.date!;
   const progress = state.chapters[chapter.key];
   const finished = isFinished(state, chapter);
@@ -497,137 +502,185 @@ export async function startPulledDate(
     if (!run) throw runNotFound();
     const { item, units, open, newcomers } = await checkPulled(deps, run, runId, input);
     if (open) return resume(open);
-    const [lead] = units as [Unit, ...Unit[]];
-    const gift = input.gift;
-    const liState = run.state.lis[lead.id] ?? defaultLiState();
-    const scenes = item.scenes ?? 1;
-    const grand = item.kind === "date5";
-    const placeName = clean(item.place?.name ?? "", 120);
-    const key = nextDateKey(await dateChapters(deps.store, runId));
-    const job: ForgeMemoryJob = "narration";
-    const names = units.map((unit) => unit.name);
-    const memory = await recallText(deps, runId, {
-      job,
-      cast: input.cast,
-      query: {
-        cues: [item.premise ?? "", ...units.map((unit) => unit.bible?.want ?? "")].filter(Boolean),
-        plan: [item.title, item.premise ?? ""].filter(Boolean).join(" "),
-        speakers: [run.player.name, ...names].filter(Boolean),
-      },
-      signal,
-      debugMode,
-    });
-    const context = { world: run.world, liState, beats: scenes, ...(placeName ? { placeName } : {}) };
-    const { value, connectionId } = await generateJson(deps, {
+    const planned = await planDate(
+      deps,
       runId,
-      job,
-      label: `date-plan/${key}`,
-      messages: datePlanMessages({
-        world: run.world,
-        player: await withPersonaStoryAbout(deps.runtime, run.player),
-        unit: lead,
-        others: units.slice(1),
-        state: run.state,
-        place: PULLED_PLACE,
-        pulled: {
-          title: item.title,
-          premise: item.premise ?? "",
-          placeName,
-          placeTags: item.place?.tags ?? "",
-          scenes,
-          ...(grand ? { keyImage: keyImageScene(scenes) } : {}),
-        },
-        makeItRight: null,
-        memory: memory.text,
-        gift: gift ?? null,
-      }),
-      memory,
-      schema: DatePlanReplySchema,
-      normalize: (reply) => {
-        const plan = normalizeDatePlanReply(reply, context);
-        return typeof plan === "string" ? plan : reply;
-      },
-      maxTokens: 2000 + 500 * Math.max(0, scenes - DATE_BEATS),
-      debugMode,
-      lane: "foreground",
-      signal,
-    });
-    signal?.throwIfAborted();
-    const plan = normalizeDatePlanReply(value, context) as PlannedDate;
-    const date: DatePlan = {
-      li: lead.id,
-      place: PULLED_PLACE,
-      placeName: plan.placeName,
-      herLook: input.herLook,
-      hisLook: BASE_LOOK,
-      goesWrong: plan.goesWrong,
-      makeItRight: null,
-      keepsake: { brief: plan.brief },
-      ...(gift ? { gift } : {}),
-      item: item.id,
-      cast: input.cast,
-      newcomers,
-      ...(grand ? { grand: true as const } : {}),
-    };
-    const chapter: Chapter = {
-      key,
-      kind: "date",
-      li: lead.id,
-      lead: lead.id,
-      // The date's own name, whatever the plan calls it.
-      title: item.title || plan.title,
-      tags: plan.tags,
-      summary: "",
-      nodes: plan.guides.map((guide, i) => ({
-        i,
-        kind: "beat",
-        guide,
-        // Everyone the protagonist took is in every scene.
-        cast: input.cast,
-        ...(i === 0 && plan.placeName ? { place: plan.placeName } : {}),
-        // A 5★ date's key image (#2303), painted as a chapter's key moment is.
-        ...(grand && i === keyImageScene(scenes) ? { cg: true } : {}),
-      })),
-      // A stumble's seed is planted for the date's first love interest when its last scene is read.
-      ledger: {
-        relationship: [],
-        conflict: plan.seed ? [{ id: `c-${key}-1`, li: lead.id, type: plan.seed.type, action: "plant" }] : [],
-        offscreen: [],
-      },
-      plannedAt: new Date().toISOString(),
-      connectionId,
-      date,
-    };
-    const saved = await deps.store.mutateDoc(
-      runDocTarget("chapter", chapterId(runId, key)),
-      normalizeChapter,
-      (current) => current ?? chapter,
+      run,
+      { units, cast: input.cast, herLook: input.herLook, gift: input.gift, pulled: { item, newcomers } },
+      { debugMode, signal },
     );
-    // The gift is spent by the write that registers the date, so a date is never saved without it, nor it given twice.
-    let state: RunState | null;
-    try {
-      state = await deps.store.updateDoc(runDocTarget("state", stateId(runId)), normalizeState, (current) =>
-        current.chapters[key]
-          ? current
-          : {
-              ...(gift ? giveGift(current, run.world.content, gift) : current),
-              chapters: { ...current.chapters, [key]: { beatsRead: 0, completed: null, applied: [] } },
-            },
-      );
-    } catch (error) {
-      // The gift was given elsewhere while the date was planned: the plan goes, as it would with the run.
-      if (gift) await deps.store.removeDoc(chapterId(runId, key));
-      throw error;
-    }
-    if (!state) {
-      // The run was deleted while the date was planned: its plan goes too, rather than outlive the run.
-      await deps.store.removeDoc(chapterId(runId, key));
-      throw runNotFound();
-    }
     await keepDatePlace(deps, runId, item);
-    const planned = saved ?? chapter;
-    return { chapter: planned, date: entryOf(runId, planned, state, null), resumed: false };
+    return { chapter: planned.chapter, date: entryOf(runId, planned.chapter, planned.state, null), resumed: false };
   });
+}
+
+/**
+ * What a date is planned from (planDate): everyone on it (the lead first, in `cast` order), her look (worn by the
+ * route first), a gift she owns, and either a pulled date's item and its newcomers (#2303) or the message he asked her
+ * on it with (#2424, `invited`: he chooses the place, DATE_BEATS scenes).
+ */
+export interface DateToPlan {
+  units: Unit[];
+  cast: LiId[];
+  herLook: string;
+  gift?: GiftId;
+  pulled?: { item: Item; newcomers: LiId[] };
+  /** #2424: his invitation: its message's id, and what he wrote to ask. */
+  invited?: { message: string; text: string };
+}
+
+/**
+ * Plans a date (P26) and saves it as the next `date-<n>`, in the caller's run queue, from the run as read there: the
+ * chapter first (one already saved under its key wins), then the state that registers it and spends the gift in the
+ * same write. A refused write, or a run deleted meanwhile, takes the chapter back out.
+ */
+export async function planDate(
+  deps: DateDeps,
+  runId: string,
+  run: RunDocuments,
+  input: DateToPlan,
+  { debugMode, signal }: { debugMode: boolean; signal?: AbortSignal },
+): Promise<{ chapter: Chapter; state: RunState }> {
+  const { units, gift, pulled, invited } = input;
+  const [lead] = units as [Unit, ...Unit[]];
+  const item = pulled?.item;
+  const liState = run.state.lis[lead.id] ?? defaultLiState();
+  const scenes = item?.scenes ?? (item ? 1 : DATE_BEATS);
+  const grand = item?.kind === "date5";
+  const placeName = clean(item?.place?.name ?? "", 120);
+  const key = nextDateKey(await dateChapters(deps.store, runId));
+  const job: ForgeMemoryJob = "narration";
+  const names = units.map((unit) => unit.name);
+  const memory = await recallText(deps, runId, {
+    job,
+    cast: input.cast,
+    query: {
+      cues: [item?.premise ?? "", ...units.map((unit) => unit.bible?.want ?? "")].filter(Boolean),
+      plan: item ? [item.title, item.premise ?? ""].filter(Boolean).join(" ") : `A date ${lead.name} asked for.`,
+      speakers: [run.player.name, ...names].filter(Boolean),
+    },
+    // #2615, long-term recall (S/story/canon.ts): the earlier chapters this date is about, among those every scene of
+    // it may know (shared, or his own), saved below for its scenes.
+    recallFor: { li: lead.id },
+    chooseBy: [item?.title ?? "", item?.premise ?? "", placeName, invited?.text ?? "", names.join(", ")],
+    signal,
+    debugMode,
+  });
+  const context = { world: run.world, liState, beats: scenes, ...(placeName ? { placeName } : {}) };
+  const place = item ? PULLED_PLACE : PARTNER_CHOICE;
+  const { value, connectionId } = await generateJson(deps, {
+    runId,
+    job,
+    label: `date-plan/${key}`,
+    messages: datePlanMessages({
+      world: run.world,
+      // #2509: dressed in the look picked for the date (never worn at home); the love interests in their everyday looks.
+      player: dressed(await withPersonaStoryAbout(deps.runtime, run.player), input.herLook),
+      unit: lead,
+      others: units.slice(1),
+      state: run.state,
+      place,
+      ...(item
+        ? {
+            pulled: {
+              title: item.title,
+              premise: item.premise ?? "",
+              placeName,
+              placeTags: item.place?.tags ?? "",
+              scenes,
+              ...(grand ? { keyImage: keyImageScene(scenes) } : {}),
+            },
+          }
+        : {}),
+      makeItRight: null,
+      memory: memory.text,
+      gift: gift ?? null,
+      ...(invited?.text ? { invitation: invited.text } : {}),
+    }),
+    memory,
+    schema: DatePlanReplySchema,
+    normalize: (reply) => {
+      const plan = normalizeDatePlanReply(reply, context);
+      return typeof plan === "string" ? plan : reply;
+    },
+    maxTokens: 2000 + 500 * Math.max(0, scenes - DATE_BEATS),
+    debugMode,
+    lane: "foreground",
+    signal,
+  });
+  signal?.throwIfAborted();
+  const plan = normalizeDatePlanReply(value, context) as PlannedDate;
+  const date: DatePlan = {
+    li: lead.id,
+    place,
+    placeName: plan.placeName,
+    herLook: input.herLook,
+    hisLook: BASE_LOOK,
+    goesWrong: plan.goesWrong,
+    makeItRight: null,
+    keepsake: { brief: plan.brief },
+    ...(gift ? { gift } : {}),
+    ...(item ? { item: item.id, cast: input.cast, newcomers: pulled!.newcomers } : {}),
+    ...(grand ? { grand: true as const } : {}),
+    ...(invited ? { invited: invited.message } : {}),
+  };
+  const chapter: Chapter = {
+    key,
+    kind: "date",
+    li: lead.id,
+    lead: lead.id,
+    // A pulled date's own name, whatever the plan calls it.
+    title: item?.title || plan.title,
+    tags: plan.tags,
+    summary: "",
+    nodes: plan.guides.map((guide, i) => ({
+      i,
+      kind: "beat",
+      guide,
+      // Everyone the protagonist took is in every scene.
+      cast: input.cast,
+      ...(i === 0 && plan.placeName ? { place: plan.placeName } : {}),
+      // A 5★ date's key image (#2303), painted as a chapter's key moment is.
+      ...(grand && i === keyImageScene(scenes) ? { cg: true } : {}),
+    })),
+    // A stumble's seed is planted for the date's first love interest when its last scene is read.
+    ledger: {
+      relationship: [],
+      conflict: plan.seed ? [{ id: `c-${key}-1`, li: lead.id, type: plan.seed.type, action: "plant" }] : [],
+      offscreen: [],
+    },
+    plannedAt: new Date().toISOString(),
+    connectionId,
+    date,
+    ...(memory.recalled ? { recalled: memory.recalled } : {}),
+  };
+  const saved = await deps.store.mutateDoc(
+    runDocTarget("chapter", chapterId(runId, key)),
+    normalizeChapter,
+    (current) => current ?? chapter,
+  );
+  // The gift is spent by the write that registers the date, so a date is never saved without it, nor it given twice.
+  let state: RunState | null;
+  try {
+    state = await deps.store.updateDoc(runDocTarget("state", stateId(runId)), normalizeState, (current) =>
+      current.chapters[key]
+        ? current
+        : {
+            ...(gift ? giveGift(current, run.world.content, gift) : current),
+            chapters: { ...current.chapters, [key]: { beatsRead: 0, completed: null, applied: [] } },
+          },
+    );
+  } catch (error) {
+    // The gift was given elsewhere while the date was planned: the plan goes, as it would with the run.
+    if (gift) await deps.store.removeDoc(chapterId(runId, key));
+    throw error;
+  }
+  if (!state) {
+    // The run was deleted while the date was planned: its plan goes too, rather than outlive the run.
+    await deps.store.removeDoc(chapterId(runId, key));
+    throw runNotFound();
+  }
+  return { chapter: saved ?? chapter, state };
 }
 
 /**
@@ -753,9 +806,9 @@ export async function finishDate(deps: DateDeps, runId: string, key: string): Pr
     const next = standing
       ? withMark(applied.state, key, mendMark(chapter, repaired ? "mended" : "standing"))
       : applied.state;
-    // #2283: a double date's affection is split evenly between the two love interests, each paid on its own so the
-    // day's cap applies to each; Starlight is the evening's, paid once. #2303: a pulled date's goes to those on it for
-    // the first time (its newcomers).
+    // #2283: a double date's affection is split evenly between the two love interests, each paid on its own (never
+    // capped, #2608); Starlight is the evening's, paid once. #2303: a pulled date's goes to those on it for the first
+    // time (its newcomers).
     const payees = datePayees(plan);
     const shares = splitEvenly(AFFECTION_EARNINGS.date, payees.length);
     let paying: RunState = next;
@@ -800,6 +853,12 @@ async function keepsakeSubject(deps: DateDeps, runId: string, key: string) {
   run.player = await withPersonaImageAppearance(deps.runtime, run.player);
   if (!chapter || chapter.kind !== "date" || !chapter.date) throw dateNotFound();
   if (!isFinished(run.state, chapter)) throw conflict("A keepsake is painted once the date is over.");
+  // #2509: everyone in the look the date ended in (S/story/scene-looks.ts), its picture their reference.
+  const ended = await chapterEndLooks(deps.store, runId, chapter);
+  if (ended) {
+    run.player = dressed(run.player, lookOf(ended, ME));
+    run.units = run.units.map((member) => dressed(member, lookOf(ended, member.id)));
+  }
   const unit = partnerOf(run, chapter.date.li);
   // #2303: on a won date with several, the first two of them with her (a picture holds three people at most). An
   // earlier Date Night double date's brief was written for two, so it keeps drawing its first love interest with her.
@@ -826,15 +885,22 @@ async function keepsakeSubject(deps: DateDeps, runId: string, key: string) {
   // Each of them, one reference each in that order, as a story CG sends them: with only his two pictures, the model
   // drew him twice or gave her his body (the maintainer's report, 2026-11-03). By id and role, so a namesake or a
   // protagonist without a name is still each of them.
-  const subjects = cgSubjects([...company.map((member) => member.id), "protagonist"], company, run.player);
+  // 0.36.5: each person's outfit goes cut out first (free, art/cg.ts), for the paint and its prompt review alike.
+  const subjects = await outfitCutouts(
+    deps,
+    runId,
+    cgSubjects([...company.map((member) => member.id), "protagonist"], company, run.player),
+  );
   const { units, labels } = cgReferences(subjects);
-  const outfitInText = subjects.some((subject) => subject.person.outfitInText);
   return {
     run,
     chapter,
     plan: chapter.date,
     unit,
-    people: outfitInText ? people.map((person) => ({ ...person, outfitInText })) : people,
+    // The subjects are the people in the same order; whoever's reference is their outfit is dressed by it (cgPrompt).
+    people: people.map((person, index) =>
+      subjects[index]?.person.outfitPictured ? { ...person, outfitPictured: true } : person,
+    ),
     units,
     references: labels,
   };
@@ -848,7 +914,7 @@ export async function keepsakePromptFor(
   edited: Partial<ImagePrompt> = {},
 ): Promise<ImagePrompt> {
   const { run, plan, people, references } = await keepsakeSubject(deps, runId, key);
-  const style = await worldStyle(imagesOf(deps), run.world.images);
+  const style = await worldStyle(imagesOf(deps), run.world.images, "scene");
   return keepsakePrompt({ brief: plan.keepsake.brief, people, world: run.world, style, references }, edited);
 }
 
@@ -872,7 +938,7 @@ export async function paintKeepsake(
 ): Promise<Paint> {
   const { run, plan, unit, people, units, references } = await keepsakeSubject(deps, runId, key);
   if (plan.keepsake.art?.state === "ready") return plan.keepsake.art;
-  const connectionId = run.world.images.connectionId;
+  const connectionId = imageConnectionFor(run.world.images, "scene");
   if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
   const claim = paintKey(runId, key);
   if (painting.has(claim)) throw new OtomeForgeError(409, "This keepsake is already being painted.", "busy");
@@ -882,7 +948,7 @@ export async function paintKeepsake(
     const latest = (await readChapter(deps.store, runId, key))?.date?.keepsake.art;
     if (latest?.state === "ready") return latest;
     const images = imagesOf(deps);
-    const style = await worldStyle(images, run.world.images);
+    const style = await worldStyle(images, run.world.images, "scene");
     const built = keepsakePrompt(
       { brief: plan.keepsake.brief, people, world: run.world, style, references },
       { prompt, negativePrompt },

@@ -454,7 +454,7 @@ async function removeOwnedSourceSnapshots(excludedPaths) {
 const features = [
   {
     id: "noodle",
-    version: "1.5.19",
+    version: "1.5.20",
     minEngineVersion: HOST_COMPONENTS_BUILT_AGAINST.engineVersion,
     capabilityApi: HOST_COMPONENTS_CAPABILITY_API,
     builtAgainst: HOST_COMPONENTS_BUILT_AGAINST,
@@ -534,8 +534,8 @@ const features = [
   },
   {
     id: "slurp2",
-    version: "0.4.27",
-    minEngineVersion: HOST_COMPONENTS_BUILT_AGAINST.engineVersion,
+    version: "0.4.33",
+    minEngineVersion: "2.5.3",
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Slurp",
     description:
@@ -589,8 +589,8 @@ const features = [
     clientImport: "packages/client/src/slp/slp-client-entry.tsx",
     packageSourceRoot: slurp2SourceRoot,
     ownedSourcePaths: slurp2OwnedSourcePaths,
-    capabilityApi: HOST_COMPONENTS_CAPABILITY_API,
-    builtAgainst: HOST_COMPONENTS_BUILT_AGAINST,
+    capabilityApi: { major: 1, minor: 842 },
+    builtAgainst: { engineVersion: "2.5.3", engineCommit: "df849ad2cfce0a9651b54613af57d9043edf767b" },
     libraryHidden: true,
     // `slurpcoin.svg` is deliberately not shipped: the Engine keeps SVG out of its servable
     // package-asset content types, so the route 404s it whatever the manifest declares. The coin
@@ -610,7 +610,7 @@ const features = [
   },
   {
     id: "long-term-memory",
-    version: "1.6.3",
+    version: "1.6.20",
     // ponytail: Engine 2.5.2 is the newest release and predates Capability API 1.820, so a version cannot tell an Engine
     // with it from one without; the capabilityApi declaration is what makes an older Engine refuse this package. Raise
     // minEngineVersion to the first Engine release that carries 1.820 once it exists.
@@ -641,7 +641,7 @@ const features = [
   },
   {
     id: "memory-nag",
-    version: "1.2.1",
+    version: "1.2.2",
     minEngineVersion: "2.4.4",
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Memory Nag",
@@ -771,7 +771,7 @@ const features = [
   {
     id: "conversation-calls",
     name: "Calls",
-    version: "1.1.10",
+    version: "1.1.11",
     minEngineVersion: HOST_CHARACTERS_BUILT_AGAINST.engineVersion,
     capabilityApi: HOST_CHARACTERS_CAPABILITY_API,
     builtAgainst: HOST_CHARACTERS_BUILT_AGAINST,
@@ -855,7 +855,7 @@ const features = [
   {
     id: "blackjack",
     name: "Blackjack",
-    version: "1.0.1",
+    version: "1.0.2",
     maxEngineExclusive: "4.0.0",
     capabilityApi: PACKAGE_CAPABILITY_API,
     builtAgainst: PACKAGE_BUILT_AGAINST,
@@ -882,7 +882,7 @@ const features = [
   {
     id: "wordle",
     name: "Wordle",
-    version: "1.1.0",
+    version: "1.1.1",
     // Package storage and routes (api.runtime.persistence, registerPrivilegedRoutes) arrived in capability API 1.386.
     minEngineVersion: "2.5.1",
     capabilityApi: Object.freeze({ major: 1, minor: 386 }),
@@ -909,7 +909,7 @@ const features = [
   },
   {
     id: "story-writer",
-    version: "0.4.0",
+    version: "0.9.1",
     minEngineVersion: "2.5.1",
     // The browser tab's openConnection prop and the debugMode field of /generate/raw arrived in capability API 1.386.
     capabilityApi: Object.freeze({ major: 1, minor: 386 }),
@@ -941,7 +941,7 @@ const features = [
   },
   {
     id: "otome-forge",
-    version: "0.36.2",
+    version: "0.63.2",
     minEngineVersion: "2.5.1",
     // The browser tab's openConnection prop and the debugMode field of /generate/raw arrived in capability API 1.386.
     capabilityApi: Object.freeze({ major: 1, minor: 386 }),

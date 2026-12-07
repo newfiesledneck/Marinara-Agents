@@ -77,7 +77,7 @@ import {
   subscribeLtmSourceTask,
   type LtmSourceTaskContract,
 } from "../source-task";
-import { buildScopeIndexes, type ScopeTargetChat } from "../scope-targets";
+import { buildScopeIndexes, uniqueById, type ScopeTargetChat } from "../scope-targets";
 import {
   chatOnlyLtmScope,
   getLtmScopeGroupIds,
@@ -93,6 +93,7 @@ import {
   targetDisplayLabel,
 } from "./source-shared";
 import type { ScopeTarget, Source, SourceOperation } from "./source-shared";
+import { HandHiddenMessages } from "./HandHiddenMessages";
 import { SourceOperationWorkbench } from "./SourceOperationWorkbench";
 import { SourceScopeCombobox } from "../SourceScopeCombobox";
 import { EntrySelect } from "./EntrySelect";
@@ -317,6 +318,7 @@ export default function SourcesWorkspace({
   const reimportDescriptionId = `${importReasonId}-reimport`;
   const client = useQueryClient();
   const selectAllRef = useRef<HTMLInputElement>(null);
+  const sourceSearchRef = useRef<HTMLInputElement>(null);
   const lorebookBarRef = useRef<HTMLDivElement>(null);
   const importResultRef = useRef<HTMLElement>(null);
   const sourceTask = useSyncExternalStore(subscribeLtmSourceTask, getLtmSourceTaskSnapshot, getLtmSourceTaskSnapshot);
@@ -563,7 +565,7 @@ export default function SourcesWorkspace({
       searchText: [chat.label, chat.mode, chat.groupId, chat.personaId, ...chat.characterIds].filter(Boolean).join(" "),
       ...(current ? { pinned: "current" as const } : {}),
     });
-    return [
+    return uniqueById([
       ...(currentChatId
         ? [
             chatTarget(
@@ -624,7 +626,7 @@ export default function SourcesWorkspace({
         sourceScope: { personaId: persona.id, personaIds: [persona.id] },
         destinationScope: { personaId: persona.id, personaIds: [persona.id] },
       })),
-    ].filter((target, index, targets) => targets.findIndex((item) => item.id === target.id) === index);
+    ]);
   }, [localizeUi, props.chatId, props.chatName, scopeIndexes.chatsById, scopeTargets.data]);
   const sourceTarget =
     scopeTargetOptions.find((target) => target.id === sourceTargetId) ??
@@ -673,6 +675,15 @@ export default function SourcesWorkspace({
     branchChats.length < 2 || branchPick === ""
       ? undefined
       : (branchChats.find((chat) => chat.id === branchPick)?.id ?? currentBranchId);
+  // The chat whose hand-hidden messages the list shows: the branch picked, else a group's only chat, else the chat
+  // picked as the source. With All branches the rows span chats the dialog would not cover, so it is not offered.
+  const allBranchesPicked = branchChats.length > 1 && branchPick === "";
+  const handHiddenChatId =
+    source === "messages" && sourceContextMatchesProps && sourceTargetResolved && !allBranchesPicked
+      ? (branchChatId ??
+        (branchChats.length === 1 ? branchChats[0]!.id : undefined) ??
+        (sourceTarget?.id.startsWith("chat:") ? sourceTarget.id.slice("chat:".length) : undefined))
+      : undefined;
   const previewQueryKey = [
     ...queryKeys.preview,
     "pages",
@@ -798,15 +809,20 @@ export default function SourcesWorkspace({
       Number(!left.sourceId.startsWith(`${props.chatId}:`)) - Number(!right.sourceId.startsWith(`${props.chatId}:`))
     );
   });
-  const importedRows = rows.filter((row) => row.status === "imported");
+  // A covered row (#2498) lists with the imported ones: another chat of its conversation already saved its messages.
+  const importedRows = rows.filter((row) => row.status !== "pending");
   // The ticks belong to the source being browsed, not to where the memories will go: choosing a destination
   // must not drop them.
   const selectionKey = `${source}:${sourceTargetId}:${modeFilter}`;
-  const selectedIds = new Set(selections[selectionKey] ?? []);
-  const importedSelectionKey = `${selectionKey}:imported`;
-  const selectedImportedIds = new Set(selections[importedSelectionKey] ?? []);
   const retryableIds = importResult ? retryableSourceIds(importResult) : [];
   const retryableIdSet = new Set(retryableIds);
+  // A tick kept from before a reload must not import a row that has since become covered (#2498).
+  const coveredIdSet = new Set(
+    rows.filter((row) => row.status === "covered" && !retryableIdSet.has(row.sourceId)).map((row) => row.sourceId),
+  );
+  const selectedIds = new Set((selections[selectionKey] ?? []).filter((id) => !coveredIdSet.has(id)));
+  const importedSelectionKey = `${selectionKey}:imported`;
+  const selectedImportedIds = new Set((selections[importedSelectionKey] ?? []).filter((id) => !coveredIdSet.has(id)));
   const selectableRows = rows.filter((row) => row.status === "pending" || retryableIdSet.has(row.sourceId));
   const lorebookImportSelectionKey = `${selectionKey}:lorebook-import`;
   const lorebookRefreshSelectionKey = `${selectionKey}:lorebook-refresh`;
@@ -831,7 +847,10 @@ export default function SourcesWorkspace({
   const activeFlatSelectedIds = activeFlatRows
     .filter((row) => activeFlatSelection.has(row.sourceId))
     .map((row) => row.sourceId);
-  const activeFlatAllSelected = activeFlatRows.length > 0 && activeFlatSelectedIds.length === activeFlatRows.length;
+  const activeFlatTickable = activeFlatRows.filter(
+    (row) => row.status !== "covered" || retryableIdSet.has(row.sourceId),
+  ).length;
+  const activeFlatAllSelected = activeFlatTickable > 0 && activeFlatSelectedIds.length === activeFlatTickable;
   const focusedFlatDetail =
     sourceDetailsData?.details.find((detail) => detail.sourceId === focusedFlatSourceId) ?? null;
   const openLorebookEntry = selectedLorebook?.entries.find((entry) => entry.id === openLorebookEntryId);
@@ -1593,7 +1612,7 @@ export default function SourcesWorkspace({
           className={`group flex items-start gap-2 p-3 ${open ? "bg-[var(--primary)]/10" : ""}`}
           onClick={() => setFocusedFlatSourceId(open ? null : row.sourceId)}
         >
-          {ready || selectionMode ? (
+          {ready || (selectionMode && row.status !== "covered") ? (
             <label className={sourceCheckboxHitClass} onClick={(event) => event.stopPropagation()}>
               <input
                 type="checkbox"
@@ -1656,6 +1675,14 @@ export default function SourcesWorkspace({
               >
                 {sourceStatusLabel(row, localizeUi)}
               </Chip>
+              {row.hiddenFromAI ? (
+                <Chip
+                  data-ltm-source-hidden
+                  className={`text-[0.625rem] font-semibold uppercase ${range ? "shrink-0 whitespace-nowrap" : ""}`}
+                >
+                  {localizeUi("ui.longTermMemory.sourcesworkspace.hiddenFromAi")}
+                </Chip>
+              ) : null}
             </span>
             <span className="mt-1 block truncate text-xs text-[var(--muted-foreground)]" data-ltm-source-meta>
               {metaParts.length ? metaParts.join(" · ") : row.summary}
@@ -1770,6 +1797,18 @@ export default function SourcesWorkspace({
                   <FileInput aria-hidden="true" size="0.75rem" />
                   {localizeUi("ui.longTermMemory.sourcesworkspace.importValue1", { value1: row.title })}
                 </Button>
+              ) : row.status === "covered" ? (
+                <Button
+                  {...importActionProps}
+                  {...destinationWait()}
+                  onClick={() => {
+                    if (currentDestinationScope) void runImport([row.sourceId]);
+                  }}
+                  data-ltm-source-action="import"
+                >
+                  <FileInput aria-hidden="true" size="0.75rem" />
+                  {localizeUi("ui.longTermMemory.sourcesworkspace.importValue1", { value1: row.title })}
+                </Button>
               ) : row.status === "imported" ? (
                 <>
                   <Button
@@ -1816,6 +1855,15 @@ export default function SourcesWorkspace({
                   onManage={(id, title, operation, trigger) => openSourceOperation({ id, title, operation }, trigger)}
                 />
               </>
+            ) : row.status === "covered" ? (
+              <button
+                type="button"
+                data-ltm-source-covered-by={row.coveredBy.noteId}
+                className="inline-flex min-h-11 items-center text-left text-xs font-semibold text-[var(--primary)] underline underline-offset-2"
+                onClick={() => onOpenMemory?.(row.coveredBy.noteId)}
+              >
+                {localizeUi("ui.longTermMemory.sourcesworkspace.coveredByValue1", { value1: row.coveredBy.title })}
+              </button>
             ) : null}
           </section>
         ) : null}
@@ -1843,7 +1891,11 @@ export default function SourcesWorkspace({
       hint={hint}
     />
   );
-  const importAllNewIds = selectableRows.slice(0, 100).map((row) => row.sourceId);
+  // A row of messages the user hid by hand is ticked on purpose, so Import all new leaves it out.
+  const importAllNewIds = selectableRows
+    .filter((row) => !row.hiddenFromAI)
+    .slice(0, 100)
+    .map((row) => row.sourceId);
 
   // Notes whose source is gone. Keeping one needs no action; Remove goes through the delete workbench.
   const outdatedNotes = (source === "lorebooks" ? lorebookPreviewData?.outdated : previewData?.outdated) ?? [];
@@ -2744,14 +2796,26 @@ export default function SourcesWorkspace({
               selectionMode={selectionMode}
               onToggleSelection={() => void toggleSelectionMode()}
               top={
-                source === "messages" && summaryCheck.data?.totals.matches ? (
-                  <p className="text-xs text-[var(--muted-foreground)]" data-ltm-messages-summary-hint>
-                    {localizeUi("ui.longTermMemory.sourcesworkspace.chatAlsoHasSummaries")}
-                  </p>
+                source === "messages" ? (
+                  <>
+                    {summaryCheck.data?.totals.matches ? (
+                      <p className="text-xs text-[var(--muted-foreground)]" data-ltm-messages-summary-hint>
+                        {localizeUi("ui.longTermMemory.sourcesworkspace.chatAlsoHasSummaries")}
+                      </p>
+                    ) : null}
+                    {handHiddenChatId ? (
+                      <HandHiddenMessages
+                        chatId={handHiddenChatId}
+                        locked={Boolean(activeSourceTask)}
+                        fallbackFocusRef={sourceSearchRef}
+                      />
+                    ) : null}
+                  </>
                 ) : undefined
               }
               query={sourceQuery}
               onQueryChange={setSourceQuery}
+              searchRef={sourceSearchRef}
               filterStart={
                 source === "messages" && branchChats.length > 1 ? (
                   <label className="flex min-h-11 items-center gap-2 text-xs font-medium">
@@ -2809,7 +2873,7 @@ export default function SourcesWorkspace({
                         value1: localizeUi("ui.longTermMemory.sourcesworkspace.sourceParts"),
                       })}
                       checked={activeFlatAllSelected}
-                      disabled={sourceStatusFilter === "all" || activeFlatRows.length === 0}
+                      disabled={sourceStatusFilter === "all" || activeFlatTickable === 0}
                       onChange={(event) =>
                         setSelections((current) => ({
                           ...current,

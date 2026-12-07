@@ -16,6 +16,8 @@ import {
   type LtmNote,
   type LtmScope,
   type LtmSourceProvenance,
+  type LtmStoryTime,
+  type LtmStoryTimePoint,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import {
   getLtmScopeChatIds,
@@ -33,13 +35,20 @@ import {
   getLtmChatDisplayName,
   isLtmSourceSharedWithChat,
   ltmSourceLastMessageNumber,
+  ltmSourceMessageRange,
   parseLtmChatMetadata,
   sharedLtmMessageCounts,
 } from "../identity/chat-scope.js";
 import { DEFAULT_LTM_IMPORTED_SOURCE_MODE } from "../../../../../shared/src/features/agents/long-term-memory/constants.js";
 import { resolveLtmChatMemories } from "../../../../../shared/src/features/agents/long-term-memory/runtime-settings.js";
 import { nowIso } from "../ltm-utils.js";
-import { getPackagePersistence, getPackageResources, logger, resolvePackageLanguageModel } from "../package-runtime.js";
+import {
+  getPackagePersistence,
+  getPackageResources,
+  logger,
+  resolvePackageLanguageModel,
+  type PackageGameState,
+} from "../package-runtime.js";
 import { processLongTermMemorySourceBatch, type ImportedSourceItem } from "../extraction/source-processing.js";
 import { getLtmExtractionConfig } from "../extraction/extraction-config.js";
 import {
@@ -47,9 +56,11 @@ import {
   extractionFingerprintForLtmSourceNote,
   extractionFingerprintsMatchSourceText,
   isLtmSourceExtractionFingerprintCurrent,
+  textHashForLtmSourceMaterial,
 } from "../extraction/source-hash.js";
 import { inferSourceProvenance, sourceNoteIdForProvenance } from "./source-identity.js";
 import { LongTermMemoryStorage } from "../persistence/storage.js";
+import { mergeStoryTime } from "../persistence/story-time.js";
 import { LongTermMemoryDraftStore } from "../drafts/draft-store.js";
 import {
   ltmSetMessagesHiddenFromAI,
@@ -73,10 +84,19 @@ type Candidate = {
   // Chats whose history holds this chat_transcript piece, set when identical branch pieces merge.
   branchChatIds?: string[];
   title: string;
-  // Chat Messages pieces only; the title string stays the source note title.
+  // Chat Messages pieces and numbered chat summaries; the title string stays the source note title.
   messageRange?: { chatName: string; first: number; last: number };
-  // Chat Messages pieces only: the ids of the messages the piece reads.
+  // Chat Messages pieces only: the ids of the messages the piece reads, and the runs of message numbers they hold.
   messageIds?: string[];
+  ranges?: Array<[number, number]>;
+  splitMessage?: true;
+  // A Chat Messages piece of messages the user hid from the AI by hand: listed unticked, never taken by background import.
+  hiddenFromAI?: true;
+  // Chat Messages pieces and numbered chat summaries: the chat and its messages, for the story date at import. A
+  // summary reads the messages only if it is imported, so it carries a loader.
+  storyTimeChat?: { chat: StoryTimeChat; messages: TranscriptMessage[] | (() => Promise<TranscriptMessage[]>) };
+  // Chat summaries: the entry the story date comes from.
+  summaryEntry?: ReturnType<typeof summaries>[number];
   // Chat Summaries without a numbered range: the label is the range text from the title.
   summaryRange?: { chatName: string; label: string };
   sourceText: string;
@@ -188,63 +208,265 @@ function chunks(value: string, cap = 24_000) {
   return result;
 }
 type TranscriptMessage = Awaited<ReturnType<ReturnType<typeof getPackagePersistence>["listMessages"]>>[number];
-type TranscriptPiece = { entryId: string; first: number; last: number; content: string; messageIds: string[] };
+// The user hid it from the AI themselves, not a summary, a branch or this package.
+function hiddenByHand(extra: unknown) {
+  const value = object(extra);
+  return value.hiddenFromAI === true && value.visibilityManual === true;
+}
+// Each message's name in a piece, from the characters of these chats.
+async function transcriptSpeaker(chats: Array<{ characterIds: unknown }>) {
+  const ids = [...new Set(chats.flatMap((chat) => normalizeLtmChatCharacterIds(chat.characterIds)))],
+    names = new Map(
+      (ids.length ? await getPackageResources().listCharacters(ids) : []).map((row) => [
+        row.id,
+        text(object(row.data).name),
+      ]),
+    );
+  return (message: TranscriptMessage) =>
+    message.role === "user"
+      ? text(object(object(message.extra).personaSnapshot).name) || "User"
+      : message.role === "assistant"
+        ? names.get(message.characterId ?? "") || "Assistant"
+        : message.role === "narrator"
+          ? "Narrator"
+          : "System";
+}
+// A message's text as a piece holds it. One longer than the piece size is cut into parts.
+function transcriptLine(message: TranscriptMessage, speaker: (message: TranscriptMessage) => string) {
+  return `${speaker(message)}: ${text(message.content)}`;
+}
+type TranscriptPiece = {
+  entryId: string;
+  first: number;
+  last: number;
+  /** The runs of message numbers the piece holds, first to last. */
+  ranges: Array<[number, number]>;
+  content: string;
+  messageIds: string[];
+  /** One part of a message too long for a piece. The parts share its number. */
+  split?: true;
+};
+// Names only the message numbers the piece holds. A list too long for a title ends at a whole range, never inside a number.
+export function pieceTitle(
+  chatName: string,
+  { first, last, ranges }: Pick<TranscriptPiece, "first" | "last" | "ranges">,
+) {
+  const held = ranges.map(([from, to]) => (from === to ? `${from}` : `${from}-${to}`)).join(", "),
+    title = `${chatName}, ${first === last ? "message" : "messages"} ${held}`;
+  // One range keeps the plain cut it always had, so a saved title does not change.
+  if (title.length <= 240 || ranges.length === 1) return title.slice(0, 240);
+  const cut = title.slice(0, 238),
+    end = cut.lastIndexOf(", ");
+  if (end > chatName.length) return `${cut.slice(0, end)}, …`;
+  const space = title.lastIndexOf(" ", 240);
+  return title.slice(0, space > chatName.length ? space : 240);
+}
 // A piece is named by its first message, so new messages only grow or follow the last piece and earlier pieces keep
 // their ids and text. Numbers count every message, hidden ones too, so they match the chat's message numbers. Memories
 // reach every character, so like the Engine's own memory this reads the public content, never agentContent with its
-// whispers, and skips messages hidden from the AI or from some characters. isStart names the first messages of pieces
-// already imported: each starts its piece again, so an edit or deletion before it can't re-cut and orphan it. One now
-// hidden still names the piece its next visible message starts. A message this package hid (owned) still counts, so
-// its piece keeps its text, until the user hides or shows it by hand.
+// whispers. A message hidden from the AI is read like a visible one, whoever hid it, so the summarised start of a chat
+// and a branch's copies of it are offered. One the user hid by hand (visibilityManual) stays out of those pieces and
+// goes into its own, named "hidden:" plus its first message and marked hidden, so it is offered but never taken
+// unasked. A hidden piece holds one unbroken run: a readable message between two hand-hidden ones ends it, and runs
+// are never merged. Messages hidden from only some characters, and command-only ones, are skipped, and so are the hidden
+// messages in `foreign`: a branch's copies that its parent's imported piece hid, which stay that piece's. isStart names
+// the first messages of pieces already imported: each starts its piece again, so an edit or deletion before it can't
+// re-cut and orphan it. One now skipped still names the piece its next readable message starts.
 export function transcriptPieces(
   messages: TranscriptMessage[],
   speaker: (message: TranscriptMessage) => string,
   isStart: (messageId: string) => boolean = () => false,
   cap: number = CHAT_PIECE_CHARS.standard,
-  owned: ReadonlySet<string> = new Set(),
+  foreign: ReadonlySet<string> = new Set(),
 ) {
-  const pieces: TranscriptPiece[] = [];
-  let current: TranscriptPiece | undefined, start: string | undefined;
-  for (const [index, message] of messages.entries()) {
-    if (isStart(message.id)) {
-      if (current) pieces.push(current);
+  const pieces: Array<TranscriptPiece & { hidden?: true }> = [];
+  for (const hidden of [false, true]) {
+    const prefix = hidden ? "hidden:" : "";
+    let current: TranscriptPiece | undefined, start: string | undefined;
+    const push = (piece: TranscriptPiece) => pieces.push(hidden ? { ...piece, hidden } : piece);
+    for (const [index, message] of messages.entries()) {
+      if (isStart(`${prefix}${message.id}`)) {
+        if (current) push(current);
+        current = undefined;
+        start = message.id;
+      }
+      const extra = object(message.extra);
+      if (extra.commandOnly === true || (extra.hiddenFromAI === true && foreign.has(message.id))) continue;
+      if (Array.isArray(extra.hiddenFromAICharacterIds) && extra.hiddenFromAICharacterIds.length) continue;
+      const body = text(message.content);
+      if ((extra.hiddenFromAI === true && extra.visibilityManual === true) !== hidden) {
+        // A readable message between two hand-hidden ones ends the hidden run, so a hidden piece never jumps over it.
+        if (hidden && body && current) {
+          push(current);
+          current = undefined;
+        }
+        continue;
+      }
+      if (!body) continue;
+      const number = index + 1,
+        line = transcriptLine(message, speaker);
+      if (!start && current && current.content.length + 2 + line.length <= cap) {
+        current.content += `\n\n${line}`;
+        const run = current.ranges.at(-1)!;
+        if (run[1] === number - 1) run[1] = number;
+        else current.ranges.push([number, number]);
+        current.last = number;
+        current.messageIds.push(message.id);
+        continue;
+      }
+      if (current) push(current);
       current = undefined;
-      start = message.id;
-    }
-    const extra = object(message.extra),
-      ownHide = owned.has(message.id) && extra.visibilityManual !== true;
-    if ((extra.hiddenFromAI === true && !ownHide) || extra.commandOnly === true) continue;
-    if (Array.isArray(extra.hiddenFromAICharacterIds) && extra.hiddenFromAICharacterIds.length) continue;
-    const body = text(message.content);
-    if (!body) continue;
-    const number = index + 1,
-      line = `${speaker(message)}: ${body}`;
-    if (!start && current && current.content.length + 2 + line.length <= cap) {
-      current.content += `\n\n${line}`;
-      current.last = number;
-      current.messageIds.push(message.id);
-      continue;
-    }
-    if (current) pieces.push(current);
-    current = undefined;
-    const entryId = start ?? message.id;
-    start = undefined;
-    if (line.length <= cap) current = { entryId, first: number, last: number, content: line, messageIds: [message.id] };
-    else
-      for (const [part, content] of chunks(line, cap).entries())
-        pieces.push({
-          entryId: part ? `${entryId}:part:${part + 1}` : entryId,
+      const entryId = `${prefix}${start ?? message.id}`;
+      start = undefined;
+      if (line.length <= cap)
+        current = {
+          entryId,
           first: number,
           last: number,
-          content,
+          ranges: [[number, number]],
+          content: line,
           messageIds: [message.id],
-        });
+        };
+      else
+        for (const [part, content] of chunks(line, cap).entries())
+          push({
+            entryId: part ? `${entryId}:part:${part + 1}` : entryId,
+            first: number,
+            last: number,
+            ranges: [[number, number]],
+            content,
+            messageIds: [message.id],
+            split: true,
+          });
+    }
+    if (current) push(current);
   }
-  if (current) pieces.push(current);
   return pieces;
+}
+
+type StoryTimeChat = { id: string; mode: string; metadata: unknown };
+/** What the Engine saved about time in one chat, read once per chat for stampPieceStoryTime. */
+export type LtmChatStoryTimeSources = {
+  mode: LtmMode;
+  // The chat's messages in order, the newest last.
+  messages: readonly TranscriptMessage[];
+  // World State snapshots in message order; without listGameStates, only the newest one.
+  gameStates: readonly PackageGameState[];
+  // The Game mode clock, which stands at the chat's newest message.
+  gameTime?: { day: number; hour: number; minute: number };
+};
+
+export async function loadChatStoryTimeSources(
+  chat: StoryTimeChat,
+  messages: readonly TranscriptMessage[],
+): Promise<LtmChatStoryTimeSources> {
+  const mode = ltmModeForChatMode(chat.mode);
+  if (mode === "conversation") return { mode, messages, gameStates: [] };
+  let rows: unknown = [];
+  try {
+    const persistence = getPackagePersistence();
+    rows = persistence.listGameStates
+      ? await persistence.listGameStates(chat.id)
+      : [await persistence.getGameState?.(chat.id)];
+  } catch (error) {
+    // A story date is extra: the piece still imports, undated.
+    logger.warn("[ltm] Could not read the World State of chat %s: %s", chat.id, String(error));
+  }
+  // A snapshot counts only for the swipe its message shows now (the newest one can belong to a swiped-away reply),
+  // and a malformed row is skipped rather than failing the piece's write.
+  const activeSwipes = new Map(messages.map((message) => [message.id, message.activeSwipeIndex])),
+    gameStates = (Array.isArray(rows) ? rows : []).filter((row): row is PackageGameState => {
+      const { messageId, swipeIndex, date, time } = object(row);
+      return (
+        typeof messageId === "string" &&
+        activeSwipes.get(messageId) === swipeIndex &&
+        [date, time].every((value) => value === null || typeof value === "string")
+      );
+    });
+  const clock = object(parseLtmChatMetadata(chat.metadata).gameTime),
+    { day, hour, minute } = clock,
+    whole = (value: unknown, min: number, max: number): value is number =>
+      Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
+  return {
+    mode,
+    messages,
+    gameStates,
+    ...(mode === "game" && whole(day, 0, 1_000_000) && whole(hour, 0, 23) && whole(minute, 0, 59)
+      ? { gameTime: { day, hour, minute } }
+      : {}),
+  };
+}
+
+const pad2 = (value: number) => String(value).padStart(2, "0");
+function storyTimeText(value: string | null | undefined, max: number) {
+  const clean = value?.replace(/\s+/gu, " ").trim().slice(0, max).trimEnd();
+  return clean || undefined;
+}
+function storyTimePoint(
+  date: string | null | undefined,
+  time: string | null | undefined,
+): LtmStoryTimePoint | undefined {
+  const point = { date: storyTimeText(date, 120), time: storyTimeText(time, 80) };
+  return point.date || point.time
+    ? { ...(point.date ? { date: point.date } : {}), ...(point.time ? { time: point.time } : {}) }
+    : undefined;
+}
+// ponytail: real dates use the server's clock zone, which is the user's own on a local install. Upgrade path: the
+// user's zone from the client.
+function realTimePoint(createdAt: string) {
+  const at = new Date(createdAt);
+  if (Number.isNaN(at.getTime())) return undefined;
+  return {
+    date: `${at.getFullYear()}-${pad2(at.getMonth() + 1)}-${pad2(at.getDate())}`,
+    time: `${pad2(at.getHours())}:${pad2(at.getMinutes())}`,
+  };
+}
+
+/**
+ * A chat piece's story date from what the Engine saved for the piece's own messages, with no model call. Conversation:
+ * the real date of its first message (and of its last when the day differs). Roleplay and Game: the first and last
+ * World State date or time saved on its messages. Game without those: the game clock, only for the piece holding the
+ * chat's newest message, since the clock stands there. Otherwise undefined: a piece is never dated from another one.
+ */
+export function stampPieceStoryTime(
+  piece: { messageIds: readonly string[]; sourceText: string },
+  sources: LtmChatStoryTimeSources,
+): LtmStoryTime | undefined {
+  const ids = new Set(piece.messageIds),
+    sourceHash = textHashForLtmSourceMaterial({ sourceText: piece.sourceText }),
+    dated = (
+      points: LtmStoryTimePoint[],
+      origin: LtmStoryTime["origin"],
+      sameEnd: (end: LtmStoryTimePoint) => boolean,
+    ) => {
+      const start = points[0],
+        end = points.at(-1);
+      return start && end ? { start, ...(sameEnd(end) ? {} : { end }), origin, sourceHash } : undefined;
+    };
+  if (sources.mode === "conversation") {
+    const points = sources.messages.flatMap((message) =>
+      ids.has(message.id) ? (realTimePoint(message.createdAt) ?? []) : [],
+    );
+    return dated(points, "message_time", (end) => end.date === points[0]?.date);
+  }
+  const points = sources.gameStates.flatMap((row) =>
+    ids.has(row.messageId) ? (storyTimePoint(row.date, row.time) ?? []) : [],
+  );
+  if (points.length) return dated(points, "world_state", (end) => isDeepStrictEqual(end, points[0]));
+  const newest = sources.messages.at(-1),
+    clock = sources.gameTime;
+  if (!clock || !newest || !ids.has(newest.id)) return undefined;
+  return {
+    start: { date: `Day ${clock.day}`, time: `${pad2(clock.hour)}:${pad2(clock.minute)}` },
+    origin: "game_clock",
+    sourceHash,
+  };
 }
 function boundedId(value: string, prefix: string) {
   return value.length <= 120 ? value : `${prefix}_${hash(value, 32)}`;
+}
+function isoDay(date: Date) {
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
 }
 function conversationDate(value: string) {
   const match = value.match(/^(\d{2})\.(\d{2})\.(\d{4})$/u);
@@ -254,6 +476,21 @@ function conversationDate(value: string) {
   return date.getFullYear() === Number(year) && date.getMonth() === Number(month) - 1 && date.getDate() === Number(day)
     ? date
     : null;
+}
+/** A Conversation day summary's own day; a week summary's seven days, from the Monday its key names. */
+function conversationSummaryStoryTime(
+  entry: { id: string; range: string },
+  sourceText: string,
+): LtmStoryTime | undefined {
+  const first = conversationDate(entry.range);
+  if (!first) return undefined;
+  const last = new Date(first.getFullYear(), first.getMonth(), first.getDate() + 6);
+  return {
+    start: { date: isoDay(first) },
+    ...(entry.id.startsWith("week:") ? { end: { date: isoDay(last) } } : {}),
+    origin: "message_time",
+    sourceHash: textHashForLtmSourceMaterial({ sourceText }),
+  };
 }
 function conversationSummaryEntries(raw: unknown, kind: "day" | "week") {
   return Object.entries(object(raw))
@@ -387,6 +624,22 @@ export function summaries(
       : [];
   return [...ordinary, ...sessions];
 }
+/**
+ * The Engine's story date for a chat summary entry, or undefined: a Conversation day or week summary takes its own days,
+ * a numbered summary takes the date of the messages it covers, and a summary with no range stays undated.
+ */
+export function stampSummaryStoryTime(
+  entry: ReturnType<typeof summaries>[number],
+  sourceText: string,
+  sources: LtmChatStoryTimeSources | undefined,
+): LtmStoryTime | undefined {
+  if (entry.origin === "conversation_summary") return conversationSummaryStoryTime(entry, sourceText);
+  if (!sources || entry.first === undefined || entry.last === undefined) return undefined;
+  const messages = sources.messages.slice(entry.first - 1, entry.last);
+  return messages.length === entry.last - entry.first + 1
+    ? stampPieceStoryTime({ messageIds: messages.map((message) => message.id), sourceText }, sources)
+    : undefined;
+}
 function mode(candidate: Candidate, value?: LtmMode, availabilityModes?: LtmMode[]) {
   const modes =
     availabilityModes && availabilityModes.length > 0 ? availabilityModes : value ? [value] : candidate.modes;
@@ -438,7 +691,15 @@ function candidateVisibleInScope(candidate: Candidate, scope: LtmScope | undefin
   return matchesScope(candidate, scope);
 }
 
-function resolvePreviewCandidates(rows: Candidate[], matchExisting: (row: Candidate) => LtmNote | undefined) {
+function resolvePreviewCandidates(
+  rows: Candidate[],
+  matchExisting: (row: Candidate) => LtmNote | undefined,
+  inherited: ReadonlySet<string>,
+) {
+  const rank = (row: Candidate) => {
+    const note = matchExisting(row);
+    return note ? (inherited.has(note.id) ? 2 : 1) : 0;
+  };
   const resolved = new Map<string, Candidate>();
   const branchChatIds = new Map<string, Set<string>>();
   for (const row of rows) {
@@ -446,7 +707,8 @@ function resolvePreviewCandidates(rows: Candidate[], matchExisting: (row: Candid
     // distinct chat ids; keep the first identical chat-summary candidate so
     // shared branch summaries do not repeat in the Sources preview, preferring
     // an already-imported sibling so the row reflects imported state instead of
-    // offering a duplicate import. A branch copies messages under new ids, so
+    // offering a duplicate import, and over that the sibling whose note the
+    // picked branch records. A branch copies messages under new ids, so
     // identical message pieces match by the chat group instead.
     const key =
       row.provenance.kind === "chat_summary"
@@ -455,7 +717,7 @@ function resolvePreviewCandidates(rows: Candidate[], matchExisting: (row: Candid
           ? `chat_transcript\0${getLtmScopeGroupIds(row.scope)[0] ?? row.provenance.sourceId}\0${row.sourceText}`
           : row.sourceId;
     const previous = resolved.get(key);
-    if (!previous || (!matchExisting(previous) && matchExisting(row))) resolved.set(key, row);
+    if (!previous || rank(row) > rank(previous)) resolved.set(key, row);
     if (row.provenance.kind === "chat_transcript")
       branchChatIds.set(key, (branchChatIds.get(key) ?? new Set()).add(row.provenance.sourceId));
   }
@@ -674,6 +936,16 @@ async function candidates(
           ...(entry.first !== undefined && entry.last !== undefined
             ? { messageRange: { chatName: chatDisplayName.slice(0, 240), first: entry.first, last: entry.last } }
             : { summaryRange: { chatName: chatDisplayName.slice(0, 240), label: entry.range.slice(0, 80) } }),
+          summaryEntry: entry,
+          // A numbered summary is dated from the Engine's data for its messages, read once per chat if imported.
+          ...(entry.first !== undefined
+            ? {
+                storyTimeChat: {
+                  chat,
+                  messages: () => getPackagePersistence().listMessages(chat.id),
+                },
+              }
+            : {}),
           sourceText: entry.content,
           sourceNoteId: sourceNoteIdForProvenance(provenance),
           legacySourceNoteIds: legacy,
@@ -698,47 +970,40 @@ async function candidates(
   }
   if (request.source === "messages") {
     const chats = await requestedChats(request),
-      characterIds = [...new Set(chats.flatMap((chat) => normalizeLtmChatCharacterIds(chat.characterIds)))],
-      characterNames = new Map(
-        (characterIds.length ? await getPackageResources().listCharacters(characterIds) : []).map((row) => [
-          row.id,
-          text(object(row.data).name),
-        ]),
-      );
+      speaker = await transcriptSpeaker(chats);
     for (const chat of chats) {
       const scope = resolveChatLtmScope(chat);
       // Callers drop out-of-scope chat rows anyway; skipping them here avoids reading every chat's messages.
       if (request.sourceScope && !matchesChatSummaryScope(scope, request.sourceScope)) continue;
       const chatMode = ltmModeForChatMode(chat.mode),
-        chatDisplayName = getLtmChatDisplayName(chat) || "Chat",
-        speaker = (message: TranscriptMessage) =>
-          message.role === "user"
-            ? text(object(object(message.extra).personaSnapshot).name) || "User"
-            : message.role === "assistant"
-              ? characterNames.get(message.characterId ?? "") || "Assistant"
-              : message.role === "narrator"
-                ? "Narrator"
-                : "System";
+        chatDisplayName = getLtmChatDisplayName(chat) || "Chat";
       const starts = pieces?.starts.get(chat.id),
         cap = pieces?.sizes.get(chat.id) ?? pieces?.size ?? CHAT_PIECE_CHARS.standard;
-      let previousPiece: Candidate["previousPiece"];
+      // Hand-hidden pieces follow the normal ones and chain among themselves, so neither borrows the other's tail.
+      let previousPiece: Candidate["previousPiece"], previousHidden: Candidate["previousPiece"];
+      const storyTimeChat = { chat, messages: await getPackagePersistence().listMessages(chat.id) };
       for (const piece of transcriptPieces(
-        await getPackagePersistence().listMessages(chat.id),
+        storyTimeChat.messages,
         speaker,
         (messageId) => starts?.has(boundedId(messageId, "message")) === true,
         cap,
-        pieces?.owned.get(chat.id),
+        pieces?.foreign.get(chat.id),
       )) {
-        const entryId = boundedId(piece.entryId, "message"),
+        const before = piece.hidden ? previousHidden : previousPiece,
+          entryId = boundedId(piece.entryId, "message"),
           provenance = { kind: "chat_transcript" as const, sourceId: chat.id, entryId },
           range = piece.first === piece.last ? `${piece.first}` : `${piece.first}-${piece.last}`,
-          title = `${chatDisplayName}, ${piece.first === piece.last ? "message" : "messages"} ${range}`.slice(0, 240);
+          title = pieceTitle(chatDisplayName, piece);
         result.push({
           sourceId: boundedId(`${chat.id}:messages:${entryId}`, `${chat.id.slice(0, 60)}:messages`),
           previewOrder: `${chat.id}\0${String(piece.first).padStart(8, "0")}\0${entryId}`,
           title,
           messageRange: { chatName: chatDisplayName.slice(0, 240), first: piece.first, last: piece.last },
           messageIds: piece.messageIds,
+          ranges: piece.ranges,
+          ...(piece.split ? { splitMessage: true as const } : {}),
+          ...(piece.hidden ? { hiddenFromAI: true as const } : {}),
+          storyTimeChat,
           sourceText: piece.content,
           sourceNoteId: sourceNoteIdForProvenance(provenance),
           legacySourceNoteIds: [],
@@ -758,12 +1023,14 @@ async function candidates(
           extractionMode: chatMode,
           mutationCount: 1,
           summary: `Import ${title}`,
-          ...(previousPiece ? { previousPiece } : {}),
+          ...(before ? { previousPiece: before } : {}),
         });
-        previousPiece = {
+        const last = {
           sourceNoteId: sourceNoteIdForProvenance(provenance),
           tail: piece.content.slice(-CHAT_PIECE_TAIL_CHARS),
         };
+        if (piece.hidden) previousHidden = last;
+        else previousPiece = last;
       }
     }
   }
@@ -831,9 +1098,9 @@ async function existingMatcher(storage: LongTermMemoryStorage) {
 
 // Each chat's piece starts and size. A chat with imported pieces keeps their size. A branch copies its parent's messages
 // under new ids, so one never imported takes its chat group's size and its shared pieces still match the parent's.
-// Other chats cut at the Chat import detail setting's size. Only a messages source reads chats or the setting. owned
-// holds each chat's messages this package hid for its own pieces, which still count toward them; a branch's copies
-// recorded under its parent's piece stay out of the branch's pieces, as when the copy was not recorded.
+// Other chats cut at the Chat import detail setting's size. Only a messages source reads chats or the setting. foreign
+// holds each chat's messages recorded under another chat's source note: a branch's copies hidden for its parent's
+// piece stay out of the branch's pieces, as when the copy was not recorded.
 async function chatPieces(
   source: LtmInteropPreviewRequest["source"],
   matchExisting: Awaited<ReturnType<typeof existingMatcher>>,
@@ -858,17 +1125,71 @@ async function chatPieces(
     starts: matchExisting.pieceStarts,
     sizes,
     size: CHAT_PIECE_CHARS[(await getLtmExtractionConfig(root)).chatImportDetail],
-    owned: new Map(
+    foreign: new Map(
       Object.entries(await readLtmHiddenMessages(root)).map(([chatId, notes]) => [
         chatId,
         new Set(
-          Object.entries(notes).flatMap(([noteId, ids]) =>
-            (sourceChatOf.get(noteId) ?? chatId) === chatId ? ids : [],
-          ),
+          Object.entries(notes).flatMap(([noteId, ids]) => {
+            const owner = sourceChatOf.get(noteId);
+            return owner && owner !== chatId ? ids : [];
+          }),
         ),
       ]),
     ),
   };
+}
+
+const HAND_HIDDEN_PREVIEW_CHARS = 280;
+/**
+ * Every message the user hid by hand in the chat, as the unbroken runs the Sources rows show them in, each whole (no
+ * size cut), so the dialog can unhide any of them: a blank one, or one also hidden from some characters, is listed
+ * though no row holds it. A run ends at a readable message, as in transcriptPieces; command-only, blank and
+ * partly hidden messages do not end it, and a branch's hidden copies that stay its parent's piece (`foreign`) are
+ * neither listed nor ending a run. Each run carries a preview line per message (number, sender, public text cut to
+ * HAND_HIDDEN_PREVIEW_CHARS); `full` is a run's first message id, which returns only that run with each message whole.
+ * Read-only: unhiding is the user's click in the client.
+ */
+export async function handHiddenRuns(root: string, chat: { id: string; characterIds: unknown }, full?: string) {
+  const chatId = chat.id;
+  const [messages, pieces, speaker] = await Promise.all([
+    getPackagePersistence().listMessages(chatId),
+    existingMatcher(new LongTermMemoryStorage(root)).then((matchExisting) =>
+      chatPieces("messages", matchExisting, root),
+    ),
+    transcriptSpeaker([chat]),
+  ]);
+  const foreign = pieces?.foreign.get(chatId);
+  const runs: Array<{
+    first: number;
+    last: number;
+    messageIds: string[];
+    messages: Array<{ number: number; name: string; text: string; cut: boolean }>;
+  }> = [];
+  let current: (typeof runs)[number] | undefined;
+  for (const [index, message] of messages.entries()) {
+    const extra = object(message.extra);
+    if (extra.hiddenFromAI === true && foreign?.has(message.id)) continue;
+    if (extra.hiddenFromAI === true && extra.visibilityManual === true) {
+      if (!current) runs.push((current = { first: index + 1, last: index + 1, messageIds: [], messages: [] }));
+      current.last = index + 1;
+      current.messageIds.push(message.id);
+      // Public content only, never agentContent. The list collapses whitespace and cuts; `full` keeps the line breaks.
+      const body = full ? text(message.content) : text(message.content).replace(/\s+/g, " "),
+        cut = !full && body.length > HAND_HIDDEN_PREVIEW_CHARS;
+      current.messages.push({
+        number: index + 1,
+        name: speaker(message),
+        text: cut ? `${body.slice(0, HAND_HIDDEN_PREVIEW_CHARS).replace(/[\ud800-\udbff]$/, "")}…` : body,
+        cut,
+      });
+    } else if (
+      text(message.content) &&
+      extra.commandOnly !== true &&
+      !(Array.isArray(extra.hiddenFromAICharacterIds) && extra.hiddenFromAICharacterIds.length)
+    )
+      current = undefined;
+  }
+  return full ? runs.filter((run) => run.messageIds[0] === full) : runs;
 }
 
 // Mirrors the Engine's normalizeSummaryTailMessages, except that unset keeps the Memory Settings tail (10 by default),
@@ -1172,10 +1493,7 @@ export async function hideImportedChatMessages(root: string, chatIds?: Iterable<
         for (const row of await candidates({ source: "messages", chatId }, undefined, pieces)) {
           if (row.provenance.sourceId !== chatId) continue;
           const note = matchExisting(row),
-            current =
-              note?.status === "active" &&
-              !reviewing.has(note.id) &&
-              sourceFingerprintCurrent(note.extractionFingerprint, candidateFingerprintForNote(row, note));
+            current = note?.status === "active" && !reviewing.has(note.id) && sourceFingerprintCurrent(note, row);
           for (const id of row.messageIds ?? [])
             if (!current) pending.add(id);
             else if (!noteFor.has(id)) noteFor.set(id, note.id);
@@ -1285,16 +1603,15 @@ export async function branchHandHiddenTail(root: string, chat: { id: string; met
     )
       covered = Math.max(covered, ltmSourceLastMessageNumber(note) ?? 0);
   }
-  const byHand = (extra: unknown) => {
-    const value = object(extra);
-    return value.hiddenFromAI === true && value.visibilityManual === true;
-  };
   return messages
     .map((message, index) => ({ message, number: index + 1, parent: parentMessages[index] }))
     .slice(-tail)
     .filter(
       ({ message, number, parent }) =>
-        number > covered && parent?.createdAt === message.createdAt && byHand(message.extra) && byHand(parent.extra),
+        number > covered &&
+        parent?.createdAt === message.createdAt &&
+        hiddenByHand(message.extra) &&
+        hiddenByHand(parent.extra),
     )
     .map(({ message }) => message.id);
 }
@@ -1360,24 +1677,144 @@ function outdatedSourceNotes(
 }
 
 // The same source text under a new title or message range is still read: only its labels moved.
-function sourceFingerprintCurrent(
-  existing: LtmNote["extractionFingerprint"],
-  candidate: ReturnType<typeof candidateFingerprintForNote>,
-) {
-  return existing?.sourceHash === candidate.sourceHash || extractionFingerprintsMatchSourceText(existing, candidate);
+function sourceFingerprintCurrent(note: LtmNote, candidate: Candidate) {
+  const existing = note.extractionFingerprint,
+    fresh = candidateFingerprintForNote(candidate, note);
+  return (
+    existing?.sourceHash === fresh.sourceHash ||
+    extractionFingerprintsMatchSourceText(existing, fresh) ||
+    // A chat piece read before 1.6.0 has no text hash, so compare it under the title it was saved with.
+    (candidate.provenance.kind === "chat_transcript" &&
+      existing?.sourceHash ===
+        candidateFingerprintForNote({ ...candidate, title: note.title ?? candidate.title }, note).sourceHash)
+  );
 }
 
-function previewFreshness(
-  note: LtmNote,
-  candidateFingerprint: ReturnType<typeof candidateFingerprintForNote>,
-): Exclude<LtmInteropPreviewFreshness, "new"> {
+function previewFreshness(note: LtmNote, candidate: Candidate): Exclude<LtmInteropPreviewFreshness, "new"> {
   const existingFingerprint = note.extractionFingerprint;
   if (!existingFingerprint) return "extraction_incomplete";
-  if (!sourceFingerprintCurrent(existingFingerprint, candidateFingerprint)) return "source_updated";
+  if (!sourceFingerprintCurrent(note, candidate)) return "source_updated";
+  const candidateFingerprint = candidateFingerprintForNote(candidate, note);
   // The text hash only exists on newer fingerprints, so it is not part of the context.
   const { sourceHash: _existingSourceHash, textHash: _existingTextHash, ...existingContext } = existingFingerprint,
     { sourceHash: _candidateSourceHash, textHash: _candidateTextHash, ...candidateContext } = candidateFingerprint;
   return JSON.stringify(existingContext) === JSON.stringify(candidateContext) ? "current" : "context_updated";
+}
+
+/**
+ * Issue #2498: a branch copies its parent's first messages, and another chat of its conversation may already hold them
+ * as source notes. A chat summary row (or, for Chat Messages, a chat piece) with a message range and no note of its own
+ * is covered when the active, extracted source notes of one other chat of its group, all within the messages the two
+ * chats share, hold every message of it: a piece's own numbers, else its range. A piece that is part of a cut message
+ * is never covered, and a chat does not cover a message it would cut. Gives the covering note that holds the first
+ * message, by row source id.
+ */
+async function coveredRows(
+  rows: Candidate[],
+  matchExisting: Awaited<ReturnType<typeof existingMatcher>>,
+  kind: LtmSourceProvenance["kind"],
+) {
+  const covered = new Map<string, LtmNote>();
+  const open = rows.filter(
+    (row) =>
+      row.provenance.kind === kind &&
+      row.messageRange &&
+      row.scope.groupId &&
+      !row.hiddenFromAI &&
+      !row.splitMessage &&
+      !matchExisting(row),
+  );
+  if (!open.length) return covered;
+  const notesByChat = new Map<string, LtmNote[]>();
+  // A fingerprint left from an earlier text or range does not count: those messages may never have been extracted.
+  for (const { note, provenance } of matchExisting.sourceNotes)
+    if (
+      note.status === "active" &&
+      note.extractionFingerprint &&
+      isLtmSourceExtractionFingerprintCurrent(note, note.extractionFingerprint) &&
+      ltmSourceMessageRange(note)
+    )
+      notesByChat.set(provenance.sourceId, [...(notesByChat.get(provenance.sourceId) ?? []), note]);
+  if (!notesByChat.size) return covered;
+  const persistence = getPackagePersistence(),
+    chats = await persistence.listChats(),
+    listed = new Map<string, ReturnType<typeof persistence.listMessages>>(),
+    listMessages = (id: string) => {
+      if (!listed.has(id)) listed.set(id, persistence.listMessages(id));
+      return listed.get(id)!;
+    },
+    countsByChat = new Map<string, ReturnType<typeof sharedLtmMessageCounts>>(),
+    speakers = new Map<string, ReturnType<typeof transcriptSpeaker>>();
+  for (const row of open) {
+    const chatId = row.provenance.sourceId,
+      chat = chats.find((candidate) => candidate.id === chatId);
+    if (!chat?.groupId) continue;
+    const group = chats.filter((other) => other.groupId === chat.groupId && other.id !== chatId),
+      related = group.filter((other) => notesByChat.has(other.id));
+    if (!related.length) continue;
+    if (!countsByChat.has(chatId))
+      countsByChat.set(
+        chatId,
+        sharedLtmMessageCounts({
+          chatId,
+          chats: [chat, ...group],
+          otherChatIds: related.map((other) => other.id),
+          listMessages,
+        }),
+      );
+    // A chat whose messages cannot be read leaves its summaries to import instead of failing the preview.
+    const sharedMessageCounts = await countsByChat.get(chatId)!.catch(() => undefined);
+    if (!sharedMessageCounts) continue;
+    // ponytail: a covering note holds first..last of its `message_range` evidence, though its piece skipped what was
+    // hidden by hand there, and a part of a cut message names only the message's number. A chat with a hand-hidden or
+    // cut message in the wanted ranges does not cover. That reads today's marks, text and names, not the ones at import
+    // (#2553): a message unhidden or shortened there since can read as covered, and one hidden or lengthened since
+    // keeps a read row pending, as does a cut message whose every part was read. Upgrade path: store the note's runs,
+    // and the parts it read.
+    const { first, last } = row.messageRange!,
+      wanted = row.ranges ?? [[first, last]];
+    for (const other of related) {
+      if (last > (sharedMessageCounts.get(other.id) ?? 0)) continue;
+      const ranges = notesByChat
+        .get(other.id)!
+        .filter((note) => isLtmSourceSharedWithChat(note, { chatId, sharedMessageCounts }))
+        .map((note) => ({ note, ...ltmSourceMessageRange(note)! }))
+        .sort((left, right) => left.first - right.first);
+      let start: LtmNote | undefined;
+      const whole = wanted.every(([from, to]) => {
+        let next = from;
+        for (const range of ranges) {
+          if (range.first > next) break;
+          if (range.last < next) continue;
+          start ??= range.note;
+          next = range.last + 1;
+          if (next > to) return true;
+        }
+        return false;
+      });
+      if (!start || !whole) continue;
+      const otherMessages = await listMessages(other.id).catch(() => undefined);
+      if (!otherMessages) continue;
+      // Summaries are not cut by message length. The smallest size among the chat's notes decides what was cut.
+      let cutAt = Infinity;
+      if (kind === "chat_transcript") {
+        const detailed = notesByChat
+          .get(other.id)!
+          .some((note) =>
+            note.sections.source?.evidence?.includes(`${CHAT_PIECE_SIZE_EVIDENCE}${CHAT_PIECE_CHARS.detailed}`),
+          );
+        cutAt = detailed ? CHAT_PIECE_CHARS.detailed : CHAT_PIECE_CHARS.standard;
+        if (!speakers.has(other.id)) speakers.set(other.id, transcriptSpeaker([other]));
+      }
+      const speaker = await speakers.get(other.id);
+      const unread = (message: TranscriptMessage) =>
+        hiddenByHand(message.extra) || (speaker ? transcriptLine(message, speaker).length > cutAt : false);
+      if (wanted.some(([from, to]) => otherMessages.slice(from - 1, to).some(unread))) continue;
+      covered.set(row.sourceId, start);
+      break;
+    }
+  }
+  return covered;
 }
 
 function previewSample(row: Candidate, note: LtmNote | undefined) {
@@ -1390,16 +1827,26 @@ function previewSample(row: Candidate, note: LtmNote | undefined) {
     snippet: row.sourceText.length > 200 ? `${row.sourceText.slice(0, 200)}...` : row.sourceText,
     ...(row.messageRange ? { messageRange: row.messageRange } : {}),
     ...(row.summaryRange ? { summaryRange: row.summaryRange } : {}),
+    ...(row.hiddenFromAI ? { hiddenFromAI: true as const } : {}),
   };
   return note
     ? {
         ...base,
         status: "imported" as const,
-        freshness: previewFreshness(note, candidateFingerprintForNote(row, note)),
+        freshness: previewFreshness(note, row),
         existingNoteId: note.id,
         existingNoteTitle: note.title || row.title,
       }
     : { ...base, status: "pending" as const, freshness: "new" as const };
+}
+/** A summary or message row whose messages a source note of a related chat already holds (#2498). */
+function coveredSample(row: Candidate, covered: LtmNote) {
+  return {
+    ...previewSample(row, undefined),
+    status: "covered" as const,
+    freshness: "current" as const,
+    coveredBy: { noteId: covered.id, title: (covered.title || covered.id).slice(0, 240) },
+  };
 }
 function previewPage<T>(
   rows: T[],
@@ -1446,22 +1893,37 @@ function previewPage<T>(
 export async function previewPackageInterop(
   request: LtmInteropPreviewRequest,
   root: string,
+  /** `ownPiecesOnly` leaves a parent's rows out of `branchChatId`'s list: background import reads only its own chat. */
+  { ownPiecesOnly = false }: { ownPiecesOnly?: boolean } = {},
 ): Promise<LtmInteropPreviewResponse> {
   const sourceScope = requestedSourceScope(request);
   const matchExisting = await existingMatcher(new LongTermMemoryStorage(root));
   const pieces = await chatPieces(request.source, matchExisting, root);
+  const { branchChatId } = request;
+  // The imported sources whose messages the picked branch records as hidden.
+  const inherited = new Set(
+    request.source === "messages" && branchChatId && !ownPiecesOnly
+      ? Object.keys((await readLtmHiddenMessages(root))[branchChatId] ?? {})
+      : [],
+  );
   const candidateRequest = { ...request, sourceScope, includeOutOfScope: sourceScope !== undefined },
     found = await candidates(candidateRequest, undefined, pieces),
     resolved = resolvePreviewCandidates(
       found.filter((row) => candidateVisibleInScope(row, sourceScope)),
       matchExisting,
+      inherited,
     );
-  // Identical branch pieces are already merged, so a branch keeps the pieces its chat contributed to.
-  const { branchChatId } = request;
-  const rows =
-    request.source === "messages" && branchChatId
-      ? resolved.filter((row) => row.branchChatIds?.includes(branchChatId))
-      : resolved;
+  // Identical branch pieces are already merged, so a branch keeps the pieces its chat contributed to. It also keeps
+  // a parent's imported pieces whose copies it records as hidden: it produces no piece of its own for those messages.
+  let rows = resolved;
+  if (request.source === "messages" && branchChatId) {
+    const groupId = inherited.size ? (await getPackagePersistence().getChat(branchChatId))?.groupId : undefined;
+    rows = resolved.filter(
+      (row) =>
+        row.branchChatIds?.includes(branchChatId) ||
+        (groupId && getLtmScopeGroupIds(row.scope).includes(groupId) && inherited.has(matchExisting(row)?.id ?? "")),
+    );
+  }
   // Only an unfiltered first page has seen the whole source, so only it can say which notes lost theirs.
   const outdated =
     request.cursor || request.query
@@ -1477,13 +1939,21 @@ export async function previewPackageInterop(
   const page = previewPage(rows, request, request.source, (row) => row.previewOrder ?? row.sourceId);
   // ponytail: host resource APIs list complete source records; only this page gets
   // rendered previews and freshness hashes. Host-side cursors can replace the scan later.
-  const samples = page.items.map((row) => previewSample(row, matchExisting(row)));
-  const imported = rows.filter((row) => matchExisting(row)).length;
+  const covered =
+    request.source === "chats" || request.source === "messages"
+      ? await coveredRows(rows, matchExisting, request.source === "chats" ? "chat_summary" : "chat_transcript")
+      : new Map<string, LtmNote>();
+  const samples = page.items.map((row) => {
+    const note = matchExisting(row),
+      by = covered.get(row.sourceId);
+    return !note && by ? coveredSample(row, by) : previewSample(row, note);
+  });
+  const imported = rows.filter((row) => matchExisting(row) ?? covered.has(row.sourceId)).length;
   return {
     source: request.source,
     scanned: samples.length,
     draftable: samples.filter((item) => item.status === "pending").length,
-    importedCount: samples.filter((item) => item.status === "imported").length,
+    importedCount: samples.filter((item) => item.status !== "pending").length,
     samples,
     totals: { matches: rows.length, ready: rows.length - imported, imported },
     ...(outdated?.length ? { outdated } : {}),
@@ -1796,6 +2266,31 @@ export async function importPackageInterop(
       });
     }
   }
+  // Each chat's World State is read once per import.
+  const chatStoryTimeSources = new Map<string, Promise<LtmChatStoryTimeSources>>();
+  const storyTimeSources = ({ chat, messages }: NonNullable<Candidate["storyTimeChat"]>) => {
+    let sources = chatStoryTimeSources.get(chat.id);
+    if (!sources)
+      chatStoryTimeSources.set(
+        chat.id,
+        (sources = (async () =>
+          loadChatStoryTimeSources(chat, typeof messages === "function" ? await messages() : messages))()),
+      );
+    return sources;
+  };
+  // A summary's date is extra: a chat that cannot be read leaves the summary undated, and it still imports.
+  const summaryStoryTime = async (row: Candidate) => {
+    try {
+      return stampSummaryStoryTime(
+        row.summaryEntry!,
+        row.sourceText,
+        row.storyTimeChat ? await storyTimeSources(row.storyTimeChat) : undefined,
+      );
+    } catch (error) {
+      logger.warn("[ltm] Could not read the messages of %s for its story date: %s", row.sourceId, String(error));
+      return undefined;
+    }
+  };
   for (const row of rows) {
     if (conflictingSourceIds.has(row.sourceId)) continue;
     try {
@@ -1822,21 +2317,40 @@ export async function importPackageInterop(
             },
           },
         },
+        stamp = row.summaryEntry
+          ? await summaryStoryTime(row)
+          : row.messageIds && row.storyTimeChat
+            ? stampPieceStoryTime(
+                { messageIds: row.messageIds, sourceText: row.sourceText },
+                await storyTimeSources(row.storyTimeChat),
+              )
+            : undefined,
         found = matchExisting(row),
         existing =
           found && found.id !== row.sourceNoteId ? await storage.renameNoteId(found.id, row.sourceNoteId) : found,
+        // A date the user typed is never replaced (mergeStoryTime), so the merge reads the note under the vault lock
+        // (updateNote joins it) and not as the import's start found it.
         note = existing
-          ? await storage.updateNote(existing.id, {
-              title: row.title,
-              status: "active",
-              modes: request.modes ?? (request.mode ? [request.mode] : undefined) ?? existing.modes ?? row.modes,
-              scope,
-              ...(destinationScope ? { destinationScope } : {}),
-              tags: Array.from(new Set([...existing.tags, ...input.tags])),
-              provenance: row.provenance,
-              sections: { ...existing.sections, source: input.sections.source },
+          ? await withLtmVaultLock(root, async () => {
+              const storyTime = mergeStoryTime(((await storage.getNote(existing.id)) ?? existing).storyTime, stamp);
+              return storage.updateNote(existing.id, {
+                title: row.title,
+                status: "active",
+                modes: request.modes ?? (request.mode ? [request.mode] : undefined) ?? existing.modes ?? row.modes,
+                scope,
+                ...(destinationScope ? { destinationScope } : {}),
+                tags: Array.from(new Set([...existing.tags, ...input.tags])),
+                provenance: row.provenance,
+                sections: { ...existing.sections, source: input.sections.source },
+                ...(storyTime ? { storyTime } : {}),
+              });
             })
-          : await storage.createNote(input);
+          : // ponytail: createNote's draft schema drops storyTime, so a new dated note takes a second write; if that
+            // write fails, the note stays undated and the row reports failed for a retry. Upgrade path: let the draft
+            // schema carry storyTime.
+            await storage
+              .createNote(input)
+              .then((created) => (stamp ? storage.updateNote(created.id, { storyTime: stamp }) : created));
       const previousFingerprint = existing?.extractionFingerprint;
       // Only a background import skips; a manual import is an explicit read and always extracts.
       if (request.extract && options.keepPendingDrafts && previousFingerprint) {
@@ -1933,7 +2447,12 @@ export async function importPackageInterop(
         : []
       ).map((result) => [result.sourceId, result]),
     ),
-    results = written.map((item) => extracted.get(item.sourceId) ?? notExtracted(item)),
+    // A background import does not report a piece its batch stopped before starting, so the job does not hold it back.
+    results = written.flatMap((item) => {
+      const result = extracted.get(item.sourceId);
+      if (result) return [result];
+      return options.keepPendingDrafts && toExtract.includes(item) ? [] : [notExtracted(item)];
+    }),
     cancelled = results.filter((item) => item.extractionStatus === "cancelled").length,
     failed = results.filter((item) => item.extractionStatus === "failed").length,
     succeeded = results.filter((item) => item.extractionStatus === "succeeded").length,

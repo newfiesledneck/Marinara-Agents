@@ -1,5 +1,30 @@
 # Story Writer release notes
 
+## 0.9.1 — 2026-12-02
+
+- In the Document theme, a long chapter stays where it is when the phone keyboard opens. Before, Marinara Engine 2.5.3 and later scrolled it back to the chapter's first lines, away from where you were typing. (#2569)
+
+## 0.9.0 — 2026-12-01
+
+- Profiles also keep the story's lorebooks. Applying a profile adds its lorebooks to the ones the story already has, and a new story started from a profile gets them too. Profiles you saved before keep no lorebooks until you update them from a story. (#2567)
+- With Chapter length Off, **Generate** on the blank page after the last chapter starts the next chapter there. Before, it went back and continued the previous chapter. Press it again to go on in the new chapter. In a brand-new story, **Generate** starts chapter 1. (#2567)
+
+## 0.8.0 — 2026-12-01
+
+- Profiles keep named sets of a story's Writing settings: the connections, the picture prompt and negative prompt prefixes, character pictures as references, chapter length and titles, the continue message, the prompt, and the banned words and phrases. In the sidebar under Profiles, save the open story's settings as a profile, apply a profile to a story, update it from a story, rename it or delete it. Turn on Use for new stories, and every new story starts with that profile's settings. Every story shares your profiles.
+
+## 0.7.0 — 2026-11-26
+
+- Illustrate can use your own image tags and your characters' pictures. Once you pick an image connection, Writing has a Picture prompt prefix that goes at the start of every picture prompt (your artist or quality tags, say), shown in the prompt review, and a Negative prompt prefix that goes before the negative prompt. With Use character pictures as references on, as it is by default, each picture goes with the avatars of the story's characters and personas that its prompt names, up to four, so a connection that takes reference pictures, such as NovelAI with Precise Reference, keeps their looks. A picture that names nobody sends none. Stories you already have start with empty prefixes and references on.
+
+## 0.6.0 — 2026-11-25
+
+- **Illustrate** paints a picture of a passage. Click in a paragraph or select some text and press the picture button: the story's model writes a prompt from the passage and your cast's looks, and the image connection you pick under **Writing → Image connection** paints it. Until you pick one, Illustrate sends nothing. If the Engine shows you media prompts before sending, you can change the prompt first. The picture sits beside its paragraph with the text wrapping around it, full width on a phone, and beside the column in Document. Writing, Continue and Rewrite keep it. **Illustrate again** paints a new one in its place and keeps the old one in the Global Gallery; **Remove** also deletes it from the gallery unless something else uses it. On a phone, the picture button waits for an image connection. Markdown downloads include the pictures.
+
+## 0.5.0 — 2026-11-25
+
+- **Chapter length** has a new choice, **Off (I decide)**, for steering the story a passage at a time. One **Generate** button replaces **Write next chapter** and **Continue**: it continues the chapter you are on, from where its text ends, and quick replies write into that chapter too. The model gets no chapter length, never starts a chapter, and ends one only when you ask it to. You start the next chapter yourself on the blank page after the last one. Your author's note decides how much each Generate writes. Every other chapter length works as before.
+
 ## 0.4.0 — 2026-11-17
 
 - **Redo** appears next to **Rewrite the last chapter** after the model writes something. It takes back only what the model just wrote and writes it again with the same instruction, so you no longer have to select and delete a refusal or a cut-off answer by hand. It works after **Write**, **Continue**, a quick reply and **Rewrite**. If **Clear after the next chapter** emptied your author's note, Redo puts it back. Story Writer asks first. If you change that chapter or its summary, the button goes away and your changes are kept.

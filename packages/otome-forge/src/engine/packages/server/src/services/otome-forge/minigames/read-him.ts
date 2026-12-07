@@ -331,7 +331,7 @@ export interface ReadHimDeps extends GenerationDeps {
   memory?: Pick<OtomeMemory, "recall" | "maintain">;
 }
 
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Forge run.", "not-found");
+const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not-found");
 const setNotFound = () => new OtomeForgeError(404, "No such Read Him set.", "not-found");
 
@@ -343,12 +343,14 @@ async function listSets(store: Pick<OtomeStore, "listRun">, runId: string): Prom
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-/** One thing he may know, from his own recall; "" when memory has nothing ready or fails (Read Me uses it too). */
+/**
+ * One thing he may know, from his own recall; "" when memory has nothing ready or fails (Read Me uses it too). #2572:
+ * it is never a letter of his (`untitled`): the line carries a memory's text without its title.
+ */
 export async function recalledLine(
   memory: ReadHimDeps["memory"],
   runId: string,
   unit: Pick<Unit, "id" | "name">,
-  cues: string[],
   debugMode: boolean,
 ): Promise<string> {
   if (!memory) return "";
@@ -357,9 +359,10 @@ export async function recalledLine(
       runId,
       job: "narration",
       reader: unit.id,
-      // No timeline here: his own Character Stories come as recalls (S/memory/memory.ts).
+      // No timeline here: his own Character Stories come as recalls (S/memory/memory.ts). No query: only the newest is
+      // read, which no older memory chosen by meaning (#2430) ever replaces, so nothing is embedded for it.
       ownStories: true,
-      query: { cues, speakers: [unit.name] },
+      untitled: true,
     });
     if (result.lagging) void Promise.resolve(memory.maintain({ runId, debugMode })).catch(() => undefined);
     // #2066: the newest small memory he holds (recalls come in story order); a chapter's says which it is (its tag).
@@ -401,7 +404,7 @@ export async function startReadHim(
     const { liState, relationship, offscreen, bondPlayed } = ownView(run.state, li);
     const lately = [relationship, offscreen].filter((line) => !!line.trim());
     const [recalled, sets] = await Promise.all([
-      recalledLine(deps.memory, runId, unit, lately, debugMode),
+      recalledLine(deps.memory, runId, unit, debugMode),
       listSets(deps.store, runId),
     ]);
     const recent = sets

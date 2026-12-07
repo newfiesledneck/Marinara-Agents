@@ -4,9 +4,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   Archive,
+  CalendarClock,
   ChevronRight,
   Ellipsis,
   FileText,
+  GitCommitHorizontal,
   Link2,
   List,
   ListFilter,
@@ -47,6 +49,7 @@ import {
   errorMessage,
   invalidateLtmQueries,
   derivedNotesQueryOptions,
+  MAX_NOTE_IDS_PER_REQUEST,
   queryKeys,
   request,
   requestAllNotes,
@@ -73,6 +76,7 @@ import type { LongTermMemoryDestinationProps } from "../types";
 import { readSetupProgress } from "../onboarding/progress";
 import { SetupSprite } from "../onboarding/Sprite";
 import {
+  conflictMatchesSection,
   humanizeLabel,
   labelKeys,
   localizedLabel,
@@ -84,11 +88,13 @@ import { selectLtmPluralForm, useLtmTranslation, type LtmTranslationFunction } f
 import { LtmWorkspace, type LtmWorkspacePane } from "../LtmWorkspace";
 import { LinkedMemories } from "./LinkedMemories";
 import { MemoryGraph } from "./MemoryGraph";
+import { MemoryTimeline } from "./MemoryTimeline";
 import {
   buildScopeIndexes,
   buildScopeMemoryPresence,
   deriveScopeBranchChats,
   deriveScopeConversations,
+  indexById,
   uniqueById,
 } from "../scope-targets";
 import type { AvailabilityChatTarget } from "../AvailabilityTabRail";
@@ -113,6 +119,8 @@ import { BulkAvailabilityWorkbench } from "./BulkAvailabilityWorkbench";
 import { useVaultBackup } from "./useVaultBackup";
 import { useVaultFix } from "./useVaultFix";
 import { TidyDialog, type LtmAiCheckKind } from "../onboarding/TidyWithAi";
+import { FindStoryDatesDialog } from "../onboarding/FindStoryDates";
+import { StoryDateLine } from "./StoryDateLine";
 import { formatAge } from "../settings/debug-activity";
 import { VaultRow, type VaultRowActions } from "./VaultRow";
 
@@ -621,7 +629,7 @@ export default function MemoryVault({
   const [inspectorMount, setInspectorMount] = useState<HTMLDivElement | null>(null);
   const navigatorScrollRef = useRef<HTMLElement>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const [view, setView] = useState<"list" | "graph">("list");
+  const [view, setView] = useState<"list" | "graph" | "timeline">("list");
   const [draft, setDraft] = useState<LtmNote | null>(null);
   const [availabilityOpen, setAvailabilityOpen] = useState<"single" | "bulk" | null>(null);
   // Refine holds the rarer filters. A second place or a mode filter opens it, and closing it stays the user's choice.
@@ -955,23 +963,24 @@ export default function MemoryVault({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- linkContextNotes derives from notes.data
     [draft?.id, draft?.links, notes.data?.linkContext, memoryLabel, locale],
   );
+  // Id -> label lookups, so the search index below costs one `get` per subject, not a scan of the whole library.
+  const subjectLabelsByKind = useMemo(
+    () => ({
+      character: indexById(scopeTargets.data?.characters ?? []),
+      persona: indexById(scopeTargets.data?.personas ?? []),
+      local_character: indexById(localCharacters.data ?? []),
+    }),
+    [localCharacters.data, scopeTargets.data?.characters, scopeTargets.data?.personas],
+  );
   const subjectSearchLabel = useCallback(
     (subject: LtmSubject) => {
       if (!subject.ref) return localizeUi("ui.longTermMemory.memoryvault.unresolvedSubject");
-      const targets =
-        subject.ref.kind === "character"
-          ? scopeTargets.data?.characters
-          : subject.ref.kind === "persona"
-            ? scopeTargets.data?.personas
-            : subject.ref.kind === "local_character"
-              ? localCharacters.data
-              : [];
       return (
-        targets?.find((target) => target.id === subject.ref!.id)?.label ??
+        subjectLabelsByKind[subject.ref.kind as keyof typeof subjectLabelsByKind]?.get(subject.ref.id)?.label ??
         localizeUi("ui.longTermMemory.memoryvault.unresolvedSubject")
       );
     },
-    [localCharacters.data, localizeUi, scopeTargets.data],
+    [localizeUi, subjectLabelsByKind],
   );
   // The list filters with a deferred copy of the search, so the field updates at once and React
   // renders the filtered rows in the background, dropping that render when another key arrives.
@@ -1021,6 +1030,19 @@ export default function MemoryVault({
         (!query || searchIndex.get(note.id)?.includes(query)),
     );
   }, [activeBranchFilter, deferredSearch, inheritedFrom, notes.data?.displayed, searchIndex]);
+  // The Timeline lays out the same notes as the Graph, but a search dims what it misses instead of removing it, so the
+  // order of the rest stays readable.
+  const timelineNotes = useMemo(
+    () =>
+      (notes.data?.displayed ?? []).filter(
+        (note) => !activeBranchFilter || inheritedFrom?.get(note.id)?.chatId === activeBranchFilter,
+      ),
+    [activeBranchFilter, inheritedFrom, notes.data?.displayed],
+  );
+  const timelineMatchIds = useMemo(
+    () => (deferredSearch.trim() ? new Set(graphNotes.map((note) => note.id)) : null),
+    [deferredSearch, graphNotes],
+  );
   // soup/tour: with nothing of the user's to draw, Mari's Graph stop draws an example instead of an empty box.
   // Sources do not count: the Graph hides them by default, so a place holding only sources draws nothing.
   const exampleNotes = useMemo(
@@ -1134,45 +1156,50 @@ export default function MemoryVault({
     ? linkContextNotes.filter((note) => note.links.some((link) => link.target === draft.id))
     : [];
   const outgoingLinks = draft?.links.filter((link) => link.relation !== "extracted_from") ?? [];
-  const targets: Target[] = uniqueById([
-    {
-      id: "all",
-      label: localizeUi("ui.longTermMemory.memoryvault.allMemories"),
-    },
-    ...(props.chatId
-      ? [
-          {
-            id: `chat:${props.chatId}`,
-            label: props.chatName ?? localizeUi("ui.longTermMemory.memoryvault.currentChat"),
-            scope: { chatId: props.chatId, chatIds: [props.chatId] },
-          },
-        ]
-      : []),
-    ...(scopeTargets.data?.chats ?? []).map((chat) => ({
-      id: `chat:${chat.id}`,
-      label: chat.label,
-      chatName: chat.chatName,
-      scope: { chatId: chat.id, chatIds: [chat.id] },
-    })),
-    ...(scopeTargets.data?.groups ?? []).map((group) => ({
-      id: `group:${group.id}`,
-      label: localizeUi("ui.longTermMemory.memoryvault.groupBranches", {
-        group: group.label,
-      }),
-      scope: { groupId: group.id },
-    })),
-    ...(scopeTargets.data?.characters ?? []).map((character) => ({
-      id: `character:${character.id}`,
-      label: character.label,
-      scope: { characterIds: [character.id] },
-    })),
-    ...(scopeTargets.data?.personas ?? []).map((persona) => ({
-      id: `persona:${persona.id}`,
-      label: persona.label,
-      comment: persona.comment,
-      scope: { personaId: persona.id },
-    })),
-  ]);
+  const targets = useMemo<Target[]>(
+    () =>
+      uniqueById([
+        {
+          id: "all",
+          label: localizeUi("ui.longTermMemory.memoryvault.allMemories"),
+        },
+        ...(props.chatId
+          ? [
+              {
+                id: `chat:${props.chatId}`,
+                label: props.chatName ?? localizeUi("ui.longTermMemory.memoryvault.currentChat"),
+                scope: { chatId: props.chatId, chatIds: [props.chatId] },
+              },
+            ]
+          : []),
+        ...(scopeTargets.data?.chats ?? []).map((chat) => ({
+          id: `chat:${chat.id}`,
+          label: chat.label,
+          chatName: chat.chatName,
+          scope: { chatId: chat.id, chatIds: [chat.id] },
+        })),
+        ...(scopeTargets.data?.groups ?? []).map((group) => ({
+          id: `group:${group.id}`,
+          label: localizeUi("ui.longTermMemory.memoryvault.groupBranches", {
+            group: group.label,
+          }),
+          scope: { groupId: group.id },
+        })),
+        ...(scopeTargets.data?.characters ?? []).map((character) => ({
+          id: `character:${character.id}`,
+          label: character.label,
+          scope: { characterIds: [character.id] },
+        })),
+        ...(scopeTargets.data?.personas ?? []).map((persona) => ({
+          id: `persona:${persona.id}`,
+          label: persona.label,
+          comment: persona.comment,
+          scope: { personaId: persona.id },
+        })),
+      ]),
+    [localizeUi, props.chatId, props.chatName, scopeTargets.data],
+  );
+  const targetsById = useMemo(() => indexById(targets), [targets]);
   const scopeIndexes = useMemo(() => buildScopeIndexes(scopeTargets.data?.chats ?? []), [scopeTargets.data?.chats]);
   const currentChat = props.chatId ? scopeIndexes.chatsById.get(props.chatId) : undefined;
   const selectedChat =
@@ -1200,130 +1227,180 @@ export default function MemoryVault({
       ),
     [localizeUi, scopeIndexes, scopeChats, scopeGroups],
   );
-  const characterScopeTargets = (scopeTargets.data?.characters ?? []).map((character) =>
-    targets.find((candidate) => candidate.id === `character:${character.id}`)!,
+  const characterScopeTargets = useMemo(
+    () => (scopeTargets.data?.characters ?? []).map((character) => targetsById.get(`character:${character.id}`)!),
+    [scopeTargets.data?.characters, targetsById],
   );
-  const currentCharacterTarget: Target | null = currentChat?.characterIds.length
-    ? {
-        id: `character:${currentChat.characterIds[0]}`,
-        label:
-          characterScopeTargets.find((candidate) => candidate.id === `character:${currentChat.characterIds[0]}`)
-            ?.label ?? localizeUi("ui.longTermMemory.memoryvault.current"),
-        scope: { characterIds: [currentChat.characterIds[0]] },
-      }
-    : null;
-  const pickerCharacterScopeTargets = uniqueById([
-    ...(currentCharacterTarget ? [currentCharacterTarget] : []),
-    ...characterScopeTargets,
-  ]);
+  const currentCharacterTarget = useMemo<Target | null>(
+    () =>
+      currentChat?.characterIds.length
+        ? {
+            id: `character:${currentChat.characterIds[0]}`,
+            label:
+              targetsById.get(`character:${currentChat.characterIds[0]}`)?.label ??
+              localizeUi("ui.longTermMemory.memoryvault.current"),
+            scope: { characterIds: [currentChat.characterIds[0]] },
+          }
+        : null,
+    [currentChat, localizeUi, targetsById],
+  );
+  const pickerCharacterScopeTargets = useMemo(
+    () => uniqueById([...(currentCharacterTarget ? [currentCharacterTarget] : []), ...characterScopeTargets]),
+    [characterScopeTargets, currentCharacterTarget],
+  );
   // The primary picker folds the selected character into a place so the place also
   // shows that character's memories. The secondary place stays literal: otherwise
   // its scope becomes "the place OR the primary character" and the AND view
   // collapses back to the primary character alone.
-  const conversationScopeTargetsFor = (characterId: string) =>
-    conversations.map((conversation) => {
-      const [kind, id] = conversation.id.split(/:(.+)/, 2);
-      return {
-        id: conversation.id,
-        label: conversation.label,
-        scope:
-          kind === "group"
-            ? {
-                groupId: id,
-                chatIds: conversation.chatIds,
-                ...(characterId ? { characterIds: [characterId] } : {}),
-              }
-            : {
-                chatId: id,
-                chatIds: [id],
-                ...(characterId ? { characterIds: [characterId] } : {}),
-              },
-      };
-    });
-  const conversationScopeTargets = conversationScopeTargetsFor(selectedCharacterId);
-  const secondaryConversationScopeTargets = conversationScopeTargetsFor("");
-  const currentConversationScopeTarget: Target | null = currentChat
-    ? {
-        id: `chat:${currentChat.id}`,
-        label:
-          conversationScopeTargets.find((candidate) => candidate.id === `chat:${currentChat.id}`)?.label ??
-          props.chatName ??
-          localizeUi("ui.longTermMemory.memoryvault.currentChat"),
-        scope: scopeTargets.data?.currentScope ?? { chatId: currentChat.id, chatIds: [currentChat.id] },
-      }
-    : null;
+  const conversationScopeTargetsFor = useCallback(
+    (characterId: string) =>
+      conversations.map((conversation) => {
+        const [kind, id] = conversation.id.split(/:(.+)/, 2);
+        return {
+          id: conversation.id,
+          label: conversation.label,
+          scope:
+            kind === "group"
+              ? {
+                  groupId: id,
+                  chatIds: conversation.chatIds,
+                  ...(characterId ? { characterIds: [characterId] } : {}),
+                }
+              : {
+                  chatId: id,
+                  chatIds: [id],
+                  ...(characterId ? { characterIds: [characterId] } : {}),
+                },
+        };
+      }),
+    [conversations],
+  );
+  const conversationScopeTargets = useMemo(
+    () => conversationScopeTargetsFor(selectedCharacterId),
+    [conversationScopeTargetsFor, selectedCharacterId],
+  );
+  const secondaryConversationScopeTargets = useMemo(
+    () => conversationScopeTargetsFor(""),
+    [conversationScopeTargetsFor],
+  );
+  const currentConversationScopeTarget = useMemo<Target | null>(
+    () =>
+      currentChat
+        ? {
+            id: `chat:${currentChat.id}`,
+            label:
+              conversationScopeTargets.find((candidate) => candidate.id === `chat:${currentChat.id}`)?.label ??
+              props.chatName ??
+              localizeUi("ui.longTermMemory.memoryvault.currentChat"),
+            scope: scopeTargets.data?.currentScope ?? { chatId: currentChat.id, chatIds: [currentChat.id] },
+          }
+        : null,
+    [conversationScopeTargets, currentChat, localizeUi, props.chatName, scopeTargets.data?.currentScope],
+  );
   // The secondary place stays literal for the current chat too. Reusing currentScope
   // here would fold the primary character (and persona) into the second place, so
   // "A AND (B OR A)" collapses back to A.
-  const secondaryCurrentConversationScopeTarget: Target | null = currentChat
-    ? {
-        id: `chat:${currentChat.id}`,
-        label:
-          currentConversationScopeTarget?.label ??
-          props.chatName ??
-          localizeUi("ui.longTermMemory.memoryvault.currentChat"),
-        scope: chatOnlyLtmScope(currentChat.id),
-      }
-    : null;
-  const personaScopeTargets = targets.filter((candidate) => candidate.id.startsWith("persona:"));
-  const characterComments = new Map(
-    (scopeTargets.data?.characters ?? []).map((character) => [`character:${character.id}`, character.comment]),
+  const secondaryCurrentConversationScopeTarget = useMemo<Target | null>(
+    () =>
+      currentChat
+        ? {
+            id: `chat:${currentChat.id}`,
+            label:
+              currentConversationScopeTarget?.label ??
+              props.chatName ??
+              localizeUi("ui.longTermMemory.memoryvault.currentChat"),
+            scope: chatOnlyLtmScope(currentChat.id),
+          }
+        : null,
+    [currentChat, currentConversationScopeTarget?.label, localizeUi, props.chatName],
+  );
+  const personaScopeTargets = useMemo(
+    () => targets.filter((candidate) => candidate.id.startsWith("persona:")),
+    [targets],
+  );
+  const characterComments = useMemo(
+    () =>
+      new Map(
+        (scopeTargets.data?.characters ?? []).map((character) => [`character:${character.id}`, character.comment]),
+      ),
+    [scopeTargets.data?.characters],
   );
   // One place list for both Vault filters. A chat with branches is one entry whose scope already covers every
   // branch, so memories assigned to a single branch still show under it.
-  const vaultPlaceOptions = (secondary: boolean) => {
-    type VaultPlaceOption = ScopeTarget & { target: Target | null };
-    const place = (kind: ScopeTarget["kind"], candidate: Target, extra: Partial<VaultPlaceOption> = {}) =>
-      ({
-        id: candidate.id,
-        label: candidate.label,
-        comment: candidate.comment,
-        kind,
-        sourceScope: candidate.scope,
-        target: candidate,
-        ...extra,
-      }) satisfies VaultPlaceOption;
-    const current = secondary ? secondaryCurrentConversationScopeTarget : currentConversationScopeTarget;
-    const selected = secondary ? secondaryTarget : target;
-    const kindOf = (id: string) =>
-      id.startsWith("character:") ? "character" : id.startsWith("persona:") ? "persona" : "chat";
-    return uniqueById<VaultPlaceOption>([
-      secondary
-        ? {
-            id: "all",
-            label: localizeUi("ui.longTermMemory.memoryvault.noSecondPlace"),
-            kind: "all",
-            pinned: "all",
-            target: null,
-          }
-        : { ...place("all", targets[0]!), label: localizeUi("ui.longTermMemory.sourcesworkspace.all"), pinned: "all" },
-      ...(current
-        ? [
-            place("chat", current, {
-              label: localizeUi("ui.longTermMemory.memoryvault.current"),
-              comment: current.label,
-              pinned: "current",
-            }),
-          ]
-        : []),
-      ...(secondary ? secondaryConversationScopeTargets : conversationScopeTargets).map((candidate) =>
-        candidate.id.startsWith("group:")
-          ? place("chat", candidate, {
-              comment: localizeUi("ui.longTermMemory.sourcesworkspace.allBranches"),
-              searchText: candidate.scope.chatIds.map((id) => scopeIndexes.chatsById.get(id)?.label ?? id).join(" "),
-            })
-          : place("chat", candidate),
-      ),
-      ...pickerCharacterScopeTargets.map((candidate) =>
-        place("character", candidate, { comment: characterComments.get(candidate.id) }),
-      ),
-      ...personaScopeTargets.map((candidate) => place("persona", candidate)),
-      // A place that has since been deleted stays selectable under its last label.
-      ...(selected && selected.id !== "all" ? [place(kindOf(selected.id), selected)] : []),
-    ]);
-  };
-  const primaryPlaceOptions = vaultPlaceOptions(false);
-  const secondaryPlaceOptions = vaultPlaceOptions(true);
+  const vaultPlaceOptions = useCallback(
+    (secondary: boolean, selected: Target | null) => {
+      type VaultPlaceOption = ScopeTarget & { target: Target | null };
+      const place = (kind: ScopeTarget["kind"], candidate: Target, extra: Partial<VaultPlaceOption> = {}) =>
+        ({
+          id: candidate.id,
+          label: candidate.label,
+          comment: candidate.comment,
+          kind,
+          sourceScope: candidate.scope,
+          target: candidate,
+          ...extra,
+        }) satisfies VaultPlaceOption;
+      const current = secondary ? secondaryCurrentConversationScopeTarget : currentConversationScopeTarget;
+      const kindOf = (id: string) =>
+        id.startsWith("character:") ? "character" : id.startsWith("persona:") ? "persona" : "chat";
+      return uniqueById<VaultPlaceOption>([
+        secondary
+          ? {
+              id: "all",
+              label: localizeUi("ui.longTermMemory.memoryvault.noSecondPlace"),
+              kind: "all",
+              pinned: "all",
+              target: null,
+            }
+          : {
+              ...place("all", targets[0]!),
+              label: localizeUi("ui.longTermMemory.sourcesworkspace.all"),
+              pinned: "all",
+            },
+        ...(current
+          ? [
+              place("chat", current, {
+                label: localizeUi("ui.longTermMemory.memoryvault.current"),
+                comment: current.label,
+                pinned: "current",
+              }),
+            ]
+          : []),
+        ...(secondary ? secondaryConversationScopeTargets : conversationScopeTargets).map((candidate) =>
+          candidate.id.startsWith("group:")
+            ? place("chat", candidate, {
+                comment: localizeUi("ui.longTermMemory.sourcesworkspace.allBranches"),
+                searchText: candidate.scope.chatIds.map((id) => scopeIndexes.chatsById.get(id)?.label ?? id).join(" "),
+              })
+            : place("chat", candidate),
+        ),
+        ...pickerCharacterScopeTargets.map((candidate) =>
+          place("character", candidate, { comment: characterComments.get(candidate.id) }),
+        ),
+        ...personaScopeTargets.map((candidate) => place("persona", candidate)),
+        // A place that has since been deleted stays selectable under its last label.
+        ...(selected && selected.id !== "all" ? [place(kindOf(selected.id), selected)] : []),
+      ]);
+    },
+    [
+      characterComments,
+      conversationScopeTargets,
+      currentConversationScopeTarget,
+      localizeUi,
+      personaScopeTargets,
+      pickerCharacterScopeTargets,
+      scopeIndexes.chatsById,
+      secondaryConversationScopeTargets,
+      secondaryCurrentConversationScopeTarget,
+      targets,
+    ],
+  );
+  // Built once per change of their inputs: each list holds an entry per character, so a keystroke must not rebuild it.
+  const primaryPlaceOptions = useMemo(() => vaultPlaceOptions(false, target), [target, vaultPlaceOptions]);
+  const secondaryPlaceOptions = useMemo(
+    () => vaultPlaceOptions(true, secondaryTarget),
+    [secondaryTarget, vaultPlaceOptions],
+  );
   const memoryPresence = scopeTargets.data?.memoryPresence;
   const hasMemories = useMemo(
     () => (memoryPresence ? buildScopeMemoryPresence(memoryPresence) : null),
@@ -1948,6 +2025,29 @@ export default function MemoryVault({
     await invalidate().catch(() => undefined);
     toast.success(localizeUi("ui.longTermMemory.memoryvault.availabilitySaved"));
   }
+  // A story date is saved on its own, outside the editor's Save. Unsaved edits keep everything but the story date, as in
+  // saveAvailability; another memory opened meanwhile is left alone.
+  async function applyStoryDate(changed: LtmNote) {
+    const next = structuredClone(changed);
+    if (draftRef.current?.id === next.id) {
+      const editorWasDirty = fingerprint(draftRef.current) !== saved;
+      setDraft((current) =>
+        current && current.id === next.id
+          ? editorWasDirty
+            ? {
+                ...current,
+                storyTime: next.storyTime,
+                storyTimeScan: next.storyTimeScan,
+                updatedAt: next.updatedAt,
+                version: next.version,
+              }
+            : next
+          : current,
+      );
+      setSaved(fingerprint(next));
+    }
+    await invalidate();
+  }
   function save(): Promise<boolean> {
     if (savePromiseRef.current) return savePromiseRef.current;
     const running = runSave().finally(() => {
@@ -2026,6 +2126,9 @@ export default function MemoryVault({
               provenance,
               extractionFingerprint,
               extracted,
+              // Saved on their own by the Story date line; the server refuses them in a full-note save.
+              storyTime,
+              storyTimeScan,
               sections,
               ...note
             }) =>
@@ -2365,8 +2468,7 @@ export default function MemoryVault({
       const availabilityScope = bulkAvailabilityScope(
         adding ? bulkAvailabilityTargets : withWholeChatBranches(bulkAvailabilityTargets, availabilityTargets.chats),
       );
-      const result = await request<LtmBulkNoteResult>("/notes/batch", "POST", {
-        noteIds: ids,
+      const batchBody = {
         ...(action === "archive" ? { archive: "notes_only" } : {}),
         ...(action === "edit"
           ? {
@@ -2383,7 +2485,39 @@ export default function MemoryVault({
                 : {}),
             }
           : {}),
-      });
+      };
+      // The route takes 100 memories at a time, so a bigger edit goes out in groups, one after another.
+      const groupSize = action === "edit" ? MAX_NOTE_IDS_PER_REQUEST : ids.length;
+      const groups: string[][] = [];
+      for (let offset = 0; offset < ids.length; offset += groupSize) groups.push(ids.slice(offset, offset + groupSize));
+      const result: LtmBulkNoteResult = {
+        status: "complete",
+        requestedNoteIds: [],
+        updatedNoteIds: [],
+        affectedNoteIds: [],
+        skippedNoteIds: [],
+        failedNoteIds: [],
+      };
+      for (const [index, group] of groups.entries()) {
+        let groupResult: LtmBulkNoteResult;
+        try {
+          groupResult = await request<LtmBulkNoteResult>("/notes/batch", "POST", { noteIds: group, ...batchBody });
+        } catch (cause) {
+          if (!index) throw cause;
+          // Stop here: the groups already sent stay changed, and the rest stay selected and count as failed.
+          const notSent = groups.slice(index).flat();
+          result.requestedNoteIds.push(...notSent);
+          result.failedNoteIds.push(...notSent);
+          result.status = "partial";
+          break;
+        }
+        result.requestedNoteIds.push(...groupResult.requestedNoteIds);
+        result.updatedNoteIds.push(...groupResult.updatedNoteIds);
+        result.affectedNoteIds.push(...groupResult.affectedNoteIds);
+        result.skippedNoteIds.push(...groupResult.skippedNoteIds);
+        result.failedNoteIds.push(...groupResult.failedNoteIds);
+        if (groupResult.status !== "complete") result.status = groups.length === 1 ? groupResult.status : "partial";
+      }
       if (session !== editorSession.current) {
         await refreshAfterBatch(result.affectedNoteIds);
         return;
@@ -2733,6 +2867,7 @@ export default function MemoryVault({
     requestAnimationFrame(reveal);
   };
   const [aiCheck, setAiCheck] = useState<LtmAiCheckKind | null>(null);
+  const [storyDatesOpen, setStoryDatesOpen] = useState(false);
   const fix = useVaultFix({
     props,
     busy: Boolean(busy),
@@ -2762,7 +2897,8 @@ export default function MemoryVault({
       aria-label={localizeUi("ui.longTermMemory.memoryvault.memoryVault")}
     >
       <style>{`
-        [data-ltm-surface="vault"][data-ltm-vault-view="graph"] [data-ltm-workspace-container] {
+        [data-ltm-surface="vault"][data-ltm-vault-view="graph"] [data-ltm-workspace-container],
+        [data-ltm-surface="vault"][data-ltm-vault-view="timeline"] [data-ltm-workspace-container] {
           display: none;
         }
         [data-ltm-surface="vault"] details[open] > summary [data-ltm-availability-chevron] {
@@ -2819,6 +2955,15 @@ export default function MemoryVault({
           <Button chip aria-pressed={view === "graph"} onClick={() => setView("graph")} data-ltm-vault-view-graph>
             <Network aria-hidden="true" size="0.875rem" />
             {localizeUi("ui.longTermMemory.memorygraph.graph")}
+          </Button>
+          <Button
+            chip
+            aria-pressed={view === "timeline"}
+            onClick={() => setView("timeline")}
+            data-ltm-vault-view-timeline
+          >
+            <GitCommitHorizontal aria-hidden="true" size="0.875rem" />
+            {localizeUi("ui.longTermMemory.memorygraph.timeline")}
           </Button>
         </div>
         {setupInviteShown || setupInvitePending ? null : (
@@ -2889,9 +3034,14 @@ export default function MemoryVault({
               <Users aria-hidden="true" size="0.875rem" />
               {localizeUi("ui.longTermMemory.whatsnew.peopleTitle")}
             </Button>
+            <Button data-ltm-vault-story-dates onClick={() => setStoryDatesOpen(true)}>
+              <CalendarClock aria-hidden="true" size="0.875rem" />
+              {localizeUi("ui.longTermMemory.storyDates.title")}
+            </Button>
           </div>
         ) : null}
         {aiCheck ? <TidyDialog kind={aiCheck} onClose={() => setAiCheck(null)} /> : null}
+        {storyDatesOpen ? <FindStoryDatesDialog onClose={() => setStoryDatesOpen(false)} /> : null}
         {backup.panel}
         {fix}
       </div>
@@ -2908,6 +3058,23 @@ export default function MemoryVault({
           memoryLabel={memoryLabel}
           onOpenInEditor={(noteId) => void (exampleNotes || openInEditor(noteId))}
           onOpenLinks={(noteId) => void (exampleNotes || openInEditorLinks(noteId))}
+        />
+      ) : null}
+      {view === "timeline" ? (
+        <MemoryTimeline
+          chatId={props.chatId}
+          notes={timelineNotes}
+          lookupNotes={linkContextNotes}
+          matchIds={timelineMatchIds}
+          titleOf={(note) => (note ? memoryLabel(note) : "")}
+          typeLabel={noteTypeLabel}
+          relationLabel={relationLabel}
+          memoryLabel={memoryLabel}
+          busy={Boolean(busy)}
+          onFindStoryDates={() => setStoryDatesOpen(true)}
+          onStoryDateSaved={applyStoryDate}
+          onOpenInEditor={(id) => void openInEditor(id)}
+          onOpenLinks={(id) => void openInEditorLinks(id)}
         />
       ) : null}
       <LtmWorkspace
@@ -3835,7 +4002,7 @@ export default function MemoryVault({
                                 ) : null}
                               </fieldset>
                               {draft.conflicts?.map((conflict, index) =>
-                                conflict.resolution === "pending" && conflict.field.includes(key) ? (
+                                conflict.resolution === "pending" && conflictMatchesSection(conflict.field, key) ? (
                                   <section
                                     key={`${conflict.field}-${index}`}
                                     className="space-y-2 border-t border-[var(--destructive)]/35 pt-2"
@@ -3846,7 +4013,7 @@ export default function MemoryVault({
                                     </p>
                                     <p className="text-xs text-[var(--muted-foreground)]">{conflict.proposed}</p>
                                     <Button onClick={() => updateConflict(index, section.text)}>
-                                      {localizeUi("ui.longTermMemory.memoryvault.resolve")}
+                                      {localizeUi("ui.longTermMemory.reviewqueue.keepExistingText")}
                                     </Button>
                                   </section>
                                 ) : null,
@@ -4180,6 +4347,21 @@ export default function MemoryVault({
                                     </dt>
                                     <dd className="mt-0.5 break-words">{noteTypeLabel(draft.type)}</dd>
                                   </div>
+                                  {isNew ? null : (
+                                    <div data-ltm-record-story-date>
+                                      <dt className="font-medium text-[var(--foreground)]">
+                                        {localizeUi("ui.longTermMemory.memoryvault.storyDate")}
+                                      </dt>
+                                      <dd className="mt-0.5 break-words">
+                                        <StoryDateLine
+                                          key={draft.id}
+                                          noteId={draft.id}
+                                          vaultBusy={Boolean(busy)}
+                                          onSaved={applyStoryDate}
+                                        />
+                                      </dd>
+                                    </div>
+                                  )}
                                   <div>
                                     <dt className="font-medium text-[var(--foreground)]">
                                       {localizeUi("ui.longTermMemory.memoryvault.history")}

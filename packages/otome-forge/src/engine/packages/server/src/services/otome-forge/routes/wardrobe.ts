@@ -26,6 +26,9 @@
 // is on its way.
 // The view shows each look, face and couple half as its saved cut-out once ready (`cut` names those) and queues the
 // missing ones, free, as Home does (S/art/cutout.ts viewCutouts); the client cleans the rest in the browser meanwhile.
+// #2583: a costume (SH/costumes.ts: a Shop costume, or Underwear) is listed among its wearer's looks with `costume`;
+// until its look is written (S/items/costume.ts) it has no name or description and counts as unopened, and its first
+// open writes it.
 import { z } from "zod";
 import type {
   LiId,
@@ -35,6 +38,8 @@ import type {
   Unit,
   World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import { parseAltFormItemId } from "../../../../../client/src/features/otome-forge/shared/alternate-form.js";
+import { parseCostumeItemId } from "../../../../../client/src/features/otome-forge/shared/costumes.js";
 import { AFFECTION_EARNINGS } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import { isEngineArt } from "../../../../../client/src/features/otome-forge/shared/engine-art.js";
 import { FACES, isFace, type Face } from "../../../../../client/src/features/otome-forge/shared/faces.js";
@@ -71,6 +76,7 @@ import { paintView, updateIfChanged } from "../art/paint.js";
 import { generateJson, runForeground } from "../generation.js";
 import { OtomeForgeError, debugModeOf, parseBody, runParam, type RegisterRoutes, type RouteDeps } from "../http.js";
 import { isLiId, playerId, runDocTarget, stateId, unitId } from "../ids.js";
+import { revealAlternateForm } from "../items/alternate-form.js";
 import { STORY_KINDS } from "../items/character-story.js";
 import { couplesOf, ownedItems, readItem, readItems, readOwnedItem } from "../items/open.js";
 import { noticedMessages, showMessages } from "../prompts.js";
@@ -90,6 +96,7 @@ const PairBody = z.object({
   negativePrompt: z.string().max(PROMPT_MAX).optional(),
 });
 const PairPromptBody = z.object({ hers: LookId });
+const RevealBody = z.object({ look: LookId });
 
 const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
 const badRequest = (message: string) => new OtomeForgeError(400, message, "bad-request");
@@ -136,18 +143,43 @@ function baseLook(runId: string, owner: "me" | LiId, person: Unit | Player, worn
 
 function itemLook(runId: string, item: Item, owner: "me" | LiId, worn: string | undefined, world: World): LookView {
   const outfit = outfitOf(item);
+  // #2583: a costume says which one it is; until its look is written the client names it by that.
+  const costume = parseCostumeItemId(item.id)?.costume;
+  // #2646: an alternate form from a love interest's bible; while spoilered, conceal its name, description, and image.
+  const alternateForm = !!parseAltFormItemId(item.id);
+  const art = itemArtView(runId, item);
+  if (alternateForm && item.spoilered) {
+    return {
+      id: item.id,
+      owner,
+      name: "",
+      item: { kind: item.kind, rarity: ITEM_RARITY[item.kind], title: "" },
+      art: art ? { state: art.state, at: art.at } : null,
+      worn: false,
+      wearable: false,
+      unopened: false,
+      alternateForm: true,
+      spoilered: true,
+    };
+  }
   return {
     id: item.id,
     owner,
-    name: item.look?.name ?? item.title,
+    name: item.look?.name ?? (costume ? "" : item.title),
     description: item.look?.outfitLine,
     item: { kind: item.kind, rarity: ITEM_RARITY[item.kind], title: item.title },
     ...(outfit ? { url: outfit.url } : {}),
-    art: itemArtView(runId, item),
+    art,
     worn: worn === item.id,
     wearable: !!outfit,
-    unopened: (STORY_KINDS.has(item.kind) && !item.story) || (hasArt(item) && !item.art && !!world.images.connectionId),
+    unopened:
+      !alternateForm &&
+      ((!!costume && !item.look) ||
+        (STORY_KINDS.has(item.kind) && !item.story) ||
+        (hasArt(item) && !item.art && !!world.images.connectionId)),
     ...(STORY_KINDS.has(item.kind) ? { story: item.story } : {}),
+    ...(costume ? { costume } : {}),
+    ...(alternateForm ? { alternateForm: true as const } : {}),
   };
 }
 
@@ -165,7 +197,7 @@ export async function wardrobeView(deps: FigurineDeps, runId: string): Promise<W
   // Asked before the reads: a line that lands while they run then answers "on its way", never "none and done".
   const noticingNow = noticingLooks(runId);
   const run = await readRun(deps.store, runId);
-  if (!run) throw notFound("Otome Forge run");
+  if (!run) throw notFound("Otome Hearth story");
   const allItems = await readItems(deps.store, runId);
   const looks = ownedItems(run, allItems).filter((item) => isLookKind(item.kind));
   const owned = new Set(run.state.owned.items);
@@ -296,6 +328,7 @@ export async function wearableLook(
   if (!isItemId(look)) throw notFound("look");
   const { item } = await readOwnedItem(deps, runId, look);
   if (!isLookKind(item.kind) || lookWearer(item) !== wearer) throw badRequest("That look is not theirs to wear.");
+  if (item.spoilered) throw new OtomeForgeError(409, "This alternate form has not been revealed yet.", "locked");
   const outfit = outfitOf(item);
   if (!outfit) throw new OtomeForgeError(409, "That look is not painted yet.", "conflict");
   return { item, outfit };
@@ -369,6 +402,14 @@ function noticeLook(deps: RouteDeps, runId: string, look: string, li: string | u
     .finally(() => noticing.delete(key));
 }
 
+/**
+ * #2509: makes the protagonist's `look` wearable (owned, hers and painted, else a 4xx) without wearing it at home: a date
+ * or a hangout dresses her in it for that story only (S/story/scene-looks.ts). The everyday look always is.
+ */
+export async function herLookFor(deps: RouteDeps, runId: string, look: string): Promise<void> {
+  if (look !== BASE_LOOK) await wearableItem(deps, runId, look, "player");
+}
+
 /** POST .../wardrobe/wear: see the header. */
 export async function wearLook(
   deps: RouteDeps,
@@ -377,7 +418,7 @@ export async function wearLook(
   { debugMode }: { debugMode: boolean },
 ): Promise<void> {
   const run = await readRun(deps.store, runId);
-  if (!run) throw notFound("Otome Forge run");
+  if (!run) throw notFound("Otome Hearth story");
   const who = ownerOf(owner, run);
   const wearer = who.kind === "me" ? "player" : (`li:${who.unit.id}` as const);
   if (look !== BASE_LOOK) await wearableItem(deps, runId, look, wearer);
@@ -388,7 +429,7 @@ export async function wearLook(
       normalizePlayer,
       (current) => wearing(current, look),
     );
-    if (!saved) throw notFound("Otome Forge run");
+    if (!saved) throw notFound("Otome Hearth story");
     if (look !== BASE_LOOK && saved.value.noticed?.look !== look) noticeLook(deps, runId, look, li, debugMode);
     return;
   }
@@ -461,7 +502,7 @@ export async function showLook(
     const his = next.lis[li]!;
     return { ...next, lis: { ...next.lis, [li]: { ...his, firsts: { ...his.firsts, [showFirst(look)]: at } } } };
   });
-  if (!saved) throw notFound("Otome Forge run");
+  if (!saved) throw notFound("Otome Hearth story");
   return { line: line.text, ...(line.face ? { face: line.face } : {}), grants };
 }
 
@@ -515,6 +556,18 @@ export const registerWardrobeRoutes: RegisterRoutes = (router, deps) => {
       const { runId } = runParam(request);
       if (!isItemId(hers)) throw notFound("couple set");
       return pairPrompt(deps, runId, hers);
+    }),
+  );
+
+  router.post(
+    "/runs/:run/wardrobe/reveal",
+    handle(async (request) => {
+      const { look } = parseBody(RevealBody, request.body);
+      const { runId } = runParam(request);
+      if (!parseAltFormItemId(look)) throw notFound("alternate form");
+      await readOwnedItem(deps, runId, look);
+      await revealAlternateForm(deps, runId, look);
+      return { wardrobe: await wardrobeView(deps, runId) };
     }),
   );
 };

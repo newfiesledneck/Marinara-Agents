@@ -356,8 +356,8 @@ async function openOtome(page: Page): Promise<Locator> {
 
 /** Opens Dates from Home, then Tarot night with Kai Ardent. */
 async function openTarot(root: Locator) {
-  await root.getByRole("navigation", { name: "Game menu" }).getByRole("button", { name: "Dates" }).click();
-  await expect(root.getByRole("heading", { level: 1, name: "Dates" })).toBeFocused();
+  await root.getByRole("navigation", { name: "Game menu" }).getByRole("button", { name: "Games" }).click();
+  await expect(root.getByRole("heading", { level: 1, name: "Games" })).toBeFocused();
   await root.getByRole("button", { name: "Play: Tarot night with Kai Ardent" }).click();
   await expect(root.getByRole("heading", { level: 1, name: "Tarot night with Kai Ardent" })).toBeFocused();
 }
@@ -390,13 +390,13 @@ test("Otome Hearth Tarot night: Kai Ardent reads my cards, picked by tap or clic
   const press = (target: Locator) => (mobile ? target.tap() : target.click());
 
   // Dates lists Tarot night after Read Me, with its pay and its one call (no image connection: no images).
-  await root.getByRole("navigation", { name: "Game menu" }).getByRole("button", { name: "Dates" }).click();
+  await root.getByRole("navigation", { name: "Game menu" }).getByRole("button", { name: "Games" }).click();
   const activities = root.getByRole("list", { name: "Things to do with Kai Ardent" });
   expect(
     await activities
       .locator(".of-activity")
       .evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.activity)),
-  ).toEqual(["read-him", "read-me", "tarot", "photo-shoot", "claw", "kitty"]);
+  ).toEqual(["read-him", "read-me", "tarot", "photo-shoot", "kitty", "claw"]);
   const card = root.locator('.of-activity[data-activity="tarot"]');
   await expect(card.getByRole("heading", { name: "Tarot night with Kai Ardent" })).toBeVisible();
   await expect(card).toContainText("+40 Starlight · +40 affection");
@@ -439,6 +439,10 @@ test("Otome Hearth Tarot night: Kai Ardent reads my cards, picked by tap or clic
   await noWider(page);
   await page.screenshot({ path: testInfo.outputPath("03-pick.png") });
   await recordSpeech(page);
+  const made: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/tts/speak")) made.push(request.postDataJSON()?.text);
+  });
   // While he lays out the cards, the personality quiz waits under the status, and takes no focus.
   const release = await hold(page, "**/runs/*/tarot");
   await press(turnCards);
@@ -456,6 +460,14 @@ test("Otome Hearth Tarot night: Kai Ardent reads my cards, picked by tap or clic
   await expect(line(root)).toHaveText("Ask, and I will read them true.");
   await expect(root.getByRole("button", { name: "Turn the Past card" })).toBeVisible();
   await heard(page, "0");
+  // The cards still to turn and the closing are made ahead while the opening plays, so each starts as it opens.
+  await expect
+    .poll(() => made)
+    .toEqual([
+      "Ask, and I will read them true.",
+      ...[1, 2, 3].map((card) => `Card ${card} turns, and Kai Ardent smiles at it.`),
+      "That is all the cards will say tonight.",
+    ]);
   await noWider(page);
   await page.screenshot({ path: testInfo.outputPath("04-opening.png") });
 
@@ -610,7 +622,7 @@ test("Otome Hearth Tarot night: I read Kai Ardent's cards, by fate or keys, in m
   await press(next);
   await expect(root.getByRole("heading", { name: "Present: The Lovers" })).toBeFocused();
   await root.getByRole("button", { name: "Back", exact: true }).click();
-  await expect(root.getByRole("heading", { level: 1, name: "Dates" })).toBeFocused();
+  await expect(root.getByRole("heading", { level: 1, name: "Games" })).toBeFocused();
   await press(root.getByRole("button", { name: "Play: Tarot night with Kai Ardent" }));
   await expect(root.getByRole("group", { name: "How do you read it?" })).toBeVisible();
   await expect(line(root)).toHaveText("Card 2 turns, and Kai Ardent smiles at it.");
@@ -653,7 +665,7 @@ test("Otome Hearth Tarot night: with Ask before painting, Paint these cards pain
   await stubRoutes(page, stub);
   const root = await openOtome(page);
   const press = (target: Locator) => (mobile ? target.tap() : target.click());
-  await root.getByRole("navigation", { name: "Game menu" }).getByRole("button", { name: "Dates" }).click();
+  await root.getByRole("navigation", { name: "Game menu" }).getByRole("button", { name: "Games" }).click();
   await expect(root.locator('.of-activity[data-activity="tarot"] .of-cost')).toHaveText(
     "1 model call · up to 3 images, only for cards not painted yet",
   );

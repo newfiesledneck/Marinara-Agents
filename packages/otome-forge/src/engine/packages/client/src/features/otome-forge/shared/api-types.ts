@@ -8,15 +8,19 @@ import type { ContentSettings, ImageRating, LimitId } from "./content";
 import type { DatePlan, DateScore } from "./dates";
 import type { Prestige, PrestigeKind } from "./economy";
 import type { Face, MusicMood } from "./faces";
+import type { FriendBible, FriendState, FriendStoryKind } from "./friends";
 import type { ClawRound } from "./claw";
+import type { HearthMood, HearthState } from "./hearth";
 import type { KittyRound } from "./kitty";
+import type { McQuizAnswers, McSheet } from "./mc-quiz";
 import type { ReadHimPaid } from "./read-him";
 import type { NotebookEntry, ReadMePaid } from "./read-me";
 import type { TarotPaid } from "./tarot";
 import type { ClawLineKind, KittyLineKind, TapZone, TimeOfDay } from "./home";
 import type { FigurinePicture, GiftId } from "./shop";
 import type { PlayerSticker } from "./stickers";
-import type { BannerKind, PityCounter, Rarity, UnseenCounts } from "./wish";
+import type { ChapterWardrobe } from "./wardrobe";
+import type { BannerKind, ItemKind, PityCounter, Rarity, UnseenCounts } from "./wish";
 
 export type {
   ClimaxEnding,
@@ -45,7 +49,22 @@ export type OtomeErrorCode =
   | "bad-format"
   | "no-connection"
   | "capacity"
-  | "no-embeddings";
+  | "no-embeddings"
+  /** #2503: the chapter's questions about the protagonist come first (POST .../chapters/:key/answers). */
+  | "needs-answer"
+  /** #2594: a connection's provider refused or failed the call; `provider` says which connection, and why. */
+  | "provider";
+
+/**
+ * #2594: what a 502 `provider` adds to `{error, code}`: the job whose Settings connection failed (the one it fell back to
+ * when its own is unset), that connection, and the provider's own reason, its first line cut short. A look's paint the
+ * image connection refused keeps the same on its record and forge step, its `job` `image` (Settings → Images).
+ */
+export interface OtomeProviderFailure {
+  job: GenerationJob | "image";
+  connectionId: string;
+  reason: string;
+}
 
 export interface OtomeRunEntry {
   runKey: string;
@@ -86,6 +105,8 @@ export interface Paint {
   url?: string;
   ref?: string;
   error?: string;
+  /** #2594: beside a `failed` look the image connection refused, that connection and the provider's reason. */
+  provider?: OtomeProviderFailure;
 }
 
 /** A free derivative of a retained look, tagged with the Engine cleanup that produced it. */
@@ -96,12 +117,34 @@ export interface Cutout extends Paint {
 }
 
 /** The model jobs a world names a connection for; a job without its own uses `narration`. */
-export type GenerationJob = "structured" | "narration" | "chat" | "compress";
+export type GenerationJob = "structured" | "narration" | "chat" | "compress" | "imagePrompts";
+/** A NovelAI V4+ caption for one person in a key image (the Engine's characterPrompts): their part of the prompt. */
+export interface CharacterCaption {
+  name: string;
+  prompt: string;
+  negativePrompt?: string;
+  position?: { x: number; y: number };
+}
+
+/**
+ * A key image's prompt as the image prompt writer wrote it: the scene, and on NovelAI V4+ each person's caption.
+ * `rating` is the picture's rating it was written under (S/prompts.ts effectiveImageRating) and `basis` a fingerprint of
+ * its image connection, prompt form and people's looks (S/art/cg.ts promptBasis); a change of either writes it again.
+ */
+export interface CgWrittenPrompt {
+  text: string;
+  captions?: CharacterCaption[];
+  rating?: ImageRating;
+  basis?: string;
+}
+
 export interface Connections {
   narration: string;
   structured?: string;
   chat?: string;
   compress?: string;
+  /** 0.50.0: the connection that writes the story's key image prompts (S/art/cg-writer.ts); absent, Messages' (chat). */
+  imagePrompts?: string;
   /**
    * Memory recall embeddings (0.19.0, S/memory/recall-index.ts): the Engine connection whose own embedding model indexes
    * the chapter summaries; absent, the Engine's built-in local model. Never a text job's connection.
@@ -112,6 +155,12 @@ export interface Connections {
 export interface ImageSettings {
   /** The image-generation connection, or null for a world played without images. */
   connectionId: string | null;
+  /**
+   * Settings → Images: the connection that paints the backgrounds (places), and the one that paints scene art (story
+   * CGs, date keepsakes, hangout mementos and photos); absent, the image connection paints them, as it does the rest.
+   */
+  backgroundConnectionId?: string;
+  sceneConnectionId?: string;
   rating: ImageRating;
   /** Ask before painting places, story CGs, banner art and first-open item art. Base looks always ask. */
   ask: boolean;
@@ -126,14 +175,24 @@ export interface ImageSettings {
    * or false: none, and nothing is called or painted for them.
    */
   sideSprites?: boolean;
+  /**
+   * 0.50.0: a known side character's sprite prompt names them with their work (S/prompts.ts lookPrompt); absent or
+   * true: named, false: their look alone (for an image service that refuses named characters).
+   */
+  nameKnownCharacters?: boolean;
 }
 
 export type ForgeStepState = "pending" | "running" | "done" | "failed" | "waiting-consent";
-/** Step ids: `world-plan`, `bible:<li>`, `paint:<li>`, `paint:player`. */
+/**
+ * Step ids: `player-bible` (#2570: the protagonist's bible, in a story begun on 0.54.0 or later), `world-plan`,
+ * `bible:<li>`, `paint:<li>`, `paint:player`.
+ */
 export interface ForgeStep {
   id: string;
   state: ForgeStepState;
   error?: string;
+  /** #2594: beside `error` "provider", the connection that failed (a paint step's: the image connection) and why. */
+  provider?: OtomeProviderFailure;
   paid?: boolean;
 }
 export interface ForgeStatus {
@@ -172,6 +231,18 @@ export interface AudioSettings {
    * (Segment.voiced); the reader never shows them.
    */
   emotionCues: boolean;
+  /**
+   * #2585: scenes may mark a sound in narration in square brackets ("[rain against the window]"); the reader never
+   * shows it and plays it as a sound effect (Segment.sound), made on a Music & Sound Effects connection. Needs no voices.
+   */
+  soundCues: boolean;
+  /**
+   * 0.44.0: the Album → Soundtrack row Home plays instead of its own music: a mood's cue, or a chapter's theme
+   * (`chapter-<key>`, its saved track in `homeTrack`); "" plays Home's own.
+   */
+  homeCue: string;
+  homeTrack: SoundtrackTrack | null;
+  /** The kit's (Gacha Forge's Home song); Otome chooses with `homeCue`. */
   homeMusic: string;
   audioConnectionId: string;
   muted: boolean;
@@ -215,6 +286,8 @@ export interface World {
   version: 1;
   title: string;
   premise: string;
+  /** False when the player turned off the central mystery at setup; absent or true keeps it on. */
+  centralMystery?: boolean;
   language: string;
   createdAt: string;
   setting: string;
@@ -225,6 +298,11 @@ export interface World {
   writingStyle?: string;
   /** The player's own banned phrases as typed (Settings → Content), added to the built-in list; "" or absent: none. */
   bannedPhrases?: string;
+  /**
+   * #2637: the Engine lorebooks this story uses, in the order picked (setup and Settings → Content); absent or empty:
+   * none. Their entries go into the prompts as S/generation.ts readStoryLore reads them.
+   */
+  lorebookIds?: string[];
   content: ContentSettings;
   images: ImageSettings;
   connections: Connections;
@@ -246,6 +324,30 @@ export interface World {
   groupSquabbles?: number;
   /** The squabbles' quota and the newest one (S/phone/group.ts), `last.li` the group's; never sent to the client. */
   groupDaily?: PhoneDaily;
+  /**
+   * Settings → Connections (#2424): how many times each local week (from Monday) a love interest may ask the
+   * protagonist on a date on their own, in Messages (SH/home.ts DATE_INVITES_MAX at most); absent or 0: never.
+   */
+  dateInvites?: number;
+  /**
+   * #2424: the invitations' quota, as `phoneDaily` with each local week's Monday as its key, `wrote` the love
+   * interests who asked that week (S/phone/invite.ts); never sent to the client.
+   */
+  inviteWeekly?: PhoneDaily;
+  /**
+   * #2458: Settings → Connections: how many times each local week a friend writes to her first, and how many times one
+   * asks her to hang out (DATE_INVITES_MAX at most each); absent or 0: never. Their quotas are kept as `inviteWeekly`.
+   */
+  friendMessages?: number;
+  friendInvites?: number;
+  friendWeekly?: PhoneDaily;
+  friendInviteWeekly?: PhoneDaily;
+  /**
+   * #2571: Settings → Connections: how many estimated tokens of each story prompt memory may use, one of SH/memory.ts's
+   * sizes; absent: MEMORY_TOKENS_DEFAULT. #2614, #2615: 65% is the story so far, 10% what is recalled by meaning, 25%
+   * the small memories (SH/memory.ts memoryBudget).
+   */
+  memoryTokens?: number;
 }
 
 /**
@@ -271,6 +373,8 @@ export interface Outfit {
   url: string;
   ref?: string;
   at: string;
+  /** #2646: false for an alternate form painted without the wearer's base likeness; absent or true keeps likeness. */
+  keepLikeness?: boolean;
 }
 
 /** P19 (M4): what a love interest noticed about the protagonist's new look, one line of 20 words or fewer. */
@@ -282,8 +386,51 @@ export interface Noticed {
   at: string;
 }
 
-/** `${R}:player`: the protagonist, from an Engine persona. */
+/**
+ * #2570: the protagonist's own character bible (never behind a spoiler gate). Once it exists, every prompt reads it
+ * instead of the persona's text. Its rules are in SH/player-bible.ts.
+ */
+export interface PlayerBible {
+  /** 18 or older, always. */
+  age: number;
+  description: string;
+  /** How they look, as the story tells it (the world's language). */
+  appearance: string;
+  personality: string;
+  /** 3 to 6 short lines on their nature (introverted or extraverted, guarded or open, …). */
+  temperament: string[];
+  backstory: string;
+  traumas: string[];
+  fears: string[];
+  strengths: string[];
+  flaws: string[];
+  likes: string[];
+  dislikes: string[];
+  goal: string;
+  love: { gives: string; wants: string; whenDrawn: string; whenHurt: string; inConflict: string };
+  voice: { register: string; tics: string[] };
+  /** English, visual-only tags. */
+  look: { identityLine: string; outfitLine: string; presentation: Presentation };
+  /** NSFW Heat only, in the shape of a love interest's. */
+  intimacy?: BibleIntimacy;
+}
+
+/**
+ * #2570: what the player gave for the protagonist's bible call, kept on the player document only until that call
+ * succeeds, so a failed forge step's Retry can run again. It reaches no other prompt and never the run view.
+ */
+export interface PlayerCreation {
+  /** A new protagonist's age, when the player set one (18 or more). */
+  age?: number;
+  quiz?: McQuizAnswers;
+  sheet?: McSheet;
+  /** "Kinks and turn-ons", the player's own words: NSFW Heat only. */
+  kinks?: string;
+}
+
+/** `${R}:player`: the protagonist, from an Engine persona or (#2570) made new with the quiz and the sheet. */
 export interface Player {
+  /** "" for a protagonist made new (`origin: "quiz"`): they have no persona. */
   personaId: string;
   name: string;
   pronouns: Pronouns;
@@ -314,7 +461,18 @@ export interface Player {
   stickers?: Partial<Record<PlayerSticker, Paint>>;
   /** 0.35.0: her Kitty Cards kitten's paint (S/art/kittens.ts), claimed once GET /play is read with images on. */
   kitten?: Paint;
+  /** #2570: their own bible; absent until it is written (the persona's text is sent until then). */
+  bible?: PlayerBible;
+  /** #2570: the player edited the bible. */
+  bibleEdited?: boolean;
+  /** #2570: how the protagonist was made; absent: from a persona. */
+  origin?: "persona" | "quiz";
+  /** #2570: see PlayerCreation. */
+  creation?: PlayerCreation;
 }
+
+/** The protagonist as the client sees them: never what the player typed for the bible call (`creation`). */
+export type PlayerView = Omit<Player, "creation">;
 
 export type ArcStageKey = "1" | "2" | "3" | "4" | "5" | "6";
 export type RevealStage = 2 | 3 | 4 | 5 | 6;
@@ -336,6 +494,20 @@ export interface BibleIntimacy {
   preferences: string[];
   /** Physical traits or moments that draw them. */
   attractions: string[];
+}
+
+/**
+ * #2646: an alternate form (disguise, transformation, or second form) a love interest can switch into during scenes.
+ * `keepLikeness: true` paints with their portrait/card likeness (disguises, masks, horns, wings); `false` paints purely
+ * from `visualDescription` (werewolf, beast, or completely different identity).
+ */
+export interface BibleAlternateForm {
+  /** Short name in the world's language. */
+  name: string;
+  /** English, visual-only description/tags for painting this form. */
+  visualDescription: string;
+  /** True keeps their base portrait/card likeness; false paints solely from visualDescription. */
+  keepLikeness: boolean;
 }
 
 /** An LI's hidden character bible (behind the spoiler gate). For a card LI it never contradicts the card. */
@@ -371,7 +543,6 @@ export interface Bible {
     careLanguage: string;
     angerStyle: string;
     jealousyStyle: string;
-    samples: { guarded: string; tender: string; angry: string };
   };
   likes: string[];
   dislikes: string[];
@@ -389,6 +560,8 @@ export interface Bible {
    * finale the scene card sends these, up to the rank he stands at, instead of his stage secrets.
    */
   bond?: BibleBond[];
+  /** Optional (#2646): a disguise, transformation, or second form this love interest can take in the story. */
+  alternateForm?: BibleAlternateForm;
 }
 
 /** One bond rank's reveal: what the protagonist learns about him at that rank. */
@@ -440,6 +613,11 @@ export interface Unit {
   stickers?: StickerSet;
   /** 0.35.0: their Kitty Cards kitten's paint (S/art/kittens.ts), claimed once GET /play is read with images on. */
   kitten?: Paint;
+  /**
+   * #2458: a friend's bible, for a friend's unit only (`state.friends`); a friend's `bible` stays null, so nothing that
+   * means the love interests ever counts them.
+   */
+  friend?: FriendBible;
 }
 
 /**
@@ -530,7 +708,7 @@ export interface LinesView {
   faces: Partial<Record<TapZone, Face>>;
   annoyed: string[];
   cold: string[];
-  /** Empty until his fixed lines exist (Rough day? then uses the catalog's comfort lines). */
+  /** Empty until his fixed lines exist (Rough day then uses the catalog's comfort lines). */
   comfort: string[];
   /** Null until his fixed lines exist, or while they were written under NSFW settings the world has left (#2152). */
   claw: ClawLines | null;
@@ -655,10 +833,20 @@ export interface PhoneMessage {
    * #2156: his invitation to clear the air, on his last message of a reply while she is upset with him: waiting for her
    * Accept or Decline, or what became of it (lapsed when she took it back first).
    */
-  /** #2303: an accepted invitation names the scene it opened. */
-  invite?: { status: PhoneInviteStatus; scene?: string };
+  /**
+   * #2303: an accepted invitation names the scene it opened. #2424: `kind` "date" is his invitation on a date of his
+   * own choosing (S/phone/invite.ts), accepted from its date's looks step (POST /runs/:run/dates/invited), and its
+   * `scene` is that date's chapter; absent, it is the invitation to clear the air.
+   */
+  /** #2458: `kind` "hangout" is a friend asking her to hang out. */
+  invite?: { status: PhoneInviteStatus; scene?: string; kind?: "date" | "hangout" };
   /** 0.34.0: his message drives the toys while he holds the remote (SH/haptics.ts); it loops until his next cue. */
   haptic?: HapticCue[];
+  /**
+   * #2504: the selfie he sent with this message ([selfie: …] in his own thread): what it shows (English, "" for a plain
+   * one), `explicit` when he sent it as [explicit selfie: …], and its picture once painted (S/phone/selfie.ts).
+   */
+  selfie?: { brief: string; explicit?: true; art?: Paint };
 }
 
 export type PhoneInviteStatus = "pending" | "accepted" | "declined" | "lapsed";
@@ -676,6 +864,36 @@ export interface PhoneSession {
   name?: string;
   /** #2154: in the group chat, the love interests in it when it closed: only they recall it. */
   members?: LiId[];
+  /** 0.47.1: the affection its close earned; absent when it earned none. */
+  affection?: number;
+}
+
+/**
+ * 0.47.1: Close and remember in the background (S/phone/memory.ts). The open conversation, messages `start` to
+ * `end - 1`, has been remembered since `at`, or (`error`) its summary failed and the conversation stays open. `tries`
+ * counts the summaries started, each saved before its call; `day` is the player's local date when the close was
+ * accepted. Its affection counts on that day, or on a newer day's tally if one has started by the time it lands.
+ */
+export interface PhoneClosing {
+  start: number;
+  end: number;
+  at: string;
+  tries: number;
+  day: string;
+  /** The group chat's members when it was accepted: the summary and the session keep them (S/phone/group.ts). */
+  members?: LiId[];
+  /** Why it failed: the route error's code, or "stopped" when restarts interrupted it. */
+  error?: string;
+}
+
+/**
+ * 0.47.1: what a thread's list row and its history page say of Close and remember: `closing` while it remembers (or,
+ * with `error`, once it failed), and `remembered`, the newest closed conversation, so the page that sent a close can
+ * tell it landed and what it earned.
+ */
+export interface PhoneCloseView {
+  closing?: Pick<PhoneClosing, "error">;
+  remembered?: Pick<PhoneSession, "start" | "affection">;
 }
 
 /** `${R}:chat:${li}`, and the group chat's `${R}:chat:group` (#2154, li "group"). */
@@ -685,13 +903,14 @@ export interface PhoneThread {
   messages: PhoneMessage[];
   sessions: PhoneSession[];
   seenAt: string | null;
+  closing?: PhoneClosing;
 }
 
 /** GET /runs/:run/phone */
 export interface PhoneListView {
-  threads: Array<{ li: LiId; last: PhoneMessage | null; unread: number; busy: boolean }>;
+  threads: Array<{ li: LiId; last: PhoneMessage | null; unread: number; busy: boolean } & PhoneCloseView>;
   /** #2154: the group chat, with its members in cast order; null until two love interests are met. */
-  group: { members: LiId[]; last: PhoneMessage | null; unread: number; busy: boolean } | null;
+  group: ({ members: LiId[]; last: PhoneMessage | null; unread: number; busy: boolean } & PhoneCloseView) | null;
 }
 
 /**
@@ -703,10 +922,15 @@ export interface PhoneDueResult {
   latest: { li: LiId; at: string } | null;
   /** #2154: the group chat's squabbles (S/phone/group.ts), the same way; `latest` is the newest squabble's. */
   group?: { status: PhoneDueResult["status"]; latest: { li: LiId; at: string } | null };
+  /** #2424: the date invitations (S/phone/invite.ts), the same way; `latest` is the newest invitation's. */
+  invite?: { status: PhoneDueResult["status"]; latest: { li: LiId; at: string } | null };
+  /** #2458: her friends' messages and hangout invitations (S/phone/friends.ts), the same way. */
+  friend?: { status: PhoneDueResult["status"]; latest: { li: LiId; at: string } | null };
+  hangout?: { status: PhoneDueResult["status"]; latest: { li: LiId; at: string } | null };
 }
 
 /** GET /runs/:run/phone/:li?page= : the kit's forgeChatHistoryPage, plus what the thread screen shows around it. */
-export interface PhoneHistoryPage {
+export interface PhoneHistoryPage extends PhoneCloseView {
   /** This page, oldest first; `archived` marks the messages of closed conversations. */
   messages: Array<PhoneMessage & { archived: boolean }>;
   /** 1 is the newest page. */
@@ -732,21 +956,20 @@ export interface PhoneHistoryPage {
 export interface PhoneSendResult {
   /** What this request added or found: the player's message (when it was new or named by `id`), then his reply. */
   messages: PhoneMessage[];
+  /** #2424: the love interests what she wrote hurt, as the reply said (their affection may have fallen); absent: none. */
+  hurt?: LiId[];
+  /**
+   * #2424: those of them whose grievance with her (#2156) the hurt opened: they need space until she makes it right in
+   * Routes. Absent when it opened none.
+   */
+  held?: LiId[];
 }
 
-/** Affection from Close and remember (the Grant shape, with its own source). */
-export interface PhoneGrant {
-  source: "close-and-remember";
-  li: LiId;
-  affection: number;
-}
-
-/** POST .../close */
-export interface PhoneCloseResult {
-  memory: PhoneSession["memory"];
-  /** Empty when nothing was earned: a replay, a one-sided conversation, or the day's cap. */
-  grants: PhoneGrant[];
-}
+/**
+ * POST .../close (0.47.1): the close was accepted and is being remembered in the background (`remembering`, with the
+ * `start` its session will have), or, with nothing open, it already landed and this is its memory again, earning nothing.
+ */
+export type PhoneCloseResult = { remembering: true; start: number } | { memory: PhoneSession["memory"] };
 
 // ── Remind Me and the caring message (M6). Tracker data never reaches a server document: the client works out
 // today's state (C/lib/cycle.ts) and sends at most its one templated line. ──
@@ -767,9 +990,9 @@ export interface CalendarView {
 }
 
 /**
- * POST /runs/:run/care-note {li, careLine?}. `careLine` is one of C/lib/cycle.ts careLines, exactly; without it, or
- * while any debug condition holds, the server answers from their comfort lines (`note` null while those aren't written
- * yet: the client shows one of the catalog's). Nothing is stored (Cache-Control: no-store).
+ * POST /runs/:run/care-note {li, careLine?}. `careLine` is one of C/lib/cycle.ts careLines, exactly; without it, with
+ * no bible yet, or when the model call fails, the server answers from their comfort lines (`note` null while those
+ * aren't written yet: the client shows one of the catalog's). Nothing is stored (Cache-Control: no-store).
  */
 export interface CareNoteResult {
   note: string | null;
@@ -821,7 +1044,7 @@ export interface LiState {
    * aside), and his repair waits for GRIEVANCE_SPACE_CHAPTERS of them. A rupture saved without it (from before #2156,
    * or one still owed that it moved to) has its space waived.
    */
-  rupture: { grievanceId: string; since: string; space?: number } | null;
+  rupture: { grievanceId: string; since: string; space?: number; helper?: LiId } | null;
   /** #2156: the story arc his last grievance with her opened in (0 before arcs), so at most one opens an arc; null for none. */
   grievanceArc: number | null;
   /**
@@ -863,6 +1086,12 @@ export interface LiState {
    * that arc is written). Never sent to the client.
    */
   hisSide: HisSideNote[];
+  /**
+   * #2504: what he wrote down to remember about the protagonist in his Messages thread ([note: …]), word for word,
+   * newest last, at most 3 (a new one replaces the oldest). Only prompts about him carry it (S/prompts.ts
+   * knowsAboutYou); never sent to the client. Absent: none.
+   */
+  notes?: Array<{ text: string; at: string }>;
 }
 
 /**
@@ -940,7 +1169,7 @@ export interface RunState {
   version: 1;
   wallet: { starlight: number };
   lis: Record<LiId, LiState>;
-  /** Today's capped earnings, keyed by the request's local day. Story earnings are never capped. */
+  /** Today's capped earnings, keyed by the request's local day. Story earnings and a date's affection are uncapped. */
   daily: { dayKey: string; starlight: number; affection: Record<LiId, number> };
   chapters: Record<string, ChapterProgress>;
   ledgers: Ledgers;
@@ -990,6 +1219,22 @@ export interface RunState {
    * that registers it (S/story/chapters.ts). Null while none wait.
    */
   thoughts: PlayerThoughts | null;
+  /** #2458: her friends, in the order they joined (their units are `${R}:unit:<id>`, with `friend` and no bible). */
+  friends: Record<LiId, FriendState>;
+  /** #2459: when the finale was read to its end (every grievance then settled). Null until then. */
+  finale: { at: string } | null;
+  /** #2459: when the epilogue was read to its end: the story has ended and only opens to look at. Null until then. */
+  ended: { at: string } | null;
+  /**
+   * 0.51.0: set when the story is set up (POST /runs), from 0.51.0 on: its Wish and Games start locked in the menu
+   * (RunView `locked`, S/schemas/state.ts runLocks). Absent from every story begun before, which is never locked.
+   */
+  gated?: true;
+  /**
+   * #2542: her own home (SH/hearth.ts): its design, the pieces bought, the painted room, the letters opened, the
+   * newest Cook together rounds and the home scenes started. Absent until something of it is saved.
+   */
+  hearth?: HearthState;
 }
 
 /** One Shop purchase as the state keeps it (S/routes/shop.ts): what it bought, a gift id or `figurine:<li>`. */
@@ -1044,6 +1289,8 @@ export interface ChapterNode {
   sideWith?: true;
   /** The chapter's last node may close on the arc's judgment (#2047), never knowing which answer is true (hidden). */
   judgment?: ArcJudgment;
+  /** The chapter's last node ends on the arc's riddle (S/story/chapters.ts riddleChapter). */
+  riddle?: true;
 }
 
 /** A question the protagonist may answer wrong (#2047), and its plausible answers, the true one among them, unmarked. */
@@ -1075,6 +1322,11 @@ export interface ChapterContext {
    * rebuild replaces it once (S/story/beats.ts).
    */
   form?: number;
+  /**
+   * #2614: the memory size (World.memoryTokens) it was read at; absent on one saved before, read as the default. One
+   * read at a larger size than the run's now is replaced once, as a `form` is (S/story/beats.ts).
+   */
+  memoryTokens?: number;
 }
 
 /** `${R}:chapter:${key}`: a chapter's plan. */
@@ -1123,6 +1375,12 @@ export interface Chapter {
    */
   thoughts?: string;
   /**
+   * #2503: a main chapter's questions about the protagonist from its plan, each with the node that first needs the
+   * answer. No scene of the chapter is written until the player has answered them, and each answer reaches only that
+   * node's scene.
+   */
+  questions?: Array<{ node: number; question: string; answer?: string; answeredAt?: string }>;
+  /**
    * #2153: the Shop gift given in a birthday scene (`story-birthday-<li>-<year>`), spent when it was celebrated; its
    * affection is paid when the scene is read to its end (hidden from the client).
    */
@@ -1133,8 +1391,33 @@ export interface Chapter {
    */
   hisSide?: HisSideNote;
   /**
+   * #2458: a friend's own story (kind "story"): its kind, the friends in it (by id; the first is the one it is about),
+   * a rank story's level, and the place a hangout was asked for. Shown to the client, which names the chapter by it.
+   */
+  friendStory?: {
+    kind: FriendStoryKind;
+    friends: LiId[];
+    level?: number;
+    place?: string;
+    /** A rank-5 finale's look the friend picked out for her (her reward; outfitLine is English image tags). */
+    look?: { name: string; outfitLine: string };
+    /** #2509: a hangout's look she was dressed in for it (BASE_LOOK or one of her looks), never worn at home. */
+    herLook?: string;
+    /** A hangout's memento: its English picture brief, and its paint once she asked for it (POST .../memento). */
+    memento?: { brief: string; art?: Paint };
+  };
+  /** #2459: the story's finale (a main chapter) or its epilogue (kind "story", key `story-epilogue`). */
+  ending?: "finale" | "epilogue";
+  /**
+   * #2542: a home scene (kind "story", key `story-home-<li>-<n>`, SH/hearth.ts): what she asked for when she spent time
+   * with him at home. Shown to the client, which names the chapter by it.
+   */
+  home?: { mood: HearthMood };
+  /**
    * 0.19.0: a main chapter's earlier chapters recalled in detail, by chapter key, in the order they go, chosen once when
    * it was planned so every scene's story context is the same (S/story/canon.ts recallText; hidden from the client).
+   * #2615: a date's, a route or repair chapter's, a Character Story's and a friend's story's too, as many as fit the
+   * tenth of the memory size recalled by meaning.
    */
   recalled?: string[];
   /**
@@ -1150,6 +1433,13 @@ export interface Chapter {
    * every scene sends the same ones; [] when it has none (S/story/beats.ts; hidden from the client).
    */
   memories?: string[];
+  /** #2509: the looks its scenes may dress each person in, and what they start in (S/story/scene-looks.ts; hidden). */
+  wardrobe?: ChapterWardrobe;
+  /**
+   * #2458: her friends as its first scene told them (by id, with the rank the prompts gave), so every scene sends the
+   * same HER FRIENDS block; [] when none came into it (S/story/beats.ts; hidden from the client).
+   */
+  friends?: Array<{ id: LiId; level: number }>;
 }
 
 /** A segment of a beat: one line of dialogue, one thought, or one piece of narration. */
@@ -1191,6 +1481,12 @@ export interface Segment {
    * `text` is the same line without them. Absent when the line had no cue.
    */
   voiced?: string;
+  /**
+   * #2585: a narration line's sound cue, written with the world's Sound cues on: the words inside its first bracketed
+   * cue, in English, as the sound-effects model gets them. `text` is the line without its cues. Never on a spoken line or
+   * a thought; absent when the line had none.
+   */
+  sound?: string;
 }
 
 export interface ChoiceOption {
@@ -1261,7 +1557,12 @@ export interface Beat {
    * `explicit`: the brief shows sex or nudity on the page; kept only when Heat and the image rating were both Explicit
    * as it was written, and painted explicit only while they still are (S/prompts.ts effectiveImageRating).
    */
-  cg?: { at: number; brief: string; cast: string[]; explicit?: true; art?: Paint };
+  /**
+   * `brief`: the scene writer's own staging, written before 0.50.0 (a key image's prompt is written from the scene since,
+   * S/art/cg-writer.ts). `prompt`: that written prompt, kept for the prompt review and the paint after it, and written
+   * again on Repaint.
+   */
+  cg?: { at: number; brief?: string; cast: string[]; explicit?: true; art?: Paint; prompt?: CgWrittenPrompt };
   /** The furthest mainline segment read (skip-read starts here). */
   readThrough: number;
   /** The player ended the scene at segment `at` (no model call); `veil` is what they chose to veil from then on. */
@@ -1277,6 +1578,34 @@ export interface Beat {
   confrontation?: Confrontation;
   /** #2046: this beat's side-with choice, and the love interest each of its options backs (optionId → LiId). */
   sideWith?: { choice: string; backs: Record<string, LiId> };
+  /** The arc's riddle this beat ends on (its choice RIDDLE_CHOICE), with its one-word answer (hidden from the client). */
+  riddle?: { question: string; answer: string };
+  /**
+   * 0.38.0: what this scene's picks and its read to the end changed in the story state, oldest first, so a Rewrite can
+   * take them back (S/story/rewrite-undo.ts). Hidden from the client.
+   */
+  undo?: StateUndo[];
+  /**
+   * #2509: who changes into another look in this scene (P6's `wear`): WardrobeOwner → look id, one of the chapter's
+   * offered looks. They wear it for the whole scene and the ones after it. Hidden from the client.
+   */
+  wear?: Record<string, string>;
+}
+
+/**
+ * 0.38.0: one change a scene made to the story state: a pick's effects, or its read to the end. `before` and `after`
+ * hold the parts of RunState it changed (`lis` and `chapters` by id, other fields whole). `blocked` says why a Rewrite
+ * cannot take it back: a read that moved more than the scene (a stage, a repair, his side, the chapter's end).
+ */
+export interface StateUndo {
+  kind: "pick" | "finish";
+  /** A pick's choice id. */
+  choice?: string;
+  /** The picks whose effects a finish applied (they had none applied before it). */
+  covers?: string[];
+  blocked?: "chapter" | "stage" | "repair" | "his-side" | "clearing";
+  before: Record<string, unknown>;
+  after: Record<string, unknown>;
 }
 
 // ── A chapter's climax game, one call: the Confrontation (M2b, P12: three rounds of Press, Hold, Yield or Reveal) or
@@ -1387,17 +1716,26 @@ export type ChapterView = Omit<
   | "hisSide"
   | "recalled"
   | "memories"
+  | "friends"
   | "context"
+  | "friendStory"
 > & {
   music?: Pick<ChapterMusic, "track">;
   nodes: Array<Pick<ChapterNode, "i" | "kind" | "moment" | "cg" | "gate">>;
+  /** #2458: a friend's story without its plan's look or memento brief; a memento shows its paint once asked for. */
+  friendStory?: Omit<NonNullable<Chapter["friendStory"]>, "look" | "memento"> & { memento?: { art: Paint } };
 };
 
 /**
  * A beat as the client sees it: without its effects, its stored confrontation (POST .../beats/:i sends a view) or a
  * date's scores.
  */
-export type BeatView = Omit<Beat, "effects" | "applied" | "confrontation" | "scores">;
+export type BeatView = Omit<Beat, "effects" | "applied" | "confrontation" | "scores" | "undo" | "riddle"> & {
+  /** The riddle's question alone. */
+  riddle?: { question: string };
+  /** 0.38.0: false when a Rewrite cannot take this scene's picks or read back (S/story/rewrite-undo.ts rewriteBlock). */
+  rewritable?: boolean;
+};
 
 /** GET /runs/:run/art/scene (M2b): what the reader polls while a beat's art is painting. */
 export interface SceneArt {
@@ -1411,8 +1749,8 @@ export interface SceneArt {
   facesComing: LiId[];
   /**
    * A his-look5's first-wear scene (`story-<item>`): its love interest stands in that look, not the one he wears now, as
-   * RunLiView's stage fields (its cut-out once ready, its cleaned faces once a set is). Absent in every other scene, a
-   * her-look5's first-wear scene too (he stands in what he wears now).
+   * RunLiView's stage fields (its cut-out once ready, its cleaned faces once a set is). #2509: in any other scene, the
+   * look the scene dresses him in, when that is not his Home look. Absent when everyone stands in their Home look.
    */
   looks?: Record<LiId, Required<Pick<RunLiView, "worn" | "expressions" | "cut">>>;
   /**
@@ -1439,6 +1777,12 @@ export interface SideSpriteView {
   cut?: true;
   /** It is being painted or cut out: the reader polls. */
   coming?: true;
+  /**
+   * #2458: a friend's own sprite (`key` is `friend:<id>`): repainted from Your cast, never from the reader, and shown
+   * in the line's face from `faces` (cut-outs only) once those are painted.
+   */
+  friend?: true;
+  faces?: Partial<Record<Face, string>>;
 }
 
 export interface StoryChapterEntry {
@@ -1455,6 +1799,19 @@ export interface StoryChapterEntry {
   nodes: number;
   /** The story arc a main chapter belongs to, for grouping the list; absent before arcs existed. */
   arc?: number;
+  /** #2458: a friend's own story (kind "story"): its kind, the friends in it and a rank story's level. */
+  friendStory?: { kind: FriendStoryKind; friends: LiId[]; level?: number };
+  /** #2459: the story's finale or epilogue. */
+  ending?: "finale" | "epilogue";
+}
+
+/**
+ * 0.51.0: a story open to play (StoryView `open`): a chapter that exists and is not read to its end. A date (kind
+ * "date") is played on the date screen; every other one is read in the reader by its key.
+ */
+export interface OpenStoryEntry extends StoryChapterEntry {
+  /** The kind of the Wish item whose own story this is (a Memory's, a Moment's, a look's first wear). */
+  item?: ItemKind;
 }
 
 export type LeadReason = "least-recent" | "ripe-conflict";
@@ -1480,6 +1837,12 @@ export interface StoryArc {
   theme: string;
   /** How the arc ends up: the protagonist's stake in it. */
   goal: string;
+  /**
+   * 0.51.0: the arc planner's general direction for whoever writes this arc's chapters and scenes (how it is written,
+   * never what happens; mostly what the player's survey asked for). Every chapter call of the arc carries it
+   * (S/prompts.ts storyContext); the player never sees it. Absent from an arc planned before, or with nothing to say.
+   */
+  directions?: string;
   /** The first and last main chapters it covers (absolute, never renumbered). */
   from: number;
   endsAt: number;
@@ -1521,6 +1884,11 @@ export interface StoryArcView {
 /** GET /runs/:run/story */
 export interface StoryView {
   chapters: StoryChapterEntry[];
+  /**
+   * 0.51.0: every story open to play, a main chapter first, then the oldest first: the dates and friends' hangouts
+   * `chapters` leaves out too. Absent from an older server.
+   */
+  open?: OpenStoryEntry[];
   /** The next main chapter and its two Lead candidates; null while a chapter is unfinished or a big choice waits. */
   next: { kind: "main"; number: number; candidates: Array<{ li: LiId; reason: LeadReason }> } | null;
   /** M2b: each love interest's stage and next route chapter, in cast order. */
@@ -1543,6 +1911,39 @@ export interface StoryView {
   bond?: BondEntry[];
   /** #2155: each love interest's side waiting in Routes, or being read. Optional while an older view is cached. */
   hisSides?: HisSideEntry[];
+  /**
+   * #2458: why no friend may join now (`full`: as many friends as love interests; `arc`: one joined in this arc), or
+   * null when one may. Absent from an older server.
+   */
+  friendBlock?: "full" | "arc" | "ending" | null;
+  /**
+   * #2458: each friend's story offers, in the order they joined: the rank story waiting (its level and key), a make-up
+   * story while their grievance stands (open once it has had its space), a clear-the-air scene she accepted, whether
+   * she told them she is upset, and the love interests their Wingman can talk to now.
+   */
+  friendStories?: FriendStoryEntry[];
+  /** #2459: End the Story: on offer, the finale's and the epilogue's keys once planned, and when it ended. */
+  ending?: {
+    offered: boolean;
+    finale?: string;
+    epilogue?: string;
+    ended?: string;
+  };
+}
+
+/** #2458: what the Story screen offers with one friend (StoryView.friendStories). */
+export interface FriendStoryEntry {
+  id: LiId;
+  rank: { level: number; key: string } | null;
+  /** Their grievance with her: its text, the space it has had of what it needs, and its make-up story once open. */
+  held: { text: string; space: number; need: number; key?: string } | null;
+  upset: boolean;
+  /** Her accepted invitation's scene to clear the air, while unread. */
+  air?: string;
+  /** Their rank-5 finale is read. */
+  finale: boolean;
+  /** The love interests whose grievance their Wingman can smooth over now (empty once used this arc). */
+  wingman: LiId[];
 }
 
 /** A bond rank whose story is waiting to be opened (0.23.0). */
@@ -1567,20 +1968,23 @@ export interface ChapterDetail {
 
 /** What one request earned. */
 export interface Grant {
-  /** #2153: `gift` is a birthday scene's gift, paid when it is read to its end, never capped. */
-  source: "beat" | "chapter" | "lead" | "foil" | "gift";
+  /**
+   * #2153: `gift` is a birthday scene's gift, paid when it is read to its end, never capped. #2458: `friend` is a
+   * friend's affection for speaking in a main chapter (`li` names the friend).
+   */
+  source: "beat" | "chapter" | "lead" | "foil" | "gift" | "friend";
   starlight?: number;
   li?: LiId;
   affection?: number;
 }
 
 /**
- * What an activity (Read Him, a date, a Claw round, a Kitty Cards game) earned, within the day's caps. #2128:
- * `gift` is the affection a gift given on a date earns beside the date's own, never capped (the gift was paid for in
- * Starlight).
+ * What an activity (Read Him, a date, a Claw round, a Kitty Cards game, #2542 a Cook together round) earned, within the
+ * day's caps (a date's affection has none, #2608). #2128: `gift` is the affection a gift given on a date earns beside
+ * the date's own, never capped (the gift was paid for in Starlight).
  */
 export interface ActivityGrant {
-  source: "read-him" | "read-me" | "tarot" | "date" | "claw" | "kitty" | "gift";
+  source: "read-him" | "read-me" | "tarot" | "date" | "claw" | "kitty" | "cook" | "gift";
   starlight?: number;
   li?: LiId;
   affection?: number;
@@ -1601,6 +2005,8 @@ export interface ReadResult {
    * side now waits in Routes.
    */
   hisSide?: LiId;
+  /** 0.38.0: false once this read moved more than the scene, so a Rewrite cannot take it back. */
+  rewritable?: boolean;
 }
 
 /**
@@ -1644,7 +2050,7 @@ export interface MemoryStatus {
  */
 export interface RecallIndexStatus {
   phase: "indexing" | "ready" | "failed";
-  /** How many of the chapter summaries (`total`) are indexed for the story's embedding model. */
+  /** How many chapter summaries and small memories (`total`, #2430) are indexed for the story's embedding model. */
   indexed: number;
   total: number;
   message?: string;
@@ -1655,7 +2061,10 @@ export interface RecallIndexStatus {
 // ── Wire shapes ──
 
 /** The world as the client sees it: no mystery truth or pieces, no web secrets, no music briefs, no message quotas. */
-export type WorldView = Omit<World, "mystery" | "web" | "audio" | "phoneDaily" | "groupDaily"> & {
+export type WorldView = Omit<
+  World,
+  "mystery" | "web" | "audio" | "phoneDaily" | "groupDaily" | "inviteWeekly" | "friendWeekly" | "friendInviteWeekly"
+> & {
   mystery: { question: string };
   web: Omit<WebRow, "secret">[];
   audio: Omit<WorldAudio, "briefs">;
@@ -1697,6 +2106,11 @@ export interface RunLiView {
   stage: number;
   /** M2b: his painted faces for the current look, once the whole set is ready and expressions are on. */
   expressions?: Partial<Record<Face, string>>;
+  /**
+   * 0.47.1: Repaint expressions for the current look: `pending` while its new faces paint in the background, `stopped`
+   * or `failed` (with the reason) when they did not land; absent when none was asked or they landed.
+   */
+  facesPaint?: Paint;
   /** M4: the look he wears from His Wardrobe, when not his base portrait (its outfit id and image). */
   worn?: { id: string; url: string };
 }
@@ -1705,7 +2119,8 @@ export interface RunLiView {
 export interface RunView {
   runKey: string;
   world: WorldView;
-  player: Player;
+  /** #2570: with their bible once it is written; its `intimacy` only while Heat is NSFW. */
+  player: PlayerView;
   lis: RunLiView[];
   forge: ForgeStatus;
   /** Free sprite cleanup is still running; poll the run until the retained look's derivative is ready. */
@@ -1719,38 +2134,137 @@ export interface RunView {
   unseen?: UnseenCounts;
   /** GET /runs/:run: the prologue has been read to its end (Begin then goes straight Home). */
   prologue?: boolean;
+  /** #2458: her friends, in the order they joined; absent from an older server. */
+  friends?: RunFriendView[];
+  /** #2459: when the story ended (its epilogue read): it only opens to look at. */
+  ended?: string;
+  /**
+   * 0.51.0: what the menu keeps locked for now in a story begun on 0.51.0 or later, each present only while locked:
+   * Wish until a main chapter is read to its end, Games until the first arc is. Absent from an older server.
+   */
+  locked?: { wish?: true; games?: true };
 }
+
+/** #2475: who a love interest and a friend both are in the run view, with their looks: what Your cast edits alike. */
+export type RunCastMember = Pick<
+  RunLiView,
+  | "id"
+  | "name"
+  | "pronouns"
+  | "source"
+  | "cardId"
+  | "voiceGender"
+  | "accent"
+  | "accentSampler"
+  | "portrait"
+  | "look"
+  | "art"
+  | "cut"
+  | "expressions"
+  | "facesPaint"
+  | "worn"
+>;
+
+/** #2458: a friend as the client sees them: their looks, as a love interest's, and their level, 1–5 (stars). */
+export type RunFriendView = RunCastMember &
+  Pick<RunLiView, "level"> & {
+    affectionProgress: { current: number; required: number };
+    arc: number;
+  };
 
 export type SetupLi =
   | { source: "card"; cardId: string; pronouns: Pronouns }
   | { source: "archetype"; archetype: string; name: string; pronouns: Pronouns; notes?: string };
 
+/**
+ * #2570: the protagonist a new story starts with, from an Engine persona (an absent `source` is a persona, as an older
+ * client sends it) or made new with the quiz and the sheet (SH/mc-quiz.ts). `kinks` is the free-text "Kinks and
+ * turn-ons", asked under NSFW Heat only: the server drops it under SFW. Limits: name ≤ MC_NAME_MAX, age a whole number
+ * of 18 or more (absent: the model picks an adult age), each sheet field ≤ MC_SHEET_MAX (backstory MC_BACKSTORY_MAX),
+ * kinks ≤ MC_KINKS_MAX; `avatar` is a PNG, JPEG or WebP data URL of at most PLAYER_AVATAR_MAX_BYTES decoded.
+ */
+export type SetupProtagonist = { pronouns: Pronouns; traits: string[]; goal: string; kinks?: string } & (
+  | { source?: "persona"; personaId: string }
+  | { source: "quiz"; name: string; age?: number; quiz: McQuizAnswers; sheet: McSheet; avatar?: string }
+);
+
+/**
+ * #2570: POST /runs/:run/player/bible, for a story whose protagonist has no bible yet: written from their persona, or
+ * from the quiz and the sheet. The story keeps the protagonist's pronouns either way, and their name unless the quiz
+ * gives a new one (≤ MC_NAME_MAX), which is saved with the bible.
+ */
+export type PlayerBibleRequest =
+  | { source: "persona" }
+  | { source: "quiz"; name?: string; age?: number; quiz: McQuizAnswers; sheet: McSheet; kinks?: string };
+
 /** POST /runs {setup}. Limits: premise ≤2000, traits ≤5, goal ≤300, notes ≤500, banned phrases ≤2000, 2–5 LIs. */
 export interface SetupInput {
   title?: string;
   premise: string;
+  /** False to plan a character-driven romance without an overarching central mystery; absent or true keeps it on. */
+  centralMystery?: boolean;
   language: string;
   writingStyle?: string;
   bannedPhrases?: string;
-  protagonist: { personaId: string; pronouns: Pronouns; traits: string[]; goal: string };
+  /** #2637: the Engine lorebooks the story uses (S/schemas/world.ts LOREBOOKS_MAX at most). */
+  lorebookIds?: string[];
+  protagonist: SetupProtagonist;
   lis: SetupLi[];
   content: ContentSettings;
   images: Pick<ImageSettings, "connectionId" | "rating" | "ask" | "expressions" | "styleProfileId" | "style">;
   connections: Connections;
+  /** #2424: Settings → Connections' numbers, asked at setup; absent or 0: off, as before. */
+  dailyMessages?: number;
+  groupSquabbles?: number;
+  dateInvites?: number;
+  /** #2448: Settings → Audio's voices and music, asked at setup so the prologue starts with them; absent: all off. */
+  audio?: SetupAudio;
 }
+
+/** The voices and music the setup asks for (Settings → Audio keeps the rest at its defaults until changed there). */
+export type SetupAudio = Pick<
+  AudioSettings,
+  | "tts"
+  | "otherVoices"
+  | "emotionCues"
+  | "soundCues"
+  | "generate"
+  | "chapterThemes"
+  | "musicFolder"
+  | "audioConnectionId"
+>;
 
 /** POST /runs/:run/settings. Raising a gated setting needs the 18+ gate; lowering one never does. */
 export interface SettingsInput {
   content?: ContentSettings;
   images?: Partial<
-    Pick<ImageSettings, "connectionId" | "rating" | "ask" | "expressions" | "styleProfileId" | "style" | "sideSprites">
+    Pick<
+      ImageSettings,
+      | "connectionId"
+      | "rating"
+      | "ask"
+      | "expressions"
+      | "styleProfileId"
+      | "style"
+      | "sideSprites"
+      | "nameKnownCharacters"
+    >
   >;
   connections?: Connections;
   language?: string;
   writingStyle?: string;
   bannedPhrases?: string;
+  /** #2637: the Engine lorebooks the story uses (S/schemas/world.ts LOREBOOKS_MAX at most); [] uses none. */
+  lorebookIds?: string[];
   /** 0 to DAILY_MESSAGES_MAX (SH/home.ts). */
   dailyMessages?: number;
   /** #2154: the group chat's squabbles a day, 0 to DAILY_MESSAGES_MAX. */
   groupSquabbles?: number;
+  /** #2424: date invitations a week, 0 to DATE_INVITES_MAX. */
+  dateInvites?: number;
+  /** #2458: her friends' messages and hangout invitations a week, each 0 to DATE_INVITES_MAX. */
+  friendMessages?: number;
+  friendInvites?: number;
+  /** #2571: the memory size, one of SH/memory.ts's sizes (isMemoryTokens); any other value is a 400. */
+  memoryTokens?: number;
 }

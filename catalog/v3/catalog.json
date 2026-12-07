@@ -288,7 +288,7 @@
         },
         "id": "blackjack",
         "name": "Blackjack",
-        "version": "1.0.1",
+        "version": "1.0.2",
         "description": "Play Blackjack against the house with Conversation characters. Install to use /blackjack manually in any Conversation chat, or type a message like \"let's play blackjack\" to open the table setup. Where Chat Settings → Agents → Commands lists Blackjack, characters can start a game while its switch is on.",
         "engine": {
           "min": "2.3.0",
@@ -330,8 +330,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "5af460588bb33c9cb9e21ea35c01e1aa71789a02504aefca7414d7821dc5b628",
-            "bytes": 162828
+            "sha256": "4d39848e652bb2a86dc7dcfd5bfa2a8a5a657034098db2143f64c4d1974f4bbc",
+            "bytes": 36454
           }
         ],
         "permissions": [
@@ -346,9 +346,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/blackjack.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/blackjack-1.0.1.zip",
-        "sha256": "aa2a0cadeaff9410251ac35699923a64a0f334bcd43a9129e1ce5fd40cbdb203",
-        "bytes": 183085
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/blackjack-1.0.2.zip",
+        "sha256": "75b093f67c8f441a8ab5e46771ec27c97fa70bf39bc967748209d35da2bda875",
+        "bytes": 56710
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#blackjack"
     },
@@ -365,7 +365,7 @@
         },
         "id": "conversation-calls",
         "name": "Calls",
-        "version": "1.1.10",
+        "version": "1.1.11",
         "description": "Adds live audio and video calls with Conversation characters. Add as both a Command and an Agent in Chat Settings → Agents → Commands/Calls for Conversation mode.",
         "engine": {
           "min": "2.5.2",
@@ -395,13 +395,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "c1f6d4a9669a4311fcc841dcc1753927fd24ad4f40cd506e89aad9172cb9fc72",
-            "bytes": 390813
+            "sha256": "fa8028ca83ee081cf44b4b924b90a3397dc18d64f8e91f6b9048069d2d9eedf0",
+            "bytes": 393144
           },
           {
             "path": "client.js",
-            "sha256": "e687a23e2ec5b880f92df085b3d2ad75e3a6113b85f5a42b80ea3edb2ffb2b44",
-            "bytes": 170673
+            "sha256": "f135743843e6549121ead46b193454395874fd3673baefcaa35ae2c979601750",
+            "bytes": 169021
           }
         ],
         "permissions": [
@@ -419,9 +419,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/conversation-calls.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/conversation-calls-1.1.10.zip",
-        "sha256": "9bc4e5a67aba2c57895d4f5413c75275d5b1d5b9e080c7434f4c8b7f6be1a94d",
-        "bytes": 563809
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/conversation-calls-1.1.11.zip",
+        "sha256": "ae3be862031aa7f4c2d300f5af679b415939e60e95f5957f602ee3fadc3a5b1b",
+        "bytes": 564488
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#conversation-calls"
     },
@@ -1613,8 +1613,8 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "196d9c1870ee0d7996ae31d86d1f79c73f3f960e3e5c049ece7dfcfecb57e678",
-            "bytes": 1039673
+            "sha256": "4af4e04f5cee8d1466cd8896a37611b9445e2682eff363e2254c15b158f6d7f0",
+            "bytes": 1040637
           },
           {
             "path": "skill-aoe_damage-dark.webp",
@@ -2467,8 +2467,8 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/gacha-forge.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/gacha-forge-1.27.7.zip",
-        "sha256": "f278ae4c44a899b943c9ae16176fa99cd9c879043172137949e7b0b340caee7e",
-        "bytes": 9194215
+        "sha256": "082507153e894529721e663813fe4dc885495fae79f64e530134159d70b30b2f",
+        "bytes": 9195179
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/gacha-forge/README.md"
     },
@@ -2737,7 +2737,7 @@
         },
         "id": "long-term-memory",
         "name": "Long-Term Memory",
-        "version": "1.6.3",
+        "version": "1.6.20",
         "description": "Remembers important things from your chats, characters, and lorebooks, and brings them back when they matter. Enable it per chat from Chat Settings → Agents → Long-Term Memory. In Roleplay and Game, you can also add it from Chat Settings → Agents → Misc Agents.",
         "engine": {
           "min": "2.5.2",
@@ -2804,13 +2804,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "1cdba8e406420daab8be9b15fc3d158a82ca0bf4c21f12e2eb8ef14a7db3ec11",
-            "bytes": 562095
+            "sha256": "aaae3f98fa1f4c70767044f248671273aa7a44b1579d8b35869eeb7220d32db4",
+            "bytes": 606986
           },
           {
             "path": "client.js",
-            "sha256": "d652ea83de8fcfc4addbd96aa981fa30d032b65809e52377d0033165528d01d4",
-            "bytes": 1071083
+            "sha256": "abf87c9ab0bc658413c2d49517d84fca23ebd5707988231760cf145aaa8db7bd",
+            "bytes": 1188902
           },
           {
             "path": "assets/onboarding/activity-log-small.webp",
@@ -2966,9 +2966,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/long-term-memory.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/long-term-memory-1.6.3.zip",
-        "sha256": "a1e42513e49749d0e7bbb200b14add3bc1ec3f1d80c17c1da97e53e540581d6e",
-        "bytes": 3520417
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/long-term-memory-1.6.20.zip",
+        "sha256": "188177e74c6b81768c0cd2d91e571b6d15302011ebd4647063071c24f88b165d",
+        "bytes": 3683128
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#long-term-memory"
     },
@@ -3027,7 +3027,7 @@
         },
         "id": "memory-nag",
         "name": "Memory Nag",
-        "version": "1.2.1",
+        "version": "1.2.2",
         "description": "Remembers loose ends from your roleplay, like promises and open questions, and reminds the AI when they matter. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode. Once active, configure it in its standalone Memory Nag section.",
         "engine": {
           "min": "2.4.4",
@@ -3061,8 +3061,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "e2c08f6a23476667ba4882f84590f4246b96aea71ce72dd8d54e2dcd8042c72c",
-            "bytes": 144056
+            "sha256": "4d86fd7b8dcc62ab2fe746e90460573f3d30ed5acdf112e0c29b7cdab9b397fc",
+            "bytes": 148564
           }
         ],
         "permissions": [
@@ -3078,9 +3078,9 @@
       "category": "tracker",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/memory-nag.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/memory-nag-1.2.1.zip",
-        "sha256": "1b26fe893e2d6d8caadd4f3f7c31c73b6e526f2b0cf8f0d42e0102dd4f245c8e",
-        "bytes": 171368
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/memory-nag-1.2.2.zip",
+        "sha256": "e9bf3bc5bcb0be39b7168eb0effa1fe1645416ee54ce39ce82418693dd5fbca4",
+        "bytes": 175876
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#memory-nag"
     },
@@ -3181,7 +3181,7 @@
         },
         "id": "noodle",
         "name": "Noodle",
-        "version": "1.5.19",
+        "version": "1.5.20",
         "description": "A pretend social network where your characters post, share photos, and talk about your chats. Install it, restart Marinara Engine when prompted, then open Home → Noodle.",
         "localizations": {
           "de": {
@@ -3264,13 +3264,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "e3a92b8fb979221eb6c4ff991be8ad88446db40a0391ecb86aaf8b174c4a6772",
-            "bytes": 533260
+            "sha256": "39a9a8b0933acba592a60ca8cb764b1ba45cb3ceccb983b3f6d4f75c953b0dae",
+            "bytes": 535822
           },
           {
             "path": "client.js",
-            "sha256": "f395d52456b5e19af4fcd50949449ab775e165e7150082118bc925e8402fede1",
-            "bytes": 733953
+            "sha256": "bf858c3ddc41769be94a2e5921636cbe68899c7c1fb3ec512749e498c8dffd2d",
+            "bytes": 731575
           },
           {
             "path": "noodle-klusek.png",
@@ -3291,9 +3291,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/noodle.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/noodle-1.5.19.zip",
-        "sha256": "c4745727126d1014f0b74f7d4f27debd5bd84b2deca4427ffb194be59352e9f1",
-        "bytes": 1299959
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/noodle-1.5.20.zip",
+        "sha256": "8bc1ad03f43540e6cc9fd3bb2f675cea0763b2517edacc0009c57c54c521d011",
+        "bytes": 1300143
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/noodle/README.md"
     },
@@ -3310,7 +3310,7 @@
         },
         "id": "otome-forge",
         "name": "Otome Hearth",
-        "version": "0.36.2",
+        "version": "0.63.2",
         "description": "An otome game in its own Home tab, made from your own characters: love interests who remember what you chose, their messages to you, dates and mini-games, and wishes for outfits and memories paid for only with Starlight you earn. Install it, restart Marinara Engine when prompted, then open Home → Otome Hearth.",
         "engine": {
           "min": "2.5.1",
@@ -3368,13 +3368,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "939a38b5c11bc53f12d189494ccccd04fe0417c6ece56d4b8490cb8b9e54a272",
-            "bytes": 751492
+            "sha256": "49ab0be8a7982862a85330dcc27d92428acf68a8c8d24dd70532730c83aedef8",
+            "bytes": 974623
           },
           {
             "path": "client.js",
-            "sha256": "4d0c70afdf0a6e1763bea62b6a0a6e680d10621a6c2eda8e1eb5d1b6211fae76",
-            "bytes": 1477986
+            "sha256": "21c01813295a90978c74fd5337551a537a675a9efc24ef1d17f2b77473e1baa9",
+            "bytes": 1733989
           },
           {
             "path": "otome-hearth-icon.png",
@@ -3503,9 +3503,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/otome-forge.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/otome-forge-0.36.2.zip",
-        "sha256": "e4fa01ce05cc1167c0329fe4de9401d66e5376dcbf958574f4a1a035ed273549",
-        "bytes": 3301726
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/otome-forge-0.63.2.zip",
+        "sha256": "6648aacdaf682655f4e982bf08db58bc038051eb37c9d1c0e2e50a72d8652937",
+        "bytes": 3780860
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/otome-forge/README.md"
     },
@@ -3683,7 +3683,7 @@
         },
         "id": "quartermaster",
         "name": "Quartermaster",
-        "version": "0.1.40",
+        "version": "0.1.41",
         "description": "An RPG character sheet and inventory for Roleplay: equip gear around your persona's portrait, save outfits, get AI art for items, and let it keep everything in step with the story. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode.",
         "engine": {
           "min": "2.4.6",
@@ -3711,7 +3711,7 @@
           },
           {
             "path": "client.js",
-            "sha256": "4cf03fe6e02e29b496c1f1b2879ba78f778d781287facd76b9cf15dc10f5f4da",
+            "sha256": "581c563c7d7c7a3b5fc299c122246661a0e4f736f9e578032f17e6df8755be55",
             "bytes": 374668
           },
           {
@@ -3841,8 +3841,8 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/quartermaster.png",
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/quartermaster/README.md",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/quartermaster-0.1.40.zip",
-        "sha256": "f411554981b0312a645299820c5537d6c172c930c026715f7651aa28595b412a",
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/quartermaster-0.1.41.zip",
+        "sha256": "3895b72329178d931ed97c098e26ae2a2cc98532b237844be8ddb889b9c9763f",
         "bytes": 616654
       }
     },
@@ -3901,7 +3901,7 @@
         },
         "id": "relationship-tracker",
         "name": "Relationship Tracker",
-        "version": "0.7.3",
+        "version": "0.8.0",
         "description": "Tracks how the characters and your persona feel about each other. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode.",
         "engine": {
           "min": "2.4.4",
@@ -3969,8 +3969,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "7fad5a6bdb3b48a6241c4089b915c65f387fb295b45d5d8054413c915a774738",
-            "bytes": 89538
+            "sha256": "acd0f5ba3a6eac79be247dd6104873ced6b88add9c0a711e660105fb36eae09c",
+            "bytes": 94305
           },
           {
             "path": "contracts/relationship-state-v1.schema.json",
@@ -4001,9 +4001,9 @@
       "category": "tracker",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/relationship-tracker.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/relationship-tracker-0.7.3.zip",
-        "sha256": "0bebbceccb3ff3068d99e9a8bc62f9e8302223d2c23b43f73e265a89b0e08dd2",
-        "bytes": 255954
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/relationship-tracker-0.8.0.zip",
+        "sha256": "c37bd269bc9b25b780ff157e354fa1fbc77a5458d5ac785bd86f05aa28e22328",
+        "bytes": 260721
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/relationship-tracker/README.md"
     },
@@ -4482,15 +4482,15 @@
         "schemaVersion": 2,
         "capabilityApi": {
           "major": 1,
-          "minor": 830
+          "minor": 842
         },
         "builtAgainst": {
-          "engineVersion": "2.5.2",
-          "engineCommit": "611557bc28a57e63dc634742f59f1769cc1c261c"
+          "engineVersion": "2.5.3",
+          "engineCommit": "df849ad2cfce0a9651b54613af57d9043edf767b"
         },
         "id": "slurp2",
         "name": "Slurp",
-        "version": "0.4.27",
+        "version": "0.4.33",
         "description": "A private social app for your characters. Turn characters and personas into Creators, post public or locked photos, and watch a simulated audience follow, subscribe, unlock, comment, and message them. By default, it is tuned for an adult experience. Install it, restart Marinara Engine when prompted, then open Home → Slurp.",
         "localizations": {
           "de": {
@@ -4519,7 +4519,7 @@
           }
         },
         "engine": {
-          "min": "2.5.2",
+          "min": "2.5.3",
           "maxExclusive": "4.0.0"
         },
         "kind": [
@@ -4559,13 +4559,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "dc21938eb041caf555d46e662c171152b6e3d8c8c58a447d17722d8774124717",
-            "bytes": 2163180
+            "sha256": "9cabcce57f56f9746bb70ae2999151911fa80abbe24bd044cda09d55cc4b9ba1",
+            "bytes": 2181689
           },
           {
             "path": "client.js",
-            "sha256": "9d6384a84244de07f96c44f3fb3d455e0bdfd9d3ee93040cd7700a5b57be623e",
-            "bytes": 2920581
+            "sha256": "f42c839cc6bb50695371f2f7f568472b03b6062e485270004bfccc949bcb4402",
+            "bytes": 2919798
           },
           {
             "path": "slurp2-logo.png",
@@ -4589,18 +4589,18 @@
           },
           {
             "path": "src/engine/packages/client/src/slp/locales/de.json",
-            "sha256": "fd1e46cedc64ee2194140c35a66cfc0c05e829e8fbc17faf3da02bfc149b6490",
-            "bytes": 247119
+            "sha256": "839740adf6f40da6b3a408f43245a5dbeecc08eb278816e96f651cefbf77018a",
+            "bytes": 248821
           },
           {
             "path": "src/engine/packages/client/src/slp/locales/ko.json",
-            "sha256": "59bf6207a623f2eeff40f5f5304501b5303b09e87499d64ca2ef7e8e62c0029d",
-            "bytes": 344807
+            "sha256": "857b8e932b96aaf37246b58e5b29223cf66c760bc11fc1b96958c4f01a80c4a8",
+            "bytes": 346610
           },
           {
             "path": "src/engine/packages/client/src/slp/locales/pl.json",
-            "sha256": "bafc238a0079bc8aee56d2a13a91b41b42205eaf7d25956feaee565cbe9933c3",
-            "bytes": 249403
+            "sha256": "cabf100b496bd012d8787b9def5db842e8d7ec851d81da476aa0816c3726b3d7",
+            "bytes": 251074
           }
         ],
         "permissions": [
@@ -4619,9 +4619,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/slurp2.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/slurp2-0.4.27.zip",
-        "sha256": "e4a5a192c98783b69359f9b9d5e0538dc64db643e055b4ce795a819a9289bc85",
-        "bytes": 6157125
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/slurp2-0.4.33.zip",
+        "sha256": "e9d58d7020d96835dd2adaa690632db52ca028973099d5ca1ed775088d4620cd",
+        "bytes": 6180027
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/slurp2/README.md"
     },
@@ -4638,7 +4638,7 @@
         },
         "id": "story-writer",
         "name": "Story Writer",
-        "version": "0.4.0",
+        "version": "0.9.1",
         "description": "A co-writing book. Pick a connection, your characters, personas and lorebooks, describe the story, and the model writes it chapter by chapter while you guide it with an author's note and edit anything on the page. Install it, restart Marinara Engine when prompted, then open Home → Story Writer.",
         "engine": {
           "min": "2.5.1",
@@ -4680,13 +4680,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "b8df69c5523aa01bcccb70e9f9c47a5734d05ec35cad362f11b86b68c8a3afd9",
-            "bytes": 14140
+            "sha256": "6ea4bff8ffd520e26c32e3222c3b9e1f7ea266192fa052059397df7490a4618c",
+            "bytes": 25941
           },
           {
             "path": "client.js",
-            "sha256": "17d72288934a66b2909e7b07eb9d8ba81352ec710caca7aa0ab4880d043bb4ee",
-            "bytes": 241913
+            "sha256": "2193cafa92a9cf4d068cb834a75d02d021ba91371f80545bf6b6a15049acdb95",
+            "bytes": 274644
           },
           {
             "path": "story-writer-icon.png",
@@ -4724,9 +4724,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/story-writer.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/story-writer-0.4.0.zip",
-        "sha256": "1c17b22f5a8165532e4e950b9d676bef43011a04777784c35f78804d109d4efc",
-        "bytes": 646377
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/story-writer-0.9.1.zip",
+        "sha256": "ca0f831d1984c8484d89999c6a94dc7aea5bc4b48ce65bc96b5487e993313c57",
+        "bytes": 690909
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/story-writer/README.md"
     },
@@ -4938,7 +4938,7 @@
         },
         "id": "wordle",
         "name": "Wordle",
-        "version": "1.1.0",
+        "version": "1.1.1",
         "description": "A daily Wordle race with Conversation characters. Install to use /wordle manually in any Conversation chat, or type a message like \"let's play wordle\" to open today's game. Where Chat Settings → Agents → Commands lists Wordle, characters can start today's game while its switch is on.",
         "engine": {
           "min": "2.5.1",
@@ -4980,8 +4980,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "f160804de32769bc71fd29e258820a1075dfc99840c55991b7eae03274d09336",
-            "bytes": 160427
+            "sha256": "f1a543b20f3fe660731db8aa1c38022bc7e694140f709a8d281002d48ee3dffc",
+            "bytes": 34104
           }
         ],
         "permissions": [
@@ -4997,9 +4997,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/wordle.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/wordle-1.1.0.zip",
-        "sha256": "744a03705a5abf23f4d13e96a8e14ea8c8de9be9cb59e8d06b20f866bbfa6404",
-        "bytes": 228813
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/wordle-1.1.1.zip",
+        "sha256": "5c59c8122abc6a015516c801f043d300767e3b958bfb928deb36601e60dbd2b7",
+        "bytes": 102489
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#wordle"
     },

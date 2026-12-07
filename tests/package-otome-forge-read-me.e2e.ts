@@ -339,8 +339,8 @@ async function openOtome(page: Page): Promise<Locator> {
 /** Opens Dates from Home, then Read Me with Kai Ardent. */
 async function openReadMe(root: Locator) {
   await expect(root.getByRole("heading", { level: 1, name: "Kai Ardent" })).toBeVisible();
-  await root.getByRole("navigation", { name: "Game menu" }).getByRole("button", { name: "Dates" }).click();
-  await expect(root.getByRole("heading", { level: 1, name: "Dates" })).toBeFocused();
+  await root.getByRole("navigation", { name: "Game menu" }).getByRole("button", { name: "Games" }).click();
+  await expect(root.getByRole("heading", { level: 1, name: "Games" })).toBeFocused();
   await root.getByRole("button", { name: "Play: Let Kai Ardent read you" }).click();
   await expect(root.getByRole("heading", { level: 1, name: "Let Kai Ardent read you" })).toBeFocused();
 }
@@ -376,7 +376,7 @@ test("Otome Hearth Read Me: four guesses answered by button, key and words, paid
   await expect(root).toHaveAttribute("data-look", mobile ? "pearl" : "midnight");
 
   // Dates lists Read Me beside Read Kai Ardent, with its pay (more for each guess spot on or close) and its one call.
-  await root.getByRole("navigation", { name: "Game menu" }).getByRole("button", { name: "Dates" }).click();
+  await root.getByRole("navigation", { name: "Game menu" }).getByRole("button", { name: "Games" }).click();
   const activities = root.getByRole("list", { name: "Things to do with Kai Ardent" });
   // #2303: no Date Night among them; the Photo Shoot waits for an image connection.
   await expect(activities.getByRole("button", { name: /^Play: / })).toHaveCount(5);
@@ -390,7 +390,7 @@ test("Otome Hearth Read Me: four guesses answered by button, key and words, paid
     await activities
       .locator(".of-activity")
       .evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.activity)),
-  ).toEqual(["read-him", "read-me", "tarot", "photo-shoot", "claw", "kitty"]);
+  ).toEqual(["read-him", "read-me", "tarot", "photo-shoot", "kitty", "claw"]);
   // Without an image connection the Photo Shoot is shown as unavailable: the five Play buttons above stand.
   await expect(activities.locator('.of-activity[data-activity="photo-shoot"]')).toContainText(
     "Needs an image connection",
@@ -411,6 +411,10 @@ test("Otome Hearth Read Me: four guesses answered by button, key and words, paid
   await page.screenshot({ path: testInfo.outputPath("02-intro.png"), fullPage: true });
 
   await recordSpeech(page);
+  const made: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/tts/speak")) made.push(request.postDataJSON()?.text);
+  });
   await root.getByRole("button", { name: "Begin", exact: true }).click();
   const tell = root.getByRole("button", { name: "Tell Kai Ardent" });
   const words = root.getByRole("textbox", { name: "In your own words (optional)" });
@@ -428,6 +432,8 @@ test("Otome Hearth Read Me: four guesses answered by button, key and words, paid
   await expect(pressed(root)).toHaveCount(0);
   await expect(words).toHaveAttribute("maxlength", "200");
   await heard(page, `${SET}:0`);
+  // The guesses still to come are made ahead while this one plays, so each starts as it opens.
+  await expect.poll(() => made).toEqual(GUESSES.map((guess) => guess.line));
   await page.keyboard.press("1");
   await expect(root.getByRole("button", { name: "Spot on" })).toHaveAttribute("aria-pressed", "true");
   await page.screenshot({ path: testInfo.outputPath("03-guess.png") });

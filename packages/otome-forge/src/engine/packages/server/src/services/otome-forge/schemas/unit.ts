@@ -8,6 +8,7 @@
 // A stored bible is read field by field (readFields), so one damaged field keeps its default and not the whole bible.
 import { z, type ZodType } from "zod";
 import type {
+  BibleAlternateForm,
   BibleIntimacy,
   ArcStageKey,
   Bible,
@@ -19,8 +20,14 @@ import type {
   Unit,
   BibleBond,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import {
+  ALT_FORM_DESC_MAX,
+  ALT_FORM_NAME_MAX,
+} from "../../../../../client/src/features/otome-forge/shared/alternate-form.js";
 import { STICKER_EMOTION, STICKERS_PER_LI } from "../../../../../client/src/features/otome-forge/shared/stickers.js";
 import { FACES } from "../../../../../client/src/features/otome-forge/shared/faces.js";
+import { FRIEND_STANCES, type FriendBible } from "../../../../../client/src/features/otome-forge/shared/friends.js";
+import { ARCANA } from "../../../../../client/src/features/otome-forge/shared/tarot.js";
 import {
   BIRTHDAY_PATTERN,
   MASK_TELLS_MAX,
@@ -72,6 +79,22 @@ const INTIMACY_ITEM_MAX = 120;
 const BOND_LEVELS = 10;
 
 export const BondSchema: ZodType<BibleBond> = z.object({ level: z.number().int().min(11).max(20), truth: text() });
+
+/** #2646: an alternate form (disguise, transformation, or second form) in a love interest's bible. */
+export const AlternateFormSchema: ZodType<BibleAlternateForm> = z.object({
+  name: text(ALT_FORM_NAME_MAX),
+  visualDescription: text(ALT_FORM_DESC_MAX),
+  keepLikeness: z.boolean(),
+});
+
+/** Trims an alternate form or returns the reason it is invalid (empty name or visual description). */
+export function normalizeAlternateForm(value: BibleAlternateForm): BibleAlternateForm | string {
+  const name = value.name.replace(/\s+/g, " ").trim().slice(0, ALT_FORM_NAME_MAX);
+  const visualDescription = value.visualDescription.replace(/\s+/g, " ").trim().slice(0, ALT_FORM_DESC_MAX);
+  if (!name) return "alternateForm.name must not be empty";
+  if (!visualDescription) return "alternateForm.visualDescription must not be empty";
+  return { name, visualDescription, keepLikeness: Boolean(value.keepLikeness) };
+}
 
 /** His bond reveals, one per rank 11-20, trimmed, or undefined when none reads; a damaged list reads as none. */
 export function normalizeBondReveals(data: unknown): BibleBond[] | undefined {
@@ -132,7 +155,6 @@ const BIBLE_FIELDS: { [K in keyof Bible]-?: ZodType<Bible[K]> } = {
     careLanguage: text(),
     angerStyle: text(),
     jealousyStyle: text(),
-    samples: z.object({ guarded: text(), tender: text(), angry: text() }),
   }),
   likes: textList(),
   dislikes: textList(),
@@ -166,9 +188,21 @@ const BIBLE_FIELDS: { [K in keyof Bible]-?: ZodType<Bible[K]> } = {
   play: z.object({ style: text(300), cheat: z.enum(["steady", "nudge", "extra", "freeze", "calculate"]) }),
   intimacy: IntimacySchema.optional(),
   bond: z.array(BondSchema).max(BOND_LEVELS).optional(),
+  alternateForm: AlternateFormSchema.optional(),
 };
 
 export const BibleSchema: ZodType<Bible> = z.object(BIBLE_FIELDS);
+
+/**
+ * #2646: the shape P3 bible generation replies with: adds `hasAlternateForm` so the model explicitly decides whether
+ * the character has an alternate form, and tolerates a null/omitted `alternateForm` when false.
+ */
+export const BibleReplySchema = z.object({
+  ...BIBLE_FIELDS,
+  hasAlternateForm: z.boolean().optional(),
+  alternateForm: AlternateFormSchema.nullable().optional(),
+});
+export type BibleReply = z.infer<typeof BibleReplySchema>;
 
 const defaultBible = (): Bible => ({
   age: MIN_AGE,
@@ -199,7 +233,6 @@ const defaultBible = (): Bible => ({
     careLanguage: "",
     angerStyle: "",
     jealousyStyle: "",
-    samples: { guarded: "", tender: "", angry: "" },
   },
   likes: [],
   dislikes: [],
@@ -211,6 +244,51 @@ const defaultBible = (): Bible => ({
 });
 
 /** A stored bible in its full shape, or null when there is none yet. */
+/**
+ * #2458: a friend's bible (S/story/friends.ts), checked as a whole when written; a damaged one read back drops the
+ * friend's bible, so they leave the friends until it is written again.
+ */
+const FriendStepSchema = text();
+export const FriendBibleSchema: ZodType<FriendBible> = z.object({
+  age: z.number().int().min(MIN_AGE),
+  role: text(300),
+  howWeMet: text(),
+  publicFace: text(),
+  personality: text(),
+  wound: text(),
+  want: text(),
+  need: text(),
+  fear: text(),
+  flaws: textList(),
+  virtues: textList(),
+  voice: z.object({
+    register: text(),
+    tics: textList(),
+  }),
+  likes: textList(),
+  dislikes: textList(),
+  growth: z.object({
+    "1": FriendStepSchema,
+    "2": FriendStepSchema,
+    "3": FriendStepSchema,
+    "4": FriendStepSchema,
+    "5": FriendStepSchema,
+  }),
+  onLis: z.record(z.string(), z.object({ stance: z.enum(FRIEND_STANCES), why: text() })),
+  onHer: text(),
+  arcana: z.enum(ARCANA),
+  look: z.object({
+    identityLine: text(600),
+    outfitLine: text(600),
+    presentation: z.enum(["man", "woman", "person"]),
+  }),
+});
+
+function normalizeFriendBible(data: unknown): FriendBible | undefined {
+  const parsed = FriendBibleSchema.safeParse(data);
+  return parsed.success ? parsed.data : undefined;
+}
+
 export function normalizeBible(data: unknown): Bible | null {
   return isRecord(data) ? readFields<Bible>(BIBLE_FIELDS, defaultBible, data) : null;
 }
@@ -351,6 +429,8 @@ export function normalizeUnit(data: unknown): Unit {
       stickers: normalizeStickerSet,
       // 0.35.0: absent until GET /play is read with images on (S/art/kittens.ts).
       kitten: PaintSchema.optional(),
+      // #2458: a friend's unit only.
+      friend: normalizeFriendBible,
     },
     defaultUnit,
     isRecord(data) ? data : undefined,
@@ -361,6 +441,7 @@ export function normalizeUnit(data: unknown): Unit {
   if (!unit.plushArt) delete unit.plushArt;
   if (!unit.figurine) delete unit.figurine;
   if (!unit.stickers) delete unit.stickers;
+  if (!unit.friend) delete unit.friend;
   // A worn look that is not one of theirs (a damaged document) wears the base portrait.
   const { wornOutfit: _worn, ...rest } = unit;
   const worn = readWornOutfit(unit.outfits, field(data, "wornOutfit"));

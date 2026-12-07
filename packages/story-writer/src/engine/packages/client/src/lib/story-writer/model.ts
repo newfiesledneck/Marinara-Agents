@@ -8,6 +8,9 @@ export const STORY_WRITER_PACKAGE_ID = "story-writer";
 
 export const DEFAULT_SYSTEM_PROMPT =
   "You are an excellent writer for the user. Your goal is to write the next chapter of this fictional story.";
+/** What an unchanged default prompt says with Chapter length "Off (I decide)", which never asks for a chapter. */
+export const DEFAULT_WRITER_SYSTEM_PROMPT =
+  "You are an excellent writer for the user. Your goal is to write the next part of this fictional story.";
 export const DEFAULT_BANNED_PHRASES = "ozone, jaws working, Elara";
 export const DEFAULT_CONTINUE_MESSAGE = "Continue.";
 export const DEFAULT_CHAPTER_WORDS = 2000;
@@ -23,6 +26,8 @@ export const LIMITS = {
   timelineEventText: 1_000,
   quickReplies: 24,
   quickReplyLabel: 40,
+  profiles: 24,
+  profileName: 80,
   selectedIds: 200,
   chapterWords: { min: 100, max: 20_000 },
   targetWords: { min: 1_000, max: 2_000_000 },
@@ -30,6 +35,10 @@ export const LIMITS = {
   authorNoteDepth: { min: 0, max: 100 },
   fontSize: { min: 12, max: 36 },
   chaptersPerStory: 2_000,
+  illustrationsPerChapter: 100,
+  picturePrompt: 4_000,
+  picturePrefix: 1_000,
+  illustrationAnchor: 120,
 } as const;
 
 /** "document": no pages, one column of chapters that scrolls down. A package before 0.3.0 reads it as "book". */
@@ -45,7 +54,37 @@ export interface QuickReply {
   text: string;
 }
 
-/** Reading and layout preferences and the quick replies. One document per Engine install, shared by every story. */
+/**
+ * The story settings a profile keeps: everything under Writing except the story length target and streaming, and the
+ * Cast's lorebooks (#2567), which applying a profile adds to a story's own (appliedProfile).
+ */
+export const PROFILE_SETTING_KEYS = [
+  "connectionId",
+  "imageConnectionId",
+  "picturePromptPrefix",
+  "pictureNegativePrefix",
+  "pictureReferences",
+  "chapterWords",
+  "writerDecides",
+  "chapterTitles",
+  "continueMessage",
+  "systemPrompt",
+  "bannedPhrases",
+  "lorebookIds",
+] as const;
+export type ProfileSettings = Pick<StorySettings, (typeof PROFILE_SETTING_KEYS)[number]>;
+
+/** A named set of Writing settings, like Roleplay's settings profiles: applied to a story, or a new story's start. */
+export interface StoryProfile {
+  id: string;
+  name: string;
+  settings: ProfileSettings;
+}
+
+/**
+ * Reading and layout preferences, the quick replies and the profiles. One document per Engine install, shared by
+ * every story.
+ */
 export interface StoryWriterPreferences {
   theme: StoryTheme;
   colorMode: StoryColorMode;
@@ -64,6 +103,9 @@ export interface StoryWriterPreferences {
   lastStoryId: string | null;
   showQuickReplies: boolean;
   quickReplies: QuickReply[];
+  profiles: StoryProfile[];
+  /** The profile a new story starts with; null = Story Writer's own defaults. Absent (before 0.8.0) = null. */
+  defaultProfileId: string | null;
 }
 
 export interface TimelineEvent {
@@ -76,8 +118,24 @@ export interface TimelineEvent {
 export interface StorySettings {
   title: string;
   connectionId: string | null;
+  /** The Engine image connection Illustrate paints with; null = none, and Illustrate never makes a paid call. */
+  imageConnectionId: string | null;
+  /** Put before every picture prompt Illustrate writes (artist or quality tags, say); "" = none. */
+  picturePromptPrefix: string;
+  /** Put before the negative prompt every picture is painted with; "" = none. */
+  pictureNegativePrefix: string;
+  /**
+   * Send the avatars of the story's characters and personas the picture prompt names with the picture, as references.
+   * Absent (a story from before 0.7.0) = true.
+   */
+  pictureReferences: boolean;
   /** Target length of one chapter, in words. */
   chapterWords: number;
+  /**
+   * Chapter length "Off (I decide)": Generate writes into the chapter the author is on, never ends one and never starts
+   * one. `chapterWords` is kept for when a length is picked again. Absent (a story from before 0.5.0) = false.
+   */
+  writerDecides: boolean;
   /** Target length of the whole story, in words; null = open-ended. */
   targetWords: number | null;
   characterIds: string[];
@@ -120,16 +178,41 @@ export interface StorySettings {
 
 export type ChapterStatus = "draft" | "complete";
 
+/** A picture beside a paragraph of a chapter, painted by the Engine's image connection and kept in its Global Gallery. */
+export interface StoryIllustration {
+  id: string;
+  /** `global-gallery:<id>`: while a package document holds it, the Engine refuses to delete that gallery image. */
+  image: string;
+  /** Where the Engine serves the picture: /api/global-gallery/file/<name>. */
+  url: string;
+  /** The picture prompt it was painted from, which is also its description for screen readers. */
+  prompt: string;
+  width: number;
+  height: number;
+  /** The block it sits beside, by its index among the chapter's blocks (markdownBlocks) when it was painted... */
+  paragraph: number;
+  /** ...and that block's opening words, which find it again after the text above it changes (anchorIndex). */
+  anchor: string;
+}
+
 export interface StoryChapter {
   id: string;
   storyId: string;
   /** Markdown. */
   text: string;
   summary: string;
-  /** "draft": started by the author, or cut off; Write continues it. "complete": Write starts a new chapter. */
+  /**
+   * "draft": started by the author, or cut off; Write continues it. "complete": Write starts a new chapter. Generate
+   * (Chapter length "Off") never changes it.
+   */
   status: ChapterStatus;
   /** The user message that produced this chapter, so history replays what was really asked. */
   request: string;
+  /**
+   * Its pictures, in the order they were painted. Only the illustration routes change them: a chapter save, a
+   * generation, Continue and Rewrite write the text and leave them as they are.
+   */
+  illustrations: StoryIllustration[];
   createdAt: string;
   updatedAt: string;
 }
@@ -171,7 +254,23 @@ export interface StoryWithChapters {
 // POST   /story-writer/stories/:id/chapters  ChapterCreate → StoryWithChapters
 // PATCH  /story-writer/stories/:id/chapters/:chapterId  ChapterPatch → { story: StoryRecord; chapter: StoryChapter }
 // DELETE /story-writer/stories/:id/chapters/:chapterId     → StoryWithChapters
-// Errors: { error: string } with 400 (invalid input), 404 (unknown story/chapter), 409 (chapter id taken).
+// POST   /story-writer/stories/:id/chapters/:chapterId/illustrations  IllustrationCreate
+//                                                          → { story: StoryRecord; chapter: StoryChapter }
+// DELETE /story-writer/stories/:id/chapters/:chapterId/illustrations/:illustrationId
+//                                                          → { story: StoryRecord; chapter: StoryChapter }
+// Errors: { error: string } with 400 (invalid input), 404 (unknown story/chapter), 409 (chapter id taken), 502 (the
+// Engine could not paint or keep the picture).
+
+/** Paints a picture with the Engine's image connection and puts it in the chapter beside one of its blocks. */
+export interface IllustrationCreate {
+  connectionId: string;
+  prompt: string;
+  paragraph: number;
+  anchor: string;
+  /** Illustrate again: the illustration this one takes the place of. */
+  replace?: string;
+  debugMode?: boolean;
+}
 
 export interface ChapterCreate {
   /** Optional client id (CLIENT_ID_PATTERN), so a chapter the author starts typing keeps its element. */
@@ -216,6 +315,8 @@ export function defaultPreferences(): StoryWriterPreferences {
     lastStoryId: null,
     showQuickReplies: true,
     quickReplies: [],
+    profiles: [],
+    defaultProfileId: null,
   };
 }
 
@@ -223,7 +324,12 @@ export function defaultStorySettings(): StorySettings {
   return {
     title: "",
     connectionId: null,
+    imageConnectionId: null,
+    picturePromptPrefix: "",
+    pictureNegativePrefix: "",
+    pictureReferences: true,
     chapterWords: DEFAULT_CHAPTER_WORDS,
+    writerDecides: false,
     targetWords: null,
     characterIds: [],
     personaIds: [],
@@ -286,6 +392,8 @@ export function normalizePreferences(patch: unknown, base: StoryWriterPreference
   const input = isRecord(patch) ? patch : {};
   const fontColor = "fontColor" in input ? input.fontColor : base.fontColor;
   const lastStoryId = "lastStoryId" in input ? input.lastStoryId : base.lastStoryId;
+  const profiles = normalizeProfiles(input.profiles, base.profiles);
+  const defaultProfileId = "defaultProfileId" in input ? input.defaultProfileId : base.defaultProfileId;
   const preferences: StoryWriterPreferences = {
     theme: oneOf(input.theme, ["book", "ebook", "document"], base.theme),
     colorMode: oneOf(input.colorMode, ["app", "light", "dark"], base.colorMode),
@@ -303,8 +411,48 @@ export function normalizePreferences(patch: unknown, base: StoryWriterPreference
       label: text(item.label, LIMITS.quickReplyLabel, "").trim(),
       text: text(item.text, LIMITS.shortText, "").trim(),
     })),
+    profiles,
+    // A deleted profile is no one's default.
+    defaultProfileId: profiles.find((profile) => profile.id === defaultProfileId)?.id ?? null,
   };
   return preferences;
+}
+
+/** The profile settings within any settings object, each normalized like a story's. */
+export function profileSettings(settings: unknown): ProfileSettings {
+  const full = normalizeStorySettings(settings);
+  return Object.fromEntries(PROFILE_SETTING_KEYS.map((key) => [key, full[key]])) as ProfileSettings;
+}
+
+/**
+ * What applying `profile` to a story with `settings` changes: every setting the profile keeps, except that its
+ * lorebooks join the story's instead of replacing them (#2567).
+ */
+export function appliedProfile(
+  settings: Pick<StorySettings, "lorebookIds">,
+  profile: ProfileSettings,
+): ProfileSettings {
+  return { ...profile, lorebookIds: [...new Set([...settings.lorebookIds, ...profile.lorebookIds])] };
+}
+
+/** What a new story starts with: the default profile's settings over Story Writer's defaults. */
+export function newStorySettings(preferences: StoryWriterPreferences): StorySettings {
+  const profile = preferences.profiles.find((item) => item.id === preferences.defaultProfileId);
+  return normalizeStorySettings(profile?.settings);
+}
+
+/** Profiles with a valid unique id and a name; a non-array keeps the fallback. The client makes every id. */
+function normalizeProfiles(value: unknown, fallback: StoryProfile[]): StoryProfile[] {
+  if (!Array.isArray(value)) return fallback;
+  const profiles: StoryProfile[] = [];
+  for (const item of value) {
+    if (!isRecord(item) || typeof item.id !== "string" || !CLIENT_ID_PATTERN.test(item.id)) continue;
+    const name = text(item.name, LIMITS.profileName, "").trim();
+    if (!name || profiles.some((profile) => profile.id === item.id)) continue;
+    profiles.push({ id: item.id, name, settings: profileSettings(item.settings) });
+    if (profiles.length >= LIMITS.profiles) break;
+  }
+  return profiles;
 }
 
 /**
@@ -339,11 +487,18 @@ function normalizeEntries<T extends { text: string }>(
 export function normalizeStorySettings(patch: unknown, base: StorySettings = defaultStorySettings()): StorySettings {
   const input = isRecord(patch) ? patch : {};
   const connectionId = "connectionId" in input ? input.connectionId : base.connectionId;
+  const imageConnectionId = "imageConnectionId" in input ? input.imageConnectionId : base.imageConnectionId;
   const targetWords = "targetWords" in input ? input.targetWords : base.targetWords;
   return {
     title: text(input.title, 300, base.title),
     connectionId: typeof connectionId === "string" && connectionId.trim() ? connectionId.trim().slice(0, 200) : null,
+    imageConnectionId:
+      typeof imageConnectionId === "string" && imageConnectionId.trim() ? imageConnectionId.trim().slice(0, 200) : null,
+    picturePromptPrefix: text(input.picturePromptPrefix, LIMITS.picturePrefix, base.picturePromptPrefix),
+    pictureNegativePrefix: text(input.pictureNegativePrefix, LIMITS.picturePrefix, base.pictureNegativePrefix),
+    pictureReferences: typeof input.pictureReferences === "boolean" ? input.pictureReferences : base.pictureReferences,
     chapterWords: integer(input.chapterWords, LIMITS.chapterWords, base.chapterWords),
+    writerDecides: typeof input.writerDecides === "boolean" ? input.writerDecides : base.writerDecides,
     targetWords:
       targetWords === null || targetWords === "" || targetWords === 0
         ? null
@@ -380,7 +535,38 @@ export function normalizeStorySettings(patch: unknown, base: StorySettings = def
   };
 }
 
-/** Normalizes a chapter write. Unknown statuses keep the base status. */
+export const GALLERY_REF_PREFIX = "global-gallery:";
+const GALLERY_REF = /^global-gallery:[A-Za-z0-9_-]{1,200}$/;
+const GALLERY_FILE_URL = /^\/api\/global-gallery\/file\/[A-Za-z0-9._%-]{1,300}$/;
+
+/** A chapter's stored pictures: each with a valid id, gallery reference and gallery URL, at most one per id. */
+export function normalizeIllustrations(value: unknown): StoryIllustration[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const list: StoryIllustration[] = [];
+  for (const item of value) {
+    if (!isRecord(item)) continue;
+    const { id, image, url } = item;
+    if (typeof id !== "string" || !CLIENT_ID_PATTERN.test(id) || seen.has(id)) continue;
+    if (typeof image !== "string" || !GALLERY_REF.test(image)) continue;
+    if (typeof url !== "string" || !GALLERY_FILE_URL.test(url)) continue;
+    seen.add(id);
+    list.push({
+      id,
+      image,
+      url,
+      prompt: text(item.prompt, LIMITS.picturePrompt, ""),
+      width: integer(item.width, { min: 1, max: 8192 }, 1024),
+      height: integer(item.height, { min: 1, max: 8192 }, 1024),
+      paragraph: integer(item.paragraph, { min: 0, max: 1_000_000 }, 0),
+      anchor: text(item.anchor, LIMITS.illustrationAnchor, ""),
+    });
+    if (list.length >= LIMITS.illustrationsPerChapter) break;
+  }
+  return list;
+}
+
+/** Normalizes a chapter write. Unknown statuses keep the base status. Pictures are never part of one. */
 export function normalizeChapterPatch(patch: unknown): ChapterPatch {
   const input = isRecord(patch) ? patch : {};
   const result: ChapterPatch = {};
@@ -410,6 +596,12 @@ export function countWords(markdown: string): number {
 export function chapterTitle(markdown: string): string {
   const match = /^\s*#{1,3}\s+(.+?)\s*#*\s*$/m.exec(markdown.split(/\n\s*\n/, 1)[0] ?? "");
   return match?.[1]?.trim() ?? "";
+}
+
+/** A prompt with a prefix in front, joined as the Engine joins a connection's own prompt prefix ("prefix, prompt"). */
+export function withPrefix(prefix: string, prompt: string): string {
+  const lead = prefix.trim().replace(/[\s,;.]+$/, "");
+  return (lead && prompt.trim() ? `${lead}, ${prompt.trim()}` : lead || prompt.trim()).slice(0, LIMITS.picturePrompt);
 }
 
 export function storyDisplayTitle(settings: Pick<StorySettings, "title">, fallback: string): string {

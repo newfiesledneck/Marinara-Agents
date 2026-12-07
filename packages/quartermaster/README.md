@@ -413,6 +413,9 @@ overwrite an already-released version's artifact file if you forget to bump `VER
 
 ## Changelog
 
+### 0.1.41
+- No changes you will notice in a chat. Rebuilt on the latest staging catalog.
+
 ### 0.1.40
 - **Pictures paint in the Android app** on this version too. It carries the 0.1.34 fix, which
   sends the Android app's local secret with Quartermaster's requests to the Engine on the same

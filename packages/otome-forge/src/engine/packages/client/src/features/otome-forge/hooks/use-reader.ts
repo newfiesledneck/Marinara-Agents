@@ -7,7 +7,9 @@
 // four stances (lib/reader-state.ts confrontationBeat): each stance is sent once, and the server reveals the next round
 // or, after the third, the ending, which closes on its own card. A key image is marked seen once it has been shown,
 // after the server has heard the read reached it; a paint that waits for consent is painted on a tap, as is a recurring
-// side character's sprite (0.20.0, SceneArt.sides).
+// side character's sprite (0.20.0, SceneArt.sides). #2503: a main chapter whose plan asked about the protagonist asks
+// its questions first, and its first beat is asked for once they are answered; a beat refused as `needs-answer` (a
+// chapter planned ahead) reads the chapter again, which brings them.
 // ──────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -29,6 +31,7 @@ import {
   ruptureHold,
   skipTarget,
   speakerLi,
+  stageLooks,
   worldPlaces,
   type BeatResponse,
   type Picks,
@@ -39,6 +42,7 @@ import type {
   AffectionChange,
   BeatView,
   ChapterDetail,
+  ChapterView,
   ChoiceOption,
   ClimaxEnding,
   ConfrontationView,
@@ -68,12 +72,17 @@ export const chapterQueryKey = (runKey: string, key: string) => ["otome-forge", 
 
 export const runPath = (runKey: string) => `/runs/${encodeURIComponent(runKey)}`;
 
-/** GET /runs/:run/story: the chapters so far, and the next main chapter's two Lead candidates. */
+/**
+ * GET /runs/:run/story: the chapters so far, and the next main chapter's two Lead candidates. 0.51.0: read again each
+ * time the Story screen opens, as the Album's lists are: it now lists the stories other screens open (an item's from
+ * Wish, a date, a hangout), which never told this query.
+ */
 export function useStory(runKey: string) {
   const otome = useOtomeApi();
   return useQuery({
     queryKey: storyQueryKey(runKey),
     queryFn: () => otome.get<StoryView>(`${runPath(runKey)}/story`),
+    refetchOnMount: "always",
   });
 }
 
@@ -92,7 +101,7 @@ export async function cancelStoryWork(post: ReturnType<typeof useOtomeApi>["post
   try {
     await post<{ ok: boolean }>(`${runPath(runKey)}/cancel`);
   } catch (error) {
-    console.warn("Otome Forge could not cancel the story's writing", error);
+    console.warn("Otome Hearth could not cancel the story's writing", error);
   }
 }
 
@@ -159,8 +168,11 @@ type ToastInput =
   | { kind: "affection"; li: LiId; amount: number }
   /** A key image unlocked in the Album. */
   | { kind: "cg" }
-  /** Music or a voice could not play (the scene goes on without it). */
-  | { kind: "audio"; text: string };
+  /**
+   * Music or a voice could not play (the scene goes on without it). With `retry` (music that could not be generated) it
+   * offers Try again, and stays until that or Dismiss is tapped (`dismiss` runs on Dismiss).
+   */
+  | { kind: "audio"; text: string; retry?: () => void; dismiss?: () => void };
 export type ReaderToast = ToastInput & { id: number };
 
 export interface LogEntry {
@@ -187,7 +199,7 @@ const AFTER_VOICE_MS = 900;
 type PaintTarget =
   | { kind: "cg"; key: string; i: number }
   | { kind: "place"; place: string }
-  | { kind: "side"; key: string; name: string };
+  | { kind: "side"; key: string; name: string; repaint?: boolean };
 
 /** A paint whose prompt is shown for editing before it is sent. */
 export interface PaintReview {
@@ -257,13 +269,17 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
   );
   const [toasts, setToasts] = useState<ReaderToast[]>([]);
   const [choosing, setChoosing] = useState<string | null>(null);
-  const [choiceError, setChoiceError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  // Failures as they were thrown, put into words as the reader returns them (#2594: so a provider's names its
+  // connection once the connection list is here).
+  const [choiceError, setChoiceError] = useState<unknown>(null);
+  const [notice, setNotice] = useState<{ failure: unknown; fallbackKey?: string } | null>(null);
   /**
    * The love interest whose rupture (opened elsewhere) made the server refuse this route chapter's scene: its gate's
    * end, a Rewrite or an Ease off (holdFor).
    */
   const [held, setHeld] = useState<LiId | null>(null);
+  /** 0.38.0: the version of the beat (refBase) whose read to the end moved more than the scene, so no Rewrite. */
+  const [readMovedOn, setReadMovedOn] = useState<string | null>(null);
   const [log, setLog] = useState<LogEntry[]>([]);
   const [starred, setStarred] = useState<ReadonlySet<string>>(() => new Set());
   /** The read (position id) whose Confrontation ending card is showing. */
@@ -281,6 +297,9 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
   const tags = detail?.chapter.tags ?? [];
   // Dark chapters open with their content tags; the first beat waits until the player begins.
   const askTags = tags.length > 0 && node === 0 && !tagsSeen;
+  // #2503: then the plan's questions about the protagonist, while any is unanswered: no beat is asked for meanwhile.
+  const questions = detail?.chapter.questions ?? [];
+  const askQuestions = !askTags && !finished && questions.some((entry) => !entry.answer);
   const nodeCount = detail?.chapter.nodes.length ?? 0;
   const ready = load?.status === "ready" && load.node === node ? load : null;
   const beat = ready?.beat ?? null;
@@ -298,6 +317,8 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
   const [sceneTick, setSceneTick] = useState(0);
   const [sceneUnavailable, setSceneUnavailable] = useState<string | null>(null);
   const sceneArt = scene && scene.id === sceneId ? scene.art : null;
+  // #2509: who stands in which look, kept from the chapter's last scene until this one's read answers.
+  const looks = stageLooks(scene, sceneId, `${runKey}:${chapterKey}/`);
   const place = timeline?.lines
     .slice(0, lineIndex + 1)
     .reverse()
@@ -355,11 +376,15 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
   const voiceHold = !!voice && !!lineKey && voice.key === lineKey && voice.outcome === null;
   const voiced = !!voice && !!lineKey && voice.key === lineKey && voice.outcome === "spoken";
 
-  const pushToast = useCallback((toast: ToastInput) => {
-    const id = (toastId.current += 1);
-    setToasts((list) => [...list, { ...toast, id }]);
-    window.setTimeout(() => setToasts((list) => list.filter((item) => item.id !== id)), TOAST_MS);
-  }, []);
+  const dismissToast = useCallback((id: number) => setToasts((list) => list.filter((item) => item.id !== id)), []);
+  const pushToast = useCallback(
+    (toast: ToastInput) => {
+      const id = (toastId.current += 1);
+      setToasts((list) => [...list, { ...toast, id }]);
+      if (!("retry" in toast && toast.retry)) window.setTimeout(() => dismissToast(id), TOAST_MS);
+    },
+    [dismissToast],
+  );
 
   const refreshStory = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: chapterQueryKey(runKey, chapterKey) });
@@ -411,17 +436,47 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
         // The beat is written now, and the server is writing the next one ahead.
         void queryClient.invalidateQueries({ queryKey: chapterQueryKey(runKey, chapterKey) });
       } catch (error) {
-        if (!controller.signal.aborted) setLoad({ status: "failed", node: index, error });
+        if (controller.signal.aborted) return;
+        setLoad({ status: "failed", node: index, error });
+        // #2503: a chapter planned ahead asks first; read again, the chapter brings its questions.
+        if (otomeErrorCode(error) === "needs-answer") {
+          void queryClient.invalidateQueries({ queryKey: chapterQueryKey(runKey, chapterKey) });
+        }
       }
     },
     [base, chapterKey, otome, protagonist, queryClient, runKey],
   );
 
   useEffect(() => {
-    if (node === null || !detail || askTags || finished) return;
+    if (node === null || !detail || askTags || askQuestions || finished) return;
     if (load && load.node === node) return;
     void fetchBeat(node);
-  }, [askTags, detail, fetchBeat, finished, load, node]);
+  }, [askQuestions, askTags, detail, fetchBeat, finished, load, node]);
+
+  /**
+   * #2503: saves the answers (one per question, in order); the chapter's first beat is asked for next. Rejects on
+   * failure; a 409 `conflict` (answered already, in another tab or by a send whose reply was lost, or the chapter
+   * finished) reads the chapter again too, which closes Before this chapter.
+   */
+  const answerQuestions = useCallback(
+    async (answers: string[]) => {
+      const { chapter } = await otome
+        .post<{ chapter: ChapterView }>(`${base}/answers`, { answers })
+        .catch((error: unknown) => {
+          if (otomeErrorCode(error) === "conflict") {
+            setLoad(null);
+            refreshStory();
+          }
+          throw error;
+        });
+      queryClient.setQueryData<ChapterDetail>(chapterQueryKey(runKey, chapterKey), (shown) =>
+        shown ? { ...shown, chapter: { ...shown.chapter, questions: chapter.questions } } : shown,
+      );
+      setLoad(null);
+      refreshStory();
+    },
+    [base, chapterKey, otome, queryClient, refreshStory, runKey],
+  );
 
   // Leaving drops the request, never the write: the server finishes the beat and keeps it for the next visit (only
   // Cancel stops a write).
@@ -464,13 +519,15 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
       setLoad({ status: "ready", node, beat: next, confrontation: shown });
       setPosition(openPosition(next, node, false, protagonist));
       refreshStory();
+      // 0.38.0: the old scene's picks and read were taken back: affection, Starlight and levels follow.
+      void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
     } catch (error) {
       if (controller.signal.aborted) return;
       setLoad(rewriteFrom.current);
       rewriteFrom.current = null;
-      if (!holdFor(error)) setNotice(otome.errorMessage(error));
+      if (!holdFor(error)) setNotice({ failure: error });
     }
-  }, [base, holdFor, node, otome, protagonist, ready, refreshStory]);
+  }, [base, holdFor, node, otome, protagonist, queryClient, ready, refreshStory, runKey]);
 
   // ── Reading progress ──
 
@@ -497,8 +554,9 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
       if (typeof result.starlight === "number") {
         patchRun(queryClient, runKey, (current) => ({ ...current, starlight: result.starlight }));
       }
-      // Affection changes each level; the run view carries the levels.
-      if (grants.some((grant) => grant.affection))
+      // Affection changes each level; the run view carries the levels. 0.51.0: and what the menu keeps locked, which a
+      // chapter read to its end may open (RunView `locked`).
+      if (result.chapterDone || grants.some((grant) => grant.affection))
         void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
     },
     [pushToast, queryClient, runKey],
@@ -518,16 +576,17 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
         .post<ReadResult>(`${base}/beats/${node}/read`, { segment })
         .then((result) => {
           applyRead(result);
+          if (result.rewritable === false) setReadMovedOn(refBase);
           if (end) setHeld(null);
           return true;
         })
         .catch((error: unknown) => {
-          console.warn("Otome Forge could not save how far the beat was read", error);
+          console.warn("Otome Hearth could not save how far the beat was read", error);
           if (end) {
             // Next sends it again; nothing moves on until the server has it. A rupture that opened elsewhere holds
             // the gate (holdFor).
             setPosition((current) => (current ? { ...current, ended: false } : current));
-            if (!holdFor(error)) setNotice(otome.errorMessage(error, "ui.otomeForge.reader.endNotSaved"));
+            if (!holdFor(error)) setNotice({ failure: error, fallbackKey: "ui.otomeForge.reader.endNotSaved" });
           }
           return false;
         });
@@ -558,7 +617,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
       if (!last || !line || index === null || last.replay || line.main <= last.reported) return;
       otome
         .post<ReadResult>(`${path}/beats/${index}/read`, { segment: line.main })
-        .catch((error: unknown) => console.warn("Otome Forge could not save how far the beat was read", error));
+        .catch((error: unknown) => console.warn("Otome Hearth could not save how far the beat was read", error));
     },
     // On unmount only; the ref holds the latest place.
     [],
@@ -578,7 +637,8 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
   const wantsFaces = !!images.connectionId && images.expressions;
 
   useEffect(() => {
-    if (!sceneId || node === null || !images.connectionId) return;
+    // #2509: read without an image connection too: the scene's looks come only from here (free; it paints nothing).
+    if (!sceneId || node === null) return;
     let live = true;
     let tries = 0;
     let timer = 0;
@@ -660,7 +720,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
       if (result?.unlocked === true) pushToast({ kind: "cg" });
     } catch (error) {
       seenCgs.current.delete(refBase);
-      console.warn("Otome Forge could not mark a key image seen", error);
+      console.warn("Otome Hearth could not mark a key image seen", error);
     }
   }, [cg, chapterKey, current, node, otome, position, pushToast, refBase, report, runKey]);
 
@@ -696,6 +756,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
         } else if (target.kind === "side") {
           const result = await otome.post<{ art?: Paint | null }>(`${runPath(runKey)}/art/side`, {
             key: target.key,
+            ...(target.repaint ? { repaint: true } : {}),
             ...edited,
           });
           const art = result?.art;
@@ -729,9 +790,8 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
         }
         setReview(null);
       } catch (error) {
-        const text = otome.errorMessage(error);
-        if (edited) setReview((shown) => (shown ? { ...shown, busy: false, error: text } : shown));
-        else setNotice(text);
+        if (edited) setReview((shown) => (shown ? { ...shown, busy: false, error: otome.errorMessage(error) } : shown));
+        else setNotice({ failure: error });
       } finally {
         paintBusy.current = false;
         setPainting(false);
@@ -759,7 +819,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
               : await otome.post<ImagePrompt>(`${runPath(runKey)}/art/place/prompt`, { place: target.place });
         setReview({ target, initial, busy: false, error: null });
       } catch (error) {
-        setNotice(otome.errorMessage(error));
+        setNotice({ failure: error });
       } finally {
         paintBusy.current = false;
         setPainting(false);
@@ -773,8 +833,11 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     [chapterKey, node, paint],
   );
   const paintPlace = useCallback((place: string) => paint({ kind: "place", place }), [paint]);
-  /** 0.20.0: a recurring side character's sprite, on the tap (its consent, or Retry). */
-  const paintSide = useCallback((key: string, name: string) => paint({ kind: "side", key, name }), [paint]);
+  /** 0.20.0: a recurring side character's sprite, on the tap (its consent, or Retry); `repaint` paints a ready one again. */
+  const paintSide = useCallback(
+    (key: string, name: string, repaint = false) => paint({ kind: "side", key, name, ...(repaint ? { repaint } : {}) }),
+    [paint],
+  );
   /** #2147: a background from the Engine's library as the place's picture (nothing painted); rejects on failure. */
   const chooseBackground = useCallback(
     async (place: string, url: string) => {
@@ -924,7 +987,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
           if (result.remembered) pushToast({ kind: "remember", li: by.length === 1 ? by[0]! : null });
           return true;
         } catch (error) {
-          setChoiceError(otome.errorMessage(error));
+          setChoiceError(error);
           return false;
         } finally {
           choosingRef.current = false;
@@ -960,7 +1023,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
         if (result.remembered && !moved.length) pushToast({ kind: "remember", li: by.length === 1 ? by[0]! : null });
         return true;
       } catch (error) {
-        setChoiceError(otome.errorMessage(error));
+        setChoiceError(error);
         return false;
       } finally {
         choosingRef.current = false;
@@ -1112,17 +1175,26 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
   // `locked`.
   const heldBy = held ?? (load?.status === "failed" ? ruptureHold(otomeErrorCode(load.error), detail?.chapter) : null);
 
+  // 0.38.0: Rewrite shows for the scene on screen while its chapter is open, after its picks and its read to the end too
+  // (the server takes them back, S/story/rewrite-undo.ts). It is greyed, saying why, when the server cannot.
   const canRewrite =
     !preparingBackground &&
     !heldBy &&
     !!ready &&
     !!position &&
     !position.replay &&
-    // Read to its end, the beat is canon (the server refuses); a choice still waiting at the last line keeps it open.
-    !(position.ended && !pendingChoice) &&
+    !finished &&
     !ready.beat.easedOff &&
-    !ready.beat.choices.some((choice) => canonOption(ready.beat, choice)) &&
     !(detail?.beats ?? []).some((item) => item.i > ready.node && item.state === "read");
+  const rewriteBlocked: "stance" | "moved" | "unrecorded" | null = !canRewrite
+    ? null
+    : ready?.confrontation?.rounds.some((round) => round.picked)
+      ? "stance"
+      : readMovedOn === refBase
+        ? "moved"
+        : ready?.beat.rewritable === false
+          ? "unrecorded"
+          : null;
 
   // Ease off is there for every node not yet finished, until its end is saved: while its scene is read, opened or
   // written, and after a Cancel or a failure (the server cuts a node with no beat before its first line). A node read
@@ -1150,6 +1222,9 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     tags,
     askTags,
     beginChapter: () => setTagsSeen(true),
+    questions,
+    askQuestions,
+    answerQuestions,
     load,
     beat,
     position,
@@ -1175,15 +1250,16 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     toasts,
     choose,
     choosing,
-    choiceError,
+    choiceError: choiceError ? otome.errorMessage(choiceError) : null,
     easeOff,
     canEaseOff,
     veil,
     canRewrite,
+    rewriteBlocked,
     rewrite,
     cancel,
     retry,
-    notice,
+    notice: notice ? otome.errorMessage(notice.failure, notice.fallbackKey) : null,
     heldBy,
     clearNotice: () => setNotice(null),
     log,
@@ -1193,8 +1269,12 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     outcomeKind,
     showOutcome,
     currentRef,
+    /** This version of the beat's line refs start with it (lib/reader-state.ts lineRef). */
+    refBase,
     cg,
     sceneArt,
+    /** #2509: the looks the stage stands the love interests in (lib/reader-state.ts stageLooks). */
+    looks,
     place,
     placeInfo,
     placeUrl,
@@ -1212,6 +1292,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     sendReview,
     skipReview,
     notify: pushToast,
+    dismissToast,
   };
 }
 

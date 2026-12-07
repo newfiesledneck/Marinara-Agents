@@ -2,15 +2,15 @@
   "schemaVersion": 2,
   "capabilityApi": {
     "major": 1,
-    "minor": 830
+    "minor": 842
   },
   "builtAgainst": {
-    "engineVersion": "2.5.2",
-    "engineCommit": "611557bc28a57e63dc634742f59f1769cc1c261c"
+    "engineVersion": "2.5.3",
+    "engineCommit": "df849ad2cfce0a9651b54613af57d9043edf767b"
   },
   "id": "slurp2",
   "name": "Slurp",
-  "version": "0.4.27",
+  "version": "0.4.33",
   "description": "A private social app for your characters. Turn characters and personas into Creators, post public or locked photos, and watch a simulated audience follow, subscribe, unlock, comment, and message them. By default, it is tuned for an adult experience. Install it, restart Marinara Engine when prompted, then open Home → Slurp.",
   "localizations": {
     "de": {
@@ -39,7 +39,7 @@
     }
   },
   "engine": {
-    "min": "2.5.2",
+    "min": "2.5.3",
     "maxExclusive": "4.0.0"
   },
   "kind": [
@@ -79,13 +79,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "dc21938eb041caf555d46e662c171152b6e3d8c8c58a447d17722d8774124717",
-      "bytes": 2163180
+      "sha256": "9cabcce57f56f9746bb70ae2999151911fa80abbe24bd044cda09d55cc4b9ba1",
+      "bytes": 2181689
     },
     {
       "path": "client.js",
-      "sha256": "9d6384a84244de07f96c44f3fb3d455e0bdfd9d3ee93040cd7700a5b57be623e",
-      "bytes": 2920581
+      "sha256": "f42c839cc6bb50695371f2f7f568472b03b6062e485270004bfccc949bcb4402",
+      "bytes": 2919798
     },
     {
       "path": "slurp2-logo.png",
@@ -109,18 +109,18 @@
     },
     {
       "path": "src/engine/packages/client/src/slp/locales/de.json",
-      "sha256": "fd1e46cedc64ee2194140c35a66cfc0c05e829e8fbc17faf3da02bfc149b6490",
-      "bytes": 247119
+      "sha256": "839740adf6f40da6b3a408f43245a5dbeecc08eb278816e96f651cefbf77018a",
+      "bytes": 248821
     },
     {
       "path": "src/engine/packages/client/src/slp/locales/ko.json",
-      "sha256": "59bf6207a623f2eeff40f5f5304501b5303b09e87499d64ca2ef7e8e62c0029d",
-      "bytes": 344807
+      "sha256": "857b8e932b96aaf37246b58e5b29223cf66c760bc11fc1b96958c4f01a80c4a8",
+      "bytes": 346610
     },
     {
       "path": "src/engine/packages/client/src/slp/locales/pl.json",
-      "sha256": "bafc238a0079bc8aee56d2a13a91b41b42205eaf7d25956feaee565cbe9933c3",
-      "bytes": 249403
+      "sha256": "cabf100b496bd012d8787b9def5db842e8d7ec851d81da476aa0816c3726b3d7",
+      "bytes": 251074
     }
   ],
   "permissions": [

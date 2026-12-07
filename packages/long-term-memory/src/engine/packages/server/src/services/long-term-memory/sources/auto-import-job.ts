@@ -118,8 +118,11 @@ async function pendingSources({ root, chatId, mode }: Job, sourceScope: LtmScope
         ...(cursor ? { cursor } : {}),
       },
       root,
+      // A parent's piece listed under this branch must not pass for the open piece or be imported here.
+      { ownPiecesOnly: true },
     );
-    samples.push(...page.samples);
+    // Pieces of messages the user hid by hand are offered in Sources, never taken here, nor the open piece.
+    samples.push(...page.samples.filter((sample) => !sample.hiddenFromAI));
     cursor = page.nextCursor;
   } while (cursor);
   const unread = (sample: (typeof samples)[number]) =>

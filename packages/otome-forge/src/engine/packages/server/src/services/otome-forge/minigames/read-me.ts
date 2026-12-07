@@ -320,7 +320,7 @@ export interface ReadMeDeps extends GenerationDeps {
   memory?: Pick<OtomeMemory, "recall" | "maintain">;
 }
 
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Forge run.", "not-found");
+const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not-found");
 const setNotFound = () => new OtomeForgeError(404, "No such Read Me set.", "not-found");
 const entryNotFound = () => new OtomeForgeError(404, "No such notebook entry.", "not-found");
@@ -371,7 +371,7 @@ export async function startReadMe(
     if (!unit.bible) throw new OtomeForgeError(409, `${unit.name}'s bible is not written yet.`, "conflict");
     const { liState, relationship, offscreen, bondPlayed } = ownView(run.state, li);
     const lately = [relationship, offscreen].filter((line) => !!line.trim());
-    const recalled = await recalledLine(deps.memory, runId, unit, lately, debugMode);
+    const recalled = await recalledLine(deps.memory, runId, unit, debugMode);
     const { value, connectionId, model } = await generateJson(deps, {
       runId,
       job: "narration",

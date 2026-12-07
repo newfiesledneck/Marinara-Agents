@@ -13,19 +13,24 @@
 // - The player's message is always answered (the maintainer's, 2026-11-07): whoever it is addressed to answers, anyone
 //   named answers, the others join when it is in character, and at least one answers (a reply with nothing in it, or
 //   with nothing from a member the newest message names, gets the repair turn). No quota counts it. A failed reply
-//   keeps the message, and the page offers Ask again. Only the protagonist's five stickers can be sent there, and no
-//   note is quoted (Home's Reply stays in his own thread).
+//   keeps the message, and the page offers Ask again. #2477: she may send every sticker she has there
+//   (S/art/stickers.ts groupSendable: her five and, with images on, every painted one of the love interests' and her
+//   friends'), while each member sends only their own and hers. No note is quoted (Home's Reply stays in his own
+//   thread).
 // - Squabbles: Settings → Connections sets how many times a day the members may start squabbling there on their own
 //   (world.groupSquabbles, 0 to DAILY_MESSAGES_MAX; absent or 0, the default, is off). The daily-message heartbeat
 //   (POST /runs/:run/phone/due) answers for it too (groupDue), by daily messages' own rule (dailyDecision: armed a
 //   minute after a visit starts, spread 24 h / limit apart, reset at local midnight, an attempt spent before any
 //   provider work and never retried), on world.groupDaily, with heartbeats of its own. None is armed or written while
-//   the group is open, a reply or a close is being written there, the open conversation ends on the player's message,
+//   the group is open, a reply or a close is being written there (0.47.1: or its conversation is being remembered in
+//   the background), the open conversation ends on the player's message,
 //   or it has fewer than two members; the job checks all of that again once it is admitted, and drops (the slot stays
 //   spent). The job is a background job on the Messages connection, inside the thread's lock (so the thread shows
 //   someone typing), and lands unread, only while the thread still ends where it was read. Two members picked at random
 //   start it; the others may join.
-// - Close and remember: one P18 call with the group wording, one session with its members, and no affection.
+// - Close and remember: one P18 call with the group wording, one session with its members, and no affection. 0.47.1:
+//   in the background, as a love interest's (S/phone/memory.ts), with the members it had when the close was accepted
+//   (kept on its mark, so one who joins before its job runs, or a restart, is not in it).
 //   ponytail: the group remembers only through Close and remember, so squabbles pile up in the open conversation and
 //   only its newest GROUP_TAIL_MESSAGES reach P17g, and none reaches a DM or a scene until it is closed. The upgrade
 //   path is one background compress call at the first heartbeat of a new local day while the group has an open
@@ -34,15 +39,20 @@
 //   phoneMemorySources): each member's own readers (their DMs, daily messages, Home notes, games with them) and scenes
 //   with a member in them recall it, as private between its members and the protagonist; never a later member, anyone
 //   else's reader, or the overview. P17g recalls as reader "group": the shared story and the group's own sessions,
-//   never a DM, a date, a Read Him or Claw round, a Snapshot, a notebook or a love interest's own chapter. What stands
+//   never a DM, a date, a Read Him or Claw round, a Snapshot, a notebook or a love interest's own chapter (#2615: so the
+//   earlier chapters its newest messages bring back by meaning are shared canon alone). What stands
 //   between each member and the protagonist is what the whole cast may know (S/prompts.ts sharedState): no grievance
 //   or disclosure from a love interest's own chapter, since one call writes every member and all of them read it. The
 //   open conversation reaches only P17g.
+// - #2424: a reply to her may name whom her message hurt (`hurt`, members by name); once it lands, each is kept as a
+//   grievance that member holds, opened at `group/<her message>` (S/phone/chat.ts answerIn), which the whole group may
+//   know. A serious one may be his grievance with her (#2156). A squabble answers nothing of hers and names no hurt.
 import { forgeChatReplyBusy } from "@forge-kit/chat-continuity-server.mjs";
 import { forgeChatRecallQuery } from "@forge-kit/story-memory-integration.mjs";
 import type {
   LiId,
   PhoneCloseResult,
+  PhoneClosing,
   PhoneDueResult,
   PhoneHistoryPage,
   PhoneListView,
@@ -51,7 +61,7 @@ import type {
   PhoneThread,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { GROUP_THREAD } from "../../../../../client/src/features/otome-forge/shared/home.js";
-import { sendableStickers, stickerBook, stickerLookup } from "../art/stickers.js";
+import { groupSendable, sendableStickers, stickerBook, stickerLookup } from "../art/stickers.js";
 import { generateJson, resolveConnectionId } from "../generation.js";
 import { OtomeForgeError } from "../http.js";
 import { PROLOGUE_KEY, mainChapterKey, runDocTarget, worldId } from "../ids.js";
@@ -60,9 +70,10 @@ import { bondStoriesPlayed } from "../../../../../client/src/features/otome-forg
 import { defaultLiState, readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
 import { listArcs } from "../story/arc.js";
-import { recallText } from "../story/canon.js";
+import { recallText, tagAt } from "../story/canon.js";
 import {
   answerIn,
+  closeView,
   conflict,
   emptyThread,
   historyPage,
@@ -70,6 +81,7 @@ import {
   newMessageId,
   openMessages,
   readThread,
+  remembering,
   saveSeen,
   sendIn,
   sessionSourceId,
@@ -78,7 +90,9 @@ import {
   LISTED_SESSIONS,
   type PhoneDeps,
   type SendInput,
+  type Written,
 } from "./chat.js";
+import type { MessageHurt } from "../state/relationship.js";
 import {
   dailyDecision,
   metLis,
@@ -88,7 +102,7 @@ import {
   type DailyDecision,
   type DailyDeps,
 } from "./daily.js";
-import { sessionName, summarizeOpen } from "./memory.js";
+import { acceptClose, sessionName, type CloseDeps, type Remembering } from "./memory.js";
 import {
   GroupReplySchema,
   normalizeChatMemory,
@@ -127,7 +141,7 @@ export async function groupMembers(deps: Pick<PhoneDeps, "store">, runId: string
 /** The run and the group's members, or a 404; a 409 while the world is forged or until two are met. */
 async function loadGroup(deps: Pick<PhoneDeps, "store">, runId: string) {
   const run = await readRun(deps.store, runId);
-  if (!run) throw new OtomeForgeError(404, "No such Otome Forge run.", "not-found");
+  if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
   if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
   const members = await groupMembers(deps, runId, run);
   if (members.length < GROUP_MIN_MEMBERS) throw conflict("The group chat opens once you have met two love interests.");
@@ -156,6 +170,7 @@ export async function groupList(
       last: thread.messages.at(-1) ?? null,
       unread: unreadCount(thread),
       busy: forgeChatReplyBusy(runId, GROUP_THREAD),
+      ...closeView(thread),
     },
   };
 }
@@ -194,14 +209,14 @@ function groupStickers(runId: string, run: RunDocuments, members: readonly LiId[
 /**
  * The members' messages for the group as read (`thread`, with `run` and its `members`), not saved yet: a reply to the
  * player in the run's foreground queue, or a squabble (`squabble`, the two who start it) in a background job on
- * `connectionId`.
+ * `connectionId`. A reply also names (#2424) whom her message hurt, kept once it lands (S/phone/chat.ts answerIn).
  */
 async function writeGroup(
   deps: PhoneDeps,
   runId: string,
   { run, members, thread }: { run: RunDocuments; members: readonly LiId[]; thread: PhoneThread },
   { debugMode, squabble, connectionId }: { debugMode: boolean; squabble?: readonly LiId[]; connectionId?: string },
-): Promise<PhoneMessage[]> {
+): Promise<Written> {
   const units = unitsOf(run, members);
   const player = run.player.name || "the protagonist";
   const tail = openMessages(thread).slice(-GROUP_TAIL_MESSAGES);
@@ -209,6 +224,9 @@ async function writeGroup(
   const story = await recallText(deps, runId, {
     job: "chat",
     reader: GROUP_THREAD,
+    // #2430: older memories chosen by meaning go after the cached part, which stays the same through a conversation;
+    // #2615: so do the earlier chapters chosen by meaning, the shared ones alone.
+    apart: true,
     query: forgeChatRecallQuery(tail, { speakers: [...units.map((unit) => unit.name), run.player.name] }),
     listed: memories.map((session) => sessionSourceId(GROUP_THREAD, session)),
     debugMode,
@@ -237,8 +255,10 @@ async function writeGroup(
       yours: stickers.yours,
       stickerName: stickers.name,
       tail,
-      memories,
+      // #2571: each says where it falls among the main chapters, as every other memory in the prompt does.
+      memories: memories.map((session) => ({ ...session, tag: tagAt(run.state.chapters, session.closedAt) })),
       story: story.text,
+      recalls: story.recalls?.text ?? "",
       ...(squabble ? { squabble: squabble.map(name) } : {}),
     }),
     memory: story,
@@ -257,9 +277,12 @@ async function writeGroup(
     ...(connectionId ? { lane: "background" as const, connectionId } : { lane: "foreground" as const }),
   });
   // generateJson returns what normalizeGroupReply made of the reply.
-  const written = value as unknown as { messages: Array<{ li: LiId; text: string; sticker?: string }> };
+  const written = value as unknown as {
+    messages: Array<{ li: LiId; text: string; sticker?: string }>;
+    hurt?: MessageHurt[];
+  };
   const at = new Date().toISOString();
-  return written.messages.map((message) => ({
+  const messages = written.messages.map((message): PhoneMessage => ({
     id: newMessageId(),
     who: "li",
     text: message.text,
@@ -267,6 +290,7 @@ async function writeGroup(
     at,
     li: message.li,
   }));
+  return { messages, ...(written.hurt?.length ? { hurt: written.hurt } : {}) };
 }
 
 /** POST /runs/:run/phone/group/send {text?, sticker?, id?, retry?}: the player's message, then the members' reply. */
@@ -279,7 +303,7 @@ export function sendToGroup(
   return inThreadLock(runId, GROUP_THREAD, async () => {
     const { run } = await loadGroup(deps, runId);
     return sendIn(deps, runId, GROUP_THREAD, input, {
-      stickers: () => sendableStickers(stickerBook(runId, run), run.world).yours.map((sticker) => sticker.id),
+      stickers: () => groupSendable(stickerBook(runId, run), run.world).map((sticker) => sticker.id),
       answer: () =>
         answerIn(
           deps,
@@ -292,27 +316,49 @@ export function sendToGroup(
   });
 }
 
-/** POST /runs/:run/phone/group/close: Close and remember with the group wording; it earns nothing. */
-export function closeGroup(
-  deps: PhoneDeps,
+/**
+ * The group chat's close (S/phone/memory.ts Remembering): P18's group wording with the members its `mark` kept; it earns
+ * nothing.
+ */
+export async function groupRemembering(
+  deps: Pick<PhoneDeps, "store">,
   runId: string,
-  { debugMode = false }: { debugMode?: boolean } = {},
-): Promise<PhoneCloseResult> {
-  return inThreadLock(runId, GROUP_THREAD, async () => {
-    const { run, members } = await loadGroup(deps, runId);
-    const units = unitsOf(run, members);
-    const group = units.map((unit) => unit.name);
-    const names = { li: "Someone", player: run.player.name || "the protagonist" };
-    const speaker = (message: PhoneMessage) => units.find((unit) => unit.id === message.li)?.name;
-    const closed = await summarizeOpen(deps, runId, GROUP_THREAD, debugMode, {
+  mark: Pick<PhoneClosing, "members">,
+): Promise<Remembering> {
+  const { run, members: now } = await loadGroup(deps, runId);
+  const members = mark.members ?? now;
+  const units = unitsOf(run, members);
+  const group = units.map((unit) => unit.name);
+  const names = { li: "Someone", player: run.player.name || "the protagonist" };
+  const speaker = (message: PhoneMessage) => units.find((unit) => unit.id === message.li)?.name;
+  return {
+    how: {
       label: "phone-group-memory",
       render: (open) => renderThread(open, names, "told", stickerLookup(run), speaker),
       messages: (conversation) => chatMemoryMessages({ world: run.world, names, conversation, group }),
       normalize: (raw, conversation) => normalizeChatMemory(raw, names, conversation, group),
       session: { name: sessionName(nameList(group)), members: [...members] },
-    });
-    if (closed.open) void Promise.resolve(deps.memory?.maintain({ runId, debugMode })).catch(() => undefined);
-    return { memory: closed.memory, grants: [] };
+    },
+  };
+}
+
+/** POST /runs/:run/phone/group/close: Close and remember with the group wording, in the background. */
+export function closeGroup(
+  deps: CloseDeps,
+  runId: string,
+  { debugMode = false }: { debugMode?: boolean } = {},
+): Promise<PhoneCloseResult> {
+  return inThreadLock(runId, GROUP_THREAD, async () => {
+    const { run, members } = await loadGroup(deps, runId);
+    return acceptClose(
+      deps,
+      runId,
+      GROUP_THREAD,
+      run.world,
+      debugMode,
+      (mark) => groupRemembering(deps, runId, mark),
+      members,
+    );
   });
 }
 
@@ -328,7 +374,7 @@ async function squabbleFree(deps: Pick<PhoneDeps, "store">, runId: string, run: 
   const members = await groupMembers(deps, runId, run);
   if (members.length < GROUP_MIN_MEMBERS) return null;
   const thread = await readThread(deps.store, runId, GROUP_THREAD);
-  return thread && openMessages(thread).at(-1)?.who === "player" ? null : members;
+  return thread && (remembering(thread) || openMessages(thread).at(-1)?.who === "player") ? null : members;
 }
 
 /**
@@ -347,7 +393,7 @@ export async function groupDue(
 ): Promise<NonNullable<PhoneDueResult["group"]>> {
   if (open !== undefined) noteOpenThread(runId, open);
   const run = await readRun(deps.store, runId);
-  if (!run) throw new OtomeForgeError(404, "No such Otome Forge run.", "not-found");
+  if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
   const latest = run.world.groupDaily?.last ?? null;
   const result = (status: PhoneDueResult["status"]) => ({ status, latest });
   const limit = run.world.groupSquabbles ?? 0;
@@ -370,7 +416,7 @@ export async function groupDue(
       decided = dailyDecision(current.groupDaily, { now, seen, limit: current.groupSquabbles ?? 0 });
       return "next" in decided ? { ...current, groupDaily: decided.next } : current;
     });
-    if (!saved) throw new OtomeForgeError(404, "No such Otome Forge run.", "not-found");
+    if (!saved) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
     if (decided.status !== "queued") return result(decided.status);
     background.ensure({
       key,
@@ -399,18 +445,21 @@ async function writeSquabble(
         GROUP_THREAD,
         async () => {
           const run = await readRun(deps.store, runId);
-          // Opened, or answered, while the job waited for admission (the lock is this job's own now).
+          // Opened or answered while the job waited for admission (the lock is this job's own now); writeFirstIn
+          // refuses one closed meanwhile.
           const members = run && openThread(runId) !== GROUP_THREAD ? await groupMembers(deps, runId, run) : [];
           if (!run || members.length < GROUP_MIN_MEMBERS) throw conflict("the group is open or has too few members");
           return { run, members };
         },
-        ({ run, members }, thread) =>
-          writeGroup(
-            deps,
-            runId,
-            { run, members, thread },
-            { debugMode, connectionId, squabble: shuffled(members, random).slice(0, 2) },
-          ),
+        async ({ run, members }, thread) =>
+          (
+            await writeGroup(
+              deps,
+              runId,
+              { run, members, thread },
+              { debugMode, connectionId, squabble: shuffled(members, random).slice(0, 2) },
+            )
+          ).messages,
       ),
     );
   } catch (error) {

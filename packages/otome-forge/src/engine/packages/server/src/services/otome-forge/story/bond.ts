@@ -8,6 +8,9 @@
 // Canon, unlike an extra story (#2025): kept in the ledger, written to the timeline and recall like any Character Story,
 // and its reveal joins his bible (S/bond.ts fillBondReveals, read on the next scene). It pays its beats as a side story
 // does, and nothing more (S/state/rewards.ts PAYS_BEATS).
+// #2615: its plan chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts), by the rank's
+// focus, its reveal, him, and how the previous chapter ended, among those every scene of it may know (shared, or his
+// own), and saves them (`recalled`), so each of its scenes sends exactly those.
 import type { Chapter, LiId } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import {
   bondRankAt,
@@ -87,7 +90,7 @@ export async function ensureBondStory(
   { debugMode, signal }: { debugMode: boolean; signal?: AbortSignal },
 ): Promise<Chapter> {
   const run = await readRun(deps.store, runId);
-  if (!run) throw notFound("Otome Forge run");
+  if (!run) throw notFound("Otome Hearth story");
   if (run.world.forge.phase !== "ready") throw new OtomeForgeError(409, "The world is still being forged.", "conflict");
   const unit = run.units.find((candidate) => candidate.id === li && candidate.bible);
   const liState = run.state.lis[li];
@@ -116,7 +119,15 @@ export async function ensureBondStory(
     const memory = await recallText(deps, runId, {
       job: "narration",
       cast: [li],
+      // #2643: continues his own character chapters (his previous bond story, Character Story or route finale in full,
+      // his own last Character Story if different, and his earlier character chapters prioritized in recall).
+      continues: { story: li },
+      lastStory: true,
       query: { plan: unit.bible?.want ?? "", speakers: [unit.name] },
+      // #2615, long-term recall (S/story/canon.ts): the earlier chapters this story is about, among those every scene of
+      // it may know (shared, or his own), saved below for its scenes.
+      recallFor: { li },
+      chooseBy: [rank.focus, reveal, unit.name],
       signal,
       debugMode,
     });
@@ -158,6 +169,7 @@ export async function ensureBondStory(
       ...plan,
       plannedAt: new Date().toISOString(),
       connectionId,
+      ...(memory.recalled ? { recalled: memory.recalled } : {}),
     };
     // One another request saved first wins.
     return (

@@ -4,7 +4,8 @@
 // GET  /runs/:run/art/scene?key&i                          → SceneArt: the beat's places and CG with their paints, and
 //                                                            each love interest's ready faces (the reader polls it
 //                                                            while something is painting); in his 5★ look's
-//                                                            first-wear scene, him in that look (`looks`), and
+//                                                            first-wear scene, him in that look (`looks`; #2509:
+//                                                            in any scene, the look it dresses him in), and
 //                                                            `lookComing` while that look paints or is cut out;
 //                                                            0.20.0: its recurring side speakers' sprites (`sides`)
 // POST /runs/:run/art/place {place, prompt?, negativePrompt?} → {place, world}; paints that place now (the tap)
@@ -23,7 +24,7 @@
 //                                                            S/art/kittens.ts); 0.36.0: `repaint`, the Album's
 //                                                            Repaint, paints a painted one again
 // POST /runs/:run/art/kitten/prompt {owner}                → {prompt, negativePrompt}
-// POST /runs/:run/art/side {key, prompt?, negativePrompt?}  → {art}; 0.20.0: paints that side character's sprite now
+// POST /runs/:run/art/side {key, repaint?, prompt?, negativePrompt?} → {art}; 0.20.0: paints that side character's sprite now
 // POST /runs/:run/art/side/prompt {key}                    → {prompt, negativePrompt} (S/art/side-sprites.ts)
 // A tap is the consent Ask before painting waits for, and the Retry for a failed or stopped paint: it waits for the
 // paint and answers with the record as left (`ready`, or `failed` with Retry). A tap on a ready image changes nothing,
@@ -39,8 +40,15 @@
 // for. No face set is painted for it here: faces are paid for when he wears a look (S/routes/wardrobe.ts), so the
 // scene does not pay for one he may never wear. Worn now, it is his stage look already and needs nothing. A her-look5's
 // first-wear scene pins nothing: the protagonist is never on stage, and he stands in the look he wears now.
+// #2509: every other scene stands him in the look it dresses him in (S/story/scene-looks.ts), his everyday look too,
+// whenever that is not the look he wears on Home: its cut-out once ready, and its faces once its set is, painted as the
+// scene is served (S/story/beats.ts queueFaces). A chapter from before scene looks stands him in his Home look.
 import { z } from "zod";
-import type { SceneArt, Unit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import type {
+  SceneArt,
+  SideSpriteView,
+  Unit,
+} from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { cutoutsPending, queueCutouts } from "../art/cutout.js";
 import { cgPromptFor, cgView, markCgSeen, paintCgNow } from "../art/cg.js";
 import { itemArtView, outfitOf } from "../art/outfits.js";
@@ -51,13 +59,17 @@ import { chooseBackground, paintPlaceNow, placePromptFor, readPlace, withPlaceVi
 import { paintSideNow, sidePromptFor } from "../art/side-sprites.js";
 import { OtomeForgeError, debugModeOf, parseBody, runParam, type OtomeRequest, type RegisterRoutes } from "../http.js";
 import { isChapterKey, isItemStoryKey } from "../ids.js";
+import { CG_PEOPLE_MAX } from "../prompts.js";
 import { readItem } from "../items/open.js";
+import { wornLookUrl } from "../schemas/common.js";
 import { cleanedFaces, facesComing, readRun, readyCutout, stageArtUrls } from "../schemas/state.js";
 import { toWorldView } from "../schemas/world.js";
 import type { OtomeStore } from "../store.js";
-import { readBeat } from "../story/canon.js";
-import { sceneSides } from "../story/side-cast.js";
-import { SIDE_NAME_MAX } from "../schemas/side-cast.js";
+import { readBeat, readChapter } from "../story/canon.js";
+import { beatLooks, dressed, lookOf } from "../story/scene-looks.js";
+import { BASE_LOOK } from "../../../../../client/src/features/otome-forge/shared/wardrobe.js";
+import { namesPerson, refreshSideLook, sceneSides } from "../story/side-cast.js";
+import { SIDE_NAME_MAX, canonicalSideKey } from "../schemas/side-cast.js";
 
 const PROMPT_MAX = 4000;
 const BEAT_MAX = 99;
@@ -70,7 +82,16 @@ const PlaceBody = z.object({ place: z.string().min(1).max(120), ...Edited });
 const PlacePromptBody = z.object({ place: z.string().min(1).max(120) });
 const BackgroundBody = z.object({ place: z.string().min(1).max(120), url: z.string().min(1).max(2000) });
 const BeatRef = { key: z.string().min(1).max(120), i: z.number().int().min(0).max(BEAT_MAX) };
-const CgBody = z.object({ ...BeatRef, ...Edited });
+// A key image's reviewed prompt carries each person's NovelAI caption as a paragraph of its own (S/prompts.ts cgPrompt
+// showCaptions), so it has room for the shared prompt and one caption each.
+const CgBody = z.object({
+  ...BeatRef,
+  ...Edited,
+  prompt: z
+    .string()
+    .max(PROMPT_MAX * (1 + CG_PEOPLE_MAX))
+    .optional(),
+});
 const CgRefBody = z.object(BeatRef);
 const StickerRef = { sticker: z.string().regex(STICKER_ID) };
 const StickerBody = z.object({ ...StickerRef, ...Edited });
@@ -80,11 +101,12 @@ const KittenRef = { owner: z.string().min(1).max(80) };
 const KittenBody = z.object({ ...KittenRef, repaint: z.boolean().optional(), ...Edited });
 const KittenRefBody = z.object(KittenRef);
 const SideRef = { key: z.string().min(1).max(SIDE_NAME_MAX) };
-const SideBody = z.object({ ...SideRef, ...Edited });
+// `repaint` paints a sprite that is already there again (its Repaint chip); the other taps leave a ready one alone.
+const SideBody = z.object({ ...SideRef, repaint: z.boolean().optional(), ...Edited });
 const SideRefBody = z.object(SideRef);
 const NoFields = z.object({});
 
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Forge run.", "not-found");
+const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 
 /** A beat named by `key` and `i`, or a 404 (a malformed one names no beat). */
 function beatRef(key: unknown, i: unknown): { key: string; i: number } {
@@ -115,17 +137,27 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
       const { runId } = runParam(request);
       const query = queryOf(request);
       const { key, i } = beatRef(query.key, query.i);
-      const [run, beat, item] = await Promise.all([
+      const [run, beat, item, chapter] = await Promise.all([
         readRun(store, runId),
         readBeat(store, runId, key, i),
         firstWearItem(store, runId, key),
+        readChapter(store, runId, key),
       ]);
       if (!run) throw runNotFound();
       if (!beat) throw new OtomeForgeError(404, "No such beat.", "not-found");
       // The look this scene is about once painted (a look's outfit id is its item's), on him while he does not wear it.
       const painted = item && outfitOf(item);
-      const standsIn = (unit: Unit) =>
+      const firstWear = (unit: Unit) =>
         painted && unit.id === item?.li && unit.wornOutfit !== painted.id ? painted : undefined;
+      // #2509: else the look the scene dresses him in (S/story/scene-looks.ts), on him while it is not his Home look.
+      const looksHere = chapter ? await beatLooks(store, runId, chapter, i) : null;
+      const sceneLook = (unit: Unit) => {
+        const look = looksHere ? lookOf(looksHere, unit.id) : (unit.wornOutfit ?? BASE_LOOK);
+        if (look === (unit.wornOutfit ?? BASE_LOOK)) return undefined;
+        if (look !== BASE_LOOK) return unit.outfits.find((outfit) => outfit.id === look);
+        return unit.portrait ? { id: BASE_LOOK, url: unit.portrait } : undefined;
+      };
+      const standsIn = (unit: Unit) => firstWear(unit) ?? sceneLook(unit);
       const units = await Promise.all(
         run.units.map((unit) => queueCutouts(deps, runId, unit, stageArtUrls(run.world, unit, standsIn(unit)?.url))),
       );
@@ -147,14 +179,46 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
       const lookComing =
         (!!item && !painted && itemArtView(runId, item)?.state === "pending") ||
         units.some((unit) => !!looks[unit.id] && cutoutsPending(runId, [unit]));
-      const sides = await sceneSides(deps, runId, run, beat);
+      // #2458: her friends who speak in this scene stand in their own sprites and faces, whatever the side toggle says.
+      const speakers = [
+        ...beat.segments,
+        ...beat.choices.flatMap((choice) => choice.options.flatMap((o) => o.segments)),
+      ]
+        .filter((line) => !line.thought)
+        .map((line) => line.speaker.trim());
+      const friendSides: Record<string, SideSpriteView> = {};
+      for (const friend of run.friends ?? []) {
+        const names = [...new Set(speakers.filter((name) => namesPerson(name, friend.name)))];
+        if (!names.length) continue;
+        const unit = await queueCutouts(deps, runId, friend, stageArtUrls(run.world, friend));
+        const base = wornLookUrl(unit);
+        const cutout = readyCutout(unit, base);
+        const sprite: SideSpriteView = {
+          key: `friend:${unit.id}`,
+          art: unit.art ?? null,
+          ...(base ? { url: cutout ?? base } : {}),
+          ...(cutout ? { cut: true as const } : {}),
+          ...(cutoutsPending(runId, [unit]) || facesComing(run.world, unit) ? { coming: true as const } : {}),
+          friend: true,
+          faces: cleanedFaces(run.world, unit) ?? {},
+        };
+        for (const name of names) friendSides[name] = sprite;
+      }
+      const sideSprites = await sceneSides(deps, runId, run, beat);
+      const sides = sideSprites || Object.keys(friendSides).length ? { ...sideSprites, ...friendSides } : undefined;
       const scene: SceneArt = {
         places: beat.places.map((place) => readPlace(run.world, runId, place.name) ?? place),
         cg: cgView(runId, beat),
         faces,
-        // A first-wear look's faces come only from wearing it: only its free cut-outs are waited for here.
+        // A first-wear look's faces come only from wearing it: only its free cut-outs are waited for here. A scene's
+        // look gets its faces as it is served (S/story/beats.ts queueFaces), so they are waited for.
         facesComing: units
-          .filter((unit) => (!looks[unit.id] && facesComing(run.world, unit)) || cutoutsPending(runId, [unit]))
+          .filter(
+            (unit) =>
+              (!firstWear(unit) &&
+                facesComing(run.world, looksHere ? dressed(unit, lookOf(looksHere, unit.id)) : unit)) ||
+              cutoutsPending(runId, [unit]),
+          )
           .map((unit) => unit.id),
         ...(Object.keys(looks).length ? { looks } : {}),
         ...(lookComing ? { lookComing } : {}),
@@ -221,7 +285,7 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
       const body = parseBody(CgRefBody, request.body);
       const { runId } = runParam(request);
       const { key, i } = beatRef(body.key, body.i);
-      const { prompt, negativePrompt } = await cgPromptFor(deps, runId, key, i);
+      const { prompt, negativePrompt } = await cgPromptFor(deps, runId, key, i, {}, debugModeOf(request));
       return { prompt, negativePrompt };
     }),
   );
@@ -284,9 +348,13 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
     "/runs/:run/art/side",
     handle(async (request) => {
       const body = parseBody(SideBody, request.body);
-      const art = await paintSideNow(deps, runParam(request).runId, body.key, {
+      const key = canonicalSideKey(body.key);
+      // 0.50.0: a look written before canon names is written again before this tap paints (S/story/side-cast.ts).
+      await refreshSideLook(deps, runParam(request).runId, key, debugModeOf(request));
+      const art = await paintSideNow(deps, runParam(request).runId, key, {
         debugMode: debugModeOf(request),
         edited: { prompt: body.prompt, negativePrompt: body.negativePrompt },
+        repaint: body.repaint,
       });
       return { art };
     }),
@@ -295,7 +363,9 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
   router.post(
     "/runs/:run/art/side/prompt",
     handle(async (request) => {
-      const { key } = parseBody(SideRefBody, request.body);
+      const key = canonicalSideKey(parseBody(SideRefBody, request.body).key);
+      // The reviewed prompt is the one the paint will send, so an old look is written again first here too.
+      await refreshSideLook(deps, runParam(request).runId, key, debugModeOf(request));
       const { prompt, negativePrompt } = await sidePromptFor(deps, runParam(request).runId, key);
       return { prompt, negativePrompt };
     }),

@@ -9,8 +9,9 @@
 // - The client asks POST /runs/:run/phone/due every 60 s while Otome Hearth is open and visible (PhoneScreen.tsx
 //   useDailyMessages); nothing is sent otherwise.
 // - The quota is per local day in the request's time zone (forgeDayKey; every route runs in it): at most `limit`
-//   attempts a day, max(60 s, 24 h / limit) apart and never past the next local midnight (forgeResetIn), so they
-//   spread over the day and the count starts again each day. world.phoneDaily keeps four local days, as GF does.
+//   attempts a day, spaced across the time left before the local reset (capped at 2 h daily / 24 h weekly, floor 60 s,
+//   #2644) and never past the next local midnight (forgeResetIn), so remaining attempts fit before the count resets.
+//   world.phoneDaily keeps four local days, as GF does.
 // - The limit is how many love interests write first a day, not how many messages (the maintainer's, 2026-11-03):
 //   one who wrote first today is not picked again until tomorrow, and each writes one to REPLY_MESSAGES_MAX messages
 //   (S/phone/replies.ts). The day's `wrote` lists them; an attempt that sent nothing names no one. Attempts are spread
@@ -20,7 +21,8 @@
 // - An attempt is spent when it is reserved, before any provider work, and never retried: a failed or dropped message
 //   costs that day's slot, and a crash never pays twice.
 // - The writer is picked at random (Fisher–Yates) among the love interests the player has met, never the one whose
-//   thread she has open, whose reply is being written, or whose open conversation ends on her unanswered message.
+//   thread she has open, whose reply is being written, whose conversation is being remembered (0.47.1: nothing is
+//   armed or spent for it, so he writes later), or whose open conversation ends on her unanswered message.
 //   ponytail: "met" is a cast member once any chapter but the prologue is read (the prologue meets no one, chapter 1
 //   brings the cast in), so a newcomer may write before the scene they are met in is read; the upgrade path is the
 //   arc's newcomer chapter.
@@ -30,12 +32,13 @@
 // there meanwhile is a 409 busy. The message lands unread. The heartbeat and the open thread live in this process: a
 // restart re-arms (+60 s, never sooner).
 import { forgeChatReplyBusy } from "@forge-kit/chat-continuity-server.mjs";
-import { forgeDayKey, forgeResetIn } from "@forge-kit/time-zone-server.mjs";
+import { forgeDayKey, forgeResetIn, forgeWeekKey } from "@forge-kit/time-zone-server.mjs";
 import type {
   LiId,
   PhoneDaily,
   PhoneDueResult,
   PhoneMessage,
+  PhoneThread,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import type { BackgroundQueue } from "../background-queue.js";
 import { resolveConnectionId } from "../generation.js";
@@ -43,7 +46,15 @@ import { OtomeForgeError } from "../http.js";
 import { PROLOGUE_KEY, runDocTarget, worldId } from "../ids.js";
 import { readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
-import { emptyThread, inThreadLock, openMessages, readThread, writeFirstMessage, type PhoneDeps } from "./chat.js";
+import {
+  emptyThread,
+  inThreadLock,
+  openMessages,
+  readThread,
+  remembering,
+  writeFirstMessage,
+  type PhoneDeps,
+} from "./chat.js";
 
 /** Attempts are never closer than this, whatever the limit (GF). */
 export const DAILY_MIN_INTERVAL_MS = 60_000;
@@ -52,7 +63,14 @@ export const DAILY_ARM_MS = 60_000;
 /** A heartbeat gap longer than this starts a new visit (GF). */
 export const DAILY_HEARTBEAT_GAP_MS = 120_000;
 const DAY_MS = 86_400_000;
-/** Local days kept: neighbouring dates cover a change of time zone without resetting today's count (GF). */
+/** #2644: maximum wait between daily attempts so a normal day of play delivers every slot. */
+export const DAILY_MAX_INTERVAL_MS = 2 * 3_600_000;
+/** #2644: maximum wait between weekly attempts so a normal week delivers every slot. */
+export const WEEKLY_MAX_INTERVAL_MS = DAY_MS;
+/**
+ * Local days kept: neighbouring dates cover a change of time zone without resetting today's count (GF). A weekly quota
+ * (S/phone/invite.ts) keeps as many local weeks.
+ */
 const DAYS_KEPT = 4;
 
 export interface DailyDeps extends PhoneDeps {
@@ -89,36 +107,59 @@ export function shuffled<T>(items: readonly T[], random: () => number): T[] {
 export const metLis = (run: RunDocuments) =>
   Object.keys(run.state.lis).filter((li) => run.units.some((unit) => unit.id === li && !!unit.bible));
 
-/** The love interests who may write first now, in cast order (see the header). */
+/**
+ * The love interests who may write first now, in cast order (see the header): none named in `wrote` (today's, or for
+ * a date invitation this week's), and none whose thread `keep` refuses (S/phone/invite.ts).
+ */
 export async function dailyCandidates(
   deps: Pick<PhoneDeps, "store">,
   runId: string,
   run: RunDocuments,
-  day: string,
+  wrote: readonly LiId[] = [],
+  keep: (li: LiId, thread: PhoneThread) => boolean = () => true,
 ): Promise<LiId[]> {
   if (run.world.forge.phase !== "ready") return [];
   if (!Object.entries(run.state.chapters).some(([key, chapter]) => key !== PROLOGUE_KEY && !!chapter.completed)) {
     return [];
   }
   const open = openThreads.get(runId) ?? null;
-  const wrote = new Set(run.world.phoneDaily?.days[day]?.wrote);
-  const cast = metLis(run).filter((li) => li !== open && !wrote.has(li) && !forgeChatReplyBusy(runId, li));
-  const waiting = await Promise.all(
-    cast.map(
-      async (li) => openMessages((await readThread(deps.store, runId, li)) ?? emptyThread(li)).at(-1)?.who === "player",
-    ),
+  const cast = metLis(run).filter((li) => li !== open && !wrote.includes(li) && !forgeChatReplyBusy(runId, li));
+  const free = await Promise.all(
+    cast.map(async (li) => {
+      const thread = (await readThread(deps.store, runId, li)) ?? emptyThread(li);
+      return !remembering(thread) && openMessages(thread).at(-1)?.who !== "player" && keep(li, thread);
+    }),
   );
-  return cast.filter((_, index) => !waiting[index]);
+  return cast.filter((_, index) => free[index]);
 }
 
-export type DailyDecision = { status: "quota" | "waiting" } | { status: "scheduled" | "queued"; next: PhoneDaily };
+export type DailyDecision =
+  { status: "quota" | "waiting" } | { status: "waiting" | "scheduled" | "queued"; next: PhoneDaily };
 
-/** GF's rule for a heartbeat at `now` (the run's last one at `seen`): see the header. Pure but for the time zone. */
+/**
+ * #2644: wait before the next attempt so every remaining attempt fits before the local reset (`remaining / (slots + 1)`),
+ * capped at DAILY_MAX_INTERVAL_MS (2 h) for daily quotas and WEEKLY_MAX_INTERVAL_MS (24 h) for weekly quotas, never
+ * below DAILY_MIN_INTERVAL_MS (60 s) unless less than that remains before the reset.
+ */
+function nextIntervalMs(now: number, remaining: number, week: boolean): number {
+  const resetIn = Math.max(1, forgeResetIn(now, week ? "week" : "day"));
+  const slots = Math.max(1, remaining);
+  const cap = week ? WEEKLY_MAX_INTERVAL_MS : DAILY_MAX_INTERVAL_MS;
+  const gap = Math.max(DAILY_MIN_INTERVAL_MS, Math.min(cap, Math.floor(resetIn / (slots + 1))));
+  return Math.min(gap, resetIn);
+}
+
+/**
+ * GF's rule for a heartbeat at `now` (the run's last one at `seen`): see the header. Pure but for the time zone. With
+ * `week` (#2424, date invitations), the quota is per local week from Monday, spread over the week instead of the day.
+ * #2644: spreads remaining attempts across the time left before the local reset (capped at 2 h daily / 24 h weekly)
+ * instead of a fixed `span / limit` that clamps to midnight or Monday when the first visit starts mid-day or mid-week.
+ */
 export function dailyDecision(
   daily: PhoneDaily | undefined,
-  { now, seen, limit }: { now: number; seen: number | undefined; limit: number },
+  { now, seen, limit, week = false }: { now: number; seen: number | undefined; limit: number; week?: boolean },
 ): DailyDecision {
-  const day = forgeDayKey(now);
+  const day = week ? forgeWeekKey(now) : forgeDayKey(now);
   const days = { ...daily?.days };
   const quota: PhoneDaily["days"][string] = { ...days[day], attempts: days[day]?.attempts ?? 0 };
   const older = Object.keys(days)
@@ -128,13 +169,19 @@ export function dailyDecision(
   days[day] = quota;
   const next = (): PhoneDaily => ({ ...daily, days });
   if (quota.attempts >= limit) return { status: "quota" };
+  const ceiling = now + nextIntervalMs(now, limit - quota.attempts, week);
   if (quota.nextAt === undefined || seen === undefined || now < seen || now - seen > DAILY_HEARTBEAT_GAP_MS) {
-    quota.nextAt = Math.max(now + DAILY_ARM_MS, quota.nextAt ?? now);
+    const held = quota.nextAt !== undefined ? Math.min(quota.nextAt, ceiling) : now;
+    quota.nextAt = Math.max(now + DAILY_ARM_MS, held);
     return { status: "scheduled", next: next() };
+  }
+  if (ceiling < quota.nextAt) {
+    quota.nextAt = ceiling;
+    return { status: "waiting", next: next() };
   }
   if (now < quota.nextAt) return { status: "waiting" };
   quota.attempts += 1;
-  quota.nextAt = Math.min(now + Math.max(DAILY_MIN_INTERVAL_MS, DAY_MS / limit), now + Math.max(1, forgeResetIn(now)));
+  quota.nextAt = now + nextIntervalMs(now, limit - quota.attempts, week);
   return { status: "queued", next: next() };
 }
 
@@ -151,7 +198,7 @@ export async function phoneDue(
 ): Promise<PhoneDueResult> {
   if (open !== undefined) noteOpenThread(runId, open);
   const run = await readRun(deps.store, runId);
-  if (!run) throw new OtomeForgeError(404, "No such Otome Forge run.", "not-found");
+  if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
   const latest = run.world.phoneDaily?.last ?? null;
   const result = (status: PhoneDueResult["status"]): PhoneDueResult => ({ status, latest });
   const limit = run.world.dailyMessages ?? 0;
@@ -164,7 +211,7 @@ export async function phoneDue(
   answering.add(runId);
   try {
     const day = forgeDayKey(now);
-    const candidates = await dailyCandidates(deps, runId, run, day);
+    const candidates = await dailyCandidates(deps, runId, run, run.world.phoneDaily?.days[day]?.wrote);
     if (!candidates.length) return result("no-eligible");
     const seen = heartbeats.get(runId);
     heartbeats.set(runId, now);
@@ -177,7 +224,7 @@ export async function phoneDue(
       decided = dailyDecision(current.phoneDaily, { now, seen, limit: spread(current.dailyMessages ?? 0) });
       return "next" in decided ? { ...current, phoneDaily: decided.next } : current;
     });
-    if (!saved) throw new OtomeForgeError(404, "No such Otome Forge run.", "not-found");
+    if (!saved) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
     if (decided.status !== "queued") return result(decided.status);
     const order = shuffled(candidates, random);
     background.ensure({

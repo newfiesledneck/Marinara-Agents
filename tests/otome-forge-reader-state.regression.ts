@@ -12,6 +12,7 @@ import {
   buildTimeline,
   cgOnLine,
   confrontationBeat,
+  formatBacklogText,
   initialPicks,
   lineRef,
   placeEntry,
@@ -22,6 +23,7 @@ import {
   openingLine,
   openingNode,
   skipTarget,
+  stageLooks,
   sumGrants,
   voiceOf,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/lib/reader-state.ts";
@@ -504,5 +506,54 @@ test("a key image shows from its line until the scene moves to another place, an
     picked.lines.map((_, index) => cgOnLine(picked, { at: 1 }, index)),
     [false, true, true, false, false],
     "the branch's new place ends it too",
+  );
+});
+
+test("#2509: the stage keeps the chapter's last scene looks until this scene's art answers, never another chapter's", () => {
+  const suit = { worn: { id: "suit", url: "/suit.cut.png" }, expressions: {}, cut: ["/suit.cut.png"] };
+  const prefix = "run-a:main-1/";
+  const answered = (id: string, looks?: Record<string, typeof suit>) => ({ id, art: looks ? { looks } : {} });
+  // This scene's read answered: its looks, or none (everyone in their Home look).
+  assert.deepEqual(stageLooks(answered("run-a:main-1/2r0", { kai: suit }), "run-a:main-1/2r0", prefix), { kai: suit });
+  assert.equal(stageLooks(answered("run-a:main-1/2r0"), "run-a:main-1/2r0", prefix), undefined);
+  // The next scene of the chapter, still loading: he stays in the suit, never back in his Home look.
+  assert.deepEqual(stageLooks(answered("run-a:main-1/2r0", { kai: suit }), "run-a:main-1/3r0", prefix), { kai: suit });
+  // Another chapter's (main-10 is not main-1), or no read yet: Home looks.
+  assert.equal(stageLooks(answered("run-a:main-10/0r0", { kai: suit }), "run-a:main-1/0r0", prefix), undefined);
+  assert.equal(stageLooks(null, "run-a:main-1/0r0", prefix), undefined);
+});
+
+test("formatBacklogText formats narration, speakers, thoughts and aftermath as plain text", () => {
+  const formatted = formatBacklogText(
+    [
+      { line: { kind: "segment", main: 0, segment: { speaker: "", text: "Rain taps the glass." } } },
+      { line: { kind: "segment", main: 1, segment: { speaker: "Ilvar Thorne", text: "You're late." } } },
+      {
+        line: {
+          kind: "segment",
+          main: 2,
+          segment: { speaker: "Ilvar Thorne", text: "She looks tired.", thought: true },
+        },
+      },
+      { line: { kind: "segment", main: 3, segment: { speaker: "Mira", text: "Only by five minutes." } } },
+      { line: { kind: "segment", main: 4, segment: { speaker: "Mira", text: "He noticed.", thought: true } } },
+      { line: { kind: "segment", main: 5, segment: { speaker: "Baker", text: "Fresh loaves!" } } },
+      { line: { kind: "aftermath", main: 6, segment: { speaker: "", text: "" } } },
+    ],
+    LIS,
+    "Mira",
+    { aftermath: "The moment passes.", yourThought: "Your thought", thinking: "thinking" },
+  );
+  assert.equal(
+    formatted,
+    [
+      "Rain taps the glass.",
+      "Ilvar Thorne: You're late.",
+      "Ilvar Thorne (thinking): She looks tired.",
+      "Mira: Only by five minutes.",
+      "Your thought: He noticed.",
+      "Baker: Fresh loaves!",
+      "The moment passes.",
+    ].join("\n\n"),
   );
 });

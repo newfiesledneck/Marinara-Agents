@@ -7,8 +7,13 @@
 // - The look call: once per person, on the Messages connection's background lane, logged in debug mode, with the
 //   setting, their scenes and the story's content contract; turning the toggle on in Settings starts it.
 // - The sprite: one full-body look on its chroma matte, held for the tap under Ask before painting, a failure kept for
-//   Retry, never paid twice for one tap; cut out for free, and GET .../art/scene carries it for the speaker.
+//   Retry, never paid twice for one tap; cut out for free, and GET .../art/scene carries it for the speaker. Repaint
+//   paints a ready one again, keeping the old sprite on screen while it paints and if that fails.
 // - Toggle off: nothing is called, matched or painted, and the scene carries no sprite.
+// - 0.50.0: a known character's look carries `canon` (her name with its work); her sprite's prompt names her by it, as
+//   written for a sentence model and as a lowercase tag for a tag model, unless Settings → Images turns that off. A
+//   look written before 0.50.0 (no `canon`) is written again once, on the Messages connection, on the next paint tap or
+//   prompt review; two taps pay for one rewrite, and a rewrite that fails leaves the old look for the paint.
 import assert from "node:assert/strict";
 import test from "node:test";
 import type {
@@ -20,6 +25,7 @@ import {
   cutoutsSettled,
   type CutoutClient,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cutout.ts";
+import { galleryRefIds } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/image-client.ts";
 import { paintSlot } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/paint.ts";
 import { createBackgroundQueue } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/background-queue.ts";
 import { runForeground } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/generation.ts";
@@ -38,6 +44,7 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
 import {
   LOOK_SIZE,
+  lookPrompt,
   otomeContentContract,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import { registerArtRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/art.ts";
@@ -323,7 +330,15 @@ test("someone qualifies in a second chapter: one look call, logged, with the con
   const person = (await t.sides()).arlecchino!;
   assert.deepEqual(
     { ...person.look, at: "" },
-    { identityLine: ARLE_LOOK.identityLine, outfitLine: ARLE_LOOK.outfitLine, presentation: "woman", at: "" },
+    // A reply with no `canon` stores "" (not a known character), so the look never counts as written before 0.50.0.
+    {
+      identityLine: ARLE_LOOK.identityLine,
+      outfitLine: ARLE_LOOK.outfitLine,
+      presentation: "woman",
+      canon: "",
+      child: false,
+      at: "",
+    },
   );
   assert.equal(t.paid.length, 1, "one image");
   const [paint] = t.paid;
@@ -355,6 +370,16 @@ test("someone qualifies in a second chapter: one look call, logged, with the con
 test("a unique Engine card match qualifies at once and sends the card; a namesake is never guessed", async () => {
   const t = await sideWorld("r-side03-cccccc", { images: {}, characters: CARDS });
   assert.equal(matchCard("arlecchino", [{ id: "a", name: "Arlecchino" }]), "a");
+  assert.equal(matchCard("madam faruzan", [{ id: "f", name: "Faruzan" }]), "f");
+  assert.equal(matchCard("faruzan", [{ id: "f", name: "Madam Faruzan" }]), "f");
+  assert.equal(
+    matchCard("the doctor", [
+      { id: "d", name: "Doctor" },
+      { id: "s", name: "Doctor Strange" },
+    ]),
+    "d",
+  );
+  assert.equal(matchCard("doctor", [{ id: "d", name: "The Doctor" }]), "d");
   assert.equal(
     matchCard(
       "columbina",
@@ -384,6 +409,38 @@ test("a unique Engine card match qualifies at once and sends the card; a namesak
   );
   assert.match(request.prompt, /CARD-APPEARANCE: white hair, red eyes/u);
   assert.match(request.prompt, /adult woman/u, "drawn as her voice says");
+});
+
+test("a card without an Appearance gets a written look, named and drawn with the card's likeness", async () => {
+  const bare = [{ id: "card-collei", data: JSON.stringify({ name: "Collei" }) }];
+  const look = json({
+    identityLine: "short green hair, amber eyes",
+    outfitLine: "green ranger outfit",
+    presentation: "woman",
+    canon: "Collei (Genshin Impact)",
+  });
+  const t = await sideWorld("r-side14-nnnnnn", { images: {}, characters: bare, replies: [look, look] });
+  await t.read(await t.scene(1, [line("Collei", "I am a bare card.", { gender: "female" })]));
+  await until(async () => (await t.sides()).collei?.art?.state === "ready", "her sprite painted");
+  await t.settle();
+  const collei = (await t.sides()).collei!;
+  assert.equal(collei.cardId, "card-collei", "she qualifies at once as a card");
+  assert.equal(t.lookCalls().length, 1, "her card has no Appearance, so her look is written");
+  assert.equal(collei.look!.canon, "Collei (Genshin Impact)");
+  const request = t.paid[0]!.request;
+  assert.deepEqual(request.unit, { kind: "character", cardId: "card-collei", who: "Collei" }, "the card's likeness");
+  assert.match(request.prompt, /^Collei \(Genshin Impact\), short green hair, amber eyes/u, "named, from her look");
+
+  // A story painted before 0.59.1 has her card and no look: Repaint writes her look first, then paints from it.
+  await t.store.updateDoc(runDocTarget("sides", sideCastId(t.runId)), normalizeSideCast, (sides) => {
+    const { look: _look, ...person } = sides.people.collei!;
+    return { ...sides, people: { ...sides.people, collei: person } };
+  });
+  const repaint = await t.call("POST", "/runs/:run/art/side", { key: "collei", repaint: true });
+  assert.equal(repaint.body.art.state, "ready", JSON.stringify(repaint.body));
+  assert.equal(t.lookCalls().length, 2, "written on the tap");
+  assert.match(t.paid.at(-1)!.request.prompt, /^Collei \(Genshin Impact\), short green hair/u);
+  assert.equal(t.paid.length, 2);
 });
 
 test("opening a story records the scenes read before, once per story, one pass at a time, with no call", async () => {
@@ -473,6 +530,88 @@ test("a failed sprite is kept and painted again only by Retry", async () => {
   assert.equal(t.paid.length, 2, "Retry paints once");
 });
 
+test("Repaint paints a ready sprite again and keeps its picture on screen while it paints and if it fails", async () => {
+  // The second and third paid images are held until the test lets them go: the second then fails, the third succeeds.
+  let release: ((fail: boolean) => void) | null = null;
+  const t = await sideWorld("r-side09-iiiiii", {
+    images: { ask: true },
+    replies: [json(ARLE_LOOK)],
+    before: (_call, n) =>
+      n < 2
+        ? undefined
+        : new Promise<void>((resolve, reject) => {
+            release = (fail) => (fail ? reject(new Error("provider refused")) : resolve());
+          }),
+  });
+  await t.read(await t.scene(1, [ARLE_SAYS("One.")]));
+  await t.read(await t.scene(2, [ARLE_SAYS("Two.")]));
+  await until(async () => (await t.sides()).arlecchino?.art?.state === "waiting-consent", "held for the tap");
+  const painted = await t.call("POST", "/runs/:run/art/side", { key: "arlecchino" });
+  assert.equal(painted.body.art.state, "ready");
+  const first = painted.body.art.url as string;
+  await t.settle();
+  const sceneSide = async () =>
+    (await t.call("GET", "/runs/:run/art/scene", { key: "main-2", i: "0" })).body.sides["Lady Arlecchino"];
+  const shown = (await sceneSide()).url as string;
+  assert.ok(shown, "the cut-out sprite is on screen");
+
+  // Without `repaint` a tap on a ready sprite still pays nothing (Paint and Retry).
+  await t.call("POST", "/runs/:run/art/side", { key: "arlecchino" });
+  assert.equal(t.paid.length, 1);
+
+  /** Starts a repaint, checks the old sprite while its image is held, then lets the image fail or succeed. */
+  const repaintHeld = async (fail: boolean) => {
+    release = null;
+    const call = t.call("POST", "/runs/:run/art/side", { key: "arlecchino", repaint: true });
+    await until(() => release !== null, "the repaint's image is being made");
+    const during = await sceneSide();
+    assert.equal(during.url, shown, "the old sprite stays on screen while the new one paints");
+    assert.equal(during.art.state, "pending");
+    assert.equal(during.coming, true, "the reader keeps reading the scene until the new sprite is in");
+    release!(fail);
+    return call;
+  };
+
+  // A repaint that fails keeps the sprite it was replacing, on its record and on screen.
+  const failed = await repaintHeld(true);
+  assert.equal(t.paid.length, 2, "Repaint pays for one new picture");
+  assert.equal(failed.body.art.state, "failed");
+  assert.equal(failed.body.art.url, first, "the failed repaint keeps the old picture");
+  assert.equal((await sceneSide()).url, shown, "the old sprite stays on screen");
+
+  // Painted again: a new picture, cut out, and the one it replaced is released.
+  const again = await repaintHeld(false);
+  assert.equal(t.paid.length, 3);
+  assert.equal(again.body.art.state, "ready");
+  assert.notEqual(again.body.art.url, first, "a new picture");
+  await t.settle();
+  const after = await sceneSide();
+  assert.ok(after.url && after.url !== shown, "the new sprite is cut out and shown");
+  assert.ok(
+    t.deleted.some((id) => first.includes(id)),
+    "the replaced picture is deleted from the gallery",
+  );
+});
+
+test("a Repaint waiting on another tap's refused paint answers with its own refusal, not the old sprite", async () => {
+  const t = await sideWorld("r-side10-jjjjjj", { images: { ask: true }, replies: [json(ARLE_LOOK)] });
+  await t.read(await t.scene(1, [ARLE_SAYS("One.")]));
+  await t.read(await t.scene(2, [ARLE_SAYS("Two.")]));
+  await until(async () => (await t.sides()).arlecchino?.art?.state === "waiting-consent", "held for the tap");
+  assert.equal((await t.call("POST", "/runs/:run/art/side", { key: "arlecchino" })).body.art.state, "ready");
+  await setImages(t.store, t.runId, { connectionId: "conn-image", sideSprites: false, ask: true });
+  const taps = await Promise.all([
+    t.call("POST", "/runs/:run/art/side", { key: "arlecchino", repaint: true }),
+    t.call("POST", "/runs/:run/art/side", { key: "arlecchino", repaint: true }),
+  ]);
+  assert.deepEqual(
+    taps.map((tap) => tap.status),
+    [409, 409],
+    "both taps are refused; neither reports the untouched sprite as repainted",
+  );
+  assert.equal(t.paid.length, 1);
+});
+
 test("with the toggle off nothing is called, matched or painted; turning it on starts what is due", async () => {
   const t = await sideWorld("r-side07-gggggg", {
     images: { sideSprites: false },
@@ -529,4 +668,321 @@ test("past the cap the oldest speakers neither holding nor painting an image go;
   for (const n of [10, 11, 13, 14, 15])
     assert.equal(kept[`clerk ${n}`], undefined, `clerk ${n} is among the oldest without one`);
   assert.ok(kept[`clerk ${SIDE_PEOPLE_MAX + 4}`], "the newest speaker is kept");
+});
+
+test("a known side character is named in her sprite's prompt: as written, lowercased for tag models, not when off", async () => {
+  const known = json({ ...ARLE_LOOK, canon: "Arlecchino (Genshin Impact)" });
+  const t = await sideWorld("r-side11-kkkkkk", { images: { ask: true }, replies: [known] });
+  await t.read(await t.scene(1, [ARLE_SAYS("One.")]));
+  await t.read(await t.scene(2, [ARLE_SAYS("Two.")]));
+  await until(async () => (await t.sides()).arlecchino?.art?.state === "waiting-consent", "held for the tap");
+  assert.equal((await t.sides()).arlecchino!.look!.canon, "Arlecchino (Genshin Impact)");
+  const system = t.lookCalls()[0]!.messages[0]!.content;
+  assert.match(system, /"canon": "\.\.\."/u, "the look call asks for her canon name");
+  assert.match(system, /write their canonical look; the scenes decide only what they wear/u);
+
+  // On by default: this world never stored the setting.
+  const sentence = await t.call("POST", "/runs/:run/art/side/prompt", { key: "arlecchino" });
+  assert.match(sentence.body.prompt, /Arlecchino \(Genshin Impact\), tall woman/u, "named as written");
+  t.images.styleProfile = async () => ({ styleText: "", positiveTags: "", negativeTags: "", tagged: true });
+  const tagged = await t.call("POST", "/runs/:run/art/side/prompt", { key: "arlecchino" });
+  assert.match(tagged.body.prompt, /arlecchino \(genshin impact\), tall woman/u, "a tag model gets the lowercase tag");
+  assert.doesNotMatch(tagged.body.prompt, /Arlecchino/u);
+
+  const saved = await t.call("POST", "/runs/:run/settings", { images: { nameKnownCharacters: false } });
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  assert.equal(saved.body.world.images.nameKnownCharacters, false, "the setting saves");
+  const unnamedTag = await t.call("POST", "/runs/:run/art/side/prompt", { key: "arlecchino" });
+  assert.doesNotMatch(unnamedTag.body.prompt, /arlecchino/iu, "off: her look alone");
+  // A sentence model's prompt carries the reference note, which then says "this person", never her name.
+  t.images.styleProfile = async () => ({ styleText: "", positiveTags: "", negativeTags: "" });
+  const unnamed = await t.call("POST", "/runs/:run/art/side/prompt", { key: "arlecchino" });
+  assert.doesNotMatch(unnamed.body.prompt, /arlecchino/iu, "off: her look alone, on a sentence model too");
+  assert.match(unnamed.body.prompt, /reference picture of this person/u);
+  assert.equal((await t.call("POST", "/runs/:run/art/side", { key: "arlecchino" })).body.art.state, "ready");
+  assert.equal(t.paid.length, 1);
+  assert.doesNotMatch(t.paid[0]!.request.prompt, /arlecchino/iu, "the paid prompt too");
+  assert.equal(t.lookCalls().length, 1, "her look is written once: it has its canon");
+});
+
+test("a look written before 0.50.0 is written again once, on the Messages connection, before the tap paints", async () => {
+  const known = json({ ...ARLE_LOOK, canon: "Arlecchino (Genshin Impact)" });
+  const t = await sideWorld("r-side12-llllll", {
+    images: { ask: true },
+    replies: [json(ARLE_LOOK), known, known, new Error("the model is down")],
+  });
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    connections: { narration: "conn-text", structured: "conn-plan", chat: "conn-chat" },
+  }));
+  await t.read(await t.scene(1, [ARLE_SAYS("One.")]));
+  await t.read(await t.scene(2, [ARLE_SAYS("Two.")]));
+  await until(async () => (await t.sides()).arlecchino?.art?.state === "waiting-consent", "held for the tap");
+  await t.settle();
+  assert.equal(t.lookCalls().length, 1);
+  // As a look written before 0.50.0 is stored: no `canon` or `child` key.
+  const predate = () =>
+    t.store.updateDoc(runDocTarget("sides", sideCastId(t.runId)), normalizeSideCast, (sides) => {
+      const { canon: _canon, child: _child, ...look } = sides.people.arlecchino!.look!;
+      return { ...sides, people: { ...sides.people, arlecchino: { ...sides.people.arlecchino!, look } } };
+    });
+  await predate();
+  assert.equal((await t.sides()).arlecchino!.look!.canon, undefined);
+
+  // The review shows the prompt the paint will send, so it writes her look again first.
+  const review = await t.call("POST", "/runs/:run/art/side/prompt", { key: "arlecchino" });
+  assert.equal(t.lookCalls().length, 2, "written again");
+  assert.equal(t.lookCalls()[1]!.connectionId, "conn-chat", "on the Messages connection");
+  assert.match(review.body.prompt, /Arlecchino \(Genshin Impact\)/u, "the reviewed prompt names her");
+  assert.equal((await t.sides()).arlecchino!.look!.canon, "Arlecchino (Genshin Impact)");
+  assert.equal((await t.call("POST", "/runs/:run/art/side", { key: "arlecchino" })).body.art.state, "ready");
+  assert.equal(t.lookCalls().length, 2, "a look with its canon is not written again");
+  assert.equal(t.paid.length, 1);
+  assert.match(t.paid[0]!.request.prompt, /Arlecchino \(Genshin Impact\)/u);
+
+  // Two Repaint taps at once: one rewrite, one image.
+  await predate();
+  await Promise.all([
+    t.call("POST", "/runs/:run/art/side", { key: "arlecchino", repaint: true }),
+    t.call("POST", "/runs/:run/art/side", { key: "arlecchino", repaint: true }),
+  ]);
+  assert.equal(t.lookCalls().length, 3, "two taps pay for one rewrite");
+  assert.equal(t.paid.length, 2, "and one image");
+
+  // A rewrite that fails keeps the old look, and the Repaint still paints.
+  await predate();
+  const repaint = await t.call("POST", "/runs/:run/art/side", { key: "arlecchino", repaint: true });
+  assert.equal(repaint.body.art.state, "ready");
+  assert.equal(t.lookCalls().length, 4);
+  assert.equal(t.paid.length, 3, "painted with the look it had");
+  assert.equal((await t.sides()).arlecchino!.look!.canon, undefined, "the old look stays until a rewrite succeeds");
+  assert.ok(
+    t.logs.some((entry) => entry.level === "warn" && String(entry.message).includes("was not written again")),
+    "the failed rewrite is logged",
+  );
+});
+
+test("above SFW a known character keeps their work's title, and a name that reads as a minor is never sent", () => {
+  const base = normalizeWorld({ title: "Lanterns", premise: "A harbour.", setting: "A harbour city." })!;
+  const world = { ...base, images: { ...base.images, rating: "suggestive" as const } };
+  const style = { styleText: "", positiveTags: "", negativeTags: "" };
+  const look = {
+    name: "April",
+    identityLine: "red hair",
+    outfitLine: "yellow jumpsuit",
+    presentation: "woman" as const,
+  };
+  const april = lookPrompt({ ...look, canon: "April O'Neil (Teenage Mutant Ninja Turtles)", world, style });
+  assert.match(april.prompt, /^April O'Neil \(Teenage Mutant Ninja Turtles\), red hair/u, "the title is kept");
+  const tagged = lookPrompt({
+    ...look,
+    canon: "April O'Neil (Teenage Mutant Ninja Turtles)",
+    world,
+    style: { ...style, tagged: true },
+  });
+  assert.match(tagged.prompt, /^april o'neil \(teenage mutant ninja turtles\), red hair/u);
+  const dated = lookPrompt({ ...look, canon: "April O'Neil (Teenage Mutant Ninja Turtles, 2012)", world, style });
+  assert.match(dated.prompt, /^April O'Neil \(Teenage Mutant Ninja Turtles, 2012\), red hair/u, "a comma in it too");
+  const kid = lookPrompt({ ...look, name: "Eustass", canon: "Eustass Kid (One Piece)", world, style });
+  assert.doesNotMatch(kid.prompt, /Eustass Kid|One Piece/u, "a name that reads as a minor is left out above SFW");
+  assert.match(kid.prompt, /^red hair/u, "her look still leads the prompt");
+});
+
+test("a child side character is painted safe for work at any rating, as themselves; an older look is written again", async () => {
+  const t = await sideWorld("r-side13-mmmmmm", {
+    images: { ask: true, rating: "explicit" },
+    replies: [json(ARLE_LOOK), json({ ...ARLE_LOOK, canon: "Klee (Genshin Impact)", child: "true" })],
+  });
+  await t.read(await t.scene(1, [ARLE_SAYS("One.")]));
+  await t.read(await t.scene(2, [ARLE_SAYS("Two.")]));
+  await until(async () => (await t.sides()).arlecchino?.art?.state === "waiting-consent", "held for the tap");
+  await t.settle();
+  const system = t.lookCalls()[0]!.messages[0]!.content;
+  assert.doesNotMatch(system, /adult features/u, "the look call names no adult features");
+  assert.match(system, /"child": true\|false/u, "it asks whether they are a child");
+  assert.equal((await t.sides()).arlecchino!.look!.child, false, "a look without the field is not a child");
+  const adult = await t.call("POST", "/runs/:run/art/side/prompt", { key: "arlecchino" });
+  assert.match(adult.body.prompt, /adult woman/u, "an adult keeps the adult tags");
+  assert.match(adult.body.negativePrompt, /childlike/u);
+
+  // A look written by 0.50.0 (canon, no `child`) is written again on the review, which marks her a child.
+  await t.store.updateDoc(runDocTarget("sides", sideCastId(t.runId)), normalizeSideCast, (sides) => {
+    const { child: _child, ...look } = sides.people.arlecchino!.look!;
+    return { ...sides, people: { ...sides.people, arlecchino: { ...sides.people.arlecchino!, look } } };
+  });
+  const review = await t.call("POST", "/runs/:run/art/side/prompt", { key: "arlecchino" });
+  assert.equal(t.lookCalls().length, 2, "written again");
+  assert.equal((await t.sides()).arlecchino!.look!.child, true);
+  assert.match(review.body.prompt, /^Klee \(Genshin Impact\), tall woman/u, "named and drawn as written");
+  assert.match(review.body.prompt, /safe for work, fully clothed/u, "safe for work above SFW");
+  assert.doesNotMatch(review.body.prompt, /\badult\b|nsfw|explicit/u, "no adult or rating tags");
+  assert.match(review.body.negativePrompt, /nudity/u);
+  assert.match(review.body.negativePrompt, /nipples/u);
+  assert.doesNotMatch(review.body.negativePrompt, /child|minor|underage/u, "no negatives that would age them up");
+
+  // The player's edit keeps the SFW tags and loses whatever sexualises.
+  const painted = await t.call("POST", "/runs/:run/art/side", {
+    key: "arlecchino",
+    prompt: "Klee (Genshin Impact), red hat, nsfw, lingerie, cleavage, smiling",
+    negativePrompt: "blurry",
+  });
+  assert.equal(painted.body.art.state, "ready", JSON.stringify(painted.body));
+  const sent = t.paid.at(-1)!.request;
+  assert.match(sent.prompt, /^Klee \(Genshin Impact\), red hat, smiling, safe for work, fully clothed$/u);
+  assert.match(sent.negativePrompt, /^blurry, nudity/u, "her negatives are put back");
+  assert.equal(t.lookCalls().length, 2, "a look with `child` is not written again");
+});
+
+test("#2658: legacy titled and article-prefixed side-cast keys migrate and preserve chapters, sprites and gallery refs", async () => {
+  const faruzanArt = {
+    state: "ready" as const,
+    url: "/api/global-gallery/file/faruzan-legacy.png",
+    ref: "global-gallery:faruzan-legacy",
+    at: "2026-10-01T00:00:00.000Z",
+  };
+  const faruzanCutout = {
+    "/api/global-gallery/file/faruzan-legacy.png": {
+      state: "ready" as const,
+      url: "/api/global-gallery/file/faruzan-legacy-cut.png",
+      ref: "global-gallery:faruzan-cut",
+      at: "2026-10-01T00:01:00.000Z",
+    },
+  };
+  const doctorArt = {
+    state: "ready" as const,
+    url: "/api/global-gallery/file/doctor-legacy.png",
+    ref: "global-gallery:doctor-legacy",
+    at: "2026-10-01T00:00:00.000Z",
+  };
+
+  // Single legacy keys normalize to their canonical key while preserving chapters, look, art and cutouts.
+  const migrated = normalizeSideCast({
+    version: 1,
+    people: {
+      "madam faruzan": {
+        key: "madam faruzan",
+        name: "Madam Faruzan",
+        chapters: ["main-1", "main-2"],
+        voice: "female",
+        look: { identityLine: "teal twin tails", outfitLine: "white academiya dress", presentation: "woman", at },
+        art: faruzanArt,
+        cutouts: faruzanCutout,
+        at: "2026-10-01T00:00:00.000Z",
+      },
+      "the doctor": {
+        key: "the doctor",
+        name: "The Doctor",
+        chapters: ["main-1", "main-3"],
+        voice: "male",
+        art: doctorArt,
+        at: "2026-10-02T00:00:00.000Z",
+      },
+    },
+  });
+  assert.deepEqual(Object.keys(migrated.people).sort(), ["doctor", "faruzan"]);
+  assert.equal(migrated.people.faruzan?.key, "faruzan");
+  assert.deepEqual(migrated.people.faruzan?.chapters, ["main-1", "main-2"]);
+  assert.deepEqual(migrated.people.faruzan?.art, faruzanArt);
+  assert.deepEqual(migrated.people.faruzan?.cutouts, faruzanCutout);
+  assert.equal(migrated.people.doctor?.key, "doctor");
+  assert.deepEqual(migrated.people.doctor?.art, doctorArt);
+
+  // Colliding legacy + canonical records merge chapters, prefer paid art over unpainted art, and retain displaced refs.
+  const merged = normalizeSideCast({
+    version: 1,
+    people: {
+      "madam faruzan": {
+        key: "madam faruzan",
+        name: "Madam Faruzan",
+        chapters: ["main-1", "main-2"],
+        voice: "female",
+        art: faruzanArt,
+        cutouts: faruzanCutout,
+        at: "2026-10-01T00:00:00.000Z",
+      },
+      faruzan: {
+        key: "faruzan",
+        name: "Faruzan",
+        chapters: ["main-3"],
+        art: { state: "waiting-consent", at: "2026-10-03T00:00:00.000Z" },
+        at: "2026-10-03T00:00:00.000Z",
+      },
+      "the doctor": {
+        key: "the doctor",
+        name: "The Doctor",
+        chapters: ["main-1"],
+        art: doctorArt,
+        at: "2026-10-01T00:00:00.000Z",
+      },
+      doctor: {
+        key: "doctor",
+        name: "Doctor",
+        chapters: ["main-2"],
+        art: {
+          state: "ready",
+          url: "/api/global-gallery/file/doctor-new.png",
+          ref: "global-gallery:doctor-new",
+          at: "2026-10-04T00:00:00.000Z",
+        },
+        at: "2026-10-04T00:00:00.000Z",
+      },
+    },
+  });
+  assert.deepEqual(merged.people.faruzan?.chapters, ["main-1", "main-2", "main-3"]);
+  assert.deepEqual(merged.people.faruzan?.art, faruzanArt, "paid ready art wins over unpainted waiting-consent");
+  assert.deepEqual(merged.people.doctor?.chapters, ["main-1", "main-2"]);
+  assert.equal(merged.people.doctor?.art?.ref, "global-gallery:doctor-new");
+  assert.deepEqual(
+    galleryRefIds(merged.people.doctor).sort(),
+    ["doctor-legacy", "doctor-new"],
+    "displaced paid gallery ref stays tracked for run deletion",
+  );
+
+  // End-to-end: a 0.63.0 save with people["madam faruzan"] serves its sprite in GET /art/scene and never re-paints.
+  const t = await sideWorld("r-side14-nnnnnn", { images: {} });
+  await t.store.mutateDoc(
+    runDocTarget("sides", sideCastId(t.runId)),
+    (data) => data,
+    () => ({
+      version: 1,
+      people: {
+        "madam faruzan": {
+          key: "madam faruzan",
+          name: "Madam Faruzan",
+          chapters: ["main-1", "main-2"],
+          voice: "female",
+          look: {
+            identityLine: "teal twin tails",
+            outfitLine: "white academiya dress",
+            presentation: "woman",
+            canon: "Faruzan (Genshin Impact)",
+            child: false,
+            at,
+          },
+          art: faruzanArt,
+          cutouts: faruzanCutout,
+          at: "2026-10-01T00:00:00.000Z",
+        },
+      },
+    }),
+  );
+  const ch3 = await t.scene(3, [line("Madam Faruzan", "Mind your tone, junior.", { gender: "female" })]);
+  const sceneArt = await t.call("GET", "/runs/:run/art/scene", { key: ch3, i: "0" });
+  assert.equal(sceneArt.status, 200, JSON.stringify(sceneArt.body));
+  assert.equal(
+    sceneArt.body.sides?.["Madam Faruzan"]?.url,
+    "/api/global-gallery/file/faruzan-legacy-cut.png",
+    "legacy sprite is served under the canonical key",
+  );
+  const legacyPrompt = await t.call("POST", "/runs/:run/art/side/prompt", { key: "madam faruzan" });
+  assert.equal(legacyPrompt.status, 200, "a pre-upgrade tab sending the legacy key still resolves the record");
+  await t.read(ch3);
+  await t.tend();
+  await t.settle();
+  const people = await t.sides();
+  assert.deepEqual(Object.keys(people), ["faruzan"], "no duplicate record is created when she speaks again");
+  assert.deepEqual(people.faruzan?.chapters, ["main-1", "main-2", "main-3"], "prior chapters are preserved");
+  assert.deepEqual(people.faruzan?.art, faruzanArt, "paid sprite is preserved");
+  assert.equal(t.paid.length, 0, "existing paid sprite is not painted again");
+  assert.equal(t.lookCalls().length, 0, "existing look is not rewritten");
 });

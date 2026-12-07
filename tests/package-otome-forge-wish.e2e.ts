@@ -55,10 +55,11 @@ const PNG = Buffer.from(
   "base64",
 );
 const GALLERY_CG = "/api/gallery/file/otome-forge-cg-observation-room.png";
-/** The Album's tabs, from the left (0.36.0: Memories, Dates and CGs first). */
+/** The Album's tabs, from the left (0.36.0: Memories, Dates and CGs first; #2458: Hangouts after Dates). */
 const ALBUM_TABS = [
   "Memories",
   "Dates",
+  "Hangouts",
   "CGs",
   "Stickers",
   "Kittens",
@@ -752,6 +753,49 @@ test("Otome Hearth look art: Wardrobe cleans LI and persona looks, faces and cou
   expect(wardrobe.me[0].url).toBe(RAW_LOOK);
 });
 
+test("Otome Hearth look art: a look whose cleanup fails shows uncut in the Wardrobe, not its initials", async ({
+  page,
+}, testInfo) => {
+  // #2625: the Wardrobe cuts a look out in the page until the server has saved its cut-out. When that cleanup failed
+  // (here the Engine answers 503), the card showed the wearer's initials; now it shows the look uncut, as Home does. A
+  // picture that does not load still shows the initials.
+  const calls: Call[] = [];
+  const { answer } = wishStub();
+  const wardrobe = wardrobeView();
+  const [painted, lost] = wardrobe.him[ILVAR];
+  const MISSING = "/api/global-gallery/file/missing-look.png";
+  painted.url = RAW_LOOK;
+  painted.art = ready(RAW_LOOK);
+  lost.url = MISSING;
+  lost.art = ready(MISSING);
+  const cleanup = await stubLookCleanup(page);
+  await page.route("**/api/sprites/cleanup", (route) => {
+    cleanup.push(route.request().postDataJSON());
+    return route.fulfill({ status: 503, json: { error: "Sprite cleanup is unavailable" } });
+  });
+  await page.route(`**${MISSING}`, (route) => route.fulfill({ status: 404 }));
+  await stubRoutes(
+    page,
+    (call) => (call.path.endsWith("/wardrobe") ? { status: 200, json: wardrobe } : answer(call)),
+    calls,
+  );
+  const root = await openOtome(page);
+  await openDock(root, "Wardrobe");
+  const cards = root.locator(".of-ward-look");
+  await expect(cards).toHaveCount(2);
+  const picture = cards.nth(0).locator(".of-ward-frame img");
+  await expect(picture).toHaveAttribute("src", RAW_LOOK);
+  await expect
+    .poll(() => picture.evaluate((img: HTMLImageElement) => (img.complete ? img.naturalWidth : 0)))
+    .toBeGreaterThan(0);
+  await expect(cards.nth(0).locator(".of-item-initials")).toHaveCount(0);
+  await expect(cards.nth(1).locator(".of-item-initials")).toBeVisible();
+  await expect(cards.nth(1).locator(".of-ward-frame img")).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath("wardrobe-cleanup-failed.png") });
+  expect(cleanup).toHaveLength(1);
+  expect(calls.filter((call) => call.method === "POST" && !call.path.endsWith("/index/opened"))).toHaveLength(0);
+});
+
 test("Otome Hearth Wardrobe: a painted pair portrait offers Repaint and stays shown while the new one paints", async ({
   page,
 }) => {
@@ -869,7 +913,7 @@ test("Otome Hearth look art: the server's cut-outs show as they are in the Wardr
   expect(cleanup).toHaveLength(0);
 });
 
-test("Otome Hearth look art: pending, late, missing and failed cleanup never exposes matte or the prior outfit", async ({
+test("Otome Hearth look art: pending, late and missing cleanup shows no matte or prior outfit, a failed one the look uncut", async ({
   page,
 }) => {
   const calls: Call[] = [];
@@ -907,7 +951,8 @@ test("Otome Hearth look art: pending, late, missing and failed cleanup never exp
   release();
   await oldRoute;
   await expect(root.locator('.of-banner[data-kind="my-wardrobe"]')).toBeVisible();
-  await expect(root.locator(".of-banner-img")).toHaveCount(0);
+  // #2625: a cleanup that stays opaque shows the look uncut, as Home does, never the late cut-out of the one before.
+  await expect(root.locator(".of-banner-img")).toHaveAttribute("src", OTHER_LOOK);
   // An updated source URL is missing: do not reuse a cached derivative for the older source.
   stub.wish.banners[2].art = ready("/api/global-gallery/file/missing-look.png?v=2");
   await page.route("**/api/global-gallery/file/missing-look.png?v=2", (route) => route.fulfill({ status: 404 }));
@@ -936,7 +981,7 @@ test("Otome Hearth look art: pending, late, missing and failed cleanup never exp
   expect(calls.filter((call) => call.method === "POST" && !call.path.endsWith("/index/opened"))).toHaveLength(0);
 });
 
-test("Otome Hearth look art: stale refresh keeps the same cleaned outfit and its viewer, but a cleanup 404 hides it", async ({
+test("Otome Hearth look art: stale refresh keeps the same cleaned outfit and its viewer, and a cleanup 404 shows it uncut", async ({
   page,
 }) => {
   const calls: Call[] = [];
@@ -980,8 +1025,9 @@ test("Otome Hearth look art: stale refresh keeps the same cleaned outfit and its
   await openDock(root, "Wish");
   await root.getByRole("tab", { name: "Cassian’s Wardrobe" }).click();
   await missing;
-  await expect(root.locator(".of-banner-img")).toHaveCount(0);
-  await expect(root.getByRole("button", { name: /View full image:/u })).toHaveCount(0);
+  // #2625: the failed cleanup shows the look uncut, with its viewer.
+  await expect(root.locator(".of-banner-img")).toHaveAttribute("src", RAW_LOOK);
+  await expect(root.getByRole("button", { name: "View full image: Gilded Hours" })).toBeVisible();
   expect(calls.filter((call) => call.method === "POST" && !call.path.endsWith("/index/opened"))).toHaveLength(0);
 });
 
@@ -1245,6 +1291,12 @@ test("Otome Hearth Shop: a gift is bought once per tap, a figurine offers its sc
   expect(posts(calls, `/shop/figurines/${ILVAR}/art`)).toHaveLength(1);
   // Still in the Shop: the second press did not open the figurine's scene in the reader.
   await expect(root.getByRole("heading", { level: 1, name: "Wish", exact: true })).toBeVisible();
+  // Once painted, the Shop offers Repaint to reroll the figurine image.
+  const repaint = ilvar.getByRole("button", { name: "Paint Ilvar Thorne figurine again" });
+  await expect(repaint).toBeVisible();
+  await repaint.click();
+  await expect.poll(() => posts(calls, `/shop/figurines/${ILVAR}/art`).length).toBe(2);
+  expect(posts(calls, `/shop/figurines/${ILVAR}/art`)[1]?.body?.repaint).toBe(true);
 });
 
 test("Otome Hearth Shop: with prompt review on, a figurine's Buy says its paint waits for Paint it", async ({
@@ -1455,12 +1507,31 @@ test("Otome Hearth 0.21.0: a house leads Home, and an item won from Wish has a d
   );
   const root = await openOtome(page);
 
-  // The Home chip is a house in the colour of whoever is on Home, beside their name; never their portrait.
-  const chip = root.locator(".of-topbar").getByRole("button", { name: "Home with Ilvar Thorne", exact: true });
-  await expect(chip.locator(".of-avatar svg")).toBeVisible();
-  await expect(chip.locator("img")).toHaveCount(0);
-  const accent = /--of-li-accent:\s*([^;]+)/u.exec((await chip.locator(".of-avatar").getAttribute("style")) ?? "")?.[1];
+  // 0.57.0: the Home button is a round button the size of Settings, only a house in the colour of whoever is on Home
+  // (a step deeper on Pearl's pale glass): no name beside it, never their portrait. Its name and tooltip say who.
+  const bar = root.locator(".of-topbar");
+  const home = bar.getByRole("button", { name: "Home with Ilvar Thorne", exact: true });
+  await expect(home).toHaveAttribute("title", "Home with Ilvar Thorne");
+  await expect(home.locator("svg")).toBeVisible();
+  await expect(home.locator("img")).toHaveCount(0);
+  await expect(home).toHaveText("");
+  const [homeBox, settingsBox] = await Promise.all([
+    home.boundingBox(),
+    bar.getByRole("button", { name: "Settings", exact: true }).boundingBox(),
+  ]);
+  expect(homeBox).toMatchObject({ width: settingsBox!.width, height: settingsBox!.height });
+  const accent = /--of-li-accent:\s*([^;]+)/u.exec((await home.getAttribute("style")) ?? "")?.[1];
   expect(accent, "the house is drawn in an accent").toBeTruthy();
+  const house = await home.evaluate((button, colour) => {
+    const look = button.closest(".of-root")!.getAttribute("data-look");
+    const probe = button.ownerDocument.createElement("span");
+    probe.style.color = look === "pearl" ? `color-mix(in srgb, ${colour} 50%, var(--of-text))` : colour;
+    button.parentElement!.append(probe);
+    const expected = getComputedStyle(probe).color;
+    probe.remove();
+    return { drawn: getComputedStyle(button.querySelector("svg")!).color, expected };
+  }, accent!);
+  expect(house.drawn).toBe(house.expected);
 
   // The dock: a dot on the Wardrobe and on the Album, said to screen readers.
   const dock = root.getByRole("navigation", { name: "Game menu" });
@@ -1834,7 +1905,7 @@ test("Otome Hearth Album: an empty Cards tab says how to get cards", async ({ pa
   await openDock(root, "Album");
   await root.getByRole("tablist", { name: "Album" }).getByRole("tab", { name: "Cards", exact: true }).click();
   await expect(root.getByRole("tabpanel")).toHaveText(
-    "No cards yet. Each card you draw at Tarot night in Dates is painted once and kept here.",
+    "No cards yet. Each card you draw at Tarot night in Games is painted once and kept here.",
   );
 });
 
@@ -1970,7 +2041,7 @@ for (const images of [true, false]) {
     await root.getByRole("tablist", { name: "Album" }).getByRole("tab", { name: "Kittens", exact: true }).click();
     await expect(root.getByRole("tabpanel")).toHaveText(
       images
-        ? "No kittens yet. Kitty Cards in Dates paints you and each love interest as a kitten, and they’re kept here."
+        ? "No kittens yet. Kitty Cards in Games paints you and each love interest as a kitten, and they’re kept here."
         : "You play this story without images, so no kittens are painted. With an image connection, Kitty Cards paints you and each love interest as a kitten.",
     );
     await expect(root.getByRole("tabpanel").getByRole("button")).toHaveCount(0);
@@ -1994,7 +2065,7 @@ test("Otome Hearth Album: every tab is in reach with a mouse, and a phone keeps 
   await openDock(root, "Album");
   const tabs = root.getByRole("tablist", { name: "Album" });
   const names = ALBUM_TABS;
-  // 0.36.0: from the left, Memories, Dates and CGs, then the rest, and it opens on Memories.
+  // 0.36.0: from the left, Memories, Dates and CGs (#2458: Hangouts after Dates), then the rest, and it opens on Memories.
   await expect(tabs.getByRole("tab")).toHaveText(names);
   await expect(tabs.getByRole("tab", { name: "Memories" })).toHaveAttribute("aria-selected", "true");
   await expect(root.getByRole("tabpanel").getByRole("group", { name: "Memory rarity" })).toBeVisible();

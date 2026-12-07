@@ -34,6 +34,7 @@ export const SLURP_SETTINGS_SECTION_KEYS: Record<SlurpResettableSection, readonl
     "postsPerDayCustom",
     "autoPostingScheduleEnabled",
     "autoPostGenerationMode",
+    "generationHours",
     "nightQuiet",
     "postPlanner",
     "lifeMomentRate",
@@ -109,6 +110,7 @@ export const SLURP_SETTINGS_SECTION_KEYS: Record<SlurpResettableSection, readonl
   messaging: [
     "messagesAwayRepliesEnabled",
     "messagesPauseFollowUpsUntilReply",
+    "messagesCreatorDmsPaused",
     "messagesReplyBubbleLimit",
     "messagesDefaultDmPolicy",
     "messagesDefaultRequestFee",

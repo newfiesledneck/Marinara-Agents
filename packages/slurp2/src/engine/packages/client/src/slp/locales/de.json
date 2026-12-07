@@ -1,4 +1,8 @@
 {
+  "ui.slurp.wardrobe.openEngineCard": "Garderobe in Marinara öffnen",
+  "ui.slurp.wardrobe.followChat": "Garderobe eines Chats übernehmen",
+  "ui.slurp.wardrobe.noChat": "Outfits in Slurp auswählen",
+  "ui.slurp.wardrobe.chatUnavailable": "Verknüpfter Chat nicht verfügbar",
   "capabilities.actions.backToAgents": "Zurück zu den Agenten",
   "capabilities.actions.close": "Schließen",
   "capabilities.actions.tryAgain": "Erneut versuchen",
@@ -2249,6 +2253,8 @@
   "ui.slurp.profile.offer.ppv": "Gesperrte Fotos im Chat kosten je {{count}} <coin/>.",
   "ui.slurp.settings.messaging.pauseFollowUpsUntilReply": "Nach einer unbeantworteten Nachricht stoppen",
   "ui.slurp.settings.messaging.pauseFollowUpsUntilReplyDetail": "Ein Creator darf einmal von sich aus schreiben, dann wartet er auf deine Antwort, bevor er erneut von sich aus schreibt. Antworten auf deine Nachrichten und alles, was dir ein Creator bereits schuldet (ein Versprechen, eine Erinnerung, eine fertige Auftragsarbeit), kommen trotzdem an.",
+  "ui.slurp.settings.messaging.pauseCreatorDms": "Creator-DMs pausieren",
+  "ui.slurp.settings.messaging.pauseCreatorDmsDetail": "Solange das an ist, schreibt dir kein Creator von sich aus, zum Beispiel während du außerhalb von Slurp mit einem Creator ein Rollenspiel spielst. Ungefragte Nachrichten fallen weg und kommen nicht später nach. Antworten auf deine Nachrichten kommen trotzdem an, und was dir ein Creator schuldet (ein Versprechen, eine Erinnerung), wartet, bis du das wieder ausschaltest.",
   "ui.slurp.settings.messaging.bubbleLimit": "So viele Nachrichten je Antwort, höchstens",
   "ui.slurp.settings.messaging.bubbleLimitDetail": "Die meisten Nachrichten, in die eine Antwort aufgeteilt werden kann, so wie ein Mensch tippt. Eine Antwort kann weniger nutzen, und kurze, müde oder gereizte tun das. Setze es auf 1, um immer eine Nachricht zu bekommen.",
   "ui.slurp.settings.messaging.clearHint": "Um eine Unterhaltung zu leeren, öffne sie und wähle ⋮ › Unterhaltung löschen.",
@@ -3288,5 +3294,16 @@
   "ui.slurp.settings.looks.detail": "Slurp entwirft den Look jedes angehakten Creators neu aus seiner Karte. Ein Stage-Look wird wieder als Stage-Look gespeichert. Nicht angehakte Creator behalten ihren Look.",
   "ui.slurp.settings.looks.cost": "Ein KI-Aufruf pro Creator.",
   "ui.slurp.settings.looks.run_one": "{{count}} Look erneuern",
-  "ui.slurp.settings.looks.run_other": "{{count}} Looks erneuern"
+  "ui.slurp.settings.looks.run_other": "{{count}} Looks erneuern",
+  "ui.slurp.settings.generationHours.title": "Zeiten für die Hintergrundgenerierung",
+  "ui.slurp.settings.generationHours.detail": "Begrenzt die automatische Text- und Bildgenerierung auf diese Zeiten. Manuell gestartete Aktionen sind jederzeit möglich.",
+  "ui.slurp.settings.generationHours.ranges": "Tägliche Zeitfenster",
+  "ui.slurp.settings.generationHours.zone": "Zeitzone der Engine: {{timeZone}}",
+  "ui.slurp.settings.generationHours.range": "Zeitfenster {{number}}",
+  "ui.slurp.settings.generationHours.start": "Beginn",
+  "ui.slurp.settings.generationHours.end": "Ende",
+  "ui.slurp.settings.generationHours.removeRange": "Zeitfenster {{number}} entfernen",
+  "ui.slurp.settings.generationHours.invalid": "Gib unterschiedliche Start- und Endzeiten ein.",
+  "ui.slurp.settings.generationHours.add": "Zeitfenster hinzufügen",
+  "ui.slurp.settings.generationHours.apply": "Diese Zeiten übernehmen"
 }

@@ -349,6 +349,11 @@ test("his side is told as things stood at the moment: nothing later reaches his 
         rupture: { grievanceId: "g-new", since: LATER },
         disclosures: [...his.disclosures, { text: "TOLD-LATER", at: LATER, ref: "main-20/2" }],
         known: [...his.known, guess("GUESS-LATER", LATER) as never],
+        // #2504: his notes from Messages, one written by the moment and one after it.
+        notes: [
+          { text: "NOTE-BEFORE", at: AT },
+          { text: "NOTE-LATER", at: LATER },
+        ],
       },
     },
   };
@@ -371,8 +376,9 @@ test("his side is told as things stood at the moment: nothing later reaches his 
   );
   assert.deepEqual(then.lis[MIR], now.lis[MIR], "only his");
   const card = betweenYou({ name: "Kai" }, kai) + knowsAboutYou({ name: "Kai" }, kai);
-  for (const line of ["OLD-GRIEVANCE", "TOLD-BEFORE", "GUESS-BEFORE"]) assert.ok(card.includes(line), line);
-  for (const line of ["WALKOUT-GRIEVANCE", "A rupture stands", "TOLD-LATER", "GUESS-LATER"]) {
+  for (const line of ["OLD-GRIEVANCE", "TOLD-BEFORE", "GUESS-BEFORE", "NOTE-BEFORE"])
+    assert.ok(card.includes(line), line);
+  for (const line of ["WALKOUT-GRIEVANCE", "A rupture stands", "TOLD-LATER", "GUESS-LATER", "NOTE-LATER"]) {
     assert.ok(!card.includes(line), line);
   }
   // A rupture standing at the moment (a walkout's) stays on it.
@@ -835,10 +841,24 @@ test("every other chapter's P6 is byte for byte the builder's from before his si
   // Retaken 0.23.0: the affection line reads "of 20" (the bond ranks).
   // Retaken 0.26.0: the writing rules ask for plain prose and dialogue in each speaker's own register.
   // Retaken 0.33.3: the writing rules add the maintainer's lines on narration, spoken dialogue and echoing.
-  assert.equal(sha(mainMessages), "e3ceb88d3c59dcd8122e0a45508d6e5abbd5aac7e316c08fe205ca496c49bc1b", "a main chapter");
+  // Retaken 0.36.3: the writing rules no longer ask for what the protagonist feels in their body.
+  // Retaken 0.36.4 (#2384): the writing rules drop the dialogue rule; the scene asks for spoken lines in its place.
+  // Retaken 0.36.9: the writing rules ask not to fall into patterns.
+  // Retaken 0.38.2: the writing rules, the spoken-line rule and the pacing line are reworded for plainer speech.
+  // Retaken 2026-11-23: the story context names the central mystery, and the affection line asks for intimate scenes.
+  // Retaken 2026-11-23 (the Character Story): it is set between main chapters, never straight on from the previous one.
+  // Retaken 2026-11-23 (dialogue): spoken lines run like real conversation; narration in whole sentences, in order.
+  // Retaken 2026-11-23 (bans): the built-in sentence patterns are banned in narration only.
+  // Retaken 2026-11-27 (#2513): the writing rules and the spoken-line rule are reworded for speech said on the spot.
+  // Retaken 2026-11-28 (#2521): the voice line is the maintainer's paragraph; the spoken-line rule loses its clause.
+  // Retaken 2026-11-29 (0.49.4): the voice line and the spoken-line rule are reworded again.
+  // Retaken 0.50.0: the scene writer writes no cg brief, so its language line asks for "tags in English" only.
+  // Retaken 0.58.3 (#2629): the grievance writing rule says an open one shows, and choice effects ask for options that
+  // can hurt a love interest.
+  assert.equal(sha(mainMessages), "d56afb13b1c7527e9ff033e48911328637abb612e744da1290b294885553d520", "a main chapter");
   assert.equal(
     sha(beatMessages({ ...common, chapter: story, node: story.nodes[0]!, storySoFar: [], hisSide: "A SCENE" })),
-    "70a5be6ea3021a4e81c4cafc085d3f8e3a357f00145253e8d674f16e533fd739",
+    "51e4f7ce35affcfd52c7607599cb787675e2738ec0bb5244fe13f30f94c86049",
     "a Character Story, even with a scene handed to it",
   );
 });

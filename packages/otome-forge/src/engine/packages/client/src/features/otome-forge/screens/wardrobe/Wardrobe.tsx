@@ -14,12 +14,30 @@
 // (ShopPanel.tsx FigurinePaint); the view's `gifts` and `figurines`, absent from an older server.
 // 0.21.0: a look won from Wish and not looked at yet has a dot by its name, and so does the tab of whose it is; a click
 // anywhere on its card (its picture, or any of its buttons) lets it go (useMarkSeen).
+// #2583: a costume (SH/costumes.ts: bought in the Shop, or Underwear, which is given) is a look like any other. Until
+// its look is written it has no name of its own, so it is named by its costume, its Open says the model call that
+// writes the look, above what any first open costs, and it cannot be shown to anyone yet (the server shows only a
+// written look).
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Check, Heart, House, Paintbrush, RotateCcw, Sparkle, Sparkles, X } from "lucide-react";
+import {
+  BookLock,
+  BookOpen,
+  Check,
+  Eye,
+  Feather,
+  Heart,
+  House,
+  Paintbrush,
+  RotateCcw,
+  Sparkle,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { useOtomeApi } from "../../api";
 import { CostHint } from "../../components/CostHint";
+import { COSTUME_NAME_KEYS } from "../../components/CostumeArt";
 import { Dialog } from "../../components/Dialog";
 import { FigurineArt, GIFT_NAME_KEYS, GiftArt } from "../../components/GiftArt";
 import { HeNoticed } from "../../components/HeNoticed";
@@ -100,8 +118,39 @@ export function useWearLook(runKey: string) {
   return { wear, wearing, error: failure?.message ?? null, errorOwner: failure?.owner ?? null };
 }
 
+/** #2646: manually reveals a spoilered alternate form in the Wardrobe. */
+function useRevealLook(runKey: string) {
+  const otome = useOtomeApi();
+  const queryClient = useQueryClient();
+  const [revealing, setRevealing] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const lock = useRef(false);
+  const reveal = async (look: string): Promise<boolean> => {
+    if (lock.current) return false;
+    lock.current = true;
+    setRevealing(look);
+    setError(null);
+    try {
+      const { wardrobe } = await otome.post<WearResult>(`${runPath(runKey)}/wardrobe/reveal`, { look });
+      queryClient.setQueryData(wardrobeQueryKey(runKey), wardrobe);
+      return true;
+    } catch (cause) {
+      setError(otome.errorMessage(cause));
+      return false;
+    } finally {
+      lock.current = false;
+      setRevealing(null);
+    }
+  };
+  return { reveal, revealing, error };
+}
+
 const ownerName = (t: ReturnType<typeof useTranslation>["t"], owner: WardrobeOwner, lis: RunLiView[]) =>
   owner === "me" ? t("ui.otomeForge.wardrobe.me") : (lis.find((li) => li.id === owner)?.name ?? "");
+
+/** A look's name: its own, a costume's until its look is written (#2583), or the base look's. */
+const lookName = (t: ReturnType<typeof useTranslation>["t"], look: LookView) =>
+  look.name || t(look.costume ? COSTUME_NAME_KEYS[look.costume] : "ui.otomeForge.wardrobe.baseLook");
 
 /** The pair portrait's routes (S/routes/wardrobe.ts: POST .../wardrobe/pair {hers} and .../pair/prompt {hers}). */
 const pairTarget = (runKey: string, couple: CoupleSet): PaintTarget => ({
@@ -130,6 +179,7 @@ export function Wardrobe({ runKey, view, onOpenStory, initialOwner, onOwnerChang
   const wardrobe = useWardrobe(runKey);
   const actions = useItemActions(runKey);
   const wearing = useWearLook(runKey);
+  const revealing = useRevealLook(runKey);
   const markSeen = useMarkSeen(runKey);
   const owners: WardrobeOwner[] = [...view.lis.map((li) => li.id), "me"];
   const [owner, setOwner] = useState<WardrobeOwner>(
@@ -245,7 +295,10 @@ export function Wardrobe({ runKey, view, onOpenStory, initialOwner, onOwnerChang
                   actions={actions}
                   wearing={wearing.wearing === `${owner}/${look.id}`}
                   wearBusy={!!wearing.wearing}
+                  revealing={revealing.revealing === look.id}
+                  revealBusy={!!revealing.revealing}
                   onWear={() => void wearing.wear(owner, look.id)}
+                  onReveal={() => void revealing.reveal(look.id)}
                   onShow={() => setShowing(look)}
                   onOpenStory={onOpenStory}
                   onSeen={() => markSeen(look.id)}
@@ -259,6 +312,11 @@ export function Wardrobe({ runKey, view, onOpenStory, initialOwner, onOwnerChang
         {wearing.error && wearing.errorOwner === owner ? (
           <p className="of-notice of-notice--error" role="alert">
             {wearing.error}
+          </p>
+        ) : null}
+        {revealing.error ? (
+          <p className="of-notice of-notice--error" role="alert">
+            {revealing.error}
           </p>
         ) : null}
         <p className="of-hint">{t("ui.otomeForge.wardrobe.hint")}</p>
@@ -402,7 +460,10 @@ interface LookCardProps {
   actions: ItemActions;
   wearing: boolean;
   wearBusy: boolean;
+  revealing: boolean;
+  revealBusy: boolean;
   onWear: () => void;
+  onReveal: () => void;
   onShow: () => void;
   onOpenStory: (key: string) => void;
   /** 0.21.0: the card was clicked, so a new look is new no more. */
@@ -416,7 +477,10 @@ function LookCard({
   actions,
   wearing,
   wearBusy,
+  revealing,
+  revealBusy,
   onWear,
+  onReveal,
   onShow,
   onOpenStory,
   onSeen,
@@ -426,7 +490,9 @@ function LookCard({
   const wornRef = useRef<HTMLParagraphElement>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
   const item = lookItem(look);
-  const name = look.name || t("ui.otomeForge.wardrobe.baseLook");
+  const name = lookName(t, look);
+  // #2583: a costume whose look is not written yet: its Open writes it, and it cannot be shown until then.
+  const unwritten = !!look.costume && !look.name;
   const url = look.url ?? readyArt(look.art);
   const who = person?.name ?? view.player.name;
   const busy = item ? actions.busy.has(item.id) : false;
@@ -435,7 +501,7 @@ function LookCard({
   const images = imagesOn(view);
   // Wearing one of theirs paints its faces in the background when they are not painted yet (S/routes/wardrobe.ts).
   const wearPaintsFaces = look.owner !== "me" && images && view.world.images.expressions && faces.length < FACES.length;
-  const held = paintWaits(look.art);
+  const held = paintWaits(look.art) || (!!look.alternateForm && !look.spoilered && !look.art && images);
   // 0.24.0: a painted look can be painted again, as the base look's Repaint does; its picture stays until a new one lands.
   const repaint = !held && look.art?.state === "ready" && images;
   const shownAll = look.owner === "me" && view.lis.length > 0 && view.lis.every((li) => look.shownTo?.includes(li.id));
@@ -445,12 +511,82 @@ function LookCard({
     : t("ui.otomeForge.wardrobe.showSomeone");
   // Open, Paint or Wear leaves once it is done: focus goes to "Worn at home", the card's next action, or its name.
   const onFocus = useRefocus(
-    `${look.unopened}|${held}|${repaint}|${look.worn}`,
+    `${look.spoilered ? "spoiler" : ""}|${look.unopened}|${held}|${repaint}|${look.worn}`,
     () =>
       (look.worn ? wornRef.current : null) ??
       actionsRef.current?.querySelector<HTMLElement>("button") ??
       nameRef.current,
   );
+  if (look.spoilered) {
+    const canConsentPaint = !!item && images && (!look.art || paintWaits(look.art));
+    return (
+      <article
+        className="of-ward-look"
+        onFocus={onFocus}
+        data-spoilered="true"
+        style={person ? ({ "--of-li-accent": accentOf(person) } as CSSProperties) : undefined}
+      >
+        <span
+          className="of-ward-frame of-ward-frame--spoiler"
+          data-painting={look.art?.state === "pending"}
+          aria-hidden="true"
+        >
+          <BookLock size={28} strokeWidth={1.6} className="of-ward-spoiler-icon" />
+        </span>
+        <div className="of-ward-look-body">
+          <h3 ref={nameRef} className="of-ward-look-name" tabIndex={-1}>
+            {t("ui.otomeForge.wardrobe.spoilerFormTitle")}
+          </h3>
+          <p className="of-hint">{t("ui.otomeForge.wardrobe.spoilerFormHint")}</p>
+          {look.art?.state === "pending" ? (
+            <p className="of-hint" role="status">
+              {t("ui.otomeForge.wish.painting")}
+            </p>
+          ) : null}
+          <div ref={actionsRef} className="of-ward-actions">
+            {canConsentPaint ? (
+              <>
+                <button
+                  type="button"
+                  className="of-button of-button--primary of-button--small"
+                  aria-disabled={busy}
+                  onClick={() => {
+                    if (!busy) void actions.paintItem(item, { skipReview: true });
+                  }}
+                >
+                  {look.art && look.art.state !== "waiting-consent" ? (
+                    <RotateCcw size={14} strokeWidth={2} aria-hidden="true" />
+                  ) : (
+                    <Paintbrush size={14} strokeWidth={2} aria-hidden="true" />
+                  )}
+                  {!look.art || look.art.state === "waiting-consent"
+                    ? t("ui.otomeForge.wish.paint")
+                    : t("ui.otomeForge.wish.paintRetry")}
+                </button>
+                <CostHint images={1} />
+              </>
+            ) : null}
+            <button
+              type="button"
+              className="of-button of-button--quiet of-glass of-button--small"
+              aria-disabled={revealBusy}
+              onClick={() => {
+                if (!revealBusy) onReveal();
+              }}
+            >
+              <Eye size={14} strokeWidth={2} aria-hidden="true" />
+              {revealing ? t("ui.otomeForge.wardrobe.revealingSpoiler") : t("ui.otomeForge.wardrobe.revealSpoiler")}
+            </button>
+          </div>
+          {error ? (
+            <p className="of-notice of-notice--error" role="alert">
+              {error}
+            </p>
+          ) : null}
+        </div>
+      </article>
+    );
+  }
   return (
     <article
       className="of-ward-look"
@@ -484,7 +620,11 @@ function LookCard({
             </span>
           ) : null}
         </h3>
-        {look.item ? <RarityStars rarity={look.item.rarity} /> : null}
+        {look.alternateForm ? (
+          <p className="of-ward-alt-badge">{t("ui.otomeForge.wardrobe.alternateFormBadge")}</p>
+        ) : look.item ? (
+          <RarityStars rarity={look.item.rarity} />
+        ) : null}
         <ImageDescription text={look.description} />
         {look.worn ? (
           <p ref={wornRef} className="of-ward-look-state" tabIndex={-1}>
@@ -518,6 +658,13 @@ function LookCard({
                 <Sparkle size={14} strokeWidth={2} aria-hidden="true" />
                 {busy ? t("ui.otomeForge.wish.opening") : t("ui.otomeForge.wardrobe.open")}
               </button>
+              {/* #2583: a costume with no look yet: this open writes it (1 call), before what any open costs. */}
+              {unwritten ? (
+                <p className="of-cost">
+                  <Feather size={14} strokeWidth={2} aria-hidden="true" />
+                  <span>{t("ui.otomeForge.costumes.cost")}</span>
+                </p>
+              ) : null}
               <OpenCost item={item} images={images} ask={view.world.images.ask} />
             </>
           ) : null}
@@ -531,14 +678,14 @@ function LookCard({
                   if (!busy) void actions.paintItem(item);
                 }}
               >
-                {held && look.art?.state !== "waiting-consent" ? (
+                {held && look.art && look.art.state !== "waiting-consent" ? (
                   <RotateCcw size={14} strokeWidth={2} aria-hidden="true" />
                 ) : (
                   <Paintbrush size={14} strokeWidth={2} aria-hidden="true" />
                 )}
                 {!held
                   ? t("ui.otomeForge.wardrobe.repaintLook", { look: name })
-                  : look.art?.state === "waiting-consent"
+                  : !look.art || look.art.state === "waiting-consent"
                     ? t("ui.otomeForge.wish.paint")
                     : t("ui.otomeForge.wish.paintRetry")}
               </button>
@@ -564,7 +711,7 @@ function LookCard({
               ) : null}
             </>
           ) : null}
-          {look.owner === "me" && look.item && view.lis.length ? (
+          {look.owner === "me" && look.item && !unwritten && view.lis.length ? (
             // Showing is one line of theirs (no picture): it works without images too.
             <button
               type="button"
@@ -737,11 +884,11 @@ function ShowDialog({
   const [li, setLi] = useState<LiId | null>(view.lis.length === 1 ? view.lis[0]!.id : null);
   const [result, setResult] = useState<ShowResult | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const started = useRef<string | null>(null);
   const lineRef = useRef<HTMLParagraphElement>(null);
   const person = view.lis.find((item) => item.id === li) ?? null;
-  const name = look.name || t("ui.otomeForge.wardrobe.baseLook");
+  const name = lookName(t, look);
   const voiceRef = `show:${look.id}:${li ?? ""}`;
 
   const show = async (to: LiId) => {
@@ -754,7 +901,7 @@ function ShowDialog({
       setResult(shown);
       void invalidateCollection(queryClient, runKey);
     } catch (failure) {
-      setError(otome.errorMessage(failure));
+      setError(failure);
     } finally {
       setBusy(false);
     }
@@ -868,7 +1015,7 @@ function ShowDialog({
       ) : null}
       {error ? (
         <p className="of-notice of-notice--error" role="alert">
-          {error}
+          {otome.errorMessage(error)}
         </p>
       ) : null}
     </Dialog>

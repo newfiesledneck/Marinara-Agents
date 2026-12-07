@@ -9,6 +9,11 @@
 // may be genuinely evil, that taming them is the point, that they keep whatever red lines they have, and that love does
 // not make a monster good at once; Angst no longer sanitizes cruelty.
 // 0.6.25 (#2061): the maintainer's own edit of the shared writing rules.
+// 0.36.3: the shared writing rules no longer ask for what the protagonist feels in their body.
+// 0.36.4 (#2384): the shared writing rules drop the dialogue rule (fragments, dodged questions).
+// 0.36.9: the writing rules ask not to fall into patterns, so every prompt that carries them moved.
+// 0.38.2: the writing rules and the pacing line are reworded for plainer speech, narration and plot, so every prompt
+// that carries them moved.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test, { mock } from "node:test";
@@ -162,15 +167,60 @@ const digest = (messages: Array<{ role: string; content: string }>) =>
 // 0.33.3: the writing rules add the maintainer's lines on narration, spoken dialogue and echoing, so these moved.
 // 2026-11-14 (#2303): the wardrobe banners ask for three 3★ looks and three Snapshots, so theirs moved; Memories is
 // unchanged, and the Dates banner's is new.
-const BEFORE_SEASONS: Record<wish.BannerKind, string> = {
-  memories: "76ae68aa00073f3a",
-  "his-wardrobe": "62fdfe444aa77aaf",
-  "my-wardrobe": "189509db8b8aaded",
-  dates: "e9101f27986ef692",
+// 2026-11-23: the affection line asks for tension, then smaller intimate scenes past level 10, so these moved.
+// 2026-11-23 (dialogue): spoken lines run like real conversation, narration goes in whole sentences in order, the
+// protagonist may be silly or wrong, faces contradict words only now and then, and the built-in sentence patterns are
+// banned in narration only, so every prompt with them moved.
+// 2026-11-27 (#2513): whole sentences are narration's alone, speech is said on the spot, two stiff patterns are banned
+// everywhere and flourishes of speech join the tells, so every prompt with the writing rules or the spoken-line rule moved.
+// 2026-11-28 (#2521): the writing rules' voice line is the maintainer's paragraph on distinct, natural voices, and the
+// spoken-line rule loses the clause it covers, so every prompt with the writing rules or the spoken-line rule moved.
+// 2026-11-29 (0.49.4): the voice line is back to how people's lives make them speak, with a sentence on clever people,
+// and the spoken-line rule gets its clause back, so the same prompts moved again.
+// #2542: every banner's plan also writes one piece for her home (the `home` field and its rule: a wallpaper on
+// Memories, a furniture piece on the others), so all four moved.
+// 2026-12-05 (0.58.3, #2629): the writing rules say an open grievance shows in how its holder treats the other, so all
+// four moved.
+const BEFORE_SEASONS: Record<wish.RotationKind, string> = {
+  memories: "0a9a9b281f87515a",
+  "his-wardrobe": "462b046fe5c46bf6",
+  "my-wardrobe": "2d1a668d7be6482a",
+  dates: "441cb5806923a4fa",
 };
 
+test("#2584: the welcome banner's P20 carries its own paragraph, shape and task, and none of a rotation's own lines", () => {
+  // As S/wish/banners.ts asks for it: no earlier titles, no partner look, no season.
+  const messages = (content?: ContentSettings) =>
+    bannerPlanMessages({ ...planInput("welcome", content), earlierTitles: [] });
+  const [system, user] = messages();
+  const has = (text: string) => assert.ok(system!.content.includes(text), text);
+  has(
+    "WELCOME: a small banner that celebrates Kai joining the story as a new love interest; everything on it is Kai's. The 5★s are a Memory of Kai (a key image, a 3–5 scene Character Story and one voiced line, all written later from your premise) and a complete new look for Kai; the 4★s are a one-scene Moment with Kai and another complete look for Kai; each of the 2 3★ looks is an everyday look for Kai.",
+  );
+  has(
+    '{"featured": {"title": "<title>", "premise": "<2–3 sentences>", "cgBrief": "<English, 1–4 sentences>", "cgCast": [',
+  );
+  has('"moment": {"title": "<title>", "premise": "<1–2 sentences>"}, "look4": {"title": "<title>", "look": ');
+  has('- Exactly 2 entries in "looks" and 2 in "snapshots". Use the love interest ids given below for "li".');
+  has(
+    "- Snapshots: 2–3 sentences each, a small everyday moment between one love interest and the protagonist, in the third person. Every one is with Kai. Each one stays within what that love interest has seen or been told.",
+  );
+  has("IMAGE TAGS every outfit line and key image brief must fit: ");
+  assert.match(user!.content, /\n\nPlan the welcome banner for Kai\. Keep to the CONTENT CONTRACT above, silently\.$/);
+  assert.doesNotMatch(user!.content, /EARLIER BANNERS|SEASON:|LOOK THIS PAIRS WITH/);
+  // No piece for her home, no 4★ list, no spread across the cast; and at any Heat, no Heat span and no 4★ brief.
+  for (const heat of ["sfw", "fade", "explicit"] as const) {
+    const [rules] = messages({ ...defaultContent(), heat });
+    assert.doesNotMatch(
+      rules!.content,
+      /- home:|"home"|"four"|Spread them across the cast|Premises span the Heat|Each 4★'s cgBrief|4★ brief/,
+      heat,
+    );
+  }
+});
+
 test("a rotation that is not seasonal sends the P20 prompt it sent before seasons", () => {
-  for (const kind of wish.BANNER_KINDS) {
+  for (const kind of wish.ROTATION_KINDS) {
     assert.equal(digest(bannerPlanMessages(planInput(kind))), BEFORE_SEASONS[kind], kind);
     assert.equal(digest(bannerPlanMessages({ ...planInput(kind), season: null })), BEFORE_SEASONS[kind], kind);
   }
@@ -179,7 +229,7 @@ test("a rotation that is not seasonal sends the P20 prompt it sent before season
 test("a seasonal rotation's P20 plans every item on the month's theme, in the world's own version of it", () => {
   const explicit: ContentSettings = { ...defaultContent(), heat: "explicit", limits: { ...LIMIT_DEFAULTS.angst } };
   for (const content of [defaultContent(), explicit]) {
-    for (const kind of wish.BANNER_KINDS) {
+    for (const kind of wish.ROTATION_KINDS) {
       const plain = bannerPlanMessages(planInput(kind, content));
       const seasonal = bannerPlanMessages({
         ...planInput(kind, content),

@@ -22,6 +22,8 @@ const PREMISE_MAX = 2000;
 
 // ── Engine cards and personas, read through api.runtime.resources ──
 
+const EXAMPLE_DIALOGUE_MAX = 1500;
+
 /** A card's authored fields, flattened the way the kit reads them. */
 export interface CardFields {
   name: string;
@@ -29,6 +31,8 @@ export interface CardFields {
   personality: string;
   backstory: string;
   appearance: string;
+  /** Optional example dialogue (`mes_example`), used only during bible generation to capture voice. */
+  exampleDialogue?: string;
 }
 
 const str = (value: unknown) => (typeof value === "string" ? value.trim() : "");
@@ -61,12 +65,14 @@ function cardFields(stored: unknown): CardFields | null {
   const data = isRecord(raw) && isRecord(raw.data) ? raw.data : raw;
   if (!isRecord(data)) return null;
   const extensions = isRecord(data.extensions) ? data.extensions : {};
+  const exampleDialogue = Array.from(str(data.mes_example)).slice(0, EXAMPLE_DIALOGUE_MAX).join("");
   return {
     name: str(data.name),
     description: str(data.description),
     personality: str(data.personality),
     backstory: str(extensions.backstory) || str(data.backstory),
     appearance: str(extensions.appearance) || str(data.appearance),
+    ...(exampleDialogue ? { exampleDialogue } : {}),
   };
 }
 
@@ -99,15 +105,17 @@ export async function readPersona(
   const [record] = await runtime.resources.listPersonas([personaId]);
   const data = parsed(record?.data);
   if (!isRecord(data)) return null;
-  const imageAppearance = str(data.imageAppearance);
-  const imageFirst = data.imageAppearanceEnabled === true || data.imageAppearanceEnabled === "true";
+  // The flat persona row, or from Engine #10015's D2 on the character card, whose persona values are under extensions.
+  const own = isRecord(data.extensions) ? data.extensions : data;
+  const imageAppearance = str(own.imageAppearance);
+  const imageFirst = own.imageAppearanceEnabled === true || own.imageAppearanceEnabled === "true";
   return {
     name: str(data.name),
     description: str(data.description),
     personality: str(data.personality),
-    backstory: str(data.backstory),
-    authoredAppearance: str(data.appearance),
-    appearance: (imageFirst && imageAppearance) || str(data.appearance),
+    backstory: str(own.backstory),
+    authoredAppearance: str(own.appearance),
+    appearance: (imageFirst && imageAppearance) || str(own.appearance),
   };
 }
 
@@ -123,11 +131,16 @@ export function personaStoryAbout(persona: PersonaFields): string {
     .join("\n");
 }
 
-/** Read current authored persona fields for a prompt; an unavailable persona keeps this protagonist's saved copy. */
+/**
+ * Read current authored persona fields for a prompt; an unavailable persona keeps this protagonist's saved copy.
+ * #2570: a protagonist with their own bible is returned as they are: the bible replaced the persona's text, so no
+ * persona is read.
+ */
 export async function withPersonaStoryAbout(
   runtime: Pick<CapabilityRuntimeHost, "resources">,
   player: Player,
 ): Promise<Player> {
+  if (player.bible) return player;
   try {
     const persona = await readPersona(runtime, player.personaId);
     return persona ? { ...player, about: personaStoryAbout(persona) } : player;
@@ -136,11 +149,15 @@ export async function withPersonaStoryAbout(
   }
 }
 
-/** Current persona appearance is authoritative for every image; retain the action's separate outfit line. */
+/**
+ * Current persona appearance is authoritative for every image; retain the action's separate outfit line.
+ * #2570: with their own bible, the bible's look is, and no persona is read.
+ */
 export async function withPersonaImageAppearance(
   runtime: Pick<CapabilityRuntimeHost, "resources">,
   player: Player,
 ): Promise<Player> {
+  if (player.bible) return { ...player, look: { ...player.look, identityLine: player.bible.look.identityLine } };
   try {
     const persona = await readPersona(runtime, player.personaId);
     // Empty is still the current selection. A disabled override must not return through the saved identity cache.
@@ -157,18 +174,36 @@ export async function withPersonaImageAppearance(
 export interface CastMember {
   unit: Unit;
   canon?: ForgeCardCanon;
+  /** Optional card example dialogue (`mes_example`), passed only to bible generation (P3) for voice guidance. */
+  exampleDialogue?: string;
 }
 
 /** Each unit with its card's current canon (never saved: prompt input only). */
 export async function castOf(
   runtime: Pick<CapabilityRuntimeHost, "resources" | "logger">,
   units: readonly Unit[],
+  { includeExamples = false }: { includeExamples?: boolean } = {},
 ): Promise<CastMember[]> {
-  const hydrated = await forgeHydrateStoryCharacters([...units], (cardId) => readCard(runtime, cardId), runtime.logger);
-  return hydrated.map(({ forgeCardCanon, ...unit }) => ({
-    unit,
-    ...(forgeCardCanon ? { canon: forgeCardCanon } : {}),
-  }));
+  const examples = new Map<string, string>();
+  // The kit's warning about a card that can't be read names Otome's package, not Gacha Forge's (its default).
+  const hydrated = await forgeHydrateStoryCharacters(
+    [...units],
+    async (cardId) => {
+      const card = await readCard(runtime, cardId);
+      if (includeExamples && card?.exampleDialogue) examples.set(cardId, card.exampleDialogue);
+      return card;
+    },
+    runtime.logger,
+    { logPrefix: "[otome-forge]" },
+  );
+  return hydrated.map(({ forgeCardCanon, ...unit }) => {
+    const exampleDialogue = includeExamples && unit.cardId ? examples.get(unit.cardId) : undefined;
+    return {
+      unit,
+      ...(forgeCardCanon ? { canon: forgeCardCanon } : {}),
+      ...(exampleDialogue ? { exampleDialogue } : {}),
+    };
+  });
 }
 
 // ── P1's reply: a premise suggestion (the prompt: S/prompts.ts premiseMessages) ──
@@ -190,8 +225,8 @@ export function normalizePremise(reply: PremiseReply): PremiseReply | string {
 export interface WorldPlanReply {
   title: string;
   setting: string;
-  mystery: { question: string; truth: string };
-  pieces: Array<{ li: string; piece: string; reasonToHide: string }>;
+  mystery?: { question: string; truth: string };
+  pieces?: Array<{ li: string; piece: string; reasonToHide: string }>;
   web: Array<{ a: string; b: string; history: string; stance: WebStance; debt: string; secret?: string | null }>;
   openingSituation: string;
 }
@@ -199,10 +234,13 @@ export interface WorldPlanReply {
 export const WorldPlanSchema: ZodType<WorldPlanReply> = z.object({
   title: z.string().min(1).max(200),
   setting: z.string().min(1).max(4000),
-  mystery: z.object({ question: z.string().min(1).max(4000), truth: z.string().min(1).max(4000) }),
+  mystery: z.object({ question: z.string().min(1).max(4000), truth: z.string().min(1).max(4000) }).optional(),
   // The world document's own limits (schemas/world.ts), so an over-long field gets the repair turn here instead of
   // emptying the stored mystery or dropping the row when the world is read back.
-  pieces: z.array(z.object({ li: z.string(), piece: text().min(1), reasonToHide: text().min(1) })).max(20),
+  pieces: z
+    .array(z.object({ li: z.string(), piece: text().min(1), reasonToHide: text().min(1) }))
+    .max(20)
+    .optional(),
   web: z
     .array(
       z.object({
@@ -230,15 +268,27 @@ function resolveLi(cast: readonly CastMember[], value: string): LiId | null {
   return byName.length === 1 ? byName[0].unit.id : null;
 }
 
-/** The plan in the world's shape, or the reason it is refused: every love interest holds exactly one piece. */
-export function normalizeWorldPlan(reply: WorldPlanReply, cast: readonly CastMember[]): WorldPlan | string {
+/** The plan in the world's shape, or the reason it is refused (with a central mystery, every LI needs one piece). */
+export function normalizeWorldPlan(
+  reply: WorldPlanReply,
+  cast: readonly CastMember[],
+  { centralMystery = true }: { centralMystery?: boolean } = {},
+): WorldPlan | string {
   const pieces: World["mystery"]["pieces"] = {};
-  for (const entry of reply.pieces) {
-    const li = resolveLi(cast, entry.li);
-    if (li && !pieces[li]) pieces[li] = { piece: entry.piece.trim(), reasonToHide: entry.reasonToHide.trim() };
+  let mystery: World["mystery"] = { question: "", truth: "", pieces };
+  if (centralMystery) {
+    const question = reply.mystery?.question.trim() ?? "";
+    const truth = reply.mystery?.truth.trim() ?? "";
+    if (!question || !truth) return "mystery.question and mystery.truth are required";
+    for (const entry of reply.pieces ?? []) {
+      const li = resolveLi(cast, entry.li);
+      if (li && !pieces[li]) pieces[li] = { piece: entry.piece.trim(), reasonToHide: entry.reasonToHide.trim() };
+    }
+    const missing = cast.filter(({ unit }) => !pieces[unit.id]).map(({ unit }) => unit.id);
+    if (missing.length) return `every love interest needs exactly one piece; missing: ${missing.join(", ")}`;
+    mystery = { question, truth, pieces };
   }
-  const missing = cast.filter(({ unit }) => !pieces[unit.id]).map(({ unit }) => unit.id);
-  if (missing.length) return `every love interest needs exactly one piece; missing: ${missing.join(", ")}`;
+  if (!Array.isArray(reply.web)) return "web is required: one row per pair of the cast";
   const web: WebRow[] = [];
   const pairs = new Set<string>();
   for (const row of reply.web) {
@@ -260,7 +310,7 @@ export function normalizeWorldPlan(reply: WorldPlanReply, cast: readonly CastMem
   return {
     title: reply.title.trim(),
     setting: reply.setting.trim(),
-    mystery: { question: reply.mystery.question.trim(), truth: reply.mystery.truth.trim(), pieces },
+    mystery,
     web,
     openingSituation: reply.openingSituation.trim(),
   };

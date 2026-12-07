@@ -35,12 +35,15 @@ import {
   type ContentSettings,
   type LimitId,
 } from "../../../../../client/src/features/otome-forge/shared/content.js";
-import { DAILY_MESSAGES_MAX } from "../../../../../client/src/features/otome-forge/shared/home.js";
-import { PaintSchema, field, isRecord, readFields, text, validItems } from "./common.js";
+import { DAILY_MESSAGES_MAX, DATE_INVITES_MAX } from "../../../../../client/src/features/otome-forge/shared/home.js";
+import { isMemoryTokens } from "../../../../../client/src/features/otome-forge/shared/memory.js";
+import { PaintSchema, ProviderFailureSchema, field, isRecord, readFields, text, validItems } from "./common.js";
 
 export const DEFAULT_LANGUAGE = "English";
 export const LANGUAGE_MAX = 60;
 const CONNECTION_ID_MAX = 200;
+/** #2637: the most Engine lorebooks one story may use. */
+export const LOREBOOKS_MAX = 100;
 
 // ── Request input (POST /runs, POST /runs/:run/settings): strict, a bad value is a 400 ──
 
@@ -60,6 +63,12 @@ export const ContentSchema: ZodType<ContentSettings> = z.object({
 });
 
 /**
+ * #2637: the Engine lorebooks a story uses, by id, in the order picked. Past LOREBOOKS_MAX the first ones are kept, so
+ * ticking more never fails the setup or the Settings save.
+ */
+export const LorebookIdsSchema = z.array(z.string().min(1).max(200)).transform((ids) => ids.slice(0, LOREBOOKS_MAX));
+
+/**
  * The world's connections: narration is required; an empty job falls back to narration (normalizeConnections). An
  * empty `embeddings` is the built-in embedding model (S/memory/recall-index.ts).
  */
@@ -68,6 +77,7 @@ export const ConnectionsSchema: ZodType<Connections> = z.object({
   structured: z.string().max(CONNECTION_ID_MAX).optional(),
   chat: z.string().max(CONNECTION_ID_MAX).optional(),
   compress: z.string().max(CONNECTION_ID_MAX).optional(),
+  imagePrompts: z.string().max(CONNECTION_ID_MAX).optional(),
   embeddings: z.string().max(CONNECTION_ID_MAX).optional(),
 });
 
@@ -90,6 +100,7 @@ const ForgeStepSchema: ZodType<ForgeStep> = z.object({
   id: z.string().min(1).max(80),
   state: z.enum(["pending", "running", "done", "failed", "waiting-consent"]),
   error: z.string().optional(),
+  provider: ProviderFailureSchema.optional(),
   paid: z.boolean().optional(),
 });
 
@@ -104,6 +115,8 @@ export function normalizeImages(data: unknown): ImageSettings {
   return readFields<ImageSettings>(
     {
       connectionId: z.string().nullable(),
+      backgroundConnectionId: z.string().min(1).optional(),
+      sceneConnectionId: z.string().min(1).optional(),
       rating: normalizeImageRating,
       ask: z.boolean(),
       expressions: z.boolean(),
@@ -111,6 +124,7 @@ export function normalizeImages(data: unknown): ImageSettings {
       styleProfileId: z.string().optional(),
       style: z.string().max(IMAGE_STYLE_MAX).optional(),
       sideSprites: z.boolean().optional(),
+      nameKnownCharacters: z.boolean().optional(),
     },
     () => ({ connectionId: null, rating: DEFAULT_IMAGE_RATING, ask: false, expressions: true }),
     data,
@@ -119,7 +133,7 @@ export function normalizeImages(data: unknown): ImageSettings {
 
 export function normalizeConnections(data: unknown): Connections {
   const connections: Connections = { narration: "" };
-  for (const job of ["narration", "structured", "chat", "compress", "embeddings"] as const) {
+  for (const job of ["narration", "structured", "chat", "compress", "imagePrompts", "embeddings"] as const) {
     const value = field(data, job);
     if (typeof value === "string" && value) connections[job] = value;
   }
@@ -160,7 +174,10 @@ export function normalizeWorldAudio(data: unknown): WorldAudio {
   };
 }
 
-/** The daily messages' quota (S/phone/daily.ts keeps four local days); one that fails its schema starts over. */
+/**
+ * The daily messages' quota (S/phone/daily.ts keeps four local days), and the date invitations' (S/phone/invite.ts, four
+ * local weeks, each keyed by its Monday); one that fails its schema starts over.
+ */
 const PhoneDailySchema: ZodType<PhoneDaily> = z.object({
   days: z.record(
     z.string().regex(/^\d{4}-\d{2}-\d{2}$/u),
@@ -207,6 +224,7 @@ export function normalizeWorld(data: unknown): World {
       version: () => 1,
       title: z.string(),
       premise: z.string(),
+      centralMystery: z.boolean().optional(),
       language: z.string().min(1),
       createdAt: z.string(),
       setting: z.string(),
@@ -215,6 +233,7 @@ export function normalizeWorld(data: unknown): World {
       openingSituation: z.string(),
       writingStyle: z.string().optional(),
       bannedPhrases: z.string().optional(),
+      lorebookIds: LorebookIdsSchema.optional(),
       content: normalizeContent,
       images: normalizeImages,
       connections: normalizeConnections,
@@ -225,6 +244,14 @@ export function normalizeWorld(data: unknown): World {
       phoneDaily: PhoneDailySchema.optional(),
       groupSquabbles: z.number().int().min(0).max(DAILY_MESSAGES_MAX).optional(),
       groupDaily: PhoneDailySchema.optional(),
+      dateInvites: z.number().int().min(0).max(DATE_INVITES_MAX).optional(),
+      inviteWeekly: PhoneDailySchema.optional(),
+      friendMessages: z.number().int().min(0).max(DATE_INVITES_MAX).optional(),
+      friendInvites: z.number().int().min(0).max(DATE_INVITES_MAX).optional(),
+      friendWeekly: PhoneDailySchema.optional(),
+      friendInviteWeekly: PhoneDailySchema.optional(),
+      // #2571: a stored size that is none of the five reads as absent, so the story has the default.
+      memoryTokens: z.number().refine(isMemoryTokens).optional(),
     },
     defaultWorld,
     isRecord(data) ? data : undefined,
@@ -233,10 +260,20 @@ export function normalizeWorld(data: unknown): World {
 
 /**
  * The world without its hidden story (no mystery truth or pieces, no web secrets), and without the music briefs or the
- * daily messages' and the group chat's quotas.
+ * daily messages', the group chat's and the date invitations' quotas.
  */
 export function toWorldView(world: World): WorldView {
-  const { mystery, web, audio, phoneDaily: _phoneDaily, groupDaily: _groupDaily, ...rest } = world;
+  const {
+    mystery,
+    web,
+    audio,
+    phoneDaily: _phoneDaily,
+    groupDaily: _groupDaily,
+    inviteWeekly: _inviteWeekly,
+    friendWeekly: _friendWeekly,
+    friendInviteWeekly: _friendInviteWeekly,
+    ...rest
+  } = world;
   const { briefs: _briefs, ...shownAudio } = audio;
   return {
     ...rest,

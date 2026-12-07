@@ -30,6 +30,7 @@ const EXPECTED_ROUTES = [
   "GET /api/long-term-memory/drafts/review",
   "GET /api/long-term-memory/events",
   "GET /api/long-term-memory/extraction-settings",
+  "GET /api/long-term-memory/hand-hidden-messages/:chatId",
   "GET /api/long-term-memory/integrity",
   "GET /api/long-term-memory/last-injection/:chatId",
   "GET /api/long-term-memory/links/scope",
@@ -37,12 +38,15 @@ const EXPECTED_ROUTES = [
   "GET /api/long-term-memory/notes",
   "GET /api/long-term-memory/notes/:id",
   "GET /api/long-term-memory/notes/:id/derived",
+  "GET /api/long-term-memory/notes/:id/story-date",
+  "GET /api/long-term-memory/notes/story-timeline",
   "GET /api/long-term-memory/people/scope",
   "GET /api/long-term-memory/rejected-suggestions",
   "GET /api/long-term-memory/scope-targets",
   "GET /api/long-term-memory/settings",
   "GET /api/long-term-memory/settings/package-readers",
   "GET /api/long-term-memory/status",
+  "GET /api/long-term-memory/story-dates/scope",
   "GET /api/long-term-memory/tidy/scope",
   "PATCH /api/long-term-memory/notes/:id",
   "POST /api/long-term-memory/backup/import",
@@ -77,6 +81,8 @@ const EXPECTED_ROUTES = [
   "POST /api/long-term-memory/repair",
   "POST /api/long-term-memory/search",
   "POST /api/long-term-memory/settings/reset",
+  "POST /api/long-term-memory/story-dates/apply",
+  "POST /api/long-term-memory/story-dates/preview",
   "POST /api/long-term-memory/tidy/apply",
   "POST /api/long-term-memory/tidy/preview",
   "PUT /api/long-term-memory/extraction-settings",
@@ -113,7 +119,7 @@ async function main(routeScenario: RouteScenario) {
     await import("../packages/long-term-memory/src/engine/packages/shared/src/features/agents/long-term-memory/schema.ts");
   const { addRejectedSuggestions, readAllRejectedSuggestions, listRejectedSuggestions } =
     await import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/drafts/rejected-suggestions.ts");
-  const { extractionFingerprintForLtmSourceNote, sourceHashForLtmSourceNote } =
+  const { extractionFingerprintForLtmSourceNote, sourceHashForLtmSourceNote, textHashForLtmSourceMaterial } =
     await import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/extraction/source-hash.ts");
   const { buildTrustedLtmSubjectCatalog, loadTrustedLtmSubjectCatalog } =
     await import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/identity/subject-catalog.ts");
@@ -175,6 +181,7 @@ async function main(routeScenario: RouteScenario) {
   const loggedErrors: unknown[] = [];
   let failGameRefine = false;
   let emptyModelResponse = false;
+  let noModelConnection = false;
   let truncatedModelResponse = false;
   let failGrammarOnce = false;
   let grammarErrorMessage = "";
@@ -365,6 +372,7 @@ async function main(routeScenario: RouteScenario) {
           languageModels: {
             async resolveForRequest(request: any) {
               modelRequests.push(request);
+              if (noModelConnection) throw new Error("No language model connection is set up.");
               if (request.model === "missing-model")
                 throw new Error("Language model connection not found: connection-a");
               // Any other resolver failure, such as the Engine's corrupt key file, can name an absolute path.
@@ -613,6 +621,295 @@ async function main(routeScenario: RouteScenario) {
         });
       }
       if (routeScenario === "backup") {
+        // Story dates must survive a backup round-trip: a chat piece's date and scan, and a date typed on a memory.
+        const storyText = "Mara reaches the observatory. Three weeks later the gate opens.";
+        const storyHash = createHash("sha256").update(storyText).digest("hex");
+        await storageService.storage.createNote({
+          id: "source_route_story",
+          title: "Imported chat messages",
+          type: "source",
+          status: "active",
+          modes: ["roleplay"],
+          scope: { chatId: "chat-a", chatIds: ["chat-a"] },
+          tags: ["imported_chat_messages"],
+          keywords: [],
+          links: [],
+          provenance: { kind: "chat_transcript", sourceId: "chat-a", entryId: "route-story" },
+          sections: {
+            source: {
+              text: storyText,
+              updatedAt: "2026-07-17T00:00:00.000Z",
+              evidence: ["chat:chat-a", "message_range:1-4"],
+            },
+          },
+        });
+        // createNote drops these fields, as it drops extractionFingerprint; updateNote stamps them.
+        await storageService.storage.updateNote("source_route_story", {
+          storyTime: { start: { date: "Spring 3", time: "dawn" }, origin: "world_state" },
+          storyTimeScan: {
+            sourceHash: storyHash,
+            jumps: [{ quote: "Three weeks later", amount: 3, unit: "week" }],
+          },
+        });
+        await storageService.storage.updateNote("world_route_fixture", {
+          storyTime: { start: { date: "First of Frostmonth" }, origin: "manual" },
+        });
+        // Those writes skip the routes, so rebuild the recall index they mark stale.
+        const storyRebuild = await app.inject({ method: "POST", url: "/api/long-term-memory/rebuild", headers });
+        assert.equal(storyRebuild.statusCode, 200, storyRebuild.body);
+        // The note editor types a date on a piece, clears it, and removes one time jump by its index and quote.
+        const editText = "Mara waits. Two days later the bell rings. A week on, snow.";
+        await storageService.storage.createNote({
+          id: "source_route_story_edit",
+          title: "Imported chat messages",
+          type: "source",
+          status: "active",
+          modes: ["roleplay"],
+          scope: { chatId: "chat-a", chatIds: ["chat-a"] },
+          tags: ["imported_chat_messages"],
+          keywords: [],
+          links: [],
+          provenance: { kind: "chat_transcript", sourceId: "chat-a", entryId: "route-story-edit" },
+          sections: {
+            source: {
+              text: editText,
+              updatedAt: "2026-07-17T00:00:00.000Z",
+              evidence: ["chat:chat-a", "message_range:5-6"],
+            },
+          },
+        });
+        await storageService.storage.updateNote("source_route_story_edit", {
+          storyTimeScan: {
+            sourceHash: textHashForLtmSourceMaterial({ sourceText: editText }),
+            jumps: [
+              { quote: "Two days later", amount: 2, unit: "day" },
+              { quote: "A week on", amount: 1, unit: "week" },
+            ],
+          },
+        });
+        const patchStory = (payload: object) =>
+          app.inject({
+            method: "PATCH",
+            url: "/api/long-term-memory/notes/source_route_story_edit",
+            headers,
+            payload,
+          });
+        const automatedDate = await patchStory({ storyTime: { start: { date: "Day 2" }, origin: "world_state" } });
+        assert.equal(automatedDate.statusCode, 400, "only a typed date can be set by hand");
+        const typedDate = await patchStory({ storyTime: { start: { date: "Midwinter" }, origin: "manual" } });
+        assert.equal(typedDate.statusCode, 200, typedDate.body);
+        assert.deepEqual(typedDate.json().note.storyTime, { start: { date: "Midwinter" }, origin: "manual" });
+        const storyDate = (id: string) =>
+          app.inject({ method: "GET", url: `/api/long-term-memory/notes/${id}/story-date`, headers });
+        const shownDate = await storyDate("source_route_story_edit");
+        assert.equal(shownDate.statusCode, 200, shownDate.body);
+        assert.deepEqual(shownDate.json(), {
+          text: "Midwinter",
+          source: "manual",
+          typed: { start: { date: "Midwinter" }, origin: "manual" },
+        });
+        assert.equal((await storyDate("source_route_story_missing")).statusCode, 404);
+        const clearedDate = await patchStory({ storyTime: null });
+        assert.equal(clearedDate.statusCode, 200, clearedDate.body);
+        assert.equal((await storageService.storage.getNote("source_route_story_edit"))?.storyTime, undefined);
+        const staleJump = await patchStory({ removeStoryTimeJump: { index: 0, quote: "A week on" } });
+        assert.equal(staleJump.statusCode, 409, staleJump.body);
+        assert.equal(staleJump.json().code, "ltm_story_time_jump_changed");
+        const removedJump = await patchStory({ removeStoryTimeJump: { index: 0, quote: "Two days later" } });
+        assert.equal(removedJump.statusCode, 200, removedJump.body);
+        assert.deepEqual(
+          (await storageService.storage.getNote("source_route_story_edit"))?.storyTimeScan?.jumps.map(
+            (entry: any) => entry.quote,
+          ),
+          ["A week on"],
+        );
+        // Find story dates: the scope counts each chat's pieces, and an empty apply is refused.
+        const storyScope = await app.inject({ method: "GET", url: "/api/long-term-memory/story-dates/scope", headers });
+        assert.equal(storyScope.statusCode, 200, storyScope.body);
+        assert.deepEqual(
+          storyScope.json().chats.find((entry: any) => entry.chatId === "chat-a"),
+          { chatId: "chat-a", dated: 1, checked: 1, notChecked: 0 },
+        );
+        const badApply = await app.inject({
+          method: "POST",
+          url: "/api/long-term-memory/story-dates/apply",
+          headers,
+          payload: { rows: [] },
+        });
+        assert.equal(badApply.statusCode, 400, badApply.body);
+        // Preview needs a model connection; without one it says so and calls nothing.
+        const callsBeforePreview = modelCalls;
+        noModelConnection = true;
+        const noConnection = await app.inject({
+          method: "POST",
+          url: "/api/long-term-memory/story-dates/preview",
+          headers,
+          payload: {},
+        });
+        noModelConnection = false;
+        assert.equal(noConnection.statusCode, 400, noConnection.body);
+        assert.equal(noConnection.json().code, "ltm_model_configuration");
+        const storyPreview = await app.inject({
+          method: "POST",
+          url: "/api/long-term-memory/story-dates/preview",
+          headers,
+          payload: {},
+        });
+        // Every piece here is already dated or checked, so the preview has nothing to send.
+        assert.equal(storyPreview.statusCode, 200, storyPreview.body);
+        assert.deepEqual(
+          [
+            storyPreview.json().total,
+            storyPreview.json().checked,
+            storyPreview.json().pieces,
+            storyPreview.json().next,
+          ],
+          [2, 0, [], null],
+        );
+        assert.equal(modelCalls, callsBeforePreview);
+        // The story timeline answers for every memory in one request: the date text, the chat and the message order of
+        // the piece the position came from.
+        await storageService.storage.createNote({
+          id: "source_route_story_b",
+          title: "Imported chat messages",
+          type: "source",
+          status: "active",
+          modes: ["roleplay"],
+          scope: { chatId: "chat-b", chatIds: ["chat-b"] },
+          tags: ["imported_chat_messages"],
+          keywords: [],
+          links: [],
+          provenance: { kind: "chat_transcript", sourceId: "chat-b", entryId: "route-story-b" },
+          sections: {
+            source: {
+              text: "Orin counts the stars.",
+              updatedAt: "2026-07-17T00:00:00.000Z",
+              evidence: ["chat:chat-b", "message_range:1-2"],
+            },
+          },
+        });
+        await storageService.storage.updateNote("source_route_story_b", {
+          storyTime: { start: { date: "Day Zero" }, origin: "world_state" },
+        });
+        // createNote rewrites contributions as manual ones, so projectNote stamps the source contribution.
+        for (const [id, chatId, sourceNoteId, text] of [
+          ["world_route_timeline_a", "chat-a", "source_route_story_edit", "Orin keeps the observatory ledger."],
+          ["world_route_timeline_b", "chat-b", "source_route_story_b", "Brant guards the archive door at night."],
+          ["world_route_timeline_undated", "chat-a", undefined, "The harbor bell rings at noon."],
+        ] as const) {
+          await storageService.storage.createNote({
+            id,
+            title: id,
+            type: "world",
+            status: "active",
+            modes: ["roleplay"],
+            scope: { chatId, chatIds: [chatId] },
+            tags: [],
+            keywords: [],
+            links: [],
+            sections: { facts: { text, updatedAt: "2026-07-17T00:00:00.000Z" } },
+          });
+          if (sourceNoteId)
+            await storageService.storage.projectNote(id, "world", (current: any) => ({
+              ...current,
+              sections: {
+                facts: {
+                  ...current.sections.facts,
+                  contributions: [
+                    {
+                      owner: "source",
+                      sourceNoteId,
+                      sourceHash: "a".repeat(64),
+                      text,
+                      updatedAt: "2026-07-17T00:00:00.000Z",
+                    },
+                  ],
+                },
+              },
+            }));
+        }
+        // Those writes skip the routes, so rebuild the recall index they mark stale.
+        assert.equal(
+          (await app.inject({ method: "POST", url: "/api/long-term-memory/rebuild", headers })).statusCode,
+          200,
+        );
+        const timelineUrl = "/api/long-term-memory/notes/story-timeline";
+        const timeline = await app.inject({ method: "GET", url: timelineUrl, headers });
+        assert.equal(timeline.statusCode, 200, timeline.body);
+        assert.deepEqual(
+          timeline
+            .json()
+            .map((entry: any) => entry.id)
+            .sort(),
+          (await storageService.storage.listNotes()).map((note) => note.id).sort(),
+          "one entry per memory",
+        );
+        const timelineById = new Map<string, any>(timeline.json().map((entry: any) => [entry.id, entry]));
+        // Order follows message order within a chat: the piece at messages 1-4 sorts before the one at 5-6.
+        assert.deepEqual(timelineById.get("source_route_story"), {
+          id: "source_route_story",
+          text: "Spring 3, dawn",
+          source: "world_state",
+          chatId: "chat-a",
+          order: [4, 1],
+        });
+        assert.deepEqual(timelineById.get("source_route_story_edit"), {
+          id: "source_route_story_edit",
+          text: "Spring 3",
+          end: "7 days after Spring 3",
+          source: "counted",
+          chatId: "chat-a",
+          order: [6, 1],
+        });
+        // A memory is placed by the newest piece it came from, and a second chat carries its own chat id.
+        assert.deepEqual(timelineById.get("world_route_timeline_a"), {
+          id: "world_route_timeline_a",
+          text: "7 days after Spring 3",
+          source: "counted",
+          asOf: true,
+          chatId: "chat-a",
+          order: [6, 1],
+        });
+        assert.deepEqual(timelineById.get("world_route_timeline_b"), {
+          id: "world_route_timeline_b",
+          text: "Day Zero",
+          source: "world_state",
+          asOf: true,
+          chatId: "chat-b",
+          order: [2, 1],
+        });
+        // A date typed on a memory has a text but no chat piece, so no order; an undated memory has neither.
+        assert.deepEqual(timelineById.get("world_route_fixture"), {
+          id: "world_route_fixture",
+          text: "First of Frostmonth",
+          source: "manual",
+          typed: { start: { date: "First of Frostmonth" }, origin: "manual" },
+        });
+        assert.deepEqual(timelineById.get("world_route_timeline_undated"), {
+          id: "world_route_timeline_undated",
+          source: "unknown",
+        });
+        // The notes list's filters pick the same memories, and a page is not a timeline filter.
+        const chatBNotes = await app.inject({
+          method: "GET",
+          url: "/api/long-term-memory/notes?scopeChatIds=chat-b",
+          headers,
+        });
+        const chatBTimeline = await app.inject({ method: "GET", url: `${timelineUrl}?scopeChatIds=chat-b`, headers });
+        assert.equal(chatBTimeline.statusCode, 200, chatBTimeline.body);
+        const chatBIds = chatBNotes.json().map((note: any) => note.id);
+        assert.ok(
+          chatBIds.includes("world_route_timeline_b") && chatBIds.length < timelineById.size,
+          "a filtered list",
+        );
+        assert.deepEqual(
+          chatBTimeline
+            .json()
+            .map((entry: any) => entry.id)
+            .sort(),
+          [...chatBIds].sort(),
+        );
+        assert.equal((await app.inject({ method: "GET", url: `${timelineUrl}?limit=5`, headers })).statusCode, 400);
         const backupDraft = await storageService.drafts.createDraft({
           source: { sourceNoteId: "source_route_review", chatId: "chat-a" },
           scope: { chatId: "chat-a", chatIds: ["chat-a"] },
@@ -749,6 +1046,7 @@ async function main(routeScenario: RouteScenario) {
       assert.deepEqual((await chatMemoriesFor("chat-a")).json(), {
         chatMemories: null,
         readFrom: "messages",
+        readFromOverride: null,
         reading: false,
         hidden: null,
       });
@@ -756,13 +1054,65 @@ async function main(routeScenario: RouteScenario) {
       assert.deepEqual((await chatMemoriesFor("chat-b")).json(), {
         chatMemories: "review",
         readFrom: "summaries",
+        readFromOverride: "summaries",
         reading: false,
         hidden: null,
+      });
+      // The global "Read from" is what a chat with no choice reads; a stored choice still wins.
+      const savedReadFrom = await app.inject({
+        method: "PUT",
+        url: "/api/long-term-memory/extraction-settings",
+        headers,
+        payload: { autoImportReadFrom: "summaries" },
+      });
+      assert.equal(savedReadFrom.statusCode, 200);
+      assert.equal(savedReadFrom.json().autoImportReadFrom, "summaries", "the global Read from round-trips");
+      assert.equal(
+        (await app.inject({ method: "GET", url: "/api/long-term-memory/extraction-settings", headers })).json()
+          .autoImportReadFrom,
+        "summaries",
+      );
+      assert.deepEqual((await chatMemoriesFor("chat-a")).json(), {
+        chatMemories: null,
+        readFrom: "summaries",
+        readFromOverride: null,
+        reading: false,
+        hidden: null,
+      });
+      const chatAMetadata = chats[0].metadata;
+      chats[0].metadata = { longTermMemoryChatReadFrom: "bogus" };
+      assert.deepEqual(
+        (await chatMemoriesFor("chat-a")).json(),
+        { chatMemories: null, readFrom: "summaries", readFromOverride: null, reading: false, hidden: null },
+        "an invalid stored Read from follows the global default",
+      );
+      chats[0].metadata = chatAMetadata;
+      chats[1].metadata = { longTermMemoryChatReadFrom: "messages" };
+      const ownChoice = (await chatMemoriesFor("chat-b")).json();
+      assert.equal(ownChoice.readFrom, "messages", "a chat's own choice beats the global one");
+      assert.equal(ownChoice.readFromOverride, "messages");
+      assert.equal(
+        (
+          await app.inject({
+            method: "PUT",
+            url: "/api/long-term-memory/extraction-settings",
+            headers,
+            payload: { autoImportReadFrom: "everything" },
+          })
+        ).statusCode,
+        400,
+        "an unknown Read from is refused",
+      );
+      await app.inject({
+        method: "PUT",
+        url: "/api/long-term-memory/extraction-settings",
+        headers,
+        payload: { autoImportReadFrom: "messages" },
       });
       chats[1].metadata = JSON.stringify({ longTermMemoryChatMemories: "everything" });
       assert.deepEqual(
         (await chatMemoriesFor("chat-b")).json(),
-        { chatMemories: null, readFrom: "messages", reading: false, hidden: null },
+        { chatMemories: null, readFrom: "messages", readFromOverride: null, reading: false, hidden: null },
         "an unknown stored choice reads as the global default",
       );
       chats[1].metadata = {};
@@ -1273,7 +1623,7 @@ async function main(routeScenario: RouteScenario) {
         url: "/api/long-term-memory/status",
         headers,
       });
-      assert.equal(rebuiltStatus.json().indexes.chunkFormatVersion, 6);
+      assert.equal(rebuiltStatus.json().indexes.chunkFormatVersion, 8);
       assert.ok(
         Number.isInteger(rebuiltStatus.json().indexes.averageMemoryTokens) &&
           rebuiltStatus.json().indexes.averageMemoryTokens >= 1,
@@ -6228,7 +6578,15 @@ async function main(routeScenario: RouteScenario) {
       assert.equal(backupPreview.json().incoming.rejectedSuggestions, expectedRejectedCount);
       assert.equal(backupPreview.json().current.rejectedSuggestions, expectedRejectedCount);
       const replacement = backup.json();
-      replacement.notes = replacement.notes.filter((note: any) => note.id === "world_route_fixture");
+      const storyNoteIds = routeScenario === "backup" ? ["world_route_fixture", "source_route_story"] : [];
+      const exportedStoryNotes = storyNoteIds.map((id) => replacement.notes.find((note: any) => note.id === id));
+      if (routeScenario === "backup") {
+        assert.equal(exportedStoryNotes[0]?.storyTime?.origin, "manual", "the export keeps a typed date");
+        assert.equal(exportedStoryNotes[1]?.storyTimeScan?.jumps[0]?.unit, "week", "the export keeps a piece's scan");
+      }
+      replacement.notes = replacement.notes.filter(
+        (note: any) => note.id === "world_route_fixture" || storyNoteIds.includes(note.id),
+      );
       const imported = await app.inject({
         method: "POST",
         url: "/api/long-term-memory/backup/import",
@@ -6236,6 +6594,14 @@ async function main(routeScenario: RouteScenario) {
         payload: replacement,
       });
       assert.equal(imported.statusCode, 200, imported.body);
+      for (const exported of exportedStoryNotes) {
+        const restored = await storageService.storage.getNote(exported.id);
+        assert.deepEqual(
+          { storyTime: restored?.storyTime, storyTimeScan: restored?.storyTimeScan },
+          { storyTime: exported.storyTime, storyTimeScan: exported.storyTimeScan },
+          `${exported.id} keeps its story date through a backup`,
+        );
+      }
       assert.equal(
         (await storageService.storage.listNotes()).some((note: any) => note.id === "world_route_fixture"),
         true,
@@ -6863,6 +7229,93 @@ async function main(routeScenario: RouteScenario) {
             JSON.stringify({ chatId: "chat-persona-a", chatIds: ["chat-persona-a"] }),
         ),
       );
+      // Issue #2495: a memory a read dropped counts in the Review count, and the kept memories still apply.
+      // Runs last because it adds notes and rejected suggestions to the shared vault.
+      {
+        const { processLongTermMemorySourceBatch } =
+          await import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/extraction/source-processing.ts");
+        const { ltmRejectedSuggestionsPath } =
+          await import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/paths.ts");
+        const readWithDrop = async (name: string, droppedText: string, applyLowRisk: boolean) => {
+          const note = await storageService.storage.createNote({
+            id: `source_dropped_count_${name}`,
+            title: `Dropped count ${name}`,
+            type: "source",
+            status: "active",
+            modes: ["roleplay"],
+            scope: { chatId: `chat-dropped-${name}`, chatIds: [`chat-dropped-${name}`] },
+            tags: ["source_summary"],
+            keywords: [],
+            links: [],
+            provenance: { kind: "chat_summary", sourceId: `chat-dropped-${name}`, entryId: `summary-dropped-${name}` },
+            sections: { source: { text: "Nadia gave Damo the closing slot.", updatedAt: "2026-07-17T00:00:00.000Z" } },
+          });
+          const unit = {
+            bucket: "timeline_event",
+            subjectId: `closing_slot_${name}`,
+            sectionKey: "event",
+            text: "Nadia gave Damo the closing slot.",
+            claimKind: "change",
+            importance: "major",
+            evidence: [`source_note:${note.id}`],
+            confidence: 0.95,
+            salience: 0.9,
+            status: "active",
+            links: [{ target: note.id, relation: "extracted_from" }],
+          };
+          // A subject ID with nothing to normalize is invalid_evidence_unit_format; placeholder text is not a memory.
+          const droppedUnit =
+            droppedText === "None."
+              ? { ...unit, subjectId: `nothing_new_${name}`, text: droppedText }
+              : { ...unit, subjectId: "???", text: droppedText };
+          const [result] = await processLongTermMemorySourceBatch({
+            languageModel: {
+              chatComplete: async () => ({
+                content: JSON.stringify({ summary: "One event.", units: [unit, droppedUnit] }),
+                finishReason: "stop",
+              }),
+            } as any,
+            operationId: `10000000-0000-4000-8000-0000000024${applyLowRisk ? "95" : "96"}`,
+            applyLowRisk,
+            chatId: `chat-dropped-${name}`,
+            items: [{ sourceId: note.id, title: note.title!, note, created: false, extractionMode: "roleplay" }],
+            signal: new AbortController().signal,
+            concurrency: 1,
+            root: storageService.root,
+          });
+          return result!;
+        };
+        const get = async (url: string) => {
+          const response = await app.inject({ method: "GET", url: `/api/long-term-memory/${url}`, headers });
+          assert.equal(response.statusCode, 200, response.body);
+          return response.json();
+        };
+        const countFor = (name: string) => get(`drafts/pending-count?chatId=chat-dropped-${name}`);
+        const droppedCodes = async (name: string) =>
+          (await get(`rejected-suggestions?sourceNoteId=source_dropped_count_${name}`)).suggestions.map(
+            (item: any) => item.candidate.validatorCode,
+          );
+
+        const applied = await readWithDrop("applied", "Willow booked the van.", true);
+        assert.equal(applied.draft?.status, "auto_applied", JSON.stringify(applied));
+        assert.equal(applied.appliedMutationIds!.length > 0, true, "the kept memory still applies");
+        assert.deepEqual(await droppedCodes("applied"), ["invalid_evidence_unit_format"]);
+        assert.deepEqual(await countFor("applied"), { count: 1, mutations: 1 });
+
+        const placeholder = await readWithDrop("placeholder", "None.", true);
+        assert.equal(placeholder.draft?.status, "auto_applied", JSON.stringify(placeholder));
+        assert.deepEqual(await droppedCodes("placeholder"), ["placeholder_text"]);
+        assert.deepEqual(await countFor("placeholder"), { count: 0, mutations: 0 });
+
+        // A source with a pending draft and a dropped memory is one source, with both memories waiting.
+        const pending = await readWithDrop("pending", "Willow booked the van.", false);
+        assert.equal(pending.draft?.status, "pending", JSON.stringify(pending));
+        assert.deepEqual(await countFor("pending"), { count: 1, mutations: pending.draft!.mutations.length + 1 });
+
+        // An unreadable rejected-suggestion list must not hide the drafts that are waiting.
+        await writeFile(ltmRejectedSuggestionsPath(storageService.root), "{}");
+        assert.deepEqual(await countFor("pending"), { count: 1, mutations: pending.draft!.mutations.length });
+      }
       await cleanup();
       cleanup = undefined;
       assert.equal(

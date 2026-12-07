@@ -1,4 +1,8 @@
 {
+  "ui.slurp.wardrobe.openEngineCard": "Marinara에서 옷장 열기",
+  "ui.slurp.wardrobe.followChat": "채팅의 옷장 설정 따르기",
+  "ui.slurp.wardrobe.noChat": "Slurp에서 의상 선택",
+  "ui.slurp.wardrobe.chatUnavailable": "연결된 채팅을 사용할 수 없음",
   "capabilities.actions.backToAgents": "에이전트로 돌아가기",
   "capabilities.actions.close": "닫기",
   "capabilities.actions.tryAgain": "재시도",
@@ -3074,6 +3078,8 @@
   "ui.slurp.profile.offer.ppv": "채팅의 잠긴 사진은 개당 {{count}} <coin/>입니다.",
   "ui.slurp.settings.messaging.pauseFollowUpsUntilReply": "답장이 없으면 한 번만 먼저 연락",
   "ui.slurp.settings.messaging.pauseFollowUpsUntilReplyDetail": "크리에이터는 먼저 한 번 메시지를 보낸 뒤, 당신이 실제로 답장할 때까지 다시 먼저 메시지를 보내지 않습니다. 당신의 메시지에 대한 답장과, 크리에이터가 이미 약속한 것(약속, 알림, 완료된 커미션)은 그대로 도착합니다.",
+  "ui.slurp.settings.messaging.pauseCreatorDms": "크리에이터 DM 일시 중지",
+  "ui.slurp.settings.messaging.pauseCreatorDmsDetail": "이 설정이 켜져 있는 동안에는 크리에이터가 먼저 메시지를 보내지 않습니다. 예를 들어 Slurp 밖에서 크리에이터와 롤플레이할 때 사용하세요. 요청하지 않은 메시지는 나중에 보내지 않고 버려집니다. 당신의 메시지에 대한 답장은 그대로 도착하고, 크리에이터가 이미 약속한 것(약속, 알림)은 이 설정을 끌 때까지 기다립니다.",
   "ui.slurp.settings.messaging.bubbleLimit": "답장당 최대 메시지 수",
   "ui.slurp.settings.messaging.bubbleLimitDetail": "한 답장이 나뉘어 보낼 수 있는 최대 메시지 수로, 실제 사람이 문자를 보내는 방식과 같습니다. 답장은 이보다 적게 나뉠 수 있으며, 짧거나 지치거나 긴장된 답장은 그렇습니다. 1로 설정하면 항상 메시지 하나만 받습니다.",
   "ui.slurp.settings.messaging.clearHint": "대화 하나를 비우려면 열어서 ⋮ › 대화 지우기를 선택하세요.",
@@ -4098,5 +4104,16 @@
   "ui.slurp.settings.looks.none": "아직 외모 없음",
   "ui.slurp.settings.looks.detail": "Slurp가 체크한 크리에이터의 외모를 카드에서 다시 작성합니다. Stage 외모는 다시 Stage 외모로 저장됩니다. 체크하지 않은 크리에이터는 외모를 유지합니다.",
   "ui.slurp.settings.looks.cost": "크리에이터당 AI 호출 1회.",
-  "ui.slurp.settings.looks.run_other": "외모 {{count}}개 새로고침"
+  "ui.slurp.settings.looks.run_other": "외모 {{count}}개 새로고침",
+  "ui.slurp.settings.generationHours.title": "백그라운드 생성 시간",
+  "ui.slurp.settings.generationHours.detail": "자동 텍스트 및 이미지 생성이 이 시간에만 실행됩니다. 직접 시작한 작업은 언제든지 실행할 수 있습니다.",
+  "ui.slurp.settings.generationHours.ranges": "매일 반복되는 시간대",
+  "ui.slurp.settings.generationHours.zone": "엔진 시간대: {{timeZone}}",
+  "ui.slurp.settings.generationHours.range": "시간 구간 {{number}}",
+  "ui.slurp.settings.generationHours.start": "시작",
+  "ui.slurp.settings.generationHours.end": "종료",
+  "ui.slurp.settings.generationHours.removeRange": "시간 구간 {{number}} 삭제",
+  "ui.slurp.settings.generationHours.invalid": "서로 다른 시작 시간과 종료 시간을 입력하세요.",
+  "ui.slurp.settings.generationHours.add": "시간 구간 추가",
+  "ui.slurp.settings.generationHours.apply": "이 시간 사용"
 }

@@ -90,11 +90,24 @@ const PERMANENT_FAILURE_CODES = new Set([
   "authentication_error",
   "billing_hard_limit",
   "insufficient_quota",
+  "model_unavailable",
   "quota_exceeded",
 ]);
 const SAFE_ERROR_CODE = /^[a-z][a-z0-9_.-]{0,119}$/u;
 
+// Providers report a wrong model name by code or only in the message. A bare 404 can be a wrong base URL, so the
+// status alone does not count.
+function modelUnavailable(error: unknown) {
+  if (!error || typeof error !== "object") return false;
+  const { code, message } = error as { code?: unknown; message?: unknown };
+  return (
+    code === "model_not_found" ||
+    (typeof message === "string" && /no available channel for model|model .* (not found|does not exist)/i.test(message))
+  );
+}
+
 function failureCode(error: unknown, stage: "extract" | "finalize") {
+  if (modelUnavailable(error)) return "model_unavailable";
   const code =
     error instanceof LtmServiceError
       ? error.code
@@ -155,7 +168,8 @@ function canMarkCurrent(prepared: PreparedSource) {
         prepared.outcome.droppedCandidates.every((item) => item.validatorCode === "placeholder_text"))
     );
   // A finished run that kept some candidates is done: extracting the same text again only replaces its draft with
-  // another attempt, so its dropped candidates wait in Review instead. Past the detail cap Review cannot list them all.
+  // another attempt. Its dropped candidates are stored as rejected suggestions, which Review lists and counts, while
+  // the draft with the kept ones may still apply on its own. Past the detail cap Review cannot list them all.
   return prepared.outcome.state === "partial_success" && !prepared.outcome.droppedCandidateDetailsTruncated;
 }
 function deterministicUuid(seed: string) {
@@ -257,6 +271,11 @@ export async function prepareLongTermMemorySource(options: PrepareOptions): Prom
   }
   if (!options.languageModel)
     throw new LtmServiceError("No language model available for source note extraction", 400, "ltm_model_configuration");
+  // Earlier pieces' characters may still wait in Review, so they join the vault's for this piece's names: a first name
+  // then relates to the one full name it is part of (two fail closed) instead of creating a character of its own.
+  const listedSubjects = options.previousPiece
+    ? [...options.previousPiece.characters, ...options.previousPiece.relationships]
+    : [];
   const result = await extractLongTermMemoryFromSourceNote({
     noteId: options.sourceNote.id,
     languageModel: options.languageModel,
@@ -269,7 +288,20 @@ export async function prepareLongTermMemorySource(options: PrepareOptions): Prom
     signal: options.signal,
     root: options.root,
     chatId: options.chatId,
-    trustedSubjectCatalog: await loadTrustedLtmSubjectCatalog(scope, options.root),
+    trustedSubjectCatalog: await loadTrustedLtmSubjectCatalog(
+      scope,
+      options.root,
+      listedSubjects.length
+        ? [
+            ...new Map(
+              [...(await new LongTermMemoryStorage(options.root).listNotes()), ...listedSubjects].map((note) => [
+                note.id,
+                note,
+              ]),
+            ).values(),
+          ]
+        : undefined,
+    ),
     previousPiece: options.previousPiece,
   });
   throwIfAborted(options.signal);
@@ -306,28 +338,47 @@ async function batchCandidateNotes(
   return [...candidates.values()];
 }
 
+/** Listed threads carry their whole text, so fewer are listed than characters or relationships. */
+const LISTED_THREAD_LIMIT = 20;
+
 /**
- * The events and still-open threads the previous chat piece extracted, found by their link back to its source note.
+ * The events the previous chat piece extracted, and the still-open threads, characters and relationships every
+ * earlier piece (`chainSourceIds`) extracted, found by their link back to the piece's source note, so a later piece can
+ * close a thread any earlier piece opened. A thread an earlier piece resolved, even in a pending draft, is not active.
  * Only notes this piece may link to or update are listed, so a listed id never fails scope resolution.
- * ponytail: the list is not capped; each piece's own output keeps it small. Cap per kind if a chat ever grows it.
+ * ponytail: events are not capped; one piece's output keeps them small. Threads are listed whole, so only the newest
+ * LISTED_THREAD_LIMIT are returned; an older open thread is not offered for closing. To offer more, list older
+ * threads by title only. Characters and relationships accumulate over the chain and are all returned, because identity
+ * matching needs every one to keep a shared first name unmatched; the prompt lists the newest LISTED_MEMORY_LIMIT of
+ * each kind. World and tone memories are returned for existingWorld and existingTone, which cap them with the vault's.
+ * Like a listed thread or event, a pending character a later piece updates must be approved before that update.
  */
 async function previousPieceContext(
   previous: NonNullable<ImportedSourceItem["previousPiece"]>,
+  chainSourceIds: ReadonlySet<string>,
   scope: LtmScope,
   storage: LongTermMemoryStorage,
   overlay: ReadonlyMap<string, LtmNote>,
   committedNotes: BatchCommittedNotes,
 ): Promise<LtmPreviousPieceContext> {
-  const fromPrevious = (await batchCandidateNotes(storage, overlay, committedNotes)).filter(
-    (note) =>
-      note.status === "active" &&
-      canUpdateLtmScopedTarget(note.scope, scope) &&
-      note.links.some((link) => link.relation === "extracted_from" && link.target === previous.sourceNoteId),
+  const usable = (await batchCandidateNotes(storage, overlay, committedNotes)).filter(
+    (note) => note.status === "active" && canUpdateLtmScopedTarget(note.scope, scope),
   );
+  const extractedFrom = (note: LtmNote, sourceIds: ReadonlySet<string>) =>
+    note.links.some((link) => link.relation === "extracted_from" && sourceIds.has(link.target));
+  const fromPrevious = usable.filter((note) => extractedFrom(note, new Set([previous.sourceNoteId])));
+  const newestFromChain = (type: "character" | "relationship" | "thread" | "world" | "tone") =>
+    usable
+      .filter((note) => note.type === type && extractedFrom(note, chainSourceIds))
+      .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt) || left.id.localeCompare(right.id));
   return {
     tail: previous.tail,
     events: fromPrevious.filter((note) => note.type === "timeline_event"),
-    threads: fromPrevious.filter((note) => note.type === "thread"),
+    threads: newestFromChain("thread").slice(0, LISTED_THREAD_LIMIT),
+    characters: newestFromChain("character"),
+    relationships: newestFromChain("relationship"),
+    world: newestFromChain("world"),
+    tone: newestFromChain("tone"),
   };
 }
 
@@ -441,9 +492,10 @@ async function commitPreparedLongTermMemorySource(
     // A background read of unchanged text that keeps far fewer memories than the last read of it is more likely a
     // model slip than a better reading: it waits in Review, and the last read's draft stays if it is still waiting.
     const sourceHash = sourceHashForEvidenceUnitExtraction(prepared.sourceNote);
-    const lastRead = (await options.earlierDrafts?.())?.find(
-      (draft) => draft.source.sourceNoteId === prepared.sourceNote.id && draft.source.sourceHash === sourceHash,
-    );
+    const readsThisText = (draft: LtmExtractionDraft) =>
+      draft.source.sourceNoteId === prepared.sourceNote.id && draft.source.sourceHash === sourceHash;
+    const passedDrafts = await options.earlierDrafts?.();
+    const lastRead = passedDrafts?.find(readsThisText);
     // Units that match memories already saved are deduplicated, not kept, so a re-read of applied text counts them.
     const found = (counts?: LtmExtractionAccounting) => (counts?.keptUnits ?? 0) + (counts?.deduplications ?? 0);
     const lastFound = found(lastRead?.accounting);
@@ -454,6 +506,19 @@ async function commitPreparedLongTermMemorySource(
         prepared.sourceNote.id,
         found(accounting),
         lastFound,
+      );
+    // A reworded memory passes the duplicate match, so once a read of this text was applied, a later read that creates
+    // notes waits in Review. Any applied read counts: the newest may itself still be waiting. Drafts are listed here
+    // when the caller passed none, which covers Re-extract.
+    // A partly applied draft stays pending, and a later read supersedes it, so its applied mutation ids count too.
+    // ponytail: finished drafts expire (persistence/retention.ts), after which a re-read applies again. To hold for
+    // longer, record on the source note which text was applied.
+    const rereadOfApplied =
+      response.mutations.some((mutation) => mutation.kind === "create_note") &&
+      (passedDrafts ?? (await new LongTermMemoryDraftStore(options.root).listDrafts())).some(
+        (draft) =>
+          readsThisText(draft) &&
+          (draft.status === "accepted" || draft.status === "auto_applied" || Boolean(draft.appliedMutationIds?.length)),
       );
     const draft = await finalizeLongTermMemoryExtractionDraft(
       {
@@ -467,7 +532,7 @@ async function commitPreparedLongTermMemorySource(
         diagnostics,
         outcome,
         accounting,
-        reviewRequired: reviewRequired || fallsShort,
+        reviewRequired: reviewRequired || fallsShort || rereadOfApplied,
         ...(fallsShort && lastRead?.status === "pending" ? { keepPendingDraftId: lastRead.id } : {}),
         chatId: prepared.chatId,
         afterWrite: (draft, superseded) => addRejectedSuggestions(draft, options.root, superseded),
@@ -548,15 +613,19 @@ function failed(
   error: unknown,
   isCancelled: boolean,
   prepared?: PreparedSource,
+  modelName?: string,
 ): LtmImportedSourceResult {
   // An unexpected failure's message can carry file paths or library internals, so it stays in the server log.
   const unexpected = !isCancelled && !(error instanceof LtmServiceError);
   if (unexpected) logger.error(error, "[ltm] Failed to %s imported source %s", stage, item.sourceId);
-  const message = unexpected
-      ? `Failed to ${stage} imported source. Details are in the server log.`
-      : error instanceof Error
-        ? error.message
-        : `Failed to ${stage} imported source`,
+  const message =
+      !isCancelled && failureCode(error, stage) === "model_unavailable"
+        ? `The connection does not serve the extraction model${modelName ? ` "${modelName}"` : ""}. Check the model name.`
+        : unexpected
+          ? `Failed to ${stage} imported source. Details are in the server log.`
+          : error instanceof Error
+            ? error.message
+            : `Failed to ${stage} imported source`,
     base = {
       sourceId: item.sourceId,
       title: item.title,
@@ -679,14 +748,33 @@ export async function processLongTermMemorySourceBatch(options: {
     const before = item.previousPiece ? indexBySourceNote.get(item.previousPiece.sourceNoteId) : undefined;
     if (before !== undefined && before !== index && !followers.has(before)) followers.set(before, index);
   });
+  // The source notes of every earlier piece of an item's chat in this batch, back to the first or to one an earlier
+  // import read.
+  const chainSourceIds = (item: ImportedSourceItem) => {
+    const ids = new Set<string>();
+    for (
+      let previous = item.previousPiece;
+      previous && !ids.has(previous.sourceNoteId);
+      previous = options.items[indexBySourceNote.get(previous.sourceNoteId) ?? -1]?.previousPiece
+    )
+      ids.add(previous.sourceNoteId);
+    return ids;
+  };
   const followerIndexes = new Set(followers.values());
   const heads = options.items.flatMap((_, index) => (followerIndexes.has(index) ? [] : [index]));
   let next = 0;
+  // A permanent failure fails every later model call the same way, so no new item starts, not even a deterministic one
+  // (#2497). Items already running finish; the rest get no result.
+  let stopped = false;
   try {
     await Promise.all(
       Array.from({ length: Math.min(Math.max(options.concurrency, 1), heads.length) }, async () => {
-        while (next < heads.length) {
-          for (let index: number | undefined = heads[next++]; index !== undefined; index = followers.get(index)) {
+        while (!stopped && next < heads.length) {
+          for (
+            let index: number | undefined = heads[next++];
+            index !== undefined && !stopped;
+            index = followers.get(index)
+          ) {
             const item = options.items[index]!,
               directGameMode = Boolean(item.deterministicSourceText);
             try {
@@ -709,6 +797,7 @@ export async function processLongTermMemorySourceBatch(options: {
                 previousPiece: item.previousPiece
                   ? await previousPieceContext(
                       item.previousPiece,
+                      chainSourceIds(item),
                       item.note.destinationScope ?? item.note.scope,
                       storage,
                       overlay,
@@ -718,6 +807,9 @@ export async function processLongTermMemorySourceBatch(options: {
               });
               outcomes[index] = { state: "prepared", item, prepared };
             } catch (error) {
+              const isCancelled = cancelled(error, options.signal);
+              // A cancelled import still runs every item, so each one reports as cancelled.
+              stopped ||= !isCancelled && PERMANENT_FAILURE_CODES.has(failureCode(error, "extract"));
               outcomes[index] = {
                 state: "failed",
                 result: failed(
@@ -725,7 +817,9 @@ export async function processLongTermMemorySourceBatch(options: {
                   directGameMode ? "deterministic" : "llm",
                   "extract",
                   error,
-                  cancelled(error, options.signal),
+                  isCancelled,
+                  undefined,
+                  options.languageModel?.model,
                 ),
               };
             }

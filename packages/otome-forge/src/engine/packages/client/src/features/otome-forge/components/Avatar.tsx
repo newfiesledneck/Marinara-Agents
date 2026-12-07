@@ -8,8 +8,10 @@
 // crop chosen for it in the Engine (`AvatarCrop`'s source rectangle, normalized 0–1), which then frames it as the
 // Engine's own avatars do.
 import type { CSSProperties } from "react";
-import { initialsOf } from "../lib/accent";
+import { initialsOf, playerPortraitUrl } from "../lib/accent";
 import { useFaceFrame } from "../lib/use-face-frame";
+
+export { playerPortraitUrl };
 
 /** The Engine's avatar crop (its current source-rectangle shape), as the character list carries it. */
 export interface AvatarCrop {
@@ -91,8 +93,8 @@ export function Avatar({ name, url, accent, size = 44, className, crop }: Avatar
   );
 }
 
-/** A love interest's image inside an `.of-avatar` circle drawn by hand (the top bar's chip, the Wardrobe's), framed at
- * the face as Avatar frames it (lib/use-face-frame.ts). */
+/** A love interest's image inside an `.of-avatar` circle drawn by hand (the Wardrobe's), framed at the face as Avatar
+ * frames it (lib/use-face-frame.ts). */
 export function FaceImage({ src }: { src: string }) {
   const frame = useFaceFrame(src);
   return <img src={src} alt="" className={frame.className} onLoad={frame.onLoad} />;

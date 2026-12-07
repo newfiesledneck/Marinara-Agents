@@ -40,6 +40,11 @@
 // 0.8.7: the arc and chapter planners read the player's premise in one line after the setting (the maintainer's: only
 // they get it), so the chapter, route and repair plan digests moved, by that line alone; the scenes, Confrontations,
 // Closers and banners are untouched (otome-forge-knowledge's 0.8.7 world test pins both).
+// 0.36.3: the shared writing rules no longer ask for what the protagonist feels in their body (0.6.6's line), so
+// every story and banner digest moved once.
+// 0.36.4 (#2384): the shared writing rules drop the dialogue rule (fragments, dodged questions), and the beat,
+// confrontation and closer ask for spoken lines in its place, so every story and banner digest moved once.
+// 0.36.9: the writing rules ask not to fall into patterns, so every prompt that carries them moved.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
@@ -179,7 +184,8 @@ function storyPrompts(content: ContentSettings): Record<string, string> {
 
 test("chapter and scene prompts keep emotional payoffs occasional and permit character change", () => {
   const instructions = [
-    'If everything is special, nothing is. Depth, real or fake, is a "sometimes" ingredient. Introduce emotional payoffs only if they have proper build-ups between more mundane scenes.',
+    // 0.38.2: twists need build-up too, and the plot makes sense (the maintainer's ask, folded into their pacing line).
+    'If everything is special, nothing is. Depth, real or fake, is a "sometimes" ingredient. Introduce emotional payoffs and twists only if they have proper build-ups between more mundane scenes; the plot always makes sense to an ordinary reader.',
     "All characters, player included, can change; for better, or worse.",
   ];
   for (const content of [defaultContent(), gentle]) {
@@ -255,17 +261,18 @@ test("chapter and scene prompts keep emotional payoffs occasional and permit cha
 });
 
 const EXPECTED_ANGST: Record<string, string> = {
-  bannerDates: "aa9d3cf03d67cdfd",
-  bannerHis: "21bf95d684f68f79",
-  bannerMemories: "7c716d4c55345092",
-  bannerMine: "c351237cd3c46b0e",
-  beat: "b63cec610253640e",
-  beatWithCg: "ab3daf28929fade8",
-  chapterPlan: "1dfc5c7c85d163b9",
-  closer: "60bb16736a15bb0a",
-  confrontation: "9c7bdef6e213df6c",
-  repairPlan: "2cb72f086364081e",
-  routePlan: "69aea8e9df88c573",
+  bannerDates: "c491817d41064589",
+  bannerHis: "546ff1e667a60ca6",
+  bannerMemories: "28fc42f9b9ae9daa",
+  bannerMine: "91331a658a94deaf",
+  beat: "22918f47835c96f8",
+  beatWithCg: "848252b89a28c18b",
+  chapterPlan: "8e125084255a7fdc",
+  closer: "03e10be3a7b4825c",
+  // 0.38.3 (#2425): P12's composure line gives each stance its situation, and its disclosure field loses its example.
+  confrontation: "2157dbdf624230aa",
+  repairPlan: "7adc2d396b7b9b22",
+  routePlan: "7c0e096f213b9934",
 };
 // 0.18.1: the canon writing rule names an existing world's characters, so both sets of digests moved.
 // 0.20.2: P10 and P11 open with the story context their chapter's scenes cache, so both sets' routePlan and
@@ -278,18 +285,45 @@ const EXPECTED_ANGST: Record<string, string> = {
 // 0.33.3: the writing rules add the maintainer's lines on narration, spoken dialogue and echoing, so both moved.
 // 2026-11-14 (#2303): the wardrobe banners ask for three 3★ looks and three Snapshots, so both sets' bannerHis and
 // bannerMine moved; bannerMemories is unchanged, and bannerDates (the Dates banner) is new.
+// 0.38.2: the writing rules, the spoken-line rule and the pacing line are reworded for plainer speech, narration and
+// plot, so both sets moved.
+// 2026-11-23: the story context names the central mystery, and the affection line asks for tension, then smaller
+// intimate scenes past level 10, so both sets moved.
+// 2026-11-23 (dialogue): spoken lines run like real conversation, narration goes in whole sentences in order, the
+// protagonist may be silly or wrong, faces contradict words only now and then, and the built-in sentence patterns are
+// banned in narration only, so every prompt with them moved.
+// 2026-11-24: the chapter plan says people want their own things and clash with the protagonist, each other and
+// among the love interests, so both chapterPlan digests moved.
+// 2026-11-27 (#2503): the chapter plan's shape and fields offer `ask`, its questions for the player about the
+// protagonist, so both chapterPlan digests moved; the scenes are untouched while no question is answered.
+// 2026-11-27 (#2513): whole sentences are narration's alone, speech is said on the spot, two stiff patterns are banned
+// everywhere and flourishes of speech join the tells, so both sets moved.
+// 2026-11-28 (#2521): the writing rules' voice line is the maintainer's paragraph on distinct, natural voices, and the
+// spoken-line rule loses the clause it covers, so both sets moved.
+// 2026-11-29 (0.49.4): the voice line is back to how people's lives make them speak, with a sentence on clever people,
+// and the spoken-line rule gets its clause back, so the same prompts moved again.
+// 0.50.0: the scene writers write no cg brief (a key image's prompt is written from the scene): the cg line and shape
+// lose it and the language line asks for "tags in English" only, so both sets' beat, confrontation and closer moved.
+// #2542: every banner's plan also writes one piece for her home (the `home` field and its rule: a wallpaper on
+// Memories, a furniture piece on the others), so both sets' four banner digests moved; nothing else did.
+// 2026-12-02 (0.54.2, #2577): a love interest's bible holds no sample lines, so the planners' full bible (bibleBlock)
+// lost its empty `samples`, and both sets' chapterPlan, routePlan and repairPlan moved by that alone.
+// 2026-12-05 (0.58.3, #2629): the writing rules say an open grievance shows in how its holder treats the other, the
+// scenes' choice effects ask for options that can hurt a love interest, and the confrontation's walkout and the
+// closer's shut say the hurt lasts until it is mended, so every digest in both sets moved.
 const EXPECTED_GENTLE: Record<string, string> = {
-  bannerDates: "e3ae25f32dc27735",
-  bannerHis: "1b78cc8091ed8932",
-  bannerMemories: "cb274bff4e234963",
-  bannerMine: "c698fce9011ce84d",
-  beat: "ae78638cbb3abad3",
-  beatWithCg: "ea025fe3a71f4461",
-  chapterPlan: "7d820bc2925c1592",
-  closer: "363bfbbc780e2cba",
-  confrontation: "b91cac93b2208c8c",
-  repairPlan: "d72a8c77557498cd",
-  routePlan: "84118b57f235e75e",
+  bannerDates: "cce0a760226c277d",
+  bannerHis: "c7ffd0399936f83f",
+  bannerMemories: "5f1b20462c759683",
+  bannerMine: "a3b22a7d00fd5f5f",
+  beat: "bc3a700f5b65ef5d",
+  beatWithCg: "c279c5bc250cb403",
+  chapterPlan: "b21bb2311b4aecc5",
+  closer: "01861485bdfb6d8b",
+  // 0.38.3 (#2425): P12's composure line gives each stance its situation, and its disclosure field loses its example.
+  confrontation: "b57fb60c67e4e668",
+  repairPlan: "6f6802f31b146f2f",
+  routePlan: "8f2ebc48722e47af",
 };
 
 test("the SFW defaults pin scene pacing and earned character change in story and banner prompts", () => {
@@ -363,8 +397,9 @@ test("the SFW defaults' content contracts are the ones every prompt carried befo
 
 const LOOK_NEGATIVE =
   "text, captions, logos, watermarks, borders, UI, collage layouts, duplicate faces, extra people, cropped-off heads, cropped feet, busy background, scenery";
+// 0.36.5: the scene negative names the anatomy that goes wrong when people touch (the maintainer's call).
 const CG_NEGATIVE =
-  "text, captions, logos, watermarks, borders, UI, collage layouts, duplicate faces, cropped-off heads, extra limbs";
+  "text, captions, logos, watermarks, borders, UI, collage layouts, duplicate faces, cropped-off heads, bad anatomy, deformed body, merged bodies, fused limbs, extra limbs, extra arms, extra legs, missing limbs, bad hands, extra fingers, missing fingers, fused fingers, malformed hands, twisted torso, disproportionate body, long neck";
 const PLACE_NEGATIVE =
   "people, person, humans, crowd, character, text, captions, logos, watermarks, borders, UI, collage layouts";
 const SAFE = "child, childlike, minor, underage, school uniform, nudity, nsfw, sexual content, lingerie";
@@ -398,7 +433,7 @@ test("SFW images keep their safety prompts and negatives, and tagged faces retai
     "harbour, night, lanterns, no humans, scenery, wide establishing shot, detailed background, atmospheric lighting";
   // Sentence prompts say how many people to draw (the maintainer's anatomy report, 2026-11-03).
   const two =
-    "Kai: tall man, grey eyes; keeper's coat. Ines: short dark hair; oilskin. Draw exactly two people, each appearing once, with two arms, two legs and five fingers on each visible hand.";
+    "Kai: tall man, grey eyes; keeper's coat. Ines: short dark hair; oilskin. Draw exactly two people, each appearing once.";
   const cgTail =
     "cinematic composition, detailed background, dramatic lighting, emotional moment, safe for work, fully clothed";
   assert.deepEqual(

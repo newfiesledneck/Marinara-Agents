@@ -3,8 +3,9 @@
 // ──────────────────────────────────────────────
 // A date is a chapter `date-<n>` of kind "date": a place, the looks they wear, beats of choices that the love interests
 // on it score against their likes and dislikes, and an outcome from the total over the first-play picks. Every outcome
-// pays (SH/economy.ts, within the daily activity caps). #2128: the protagonist may bring one gift bought in the Shop
-// (SH/shop.ts), given in the date's first scene (GIFT_BEAT); it earns its own affection when the date is counted.
+// pays (SH/economy.ts: its Starlight within the daily activity cap, its affection never capped, #2608). #2128: the
+// protagonist may bring one gift bought in the Shop (SH/shop.ts), given in the date's first scene (GIFT_BEAT); it earns
+// its own affection when the date is counted.
 // #2303: dates are won from Wish's Dates banner (SH/wish.ts date5, date4) and played with whoever the player takes, one
 // love interest or several. A date is written once per love interest: once someone has been on it, it only replays for
 // them, and a group with someone new writes a new playthrough (another `date-<n>`). Only a new playthrough pays, and
@@ -143,6 +144,8 @@ export interface DatePlan {
   newcomers?: LiId[];
   /** #2303: a 5★ date: one of its scenes holds its key image. */
   grand?: true;
+  /** #2424: the date he asked her on in Messages: his message's id; he chose the place (PARTNER_CHOICE). */
+  invited?: string;
 }
 
 /** Everyone on a date: a pulled date's cast, else Date Night's love interest and, on a double date, the second. */
@@ -259,7 +262,7 @@ export interface DateFinishResult {
   picks: DatePick[];
   /** The love interest's last spoken line of the evening, or "". */
   line: string;
-  /** Empty when nothing was earned: the day's caps, or a finish counted before (`replay`). */
+  /** Empty when nothing was earned: a finish counted before (`replay`). */
   grants: ActivityGrant[];
   starlight: number;
   /** True when this request counted the date (false for a replay). */

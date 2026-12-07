@@ -1,7 +1,9 @@
 // Otome Forge's scene card (M1): a secret not yet revealed never reaches a prompt, only its tells do; a revealed one is
 // something the protagonist knows; every list keeps at most 3 items and the card fits its token budget, in any
 // script. The writing rules carry the knowledge boundary only for prompts that write story. Tells are a few possible
-// signs among others, and the writing rules forbid reusing one, or a sentence, within a chapter.
+// signs among others, and the writing rules forbid reusing one, or a sentence, within a chapter. 0.49.3 (#2521): the
+// bible prompts ask for small tics. 0.49.4: the voice rule says how people's lives make them speak, and that a clever
+// person still talks in everyday words. 0.54.2 (#2577): no bible holds sample lines, and one saved with them sends none.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
@@ -9,11 +11,30 @@ import { forgeKnowledgeBoundary } from "@forge-kit/story-memory-integration.mjs"
 import type { Bible } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
 import {
   SCENE_CARD_MAX_TOKENS,
+  SPOKEN_LINE_RULE,
+  aboutLine,
+  bibleBlock,
+  bibleMessages,
+  careCard,
+  friendBibleMessages,
+  friendsBlock,
+  linePackMessages,
   otomeSceneCard,
   otomeWritingRules,
+  playerBibleMessages,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
-import { remapLearnedTells } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
-import { normalizeBible } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
+import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
+import {
+  normalizeState,
+  remapLearnedTells,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
+import {
+  normalizeBible,
+  normalizeUnit,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
+import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
+import { fakePlayerBible } from "./fixtures/otome-forge-fakes.ts";
+import { friendBible } from "./fixtures/otome-forge-story.ts";
 
 const THEY = { subject: "they", object: "them", possessive: "their" };
 
@@ -123,7 +144,6 @@ test("the card fits its token budget, in Latin and CJK text, and never leaks a t
           careLanguage: long(word),
           angerStyle: long(word),
           jealousyStyle: long(word),
-          samples: { guarded: "", tender: "", angry: "" },
         },
       }),
       { stage: 3 },
@@ -184,17 +204,178 @@ test("writing rules: story prompts get the knowledge boundary first, planners ne
   }
 });
 
-test("the writing rules carry the maintainer's lines on narration, spoken dialogue and echoing, word for word", () => {
-  // The maintainer's (2026-11-15), added to every story prompt's and planner's WRITING RULES as written.
+test("the writing rules carry the maintainer's lines on narration and echoing, word for word", () => {
+  // The maintainer's (2026-11-15), added to every story prompt's and planner's WRITING RULES as written. 0.36.4
+  // (#2384): they removed the spoken-dialogue line (fragments, dodged questions); its "Speech uses everyday words."
+  // lives in the scene prompts' dialogue instructions (otome-forge-beats pins it there).
   for (const story of [true, false]) {
     const rules = otomeWritingRules({ story });
     assert.ok(rules.includes("\n- Narration should show what happens, not what doesn’t.\n"));
+    assert.doesNotMatch(rules, /Dialogue must be realistic|fragments, abandoned sentences/u);
+    assert.ok(rules.includes("\n- Ban echoing and parroting in any form.\n"));
+  }
+});
+
+test("0.36.9: the writing rules ask every prompt not to fall into patterns, with no example to copy", () => {
+  for (const story of [true, false]) {
+    const rules = otomeWritingRules({ story });
     assert.ok(
       rules.includes(
-        "\n- Dialogue must be realistic in the speaker’s own voice and rhythm, as if spoken: with contractions, fragments, abandoned sentences, dodged questions, interruptions, stutters, ramblings, and so on. Speech uses everyday words. The line itself must convey its emotions.\n",
+        "\n- Never fall into patterns: lines of the same kind (narration, speech, thoughts, messages) never keep opening or running the same way, and scenes or replies never keep the same build. Vary how each one starts and is built, across what you write now and what was written before.\n",
       ),
     );
-    assert.ok(rules.includes("\n- Ban echoing and parroting in any form.\n"));
+    assert.doesNotMatch(rules, /My (chest|stomach|heart)/u, "the rule names no pattern a model could copy");
+  }
+});
+
+test("0.38.2: the writing rules balance subtext and allow jokes by rewording lines, with no example", () => {
+  // The maintainer's ask: Claude models wrote every line as coded subtext. They kept the hat, and the fix rewords lines
+  // already there instead of adding rules (the prompt is long already). The plain-words line stays as it was: "the
+  // reader always knows where they are…" would make models say too much.
+  for (const story of [true, false]) {
+    const rules = otomeWritingRules({ story });
+    assert.ok(rules.includes("\n- Put on your I-Have-Good-Theory-Of-Mind Hat.\n"), "the hat stays word for word");
+    assert.ok(
+      rules.includes(
+        "\n- Now and then a face may contradict the words it speaks, but most of what people say, behind a mask or not, means what it says.\n",
+      ),
+    );
+    assert.ok(
+      !rules.includes("\n- A face may contradict the words it speaks.\n"),
+      "the old line is reworded, not kept",
+    );
+    // 2026-11-23: narration in whole sentences, in the order things happen, and a protagonist who may be silly or wrong.
+    // #2513: whole sentences are narration's alone, so the line no longer asks speech for them.
+    assert.ok(rules.includes("\n- Write in plain, everyday words: say what happens and what it means without ornate"));
+    assert.ok(
+      rules.includes(
+        " and let a character stay ordinary if they are ordinary. Narration runs in whole sentences, in the order things happen.\n",
+      ),
+    );
+    assert.doesNotMatch(rules, /everyday words and whole sentences/u, "never whole sentences for every line");
+    assert.ok(
+      rules.includes(
+        "The protagonist is just as human: they can be silly, clumsy with words, flustered or plain wrong",
+      ),
+    );
+    assert.doesNotMatch(rules, /always knows where they are/u, "no line asks the model to spell everything out");
+    // 0.49.4: "anyone may joke when it fits them" is back, beside the maintainer's chatter sentence from 0.49.3.
+    assert.ok(rules.includes("and anyone may joke when it fits them."), "jokes are allowed");
+    assert.ok(
+      rules.includes("Leave room for ordinary chatter, affection, small complaints, and imperfect jokes;"),
+      "chatter is allowed",
+    );
+    assert.doesNotMatch(rules, /What\?/u, "no example reaction a model could copy");
+  }
+  assert.ok(SPOKEN_LINE_RULE.includes("; it can be a single word or a few sentences, whatever they would really say."));
+});
+
+test("0.49.4: voices sound like people again, a clever one in everyday words, and a bible's tics are small habits", () => {
+  // 0.49.3 (#2521): in a story set up on 2026-11-23 each love interest's bible had a tic that numbers his points and an
+  // angry sample that counts things off, so both men kept tallying and sounded alike; the maintainer's own paragraph
+  // replaced the voice rule. 0.49.4 (2026-11-29): in play that paragraph made the protagonist, the friends, the minor
+  // characters and the narration technical and robotic, the love interests too. The maintainer approved this rule: the
+  // old first sentence, the paragraph's chatter sentence, one sentence on clever people, then the protagonist's.
+  const VOICE =
+    "- People speak the way their life taught them: a common man sounds like one, a scholar like one, a sharper like one, each with their own words, rhythm and education, never the same polished voice for all of them, and anyone may joke when it fits them. Leave room for ordinary chatter, affection, small complaints, and imperfect jokes; every line needn’t convey information, advance the scene, or sound clever. A clever person still talks like anyone else, in everyday words: what they know shows in what they talk about, not in how they say it. The protagonist is just as human: they can be silly, clumsy with words, flustered or plain wrong, and the choices they are offered are plain too, not riddles, and not always the sensible one.";
+  for (const story of [true, false]) {
+    const rules = otomeWritingRules({ story });
+    assert.ok(rules.includes(`\n${VOICE}\n`), "the voice rule and the protagonist's sentence are one rule");
+    assert.doesNotMatch(
+      rules,
+      /assume shared context|orderly turns|what they notice|syntax, clarity|sounding like a robot|cadence, vocabulary/u,
+      "0.49.3's sentences that made lines technical are gone",
+    );
+  }
+  // The clause 0.49.3 moved out is back in the spoken-line rule.
+  assert.equal(
+    SPOKEN_LINE_RULE,
+    "A spoken line is what that person would really say at that moment, to the people there, about what is happening, so the reader always understands what they mean; it can be a single word or a few sentences, whatever they would really say. Speech uses everyday words and is said on the spot, never composed like a speech or an argument, and a conversation runs as it does between real people: they react to what was just said, chat about small things or say something silly, and lines may follow one another with no narration between them.",
+  );
+  // A new bible: a tic is a small habit of word or sound, never a way of building a line. The voice line names no habit
+  // and quotes no line (the maintainer: a model fixates on an example).
+  const world = normalizeWorld({ setting: "A harbour city lit by lanterns." });
+  const player = normalizePlayer({ name: "Ines" });
+  const member = { unit: { ...normalizeUnit({}), id: "li-kai-ab12", name: "Kai", pronouns: THEY } };
+  const voiceLines = (messages: Array<{ content: string }>) =>
+    messages[0]!.content.split("\n").filter((line) => line.startsWith("- voice.register:"));
+  const EXAMPLE = /["“”‘]|such as|for example|e\.g\./u;
+  for (const [kind, lines] of Object.entries({
+    "love interest": voiceLines(bibleMessages({ world, player, member, others: [] })),
+    friend: voiceLines(friendBibleMessages({ world, player, member, lis: [], scenes: "" })),
+  })) {
+    assert.equal(lines.length, 1, kind);
+    const line = lines[0]!;
+    assert.ok(line.includes(" tics: small verbal habits of word or sound, never a way of building a line."), kind);
+    assert.doesNotMatch(line, EXAMPLE, `${kind}: no example to copy`);
+  }
+  for (const text of [VOICE, SPOKEN_LINE_RULE]) assert.doesNotMatch(text, EXAMPLE, "no quoted line to copy");
+});
+
+test("0.54.2 (#2577): no bible asks for sample lines, and one saved with them still reads but sends none", () => {
+  // The maintainer's call (2026-12-02): exact lines in a character's voice made the model repeat them and fall into
+  // patterns. Every other voice field stays.
+  const world = normalizeWorld({ setting: "A harbour city lit by lanterns." });
+  const asked = [
+    bibleMessages({
+      world,
+      player: normalizePlayer({ name: "Ines" }),
+      member: { unit: { ...normalizeUnit({}), id: "li-kai-ab12", name: "Kai", pronouns: THEY } },
+      others: [],
+    }),
+    friendBibleMessages({
+      world,
+      player: normalizePlayer({ name: "Ines" }),
+      member: { unit: { ...normalizeUnit({}), id: "li-kaveh-ab12", name: "Kaveh", pronouns: THEY } },
+      lis: [],
+      scenes: "",
+    }),
+    playerBibleMessages({ world, player: normalizePlayer({ name: "Ines" }), source: "persona", persona: "A pilot." }),
+  ];
+  for (const messages of asked) assert.doesNotMatch(messages[0]!.content, /samples/u);
+
+  // Bibles saved before 0.54.2, each with its sample lines (a protagonist's were required then).
+  const SAMPLE = /SAMPLE-/u;
+  const kai = normalizeUnit({
+    id: "li-kai-ab12",
+    name: "Kai",
+    pronouns: THEY,
+    bible: {
+      ...bible(),
+      voice: { ...bible().voice, samples: { guarded: "SAMPLE-G", tender: "SAMPLE-T", angry: "SAMPLE-A" } },
+    },
+  });
+  const kaveh = normalizeUnit({
+    id: "li-kaveh-ab12",
+    name: "Kaveh",
+    pronouns: THEY,
+    friend: {
+      ...friendBible(),
+      voice: { ...friendBible().voice, samples: { warm: "SAMPLE-W", teasing: "SAMPLE-T", worried: "SAMPLE-R" } },
+    },
+  });
+  const player = normalizePlayer({
+    name: "Ines",
+    bible: { ...fakePlayerBible(), voice: { ...fakePlayerBible().voice, samples: ["SAMPLE-MC"] } },
+  });
+  // Each still reads, every other voice field kept; the lines are gone as it is read.
+  assert.deepEqual(kai.bible?.voice, bible().voice);
+  assert.deepEqual(kaveh.friend?.voice, friendBible().voice);
+  assert.deepEqual(player.bible?.voice, fakePlayerBible().voice);
+  for (const read of [kai, kaveh, player]) assert.doesNotMatch(JSON.stringify(read), /SAMPLE-|samples/u);
+
+  // So no prompt that reads them carries one: the protagonist's block, his card, care card, Home lines and full bible
+  // for the planners, and the friends' block.
+  const state = normalizeState({ lis: { [kai.id]: {} } });
+  for (const prompt of [
+    aboutLine(player),
+    otomeSceneCard(kai, { stage: 3 }),
+    careCard(kai),
+    JSON.stringify(linePackMessages({ world, player, unit: kai, stage: 1, withFixed: true })),
+    bibleBlock(kai, state, [kai.id], world),
+    friendsBlock([{ unit: kaveh, level: 2 }], [kai]),
+  ]) {
+    assert.doesNotMatch(prompt, SAMPLE);
   }
 });
 
@@ -209,7 +390,8 @@ test("tells are a few possible signs among others, and the writing rules ask for
   for (const story of [true, false]) {
     assert.match(
       otomeWritingRules({ story }),
-      /- A love interest's tells, tics and habits are a few possible signs among many, never all they do: show one only now and then, among other, fresh reactions, and never reuse the same one, or a sentence already written, within a chapter\./,
+      // #2513: a showy manner of speaking is one of them, never every line.
+      /- A love interest's tells, tics, habits and flourishes of speech are a few possible signs among many, never all they do: show one only now and then, among other, fresh reactions, and never reuse the same one, or a sentence already written, within a chapter\./,
     );
   }
 });
