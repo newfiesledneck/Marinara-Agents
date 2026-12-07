@@ -49,6 +49,7 @@ export const STAGING_ONLY_PACKAGE_IDS = new Set([
   "3d-avatar-maker-wardrobe-accessories",
   "3d-avatar-maker-wardrobe-clothes",
   "modern-life-sim",
+  "ruleset-2e-remaster-orc",
   "ruleset-5e-2014",
   "wanderworld",
 ]);

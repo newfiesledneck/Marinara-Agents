@@ -66,7 +66,7 @@ import { GIFT_IDS } from "../../../../../client/src/features/otome-forge/shared/
 import { THOUGHTS_MAX } from "../../../../../client/src/features/otome-forge/shared/home.js";
 import { SCENE_OFFERED_MAX } from "../../../../../client/src/features/otome-forge/shared/wardrobe.js";
 import { isChapterKey, isLiId } from "../ids.js";
-import { RECALL_MAX } from "../memory/recall-index.js";
+import { RECALLED_MAX } from "../memory/recall-index.js";
 import { PaintSchema, isRecord, readFields, validItems } from "./common.js";
 import { ARCS_MAX, JUDGMENT_ANSWER, JUDGMENT_QUESTION } from "./story-arc.js";
 import { TrackSchema } from "./world.js";
@@ -108,6 +108,9 @@ export const SegmentSchema: ZodType<Segment> = z.object({
   exits: z.array(z.string()).optional(),
   haptic: HapticCuesSchema.optional(),
   voiced: short(4000).optional(),
+  // #2585: a narration line's sound cue: at most 200 characters between its brackets (S/story/beats.ts
+  // SOUND_CUE_MAX), each up to two UTF-16 units.
+  sound: short(400).optional(),
 });
 
 const ChoiceSchema: ZodType<ForgeChoice> = z.object({
@@ -346,7 +349,9 @@ export function normalizeChapter(data: unknown): Chapter | null {
         .array(z.object({ id: z.string().refine(isLiId), level: z.number().int().min(1).max(FRIEND_MAX_LEVEL) }))
         .max(LIS_MAX)
         .optional(),
-      recalled: z.array(z.string().refine(isChapterKey)).min(1).max(RECALL_MAX).optional(),
+      // #2615: no count of the maintainer's any more (the room of what is recalled by meaning decides), so only a
+      // generous bound on a saved list (S/memory/recall-index.ts RECALLED_MAX).
+      recalled: z.array(z.string().refine(isChapterKey)).min(1).max(RECALLED_MAX).optional(),
       // 0.24.2: the story context its plan or first scene read, sent by every scene (S/story/beats.ts). Bounded by no
       // length: recallText caps nothing, and a dropped-too-long context would read as never saved (Dottore, #2262).
       context: z
@@ -358,6 +363,8 @@ export function normalizeChapter(data: unknown): Chapter | null {
           optional: z.array(z.string()),
           // 0.34.0: the timeline form it was read from. Optional, so a context saved before reads with none.
           form: z.number().int().optional(),
+          // #2614: the memory size it was read at. Optional: one saved before reads as the default's.
+          memoryTokens: z.number().int().positive().optional(),
         })
         .optional(),
       // 0.20.4: its small memories' ids, [] when it has none (S/story/beats.ts).

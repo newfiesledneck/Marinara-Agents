@@ -1,5 +1,8 @@
 # Quartermaster changelog
 
+## 0.1.41 — 2026-12-07
+- No changes you will notice in a chat: this version is rebuilt on the latest staging catalog.
+
 ## 0.1.40 — 2026-11-17
 - Item and outfit pictures paint in the Android app here too: this version carries the 0.1.34
   fix that sends the app's local secret with Quartermaster's requests to the Engine.

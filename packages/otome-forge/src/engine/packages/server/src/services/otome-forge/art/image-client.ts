@@ -50,6 +50,24 @@ export class MissingLikenessError extends Error {
   }
 }
 
+/**
+ * #2594: the Engine's image route answered a paid call with a 5xx: the image provider's refusal (no credit, a bad key,
+ * a rate limit). `reason` is what the Engine said, the provider's own message; the message keeps the route and status
+ * for the logs. The route's own 4xx (no such connection, a size it refuses) stays a plain error.
+ */
+export class ImageProviderError extends Error {
+  readonly reason: string;
+  constructor(
+    answer: Error,
+    readonly status: number,
+    reason?: string,
+  ) {
+    super(answer.message, { cause: answer });
+    this.name = "ImageProviderError";
+    this.reason = reason || answer.message;
+  }
+}
+
 /** The look the subject wears, as the kit finds it (sent only with scene art). */
 function wornLookPath(subject: Pick<ImageSubject, "wornOutfit" | "outfits">): string {
   const id = str(subject.wornOutfit);
@@ -164,6 +182,11 @@ export interface StyleProfile {
   tagged?: boolean;
   /** #2465: NovelAI paints it, so the prompt leads with its people counts (S/prompts.ts novelAiCounts). */
   novelai?: boolean;
+  /**
+   * #2654: the connection draws real alpha from NovelAI's transparency tags (drawsAlphaFromTags), so a picture that is
+   * cut out asks for those tags instead of a chroma matte (S/prompts.ts cutoutBackground).
+   */
+  transparent?: boolean;
 }
 
 /** An Engine image style profile as Settings → Images lists it (GET /image-style-profiles). */
@@ -195,6 +218,8 @@ export interface ImageClient {
   styleProfile(profileId?: string): Promise<StyleProfile>;
   /** #2465: the connection paints with NovelAI (paintsWithNovelAi); false when it cannot be read. */
   novelAi?(connectionId: string): Promise<boolean>;
+  /** #2654: the connection draws real alpha from NovelAI's transparency tags (drawsAlphaFromTags); false when unread. */
+  transparencyTags?(connectionId: string): Promise<boolean>;
   /** 0.50.0: the Engine's guidance for a key image's prompt writer (PromptWriterGuide); never throws. */
   promptWriter?(connectionId: string): Promise<PromptWriterGuide>;
   /** The Engine's image style profiles and its default, for the picker (empty when they cannot be read). */
@@ -226,7 +251,7 @@ const IMAGE_TYPES: Record<string, string> = {
  * (Settings → Images) before the profile's style words when they have written one.
  */
 export async function worldStyle(
-  images: Pick<ImageClient, "styleProfile" | "novelAi">,
+  images: Pick<ImageClient, "styleProfile" | "novelAi" | "transparencyTags">,
   settings: { styleProfileId?: string; style?: string } & Partial<ImageConnections>,
   kind: ImageKind = "art",
 ): Promise<StyleProfile> {
@@ -239,10 +264,13 @@ export async function worldStyle(
   const connectionId = imageConnectionFor({ connectionId: null, ...settings }, kind);
   if (!connectionId || !(await images.novelAi?.(connectionId))) return styled;
   const tags = (...parts: string[]) => parts.map(str).filter(Boolean).join(", ");
+  // #2654: only "art" is ever cut out (looks, stickers, kittens, figurines); places and scenes are never transparent.
+  const transparent = kind === "art" && !!(await images.transparencyTags?.(connectionId));
   return {
     ...styled,
     tagged: true,
     novelai: true,
+    ...(transparent ? { transparent } : {}),
     positiveTags: tags(styled.positiveTags, NOVELAI_QUALITY),
     negativeTags: tags(styled.negativeTags, NOVELAI_NEGATIVE, kind === "background" ? "" : NOVELAI_PEOPLE_NEGATIVE),
   };
@@ -250,6 +278,11 @@ export async function worldStyle(
 
 /** #2465: NovelAI's quality tags (its app adds them; the API does not), which end the prompt. */
 export const NOVELAI_QUALITY = "very aesthetic, masterpiece, no text";
+/**
+ * #2654: what makes NovelAI V5 draw a see-through picture, as the Engine asks for its own sprites
+ * (sprite-background.service.ts: @marinara-engine/shared NOVELAI_TRANSPARENCY_TAGS, then "no background").
+ */
+export const NOVELAI_SEE_THROUGH = "transparent background, alpha transparency, no background";
 /** #2465: V5's Heavy negative preset, in words (the API takes only its number), and its human focus for people. */
 export const NOVELAI_NEGATIVE =
   "lowres, artistic error, film grain, scan artifacts, worst quality, bad quality, jpeg artifacts, very displeasing, chromatic aberration, dithering, halftone, screentone, multiple views, logo, too many watermarks, negative space, blank page";
@@ -307,6 +340,22 @@ export function engineImage(value: string): { mime: string; base64: string } | n
   if (!mime || !base64) return null;
   const sniffed = sniffImageType(Buffer.from(base64.slice(0, 32), "base64"));
   return { mime: sniffed || mime, base64 };
+}
+
+/** The picture types a player may upload (#2570). */
+const UPLOAD_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
+
+/**
+ * #2570: a picture the player uploaded as a data URL, in the shape uploadToGallery keeps: a PNG, JPEG or WebP by its
+ * own first bytes (the label is never trusted), of at most `maxBytes` once decoded. Null for anything else.
+ */
+export function uploadedImage(dataUrl: string, maxBytes: number): { mime: string; ext: string; base64: string } | null {
+  const match = DATA_URL.exec(dataUrl.trim());
+  const base64 = match?.[2]?.replace(/\s+/g, "") ?? "";
+  if (!base64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) return null;
+  const bytes = Math.floor((base64.length * 3) / 4) - (base64.endsWith("==") ? 2 : base64.endsWith("=") ? 1 : 0);
+  const mime = sniffImageType(Buffer.from(base64.slice(0, 32), "base64"));
+  return bytes <= maxBytes && UPLOAD_TYPES.has(mime) ? { mime, ext: IMAGE_TYPES[mime]!, base64 } : null;
 }
 
 /** The Engine's own address: http(s)://127.0.0.1:$PORT (7860 by default; https when SSL_CERT and SSL_KEY are set). */
@@ -375,9 +424,11 @@ export function createImageClient({
       } catch {
         reason = "";
       }
-      // #2147: with its status, so a card that is gone (404) is told from a failed read (S/art/engine-art.ts).
+      // #2147: with its status, so a card that is gone (404) is told from a failed read (S/art/engine-art.ts); #2594:
+      // and what the Engine said, which a paid call's refusal carries to the player (ImageProviderError).
       throw Object.assign(new Error(`engine ${path} -> ${response.status}${reason ? `: ${reason}` : ""}`), {
         status: response.status,
+        reason,
       });
     }
     return response.json();
@@ -395,6 +446,20 @@ export function createImageClient({
     const profiles = settings?.imageStyleProfiles ?? settings?.styleProfiles;
     const list = (Array.isArray(profiles?.profiles) ? profiles.profiles : []) as Array<Record<string, unknown> | null>;
     return { list, defaultProfileId: str(profiles?.defaultProfileId) };
+  };
+
+  /** The Engine's row for an image connection; undefined when it is gone or cannot be read. */
+  const connectionRow = async (connectionId: string) => {
+    try {
+      const rows: unknown = await request("/api/connections");
+      return (Array.isArray(rows) ? rows : []).find(
+        (entry): entry is Record<string, unknown> =>
+          !!entry && typeof entry === "object" && str((entry as Record<string, unknown>).id) === connectionId,
+      );
+    } catch (error) {
+      logger?.warn("[otome-forge] could not read the image connection %s: %s", connectionId, String(error));
+      return undefined;
+    }
   };
 
   const client: ImageClient = {
@@ -433,6 +498,13 @@ export function createImageClient({
           promptOverrides: [{ id: avatarOverrideId(name), prompt, negativePrompt }],
           ...(characterPrompts?.length ? { characterPrompts } : {}),
         }),
+      }).catch((error: unknown) => {
+        // #2594: the route answers 500 with the provider's message when the image call fails, and 400 for its own
+        // checks; only the first is the connection's refusal. A request that got no answer stays as it is.
+        const answer = error as Error & { status?: unknown; reason?: string };
+        throw typeof answer?.status === "number" && answer.status >= 500
+          ? new ImageProviderError(answer, answer.status, answer.reason)
+          : error;
       })) as { image?: unknown; prompt?: unknown } | null;
       const { mime, base64 } = engineImage(str(result?.image)) ?? { mime: "", base64: "" };
       if (!IMAGE_TYPES[mime] || !base64) throw new Error("engine returned no usable image");
@@ -526,17 +598,13 @@ export function createImageClient({
     },
 
     async novelAi(connectionId) {
-      try {
-        const rows: unknown = await request("/api/connections");
-        const row = (Array.isArray(rows) ? rows : []).find(
-          (entry): entry is Record<string, unknown> =>
-            !!entry && typeof entry === "object" && str((entry as Record<string, unknown>).id) === connectionId,
-        );
-        return !!row && paintsWithNovelAi(row);
-      } catch (error) {
-        logger?.warn("[otome-forge] could not read the image connection %s: %s", connectionId, String(error));
-        return false;
-      }
+      const row = await connectionRow(connectionId);
+      return !!row && paintsWithNovelAi(row);
+    },
+
+    async transparencyTags(connectionId) {
+      const row = await connectionRow(connectionId);
+      return !!row && drawsAlphaFromTags(row);
     },
 
     async promptWriter(connectionId) {
@@ -763,6 +831,25 @@ export function paintsWithNovelAi(row: Record<string, unknown>): boolean {
     // No address: the model decides.
   }
   return model.includes("nai-diffusion") || host === "novelai.net" || host.endsWith(".novelai.net");
+}
+
+/**
+ * #2654: an Engine image connection that draws real alpha when its prompt carries NovelAI's transparency tags, as the
+ * Engine decides for its own sprites (@marinara-engine/shared imageConnectionMakesTransparentPicture and
+ * imageConnectionUsesTransparencyTags): NovelAI V5 (Full or Curated) on NovelAI's own host, unless the Model's
+ * Transparent backgrounds setting says Not supported. ponytail: a copy of that rule, as paintsWithNovelAi is. Other
+ * see-through models (GPT Image) keep the chroma matte, because POST /api/characters/avatar-generation asks them for
+ * an opaque picture. Upgrade path: that route taking a see-through request, and the Engine telling packages the answer.
+ */
+export function drawsAlphaFromTags(row: Record<string, unknown>): boolean {
+  if (str(row.imageTransparency) === "unsupported" || !paintsWithNovelAi(row)) return false;
+  if (!/^nai-diffusion-5(?:-(?:curated|full))?$/iu.test(str(row.model))) return false;
+  try {
+    const host = new URL(str(row.baseUrl)).hostname.toLowerCase().replace(/\.$/u, "");
+    return host === "novelai.net" || host.endsWith(".novelai.net");
+  } catch {
+    return false;
+  }
 }
 
 /** What a picture is, for the connection that paints it (Settings → Images). */

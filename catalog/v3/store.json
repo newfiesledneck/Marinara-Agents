@@ -296,6 +296,13 @@
       "bannerPath": "../../store/banners/rock-paper-scissors.webp",
       "bannerSmallPath": "../../store/banners/rock-paper-scissors-1200.webp"
     },
+    "ruleset-2e-remaster-orc": {
+      "section": "adventure",
+      "tagline": "Play Game Mode by the 2e Remaster rules.",
+      "iconPath": "../../store/icons/ruleset-2e-remaster-orc.webp",
+      "bannerPath": "../../store/banners/ruleset-2e-remaster-orc.webp",
+      "bannerSmallPath": "../../store/banners/ruleset-2e-remaster-orc-1200.webp"
+    },
     "ruleset-5e-2014": {
       "section": "adventure",
       "tagline": "Play Game Mode by the 5e rules.",

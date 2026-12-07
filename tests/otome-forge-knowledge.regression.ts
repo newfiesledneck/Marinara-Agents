@@ -434,12 +434,19 @@ test("a scene knows what the protagonist wears in it, as it does a love interest
 // and the spoken-line rule gets its clause back, so the same prompts moved again.
 // 0.50.0: the scene writers write no cg brief (a key image's prompt is written from the scene): the cg line and shape
 // lose it and the language line asks for "tags in English" only, so the scenes, the confrontation and the closer moved.
+// 2026-12-02 (0.54.2, #2577): the bible asks for no sample lines (its shape and its voice field lose them), so the
+// bible moved, and the date plan's full bible lost its empty `samples`, so the date plan moved; nothing else did.
+// 2026-12-05 (0.58.3, #2629): the writing rules say an open grievance shows in how its holder treats the other, the
+// scenes' choice effects ask for options that can hurt a love interest, and the confrontation's walkout and the
+// closer's shut say the hurt lasts until it is mended, so every prompt here moved.
 const STAGING_OTHERS: Record<string, string> = {
-  scene: "522286a9f2c30c2d",
-  callScene: "129095078d3302ce",
-  confrontation: "4f42d69046733fc7",
-  closer: "d6585d84b0ca5f45",
-  bible: "ac05a72816d2a59f",
+  scene: "1b0391ce59eb7bae",
+  callScene: "e95d1c567ecb3fc9",
+  confrontation: "5c0eb69a87cd55b0",
+  closer: "68b7a85861460288",
+  // #2646 (0.61.0): P3 gained hasAlternateForm / alternateForm for disguises and transformations.
+  // #2651 (0.63.0): P3 softened wound stakes ("scaled to the premise's tone").
+  bible: "1894566cf9948949",
   // #2156: P17's one exception to "no meeting the story must keep", his invitation to clear the air.
   // 0.20.2: P17 is cached: the same words, its user part split before the thread now, so both digests moved.
   // 2026-11-14 (0.29.0): P17's HARD RULES gained the no-echo line and the plain-texting line, so both moved again.
@@ -448,13 +455,13 @@ const STAGING_OTHERS: Record<string, string> = {
   // exception names his date invitations too, so both moved again.
   // 2026-11-27 (#2504): P17 in his own thread gained the [note: …] line (and [selfie: …] with scene art), so both moved
   // again.
-  chat: "099882f763ce8174",
-  daily: "649bba399878ae89",
+  chat: "125556d02f592b99",
+  daily: "d64877b8644d5999",
   // 2026-11-30 (0.52.0): P16 lost its rule against mentioning the protagonist being away, its only change.
-  note: "8b5ddfb91cc5f589",
+  note: "43cb7a76f9b97c23",
   // Retaken 2026-11-05 when the outfit and world fixes shipped together in 0.8.7: the date plan lost its WHAT THEY
   // WEAR block (now in protagonistBlock), its only change from staging; it still never reads the premise (above).
-  datePlan: "153575579791ea55",
+  datePlan: "44159154e3f2cfa0",
 };
 
 test("only the arc and chapter planners read the premise, for its world alone; the world plan keeps it (0.8.7)", () => {
@@ -645,4 +652,83 @@ test("only the arc and chapter planners read the premise, for its world alone; t
   assert.ok(en["ui.otomeForge.setup.premisePlaceholder"], "the placeholder is still there");
   assert.doesNotMatch(en["ui.otomeForge.setup.premisePlaceholder"]!, /clockwork/iu);
   assert.doesNotMatch(readFileSync(join(root, "packages/otome-forge/client.js"), "utf8"), /clockwork/iu);
+});
+
+test("chapterPlanMessages omits central mystery wording when centralMystery is false (#2651)", () => {
+  const input = inputs();
+  const cozyWorld = { ...input.world, centralMystery: false, mystery: { question: "", truth: "", pieces: {} } };
+  const sampleArc = {
+    number: 1,
+    kind: "story" as const,
+    label: "Autumn at the Bakery",
+    from: 1,
+    endsAt: 4,
+    goal: "Keep the bakery open through the storm.",
+    plan: [
+      { n: 1, purpose: "Chapter 1 opens." },
+      { n: 2, purpose: "Chapter 2 deepens." },
+      { n: 3, purpose: "Chapter 3 builds." },
+      { n: 4, purpose: "Chapter 4 resolves." },
+    ],
+    reveals: [],
+    endsWith: { n: 4, what: "The street fair opens." },
+    antagonist: null,
+  };
+  const withArc = text(
+    chapterPlanMessages({ ...input, world: cozyWorld, number: 2, lead: KAI, memory: "", arc: sampleArc }),
+  );
+  const withoutArc = text(
+    chapterPlanMessages({ ...input, world: cozyWorld, number: 2, lead: KAI, memory: "", arc: null }),
+  );
+  const finale = text(
+    chapterPlanMessages({
+      ...input,
+      world: cozyWorld,
+      number: 4,
+      lead: KAI,
+      memory: "",
+      arc: sampleArc,
+      finale: { truth: "" },
+    }),
+  );
+  for (const [label, prompt] of Object.entries({ withArc, withoutArc, finale })) {
+    assert.doesNotMatch(prompt, /central mystery|nothing of the mystery/iu, label);
+  }
+  assert.match(finale, /any grievance that stands\) and ends happily/u);
+  const mysteryFinale = text(
+    chapterPlanMessages({
+      ...input,
+      number: 4,
+      lead: KAI,
+      memory: "",
+      arc: sampleArc,
+      finale: { truth: "" },
+    }),
+  );
+  assert.match(mysteryFinale, /any grievance that stands, the central mystery\) and ends happily/u);
+  const finaleNode = { i: 0, kind: "beat" as const, guide: "Evening at the harbour.", cast: [KAI] };
+  const finaleChapter = {
+    kind: "main" as const,
+    number: 4,
+    title: "Finale",
+    lead: KAI,
+    foil: MIR,
+    ending: "finale" as const,
+    nodes: [finaleNode],
+  };
+  const cozyFinaleScene = text(
+    beatMessages({ ...input, world: cozyWorld, chapter: finaleChapter, node: finaleNode, storySoFar: [], memory: "" }),
+  );
+  assert.doesNotMatch(cozyFinaleScene, /central mystery/iu);
+  assert.match(
+    cozyFinaleScene,
+    /Settle what is still open \(any grievance that stands, the arc in progress\) and give the story its happy ending/u,
+  );
+  const mysteryFinaleScene = text(
+    beatMessages({ ...input, chapter: finaleChapter, node: finaleNode, storySoFar: [], memory: "" }),
+  );
+  assert.match(
+    mysteryFinaleScene,
+    /Settle what is still open \(the central mystery, any grievance that stands, the arc in progress\) and give the story its happy ending/u,
+  );
 });

@@ -3,13 +3,19 @@
 // recently; past banners stay as Echoes; a pull succeeds with a model that throws if called; P20 keeps the knowledge
 // boundary and only shared canon; banner art paints once under the image settings (Ask before painting, prompt review,
 // no connection); a kind that fails is reported and retried on the next open; a Cancel stops the open; a run deleted
-// meanwhile gets nothing back; owned Snapshots are private memory sources of their love interest.
+// meanwhile gets nothing back; owned Snapshots are private memory sources of their love interest. #2627: with one love
+// interest, His Wardrobe's 4★s are more looks for him; a larger cast's prompt keeps its words.
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { mock } from "node:test";
 import { createForgeStoryCancellation } from "@forge-kit/story-cancel-server.mjs";
 import { forgeKnowledgeBoundary } from "@forge-kit/story-memory-integration.mjs";
 import type { Unit } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
 import * as wish from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/wish.ts";
+import {
+  OWED_POLL_FOR_MS,
+  OWED_POLL_MS,
+  owedWelcomePoll,
+} from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/lib/wish-poll.ts";
 import {
   addOutfit,
   itemArtPrompt,
@@ -25,6 +31,7 @@ import {
   unitId,
   worldId,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
+import { createOtomeMemory } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/memory.ts";
 import { readMemorySources } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/sources.ts";
 import { normalizeState } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
 import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
@@ -33,7 +40,11 @@ import {
   normalizeItem,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/wish.ts";
 import { enforceContent } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/content.ts";
-import { memoryArtBrief } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
+import {
+  bannerPlanMessages,
+  memoryArtBrief,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
+import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import {
   paintBannerArtNow,
@@ -42,11 +53,15 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/wish/banners.ts";
 import {
   BannerPlanSchema,
+  WelcomePlanSchema,
   normalizeBannerPlan,
+  normalizeWelcomePlan,
   type BannerPlan,
+  type WelcomePlan,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/wish/replies.ts";
 import { pullWish } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/wish/pull.ts";
 import { setImages, until } from "./fixtures/otome-forge-art.ts";
+import { bible } from "./fixtures/otome-forge-story.ts";
 import {
   KAI,
   MIR,
@@ -54,6 +69,7 @@ import {
   ageWorld,
   bannerReply,
   rotationReplies,
+  welcomeReply,
   wishRoutes,
   wishWorld,
 } from "./fixtures/otome-forge-wish.ts";
@@ -85,6 +101,61 @@ test("a rotation is floor(days since the world was created / 14), with its first
     "album",
     "album",
   ]);
+});
+
+test("#2584: a welcome banner is live for its own 14 days and while it is the newest, and its items take the new slots", () => {
+  assert.equal(wish.welcomeBannerKey(2), "welcome-2");
+  assert.deepEqual(wish.parseBannerKey("welcome-2"), { kind: "welcome", rotation: 2 });
+  assert.deepEqual(wish.welcomeWindow("2026-12-02"), { startsDay: "2026-12-02", endsDay: "2026-12-15" });
+  // Its number is a story arc's: the fortnight's number never makes it an Echo, only its last day or a newer one.
+  const welcome = { kind: "welcome" as const, rotation: 2, endsDay: "2026-12-15" };
+  assert.equal(wish.bannerIsEcho(welcome, 40, "2026-12-15", 2), false, "its last day");
+  assert.equal(wish.bannerIsEcho(welcome, 40, "2026-12-16", 2), true, "the day after");
+  assert.equal(wish.bannerIsEcho(welcome, 0, "2026-12-03", 3), true, "a newer welcome banner is written");
+  assert.equal(wish.newestWelcome([welcome, { kind: "welcome", rotation: 3 }, { kind: "memories", rotation: 9 }]), 3);
+  assert.equal(wish.newestWelcome([{ kind: "dates", rotation: 4 }]), 0);
+  // A rotation's banner is an Echo by its number alone, as before.
+  const memories = { kind: "memories" as const, rotation: 1, endsDay: "2026-12-15" };
+  assert.equal(wish.bannerIsEcho(memories, 1, "2027-01-01"), false);
+  assert.equal(wish.bannerIsEcho(memories, 2, "2026-12-01"), true);
+
+  // The second 5★ takes slot f2; the looks go to the Wardrobe, the rest to the Album.
+  const slots = ["f", "f2", "a1", "a2", "l1", "l2", "s1", "s2"].map((slot) => `welcome-2-${slot}`);
+  assert.ok(slots.every(wish.isItemId));
+  assert.ok(!wish.isItemId("welcome-2-f3"));
+  assert.deepEqual([...new Set(slots.map(wish.bannerKeyOfItem))], ["welcome-2"]);
+  assert.deepEqual(slots.map(wish.collectionOf), [
+    "album",
+    "wardrobe",
+    "album",
+    "wardrobe",
+    "wardrobe",
+    "wardrobe",
+    "album",
+    "album",
+  ]);
+  // A rotation's own slots answer as before.
+  assert.deepEqual(["memories-2-a2", "dates-2-a2", "his-wardrobe-2-a2"].map(wish.collectionOf), [
+    "album",
+    "album",
+    "wardrobe",
+  ]);
+  assert.equal(wish.bannerKeyOfItem("memories-2-f"), "memories-2");
+});
+
+test("#2584: an open Wish reads its view again while a welcome banner is owed, for ten minutes, until it is written", () => {
+  const owed = { welcome: { owed: [KAI], creating: false } };
+  // Its own job may start and land at any time: read again, counted from when this screen first saw it owed.
+  assert.deepEqual(owedWelcomePoll(owed, null, 1_000), { ms: OWED_POLL_MS, since: 1_000 });
+  assert.deepEqual(owedWelcomePoll(owed, 1_000, OWED_POLL_FOR_MS), { ms: OWED_POLL_MS, since: 1_000 });
+  // A job that never runs: the reads stop, and the tab still offers to write it.
+  assert.deepEqual(owedWelcomePoll(owed, 1_000, 1_000 + OWED_POLL_FOR_MS), { ms: false, since: 1_000 });
+  // Being written (painting reads it again then), written, or none owed: no owed reads, and the count starts afresh.
+  const none = { ms: false, since: null };
+  assert.deepEqual(owedWelcomePoll({ welcome: { owed: [KAI], creating: true } }, 1_000, 5_000), none);
+  assert.deepEqual(owedWelcomePoll({ welcome: { owed: [], creating: false } }, 1_000, 5_000), none);
+  assert.deepEqual(owedWelcomePoll({}, 1_000, 5_000), none);
+  assert.deepEqual(owedWelcomePoll(undefined, null, 5_000), none);
 });
 
 test("a read creates nothing; Wish open creates the rotation's four banners once, even when opened twice at once", async () => {
@@ -370,6 +441,61 @@ test("a Snapshot planned without a title is named by its first words, or its fir
   assert.equal(plan(unspaced), `${[...unspaced].slice(0, 12).join("")}…`, "a short label, not the whole text");
 });
 
+test("#2584: a welcome plan is held to its sizes, names what is missing, and all of it is the newcomer's", () => {
+  const wren = { id: "li-wren-ab12", name: "Wren" } as Unit;
+  const read = (reply: Record<string, unknown>) => {
+    const parsed = WelcomePlanSchema.safeParse(reply);
+    assert.ok(parsed.success, JSON.stringify(parsed.error?.issues));
+    return normalizeWelcomePlan(parsed.data, { featured: wren, playerName: "Ines" });
+  };
+  const reply = welcomeReply({ li: KAI });
+  const plan = read({
+    ...reply,
+    looks: [...reply.looks, ...reply.looks],
+    snapshots: [...reply.snapshots, ...reply.snapshots],
+  }) as WelcomePlan;
+  assert.equal(typeof plan, "object", String(plan));
+  assert.deepEqual([plan.looks.length, plan.snapshots.length], [2, 2], "what is past its sizes is dropped");
+  assert.deepEqual(
+    plan.snapshots.map((entry) => entry.li),
+    [wren.id, wren.id],
+    "the reply gave them to Kai",
+  );
+  assert.deepEqual(plan.featured.cg.cast, ["Wren", "Ines"], "the newcomer first in their Memory's key image");
+  assert.deepEqual(
+    [plan.featured.title, plan.look5.title, plan.moment.title, plan.look4.title],
+    ["First Light", "Ferry Coat", "The Spare Key", "Market Day"],
+  );
+  // What is missing is named, for the one repair turn.
+  assert.equal(read({ ...reply, looks: reply.looks.slice(0, 1) }), '"looks" needs 2 entries');
+  assert.equal(read({ ...reply, snapshots: [] }), '"snapshots" needs 2 entries');
+  assert.equal(read({ ...reply, featured: { ...reply.featured, premise: " " } }), "featured.premise is missing");
+  assert.equal(read({ ...reply, featured: { ...reply.featured, cgBrief: undefined } }), "featured.cgBrief is missing");
+  assert.equal(read({ ...reply, moment: { title: "The Spare Key" } }), "moment.premise is missing");
+  // A required text that is only whitespace passes the schema but is missing all the same; one with spaces around it
+  // reads, and a Snapshot may still leave out its `li`.
+  const blankOutfit = { ...reply.look5, look: { ...reply.look5.look, outfitLine: " " } };
+  assert.equal(read({ ...reply, look5: blankOutfit }), "look5.look.outfitLine is missing");
+  assert.equal(
+    read({ ...reply, looks: [reply.looks[0], { ...reply.looks[1]!, title: "\n" }] }),
+    "looks[1].title is missing",
+  );
+  assert.equal(
+    read({ ...reply, snapshots: [reply.snapshots[0], { ...reply.snapshots[1]!, text: " " }] }),
+    "snapshots[1].text is missing",
+  );
+  const padded = read({
+    ...welcomeReply(),
+    look5: { ...reply.look5, look: { ...reply.look5.look, outfitLine: "  long grey coat " } },
+  }) as WelcomePlan;
+  assert.equal(typeof padded, "object", String(padded));
+  assert.equal(padded.look5.look.outfitLine, "long grey coat");
+  assert.deepEqual(
+    padded.snapshots.map((entry) => entry.li),
+    [wren.id, wren.id],
+  );
+});
+
 test("#2303: a date's scene count is held to its rarity's range, and one left out or null takes the middle", () => {
   const kai = { id: KAI, name: "Kai" } as Unit;
   const cast = [kai, { id: MIR, name: "Mireille" } as Unit, { id: SOL, name: "Sol" } as Unit];
@@ -442,6 +568,30 @@ test("P20 keeps the knowledge boundary, the contracts and only what the whole ca
   }
 });
 
+test("#2627: His Wardrobe's 4★s are more looks for the only love interest; a larger cast's are the others'", () => {
+  const units = [KAI, MIR, SOL].map((id) => ({ ...normalizeUnit({}), id, name: id, bible: bible() }));
+  const system = (cast: typeof units) =>
+    bannerPlanMessages({
+      kind: "his-wardrobe",
+      world: normalizeWorld({}),
+      player: normalizePlayer({}),
+      units: cast,
+      state: normalizeState(undefined),
+      featured: cast[0]!,
+      earlierTitles: [],
+      memory: "",
+    })[0]!.content;
+  const four = (text: string) => /each 4★ is [^;]*;/u.exec(text)?.[0];
+  assert.equal(four(system(units.slice(0, 1))), "each 4★ is another complete look for the featured love interest;");
+  // The reply shape asks for the id the line above means: his own with one love interest, another's otherwise.
+  assert.match(system(units.slice(0, 1)), /"four": \[\{"li": "<the featured love interest's id>"/u);
+  assert.doesNotMatch(system(units.slice(0, 1)), /another love interest's id/u);
+  for (const cast of [units.slice(0, 2), units]) {
+    assert.equal(four(system(cast)), "each 4★ is a complete look for one of the other love interests;");
+    assert.match(system(cast), /"four": \[\{"li": "<another love interest's id>"/u);
+  }
+});
+
 test("a pull succeeds with a model that throws if called, and an Echo pulls on the same pity", async () => {
   const t = await wishWorld({
     runKey: "r-m4bann03-cccccc",
@@ -463,6 +613,30 @@ test("a pull succeeds with a model that throws if called, and an Echo pulls on t
   const echo = await t.call("POST", "/runs/:run/wish/pull", { banner: "his-wardrobe-0", count: 1 });
   assert.equal(echo.status, 200, "an Echo is pullable");
   assert.equal(t.calls.length, 4);
+});
+
+test("a view reads the clock once: the midnight a rotation ends never lists a banner as live and as an Echo", async () => {
+  const midnight = Date.parse("2026-10-19T00:00:00.000Z");
+  // The world is created October 5th, so rotation 1 starts at `midnight`.
+  let clock = () => Date.parse("2026-10-05T09:00:00.000Z");
+  mock.method(Date, "now", () => clock());
+  try {
+    const t = await wishWorld({ runKey: "r-m4bann22-vvvvvv", images: NO_IMAGES, replies: rotationReplies() });
+    assert.deepEqual((await t.call("POST", "/runs/:run/wish/open")).body.failed, []);
+    // The view's first read is the last millisecond of rotation 0; every later one is past midnight.
+    let reads = 0;
+    clock = () => (reads++ ? midnight : midnight - 1);
+    const view = (await t.call("GET", "/runs/:run/wish")).body as wish.WishView;
+    assert.deepEqual(view.rotation, { number: 0, startsDay: "2026-10-05", endsDay: "2026-10-18" });
+    assert.deepEqual(
+      view.banners.map((banner) => banner.key),
+      ["memories-0", "his-wardrobe-0", "my-wardrobe-0", "dates-0"],
+    );
+    assert.deepEqual(view.echoes, []);
+    assert.deepEqual(view.missing, []);
+  } finally {
+    mock.restoreAll();
+  }
 });
 
 test("the next rotation features whoever was featured least recently, and My Wardrobe pairs with His Wardrobe", async () => {
@@ -548,6 +722,17 @@ test("a kind that fails is reported and created on the next open; My Wardrobe wa
     ["no-connection", "no-connection", "no-connection", "no-connection"],
   );
   assert.equal((await u.store.listRun("item", u.runId)).length, 0);
+
+  // #2594: a provider's refusal is the open's answer, with its reason, and nothing after it is asked for.
+  const said = "Anthropic API error 400: Your credit balance is too low to access the Anthropic API.";
+  const v = await wishWorld({
+    runKey: "r-m4bann0p-pppppp",
+    images: NO_IMAGES,
+    replies: [JSON.stringify(bannerReply("memories")), new Error(said)],
+  });
+  const refused = await v.call("POST", "/runs/:run/wish/open");
+  assert.deepEqual([refused.status, refused.body.code, refused.body.provider?.reason], [502, "provider", said]);
+  assert.equal(v.calls.length, 2);
 });
 
 test("a run deleted while its banner is written gets nothing back", async () => {
@@ -600,19 +785,22 @@ test("banner art paints once, in the background, or waits for its tap under Ask 
   assert.deepEqual(
     t.paid.map((call) => [call.method, call.request.width, call.request.height]),
     [
+      // Wardrobe banners paint first so Memories can wear their 5★ looks.
+      ["generatePortrait", 832, 1216],
+      ["generatePortrait", 832, 1216],
       ["generateBannerArt", 768, 1344],
-      ["generatePortrait", 832, 1216],
-      ["generatePortrait", 832, 1216],
       // #2303: the Dates banner's art is its 5★ date's place, painted as a scene's place is, with nobody in it.
       ["generateImage", 768, 1344],
     ],
   );
-  const memoryArt = t.paid[0]!.request;
+  assert.match(t.paid[0]!.request.prompt, /navy greatcoat, brass buttons/);
+  assert.match(t.paid[1]!.request.prompt, /deep blue silk dress/);
+  const memoryArt = t.paid[2]!.request;
   assert.match(memoryArt.prompt, /rain on the glass/i);
+  assert.match(memoryArt.prompt, /navy greatcoat, brass buttons/);
+  assert.match(memoryArt.prompt, /deep blue silk dress/);
   assert.match(memoryArt.prompt, /safe for work/);
   assert.match(memoryArt.negativePrompt, /child, childlike/);
-  assert.match(t.paid[1]!.request.prompt, /navy greatcoat, brass buttons/);
-  assert.match(t.paid[2]!.request.prompt, /deep blue silk dress/);
   assert.match(t.paid[3]!.request.prompt, /the regatta pier, evening, lanterns, no people/);
   assert.equal(t.paid[3]!.request.units, undefined, "a place has no likeness to send");
   const view = (await t.call("GET", "/runs/:run/wish")).body as wish.WishView;
@@ -767,6 +955,41 @@ test("a banner tap and its 5★'s open that both claimed pay once: whichever pai
   assert.equal(banner?.art?.url, (await readItem(u.store, u.runId, "memories-0-f"))?.art?.url);
 });
 
+test("#2584: a welcome banner's art is its Memory's key image, shared with that item and not with its 5★ look", async () => {
+  // Ask before painting: every banner's art waits for its tap, so the only paid image here is the welcome banner's.
+  const t = await wishWorld({ runKey: "r-m4bann21-uuuuuu", images: { ask: true }, replies: rotationReplies() });
+  await t.call("POST", "/runs/:run/wish/open");
+  const item = async (id: string) => (await readItem(t.store, t.runId, id))!;
+  const write = (id: string, from: wish.Item) =>
+    t.store.mutateDoc(runDocTarget("item", itemId(t.runId, id)), normalizeItem, () => ({
+      ...from,
+      id,
+      banner: "welcome-2",
+      li: KAI,
+    }));
+  await write("welcome-2-f", await item("memories-0-f"));
+  await write("welcome-2-f2", await item("his-wardrobe-0-f"));
+  const memories = (await readBanner(t.store, t.runId, "memories-0"))!;
+  await t.store.mutateDoc(runDocTarget("banner", bannerId(t.runId, "welcome-2")), normalizeBanner, () => ({
+    ...memories,
+    key: "welcome-2",
+    kind: "welcome" as const,
+    rotation: 2,
+    featuredLi: KAI,
+    items: { five: ["welcome-2-f", "welcome-2-f2"], four: ["welcome-2-a1"], three: ["welcome-2-s1"] },
+  }));
+  const painted = await t.call("POST", "/runs/:run/wish/art", { banner: "welcome-2" });
+  assert.equal(painted.body.art.state, "ready", JSON.stringify(painted.body));
+  // A key image, as a Memories banner's art is: never a look on its wearer, though the banner holds a 5★ look too.
+  assert.deepEqual(
+    t.paid.map((call) => call.method),
+    ["generateBannerArt"],
+  );
+  assert.match(t.paid[0]!.request.prompt, /rain on the glass/i);
+  assert.equal((await item("welcome-2-f")).art?.url, painted.body.art.url, "the Memory takes the banner's picture");
+  assert.equal((await item("welcome-2-f2")).art, null, "the look keeps its own, still to be painted");
+});
+
 test("a teardown stops banner art still waiting for its paid call", async () => {
   let active = true;
   const t = await wishWorld({ runKey: "r-m4bann11-kkkkkk", replies: rotationReplies() });
@@ -803,6 +1026,20 @@ test("owned Snapshots are private memory of their love interest, in the order th
     assert.deepEqual(source.audience, [item.li]);
     assert.match(source.title, /own Snapshot .*\(private: only .* and the protagonist know it\)/);
     assert.equal(source.content, item.text);
+  }
+  // #2571: recalled, each says where it falls among the main chapters (none is done here).
+  const memory = createOtomeMemory({ runtime: t.deps.runtime, store: t.store });
+  try {
+    for (const source of sources) {
+      const { recalls = [] } = await memory.recall({ runId: t.runId, job: "chat", reader: source.audience![0]! });
+      const snapshot = recalls.find((item) => item.id === source.id);
+      assert.deepEqual(
+        [snapshot?.tag, snapshot?.title],
+        ["[Before chapter 1 ended]", `[Before chapter 1 ended] ${source.title}`],
+      );
+    }
+  } finally {
+    memory.dispose();
   }
   // Banners and items go with the run when it is deleted (RUN_DOC_KINDS).
   assert.ok(normalizeBanner(t.fake.rows.get(bannerId(t.runId, "memories-0"))!.data).key);
@@ -866,6 +1103,7 @@ test("a tap on a painted banner repaints it, and its featured 5★ follows the p
 test("a banner tap made while its 5★ paints adopts the shared picture instead of painting it again", async () => {
   const u = await wishWorld({ runKey: "r-m4bann18-rrrrrr", replies: rotationReplies() });
   await u.call("POST", "/runs/:run/wish/open");
+  await paintsDone();
   await u.store.updateDoc(runDocTarget("state", stateId(u.runId)), normalizeState, (state) => ({
     ...state,
     owned: { items: [...state.owned.items, "memories-0-f"] },
@@ -934,4 +1172,169 @@ test("a banner repaint whose wardrobe write fails still saves its picture and wa
     "the lost wardrobe write is warned about",
   );
   assert.deepEqual(t.deleted, [before!.slice("global-gallery:".length)], "the replaced image still leaves the gallery");
+});
+
+test("a 5★ Memory banner paints LI and protagonist in the banner's 5★ outfits instead of their currently worn looks", async () => {
+  const connectionId = "conn-banner-5star-outfits";
+  const t = await wishWorld({
+    runKey: "r-m4bann23-wwwwww",
+    images: { connectionId },
+    replies: rotationReplies(),
+  });
+  const wornHisUrl = "/api/global-gallery/file/kai-worn-pajamas.png";
+  const wornHerUrl = "/api/global-gallery/file/ines-worn-apron.png";
+  await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({
+    ...unit,
+    outfits: [
+      ...unit.outfits,
+      {
+        id: "his-worn-custom",
+        name: "Striped Pajamas",
+        outfitLine: "striped flannel pajamas, wool slippers",
+        url: wornHisUrl,
+        at: "2026-10-01T00:00:00.000Z",
+      },
+    ],
+    wornOutfit: "his-worn-custom",
+    cutouts: {
+      ...unit.cutouts,
+      [wornHisUrl]: { state: "ready", at: "2026-10-01T00:00:00.000Z", url: `${wornHisUrl}.cut.png` },
+    },
+  }));
+  await t.store.updateDoc(runDocTarget("player", `${t.runId}:player`), normalizePlayer, (player) => ({
+    ...player,
+    outfits: [
+      ...player.outfits,
+      {
+        id: "her-worn-custom",
+        name: "Kitchen Apron",
+        outfitLine: "checkered kitchen apron, rolled sleeves",
+        url: wornHerUrl,
+        at: "2026-10-01T00:00:00.000Z",
+      },
+    ],
+    wornOutfit: "her-worn-custom",
+    cutouts: {
+      ...player.cutouts,
+      [wornHerUrl]: { state: "ready", at: "2026-10-01T00:00:00.000Z", url: `${wornHerUrl}.cut.png` },
+    },
+  }));
+
+  const opened = await t.call("POST", "/runs/:run/wish/open");
+  assert.equal(opened.status, 200, JSON.stringify(opened.body));
+  await paintSlot(connectionId, async () => undefined);
+
+  const hisLook = (await readItem(t.store, t.runId, "his-wardrobe-0-f"))!;
+  const herLook = (await readItem(t.store, t.runId, "my-wardrobe-0-f"))!;
+  assert.equal(hisLook.art?.state, "ready");
+  assert.equal(herLook.art?.state, "ready");
+
+  const memoryCall = t.paid.find((call) => call.method === "generateBannerArt")!;
+  assert.ok(memoryCall, "the 5★ Memory banner painted");
+  assert.match(memoryCall.request.prompt, /navy greatcoat, brass buttons, white gloves/);
+  assert.match(memoryCall.request.prompt, /deep blue silk dress, silver lantern earrings/);
+  assert.doesNotMatch(memoryCall.request.prompt, /striped flannel pajamas|checkered kitchen apron/);
+  const refPaths = (memoryCall.request.units as Array<{ avatarPath?: string }>).map((unit) => unit.avatarPath);
+  assert.deepEqual(
+    refPaths,
+    [`${hisLook.art!.url}.cut.png`, `${herLook.art!.url}.cut.png`],
+    "uses the rotation's painted 5★ outfit cut-outs as references, not the currently worn home outfits",
+  );
+  // Prompt preview and item art prompt agree with the painted banner art.
+  const reviewed = await t.call("POST", "/runs/:run/wish/art/prompt", { banner: "memories-0" });
+  assert.equal(reviewed.status, 200);
+  assert.match(reviewed.body.prompt, /navy greatcoat, brass buttons, white gloves/);
+  assert.match(reviewed.body.prompt, /deep blue silk dress, silver lantern earrings/);
+  assert.doesNotMatch(reviewed.body.prompt, /striped flannel pajamas|checkered kitchen apron/);
+  const itemReviewed = await itemArtPrompt(t.deps, t.runId, (await readItem(t.store, t.runId, "memories-0-f"))!);
+  assert.match(itemReviewed.prompt, /navy greatcoat, brass buttons, white gloves/);
+  assert.match(itemReviewed.prompt, /deep blue silk dress, silver lantern earrings/);
+  assert.doesNotMatch(itemReviewed.prompt, /striped flannel pajamas|checkered kitchen apron/);
+
+  // Even while the 5★ wardrobe looks are unpainted (Ask before painting), the Memory banner still describes the 5★
+  // outfits in text and sends likeness avatars instead of the worn home outfits.
+  const u = await wishWorld({
+    runKey: "r-m4bann24-xxxxxx",
+    images: { ask: true, connectionId: "conn-banner-5star-ask" },
+    replies: rotationReplies(),
+  });
+  await u.store.updateDoc(runDocTarget("unit", unitId(u.runId, KAI)), normalizeUnit, (unit) => ({
+    ...unit,
+    outfits: [
+      ...unit.outfits,
+      {
+        id: "his-worn-custom",
+        name: "Striped Pajamas",
+        outfitLine: "striped flannel pajamas, wool slippers",
+        url: wornHisUrl,
+        at: "2026-10-01T00:00:00.000Z",
+      },
+    ],
+    wornOutfit: "his-worn-custom",
+    cutouts: {
+      ...unit.cutouts,
+      [wornHisUrl]: { state: "ready", at: "2026-10-01T00:00:00.000Z", url: `${wornHisUrl}.cut.png` },
+    },
+  }));
+  await u.store.updateDoc(runDocTarget("player", `${u.runId}:player`), normalizePlayer, (player) => ({
+    ...player,
+    outfits: [
+      ...player.outfits,
+      {
+        id: "her-worn-custom",
+        name: "Kitchen Apron",
+        outfitLine: "checkered kitchen apron, rolled sleeves",
+        url: wornHerUrl,
+        at: "2026-10-01T00:00:00.000Z",
+      },
+    ],
+    wornOutfit: "her-worn-custom",
+    cutouts: {
+      ...player.cutouts,
+      [wornHerUrl]: { state: "ready", at: "2026-10-01T00:00:00.000Z", url: `${wornHerUrl}.cut.png` },
+    },
+  }));
+  assert.equal((await u.call("POST", "/runs/:run/wish/open")).status, 200);
+  const paintedUnpaired = await u.call("POST", "/runs/:run/wish/art", { banner: "memories-0" });
+  assert.equal(paintedUnpaired.body.art.state, "ready");
+  const askCall = u.paid.find((call) => call.method === "generateBannerArt")!;
+  assert.match(askCall.request.prompt, /navy greatcoat, brass buttons, white gloves/);
+  assert.match(askCall.request.prompt, /deep blue silk dress, silver lantern earrings/);
+  assert.doesNotMatch(askCall.request.prompt, /striped flannel pajamas|checkered kitchen apron/);
+  assert.ok(
+    (askCall.request.units as Array<{ avatarPath?: string; avatarOnly?: boolean }>).every(
+      (unit) => !unit.avatarPath && unit.avatarOnly === true,
+    ),
+    "unpainted 5★ looks fall back to likeness avatars rather than sending the worn home outfit cut-outs",
+  );
+
+  // Welcome banner: its 5★ Memory dresses the featured newcomer in the welcome banner's 5★ look (f2).
+  const item = async (id: string) => (await readItem(u.store, u.runId, id))!;
+  const writeWelcomeItem = (id: string, from: wish.Item) =>
+    u.store.mutateDoc(runDocTarget("item", itemId(u.runId, id)), normalizeItem, () => ({
+      ...from,
+      id,
+      banner: "welcome-2",
+      li: KAI,
+      art: null,
+    }));
+  await writeWelcomeItem("welcome-2-f", await item("memories-0-f"));
+  await writeWelcomeItem("welcome-2-f2", {
+    ...(await item("his-wardrobe-0-f")),
+    look: { name: "Ferry Coat", outfitLine: "long grey travelling coat, brass clasp, worn boots" },
+  });
+  const baseBanner = (await readBanner(u.store, u.runId, "memories-0"))!;
+  await u.store.mutateDoc(runDocTarget("banner", bannerId(u.runId, "welcome-2")), normalizeBanner, () => ({
+    ...baseBanner,
+    key: "welcome-2",
+    kind: "welcome" as const,
+    rotation: 2,
+    featuredLi: KAI,
+    art: { state: "waiting-consent", at: baseBanner.createdAt },
+    items: { five: ["welcome-2-f", "welcome-2-f2"], four: ["welcome-2-a1"], three: ["welcome-2-s1"] },
+  }));
+  const welcomePrompt = await u.call("POST", "/runs/:run/wish/art/prompt", { banner: "welcome-2" });
+  assert.equal(welcomePrompt.status, 200);
+  assert.match(welcomePrompt.body.prompt, /long grey travelling coat, brass clasp, worn boots/);
+  assert.doesNotMatch(welcomePrompt.body.prompt, /striped flannel pajamas/);
 });

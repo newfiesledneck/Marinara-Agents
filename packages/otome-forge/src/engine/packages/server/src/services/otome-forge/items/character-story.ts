@@ -11,6 +11,9 @@
 // - his-look5: one node, the first time he wears the look, with no planning call.
 // - her-look5: the same for the protagonist's 5★ look, with the love interest whose look it is a couple set with (the
 //   item's `li`, the wearer of the his-look5 it names), who sees it first.
+// - #2583, a costume bought in the Shop (S/items/costume.ts): a his-look5 or a her-look5 as above, written on the
+//   purchase once its look is; the protagonist's own is seen first by the love interest picked for it (its `li`), and
+//   is no couple set.
 // - #2128, a figurine bought in the Shop: one node, `story-figurine-<li>` (SH/shop.ts figurineSceneKey), written on
 //   the purchase with no planning call and no banner item behind it: the love interest finds out about the figurine.
 // - #2153, a birthday celebrated from Remind Me: one node, `story-birthday-<li>-<year>` (SH/birthdays.ts), built the
@@ -22,6 +25,10 @@
 // own prompts and scenes he is in (S/story/canon.ts), like a route chapter. Writing it is idempotent: planning runs
 // in the run's foreground queue, which reads the chapter again first, so two opens plan once, and the item's `story`
 // (and `voicedLine`, which the chapter keeps) are filled from the chapter that was saved, by any later open too.
+// #2615: P21 chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts), by the item's title
+// and premise, him, and how the previous chapter ended, among those every scene of it may know (shared, or his own),
+// and saves them (`recalled`) for its scenes. A Moment or a first-wear scene, written with no planning call, chooses
+// them in its first scene (S/story/beats.ts); a figurine, birthday, clear-the-air or home scene chooses none.
 import type {
   Chapter,
   ChapterNode,
@@ -386,7 +393,15 @@ export async function ensureItemStory(
     const memory = await recallText(deps, runId, {
       job: "narration",
       cast: [li],
+      // #2643: continues his own character chapters (his previous Character Story or route/repair chapter in full,
+      // his own last Character Story if different, and his earlier character chapters prioritized in recall).
+      continues: { story: li },
+      lastStory: true,
       query: { plan: item.premise ?? item.title, speakers: [unit.name] },
+      // #2615, long-term recall (S/story/canon.ts): the earlier chapters this story is about, among those every scene of
+      // it may know (shared, or his own), saved below for its scenes.
+      recallFor: { li },
+      chooseBy: [item.title, item.premise ?? "", unit.name],
       signal,
       debugMode,
     });
@@ -426,6 +441,7 @@ export async function ensureItemStory(
       title: item.title || plan.title,
       plannedAt: new Date().toISOString(),
       connectionId,
+      ...(memory.recalled ? { recalled: memory.recalled } : {}),
     });
   });
 }
