@@ -44,7 +44,7 @@
 import { randomUUID } from "node:crypto";
 import { homedir } from "node:os";
 import { join, dirname, relative, sep } from "node:path";
-import { mkdir, writeFile, readFile, readdir, unlink, stat } from "node:fs/promises";
+import { mkdir, writeFile, readFile, readdir, unlink, stat, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 // The order equippedItemNamesText (appearance macro, image prompts) lists
@@ -166,8 +166,13 @@ const PORTRAIT_MIME_TO_EXT = { "image/png": "png", "image/jpeg": "jpg", "image/w
 const PORTRAIT_EXT_TO_CONTENT_TYPE = { png: "image/png", jpg: "image/jpeg", webp: "image/webp" };
 const MAX_PORTRAIT_BYTES = 3 * 1024 * 1024; // post-decode; client resizes/compresses before upload
 
+// A scope's portraits sit under "@scopes" ("@" can't appear in a chat id, and
+// ":" can't appear in a Windows folder name), one folder per package.
 function galleryPortraitDir(dataDir, chatId) {
-  return join(dataDir, "gallery", "quartermaster", "portraits", chatId);
+  const base = join(dataDir, "gallery", "quartermaster", "portraits");
+  if (!isScopeKey(chatId)) return join(base, chatId);
+  const [packageId, key] = chatId.split(":");
+  return join(base, "@scopes", packageId, key);
 }
 
 function avatarsNpcDir(dataDir, chatId) {
@@ -437,8 +442,169 @@ async function loadSlotIconBuffer(slot) {
   }
 }
 
+// ── Sheet keys ──────────────────────────────────────────────────────────────
+// A sheet belongs to a chat (":chatId" is a real chat id) or to a scope another
+// package makes up, "<packageId>:<key>" (say "wanderworld:world-12"), for a
+// sheet with no chat behind it. The ":" is what tells them apart: a chat id
+// never has one. Every id is checked before use, because the chat id becomes a
+// folder name (galleryPortraitDir, avatarsNpcDir) and must never carry "..".
+const QM_ID_PART = "[A-Za-z0-9_-]{1,100}";
+const QM_CHAT_ID_RE = new RegExp(`^${QM_ID_PART}$`);
+const QM_SCOPE_RE = new RegExp(`^[a-z0-9][a-z0-9-]{0,63}:${QM_ID_PART}$`);
+// "persona" today; "persona:<id>", "character:<id>" or a host's own "local:<id>".
+const QM_OWNER_RE = new RegExp(`^${QM_ID_PART}(:${QM_ID_PART})?$`);
+
+function isScopeKey(chatId) {
+  return typeof chatId === "string" && chatId.includes(":");
+}
+
+function isValidSheetKey(chatId) {
+  return typeof chatId === "string" && (QM_CHAT_ID_RE.test(chatId) || QM_SCOPE_RE.test(chatId));
+}
+
+// Who a scope's sheet is about, given by the host since there's no chat to ask:
+// a persona to look up, and/or a name, appearance and portrait given outright
+// (for someone who only exists in the host). Null clears it.
+const MAX_HOST_OWNER_TEXT_LENGTH = 4000;
+function normalizeHostOwner(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const text = (raw, max) => (typeof raw === "string" && raw.trim() ? raw.trim().slice(0, max) : null);
+  const personaId = typeof value.personaId === "string" && QM_CHAT_ID_RE.test(value.personaId) ? value.personaId : null;
+  // ponytail: same-origin paths only, so a sheet can't make the dock load an
+  // outside address. Allow data: URLs here if a host needs generated portraits.
+  const rawAvatar = text(value.avatarUrl, 500);
+  const avatarUrl = rawAvatar && rawAvatar.startsWith("/") && !rawAvatar.startsWith("//") ? rawAvatar : null;
+  const owner = {
+    personaId,
+    name: text(value.name, 200),
+    appearance: text(value.appearance, MAX_HOST_OWNER_TEXT_LENGTH),
+    avatarUrl,
+  };
+  return Object.values(owner).some((entry) => entry !== null) ? owner : null;
+}
+
+// ── Linked chats ────────────────────────────────────────────────────────────
+// A chat can be linked to a scope's sheet (a scene started from a host's world):
+// while it is, everything the chat does with its inventory, the dock, the
+// tracker Agent and the narrator feed included, happens on that one sheet.
+// Nothing is copied, so there is nothing to hand back when the scene ends. The
+// chat's own sheet is left as it was and comes back when the link is removed.
+const LINK_KIND = "sheet-link";
+const linkDocId = (chatId) => `link|${chatId}`;
+
+async function loadSheetLink(documents, chatId) {
+  if (typeof chatId !== "string" || isScopeKey(chatId)) return null;
+  const data = (await documents.getById(PACKAGE_ID, linkDocId(chatId)))?.data;
+  if (!data || !QM_SCOPE_RE.test(data.scope) || !QM_OWNER_RE.test(data.ownerId)) return null;
+  return { chatId, scope: data.scope, ownerId: data.ownerId };
+}
+
+// The sheet a chat's inventory really is: the linked scope's, else its own.
+async function resolveSheet(documents, chatId, ownerId) {
+  const link = await loadSheetLink(documents, chatId);
+  return link ? { chatId: link.scope, ownerId: link.ownerId, link } : { chatId, ownerId, link: null };
+}
+
+// Wraps the Engine's route registrar so every route with a ":chatId", ":ownerId"
+// or ":scope" checks it once, here, before its handler runs. An inventory route
+// for a linked chat is pointed at the scope's sheet (resolveLink).
+function guardSheetRoutes(routes, resolveLink) {
+  const guarded = {};
+  for (const method of ["get", "post", "patch", "put", "delete"]) {
+    if (typeof routes[method] !== "function") continue;
+    guarded[method] = (path, handler) =>
+      routes[method](path, async (request, reply) => {
+        const params = request.params ?? {};
+        if (path.includes(":chatId") && !isValidSheetKey(params.chatId)) {
+          return reply.status(400).send({ error: "Invalid chat or scope id" });
+        }
+        if (path.includes(":ownerId") && !(typeof params.ownerId === "string" && QM_OWNER_RE.test(params.ownerId))) {
+          return reply.status(400).send({ error: "Invalid owner id" });
+        }
+        if (path.includes(":scope") && !(typeof params.scope === "string" && QM_SCOPE_RE.test(params.scope))) {
+          return reply.status(400).send({ error: "Invalid scope id" });
+        }
+        if (path.startsWith("/inventory/:chatId/")) {
+          const link = await resolveLink(params.chatId);
+          if (link) {
+            params.chatId = link.scope;
+            params.ownerId = link.ownerId;
+          }
+        }
+        return handler(request, reply);
+      });
+  }
+  return guarded;
+}
+
+// What GET /status reports, so a host shows its button only when this install
+// can do what it needs. Grows as features are added; never shrinks.
+const QM_FEATURES = [
+  "scopes",
+  "owners",
+  "appearance",
+  "summary",
+  "settings",
+  "tracker-routes",
+  "links",
+  "prompt-overrides",
+  "batch-items",
+  "image-styles",
+  "prompt-rewrite",
+];
+const MAX_BATCH_ITEMS = 50;
+// A per-call override from a host: its own text when it sent a string, else ours.
+const hostText = (value, fallback, max = MAX_PROMPT_TEMPLATE_LENGTH) =>
+  typeof value === "string" ? value.slice(0, max) : fallback;
+// The settings a host can read (GET …/settings) and that PATCH …/settings takes.
+const QM_SETTING_KEYS = [
+  "appearanceFeedMode",
+  "showUnderwear",
+  "showArmor",
+  "showWeapons",
+  "replaceRealAvatarOnEquip",
+  "imageConnectionId",
+  "imageStyleId",
+  "itemImagePromptTemplate",
+  "outfitPortraitPromptTemplate",
+  "askBeforeHiddenChanges",
+  "hiddenItemAccess",
+  "wardrobeUsesHidden",
+  "hiddenOnlyInHiddenTab",
+];
+const pickSettings = (state) => Object.fromEntries(QM_SETTING_KEYS.map((key) => [key, state[key]]));
+// The tracker Agent's own prompt and settings, for a host that calls the model itself.
+let qmTrackerAgent;
+async function readTrackerAgent() {
+  if (qmTrackerAgent === undefined) {
+    try {
+      const agentsPath = join(dirname(fileURLToPath(import.meta.url)), "agents.json");
+      const [agent] = JSON.parse(await readFile(agentsPath, "utf8"));
+      qmTrackerAgent = agent ?? null;
+    } catch {
+      qmTrackerAgent = null;
+    }
+  }
+  return qmTrackerAgent;
+}
+let qmPackageVersion;
+async function readPackageVersion() {
+  if (qmPackageVersion === undefined) {
+    try {
+      const manifestPath = join(dirname(fileURLToPath(import.meta.url)), "manifest.json");
+      const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+      qmPackageVersion = typeof manifest.version === "string" ? manifest.version : null;
+    } catch {
+      qmPackageVersion = null;
+    }
+  }
+  return qmPackageVersion;
+}
+
+// "|" keeps a scope's sheet apart from a chat's: "a:b" + "c" and "a" + "b:c"
+// would both be "a:b:c" otherwise. Chat sheets keep the id they always had.
 function inventoryDocId(chatId, ownerId) {
-  return `${chatId}:${ownerId}`;
+  return isScopeKey(chatId) ? `${chatId}|${ownerId}` : `${chatId}:${ownerId}`;
 }
 
 // 0 is a valid quantity — "used up but still tracked" — so this only rejects
@@ -583,6 +749,32 @@ function outfitMatchesCurrent(outfit, items) {
   );
 }
 
+// The one outfit that counts as worn. Several can match at once (one saved
+// with a coat and one without, or two saved from the same items), and only
+// one of them is "equipped": the match that covers the most slots, then the
+// one last equipped or saved by name (`chosen`, see chooseOutfit), then the
+// first. `candidates` narrows which outfits may be picked.
+function activeOutfit(state, candidates = state.outfits) {
+  let best = null;
+  let bestSize = 0;
+  for (const outfit of candidates) {
+    if (!outfitMatchesCurrent(outfit, state.items)) continue;
+    const size = Object.keys(outfit.slots ?? {}).length;
+    if (!best || size > bestSize || (size === bestSize && outfit.chosen === true && best.chosen !== true)) {
+      best = outfit;
+      bestSize = size;
+    }
+  }
+  return best;
+}
+
+// Remembers which outfit the user or the agent last asked for, for
+// activeOutfit's tie-break between outfits made of the same items.
+function chooseOutfit(state, outfit) {
+  for (const candidate of state.outfits) delete candidate.chosen;
+  outfit.chosen = true;
+}
+
 // Names of currently equipped items in a slot the given (already-matching)
 // outfit doesn't itself reference — gear worn alongside the outfit rather
 // than part of it. Stable EQUIP_SLOTS order, matching equippedItemNamesText.
@@ -608,6 +800,7 @@ function extraEquippedNames(outfit, items) {
 // which is also why item deletion no longer prunes outfit slot data (see the
 // two call sites this replaced). Mutates `state` in place; no return value.
 function applyOutfitEquip(state, outfit) {
+  chooseOutfit(state, outfit);
   for (const item of state.items) {
     if (item.location.startsWith("equipped:")) item.location = "bag";
   }
@@ -939,6 +1132,89 @@ async function resolveImageConnection(preferredConnectionId) {
   );
 }
 
+// The Engine's image style presets (Settings → Image generation, Engine 2.5.2
+// and later), read from where its own image routes read them: the "ui"
+// settings blob. Purely a read. An older Engine, or one whose presets were
+// never saved, simply has none to offer.
+const cleanStyleText = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
+async function loadImageStyles(logger) {
+  try {
+    const stored = await engineApiFetch("/api/app-settings/ui", { method: "GET" });
+    const parsed = typeof stored?.value === "string" ? JSON.parse(stored.value) : null;
+    const profiles = Array.isArray(parsed?.imageStyleProfiles?.profiles) ? parsed.imageStyleProfiles.profiles : [];
+    return profiles
+      .filter((profile) => profile && typeof profile.id === "string" && profile.id && profile.id !== "off")
+      .slice(0, 100)
+      .map((profile) => ({
+        id: profile.id.slice(0, 100),
+        name: cleanStyleText(profile.name, 80) || profile.id.slice(0, 80),
+        promptMode: cleanStyleText(profile.promptMode, 20) || "hybrid",
+        // "Auto" holds an instruction for the Engine's own prompt writer, not words for an image model.
+        styleText: profile.baseStyle === "auto" ? "" : cleanStyleText(profile.styleText, 1000),
+        positiveTags: cleanStyleText(profile.positiveTags, 1000),
+        negativeTags: cleanStyleText(profile.negativeTags, 1000),
+      }));
+  } catch (error) {
+    logger?.warn(
+      "[quartermaster] could not read the Engine's image styles: %s",
+      error instanceof Error ? error.message : String(error),
+    );
+    return [];
+  }
+}
+
+async function findImageStyle(styleId, logger) {
+  if (!styleId) return null;
+  return (await loadImageStyles(logger)).find((style) => style.id === styleId) ?? null;
+}
+
+// A prompt with a style's own words put in front, in the order the Engine's
+// prompt compiler uses (tags, then the style sentence unless the preset is
+// tag-only). The style's negative tags travel separately (generateImageViaEngine).
+// ponytail: no per-subject tags and no de-duplication against the prompt, both
+// of which the Engine's compiler does; add them if styled prompts repeat themselves.
+function applyImageStyle(prompt, style) {
+  if (!style) return prompt;
+  const tagOnly = style.promptMode === "tagged" || style.promptMode === "danbooru";
+  const sentence = tagOnly ? "" : style.styleText.replace(/[.\s]+$/, "");
+  return [style.positiveTags, sentence, prompt].filter(Boolean).join(", ");
+}
+
+// "Rewrite with AI": the review-step prompt reworded for the image model in
+// use, as flowing prose or as comma-separated tags.
+const IMAGE_PROMPT_REWRITE_VARIANTS = {
+  prose:
+    "Rewrite it as one flowing paragraph of plain descriptive English, the way a caption describes a picture: " +
+    "subject first, then materials, colors, details, framing, background and lighting. No lists, no tags.",
+  tags:
+    "Rewrite it as short comma-separated tags in the style used for tag-trained image models: lowercase, " +
+    "one idea per tag, most important first (subject, then details, colors, framing, background, quality). " +
+    "No sentences.",
+};
+const IMAGE_PROMPT_REWRITE_MAX_TOKENS = 700;
+function buildImagePromptRewriteMessages(prompt, variant) {
+  return [
+    {
+      role: "system",
+      content:
+        "You rewrite prompts for an image generator. Keep every visual detail, and every style and quality term, " +
+        "from the prompt you are given; add nothing that is not implied by it and drop nothing. " +
+        IMAGE_PROMPT_REWRITE_VARIANTS[variant] +
+        " Reply with the rewritten prompt only: no preface, no quotes, no markdown.",
+    },
+    { role: "user", content: prompt },
+  ];
+}
+// The reply as a bare prompt: a model that wraps it in a code fence or quotes anyway is unwrapped.
+function cleanRewrittenPrompt(text) {
+  return String(text ?? "")
+    .replace(/^\s*```[a-z]*\s*|\s*```\s*$/gi, "")
+    .trim()
+    .replace(/^["'“]([\s\S]*)["'”]$/, "$1")
+    .trim()
+    .slice(0, MAX_REVIEW_PROMPT_LENGTH);
+}
+
 // Mirrors the legacy RPG Inventory extension's own imgKey/normName exactly
 // (extension.js: normName = lowercase+trim, imgKey = replace non-alphanumeric
 // runs with "-", trim leading/trailing "-", fall back to "item" if empty).
@@ -972,7 +1248,7 @@ function qmImageSlug(text) {
 // request shape exactly (connectionId/name/appearance/width/height/
 // promptOverrides, nothing else) rather than gacha-forge's differently-
 // shaped, never-independently-verified one.
-async function generateImageViaEngine({ connectionId, name, prompt, width, height, logger }) {
+async function generateImageViaEngine({ connectionId, name, prompt, negativePrompt, width, height, logger }) {
   const slug = qmImageSlug(name);
   const result = await engineApiFetch("/api/characters/avatar-generation", {
     method: "POST",
@@ -983,7 +1259,8 @@ async function generateImageViaEngine({ connectionId, name, prompt, width, heigh
       appearance: prompt,
       width,
       height,
-      promptOverrides: [{ id: `avatar:${slug}`, prompt }],
+      // negativePrompt: an image style's own "avoid" tags, when one is chosen.
+      promptOverrides: [{ id: `avatar:${slug}`, prompt, ...(negativePrompt ? { negativePrompt } : {}) }],
     }),
   });
   if (typeof result?.image !== "string" || !result.image.startsWith("data:")) {
@@ -1074,8 +1351,9 @@ function computeAppearanceText(state) {
   const style = FEED_ITEM_STYLE[mode];
   if (!style) return "";
   if (mode.startsWith("outfit")) {
-    const matching = state.outfits.find(
-      (outfit) => outfit.hidden !== true && outfitMatchesCurrent(outfit, state.items),
+    const matching = activeOutfit(
+      state,
+      state.outfits.filter((outfit) => outfit.hidden !== true),
     );
     const text = matching ? outfitFeedText(matching, mode) : "";
     if (text) {
@@ -1888,10 +2166,14 @@ async function loadInventoryState(documents, chatId, ownerId) {
     // the built-in default", not the literal default text -- same
     // fallback-at-use-time pattern as every other optional text field here.
     imageConnectionId: typeof doc?.data?.imageConnectionId === "string" ? doc.data.imageConnectionId : null,
+    // One of the Engine's image style presets (loadImageStyles), "" for none.
+    imageStyleId: typeof doc?.data?.imageStyleId === "string" ? doc.data.imageStyleId : "",
     itemImagePromptTemplate:
       typeof doc?.data?.itemImagePromptTemplate === "string" ? doc.data.itemImagePromptTemplate : "",
     outfitPortraitPromptTemplate:
       typeof doc?.data?.outfitPortraitPromptTemplate === "string" ? doc.data.outfitPortraitPromptTemplate : "",
+    // Only a scope's sheet carries one (PATCH …/owner); a chat's never does.
+    ...(isScopeKey(chatId) ? { hostOwner: normalizeHostOwner(doc?.data?.hostOwner) } : {}),
   };
 }
 
@@ -1904,21 +2186,37 @@ async function loadInventoryState(documents, chatId, ownerId) {
 // Engine's own client reads (persona.avatarPath, persona.name) for the
 // identical purpose. One lookup shared by both resolvers below, rather than
 // two copies of the same chat→persona round trip.
-async function resolveChatPersonaData(persistence, resources, chatId) {
+async function resolveChatPersonaData(persistence, resources, chatId, hostOwner = null) {
+  // A scope has no chat: its owner is whoever the host said (state.hostOwner),
+  // shaped like a persona record so every reader below works unchanged.
+  if (isScopeKey(chatId)) {
+    if (!hostOwner) return null;
+    let data = {};
+    if (hostOwner.personaId) {
+      const [persona] = await resources.listPersonas([hostOwner.personaId]);
+      if (persona?.data && typeof persona.data === "object") data = persona.data;
+    }
+    return {
+      ...data,
+      ...(hostOwner.name ? { name: hostOwner.name } : {}),
+      ...(hostOwner.appearance ? { appearance: hostOwner.appearance } : {}),
+      ...(hostOwner.avatarUrl ? { avatarPath: hostOwner.avatarUrl } : {}),
+    };
+  }
   const chat = await persistence.getChat(chatId);
   if (!chat || !chat.personaId) return null;
   const [persona] = await resources.listPersonas([chat.personaId]);
   return persona?.data ?? null;
 }
 
-async function resolvePersonaAvatarUrl(persistence, resources, chatId) {
-  const data = await resolveChatPersonaData(persistence, resources, chatId);
+async function resolvePersonaAvatarUrl(persistence, resources, chatId, hostOwner) {
+  const data = await resolveChatPersonaData(persistence, resources, chatId, hostOwner);
   const avatarPath = data && typeof data.avatarPath === "string" ? data.avatarPath : null;
   return avatarPath || null;
 }
 
 // The opt-in real-avatar-replace sync. `outfit` is the outfit now considered
-// "active" (currently equipped, per outfitMatchesCurrent) — pass null when
+// "active" (currently equipped, per activeOutfit) — pass null when
 // nothing matches any saved outfit at all (unequip-all). Whether that outfit
 // actually has a portrait decides swap vs. revert; a portrait-less active
 // outfit is treated the same as "nothing active" (revert), so the avatar
@@ -1929,7 +2227,7 @@ async function resolvePersonaAvatarUrl(persistence, resources, chatId) {
 // lastAvatarNpcFile) — caller is responsible for persisting it afterward,
 // same as every other state-mutating helper in this file.
 async function syncRealAvatarForOutfit(persistence, resources, dataDir, chatId, state, outfit) {
-  if (!state.replaceRealAvatarOnEquip) return;
+  if (!state.replaceRealAvatarOnEquip || isScopeKey(chatId)) return; // no chat, no persona avatar to swap
   const chat = await persistence.getChat(chatId);
   const personaId = chat?.personaId;
   if (!personaId) return;
@@ -1968,8 +2266,8 @@ async function syncRealAvatarForOutfit(persistence, resources, dataDir, chatId, 
 
 // Falls back to a generic label rather than failing the whole prompt-context
 // contribution when there's no active persona to name.
-async function resolvePersonaName(persistence, resources, chatId) {
-  const data = await resolveChatPersonaData(persistence, resources, chatId);
+async function resolvePersonaName(persistence, resources, chatId, hostOwner) {
+  const data = await resolveChatPersonaData(persistence, resources, chatId, hostOwner);
   const name = data && typeof data.name === "string" ? data.name.trim() : "";
   return name || "The persona";
 }
@@ -1982,8 +2280,8 @@ async function resolvePersonaName(persistence, resources, chatId) {
 // isn't otherwise size-bounded here) and omitted entirely when blank, so a persona with nothing
 // filled in still returns a valid (empty) context rather than failing.
 const MAX_WARDROBE_CONTEXT_FIELD_LENGTH = 2000;
-async function resolvePersonaWardrobeContext(persistence, resources, chatId) {
-  const data = await resolveChatPersonaData(persistence, resources, chatId);
+async function resolvePersonaWardrobeContext(persistence, resources, chatId, hostOwner) {
+  const data = await resolveChatPersonaData(persistence, resources, chatId, hostOwner);
   if (!data || typeof data !== "object") return null;
   const extensions = data.extensions && typeof data.extensions === "object" ? data.extensions : {};
   const context = {};
@@ -2039,9 +2337,26 @@ export async function activate(context) {
   // Every route below calls this instead of saveInventoryState directly, so
   // the appearance macro can never fall out of sync with an equip/outfit/
   // settings change — there's exactly one path to disk, and it's this one.
+  // Every chat linked to a scope. documents.list is newer than the rest of the
+  // store, so an Engine without it simply has no links.
+  async function scopeLinks(scope) {
+    if (typeof documents.list !== "function") return [];
+    return (await documents.list(PACKAGE_ID, LINK_KIND))
+      .map((doc) => doc.data)
+      .filter((data) => data?.scope === scope && typeof data.chatId === "string");
+  }
+
   async function persistState(chatId, ownerId, state) {
     await saveInventoryState(documents, chatId, ownerId, state);
-    await syncAppearanceMacro(persistence, chatId, ownerId, state);
+    // The macro lives in a chat's metadata; a scope has no chat to hold it,
+    // but the chats linked to it do, under the name a chat's own sheet uses.
+    if (!isScopeKey(chatId)) {
+      await syncAppearanceMacro(persistence, chatId, ownerId, state);
+      return;
+    }
+    for (const link of await scopeLinks(chatId)) {
+      if (link.ownerId === ownerId) await syncAppearanceMacro(persistence, link.chatId, QM_TRACKER_OWNER_ID, state);
+    }
   }
 
   // Wires the "quartermaster" agent's post_processing pipeline run to this
@@ -2057,7 +2372,8 @@ export async function activate(context) {
   const releaseAgentRuntime = api.registerService(`agent-runtime:${PACKAGE_ID}`, {
     async prepareContext({ context }) {
       if (context.chatMode !== "roleplay") return null;
-      const state = await loadInventoryState(documents, context.chatId, QM_TRACKER_OWNER_ID);
+      const sheet = await resolveSheet(documents, context.chatId, QM_TRACKER_OWNER_ID);
+      const state = await loadInventoryState(documents, sheet.chatId, sheet.ownerId);
       return formatAgentRuntimeContext(
         agentVisibleItems(state),
         agentVisibleOutfits(state).map((outfit) => outfit.name),
@@ -2066,7 +2382,8 @@ export async function activate(context) {
     async finalizeResult({ context, result }) {
       if (context.chatMode === "roleplay" && result?.success && result.data && typeof result.data === "object") {
         try {
-          await reconcileTrackerOutput(documents, persistState, context.chatId, QM_TRACKER_OWNER_ID, result.data, logger);
+          const sheet = await resolveSheet(documents, context.chatId, QM_TRACKER_OWNER_ID);
+          await reconcileTrackerOutput(documents, persistState, sheet.chatId, sheet.ownerId, result.data, logger);
         } catch (error) {
           // A bad or malformed turn must never break generation — the next
           // turn's full-snapshot output self-corrects, same as every other
@@ -2096,14 +2413,20 @@ export async function activate(context) {
   // provides.inventory:true hands us the built-in [inventory:] block/command
   // instead of running both side by side.
   const releasePromptContext = api.registerPromptContext(async ({ chatId, mode, chatMeta }) => {
-    if (mode !== "roleplay" || !chatId || !isQuartermasterAgentActive(chatMeta)) return null;
+    if (mode !== "roleplay" || !chatId) return null;
     try {
-      const state = await loadInventoryState(documents, chatId, QM_TRACKER_OWNER_ID);
+      // A linked chat is fed its sheet even before the Agent is enabled there:
+      // the host linked it so the story would know what is carried.
+      const sheet = await resolveSheet(documents, chatId, QM_TRACKER_OWNER_ID);
+      if (!sheet.link && !isQuartermasterAgentActive(chatMeta)) return null;
+      const state = await loadInventoryState(documents, sheet.chatId, sheet.ownerId);
       const items = state.items.filter(visibleToModel);
       // Skip the persona lookup entirely when there's nothing to report yet —
       // this runs on every generation, not just once.
       if (items.length === 0) return null;
-      const personaName = await resolvePersonaName(persistence, resources, chatId);
+      const personaName = sheet.link
+        ? await resolvePersonaName(persistence, resources, sheet.chatId, state.hostOwner)
+        : await resolvePersonaName(persistence, resources, chatId);
       const text = inventorySummaryText(personaName, items);
       if (!text) return null;
       return { text, provides: { inventory: true } };
@@ -2113,7 +2436,203 @@ export async function activate(context) {
   });
 
   const releaseRoutes = await api.registerPrivilegedRoutes(
-    async (routes) => {
+    async (engineRoutes) => {
+      const routes = guardSheetRoutes(engineRoutes, (chatId) => loadSheetLink(documents, chatId));
+
+      // Linking a chat to a scope's sheet, and back. Body: { scope, ownerId }.
+      routes.get("/links/:chatId", async (request) => ({ link: await loadSheetLink(documents, request.params.chatId) }));
+
+      routes.post("/links/:chatId", async (request, reply) => {
+        const { chatId } = request.params;
+        const scope = request.body?.scope;
+        const ownerId = request.body?.ownerId ?? QM_TRACKER_OWNER_ID;
+        if (isScopeKey(chatId)) return reply.status(400).send({ error: "Only a chat can be linked" });
+        if (typeof scope !== "string" || !QM_SCOPE_RE.test(scope)) {
+          return reply.status(400).send({ error: "Invalid scope id" });
+        }
+        if (typeof ownerId !== "string" || !QM_OWNER_RE.test(ownerId)) {
+          return reply.status(400).send({ error: "Invalid owner id" });
+        }
+        const id = linkDocId(chatId);
+        const now = new Date().toISOString();
+        const data = { chatId, scope, ownerId };
+        const existing = await documents.getById(PACKAGE_ID, id);
+        if (existing) {
+          await documents.update({
+            id,
+            packageId: PACKAGE_ID,
+            expectedRevision: existing.revision,
+            name: existing.name,
+            description: existing.description,
+            data,
+            updatedAt: now,
+          });
+        } else {
+          await documents.create({
+            id,
+            packageId: PACKAGE_ID,
+            kind: LINK_KIND,
+            name: `Link ${chatId}`,
+            description: "Quartermaster: this chat uses another package's sheet.",
+            data,
+            createdAt: now,
+            updatedAt: now,
+          });
+        }
+        // The chat's appearance macro now says what the linked sheet wears.
+        const state = await loadInventoryState(documents, scope, ownerId);
+        await syncAppearanceMacro(persistence, chatId, QM_TRACKER_OWNER_ID, state);
+        return { link: data };
+      });
+
+      routes.delete("/links/:chatId", async (request) => {
+        const { chatId } = request.params;
+        const existing = await documents.getById(PACKAGE_ID, linkDocId(chatId));
+        if (!existing) return { unlinked: false };
+        await documents.remove(PACKAGE_ID, existing.id, existing.revision);
+        // Back to the chat's own sheet, macro included.
+        const state = await loadInventoryState(documents, chatId, QM_TRACKER_OWNER_ID);
+        await syncAppearanceMacro(persistence, chatId, QM_TRACKER_OWNER_ID, state);
+        return { unlinked: true };
+      });
+
+      routes.get("/scopes/:scope/links", async (request) => ({ links: await scopeLinks(request.params.scope) }));
+
+      // ── For other packages (README, "For other packages") ────────────────
+      routes.get("/status", async () => ({
+        packageId: PACKAGE_ID,
+        version: await readPackageVersion(),
+        features: QM_FEATURES,
+        equipSlots: EQUIP_SLOTS,
+        appearanceFeedModes: [...APPEARANCE_FEED_MODES],
+        limits: {
+          itemNameLength: MAX_ITEM_NAME_LENGTH,
+          itemDescriptionLength: MAX_ITEM_DESCRIPTION_LENGTH,
+          outfitNameLength: MAX_OUTFIT_NAME_LENGTH,
+          outfitDescriptionLength: MAX_OUTFIT_DESCRIPTION_LENGTH,
+          promptTemplateLength: MAX_PROMPT_TEMPLATE_LENGTH,
+          portraitBytes: MAX_PORTRAIT_BYTES,
+          trackerOperationsPerCall: MAX_TRACKER_OPERATIONS_PER_TURN,
+        },
+      }));
+
+      // ── Outputs, for a chat's sheet or a scope's ──────────────────────────
+      // What is worn, as the appearance macro would hold it. "?mode=" picks a
+      // Feed mode for this call; without it the sheet's own setting is used
+      // (and "off" gives an empty text). `equipped` is always the full list.
+      routes.get("/inventory/:chatId/:ownerId/appearance", async (request) => {
+        const { chatId, ownerId } = request.params;
+        const state = await loadInventoryState(documents, chatId, ownerId);
+        const asked = request.query?.mode;
+        const mode = APPEARANCE_FEED_MODES.has(asked) ? asked : state.appearanceFeedMode;
+        const outfit = activeOutfit(
+          state,
+          state.outfits.filter((candidate) => candidate.hidden !== true),
+        );
+        return {
+          mode,
+          text: computeAppearanceText({ ...state, appearanceFeedMode: mode }),
+          outfit: outfit ? { id: outfit.id, name: outfit.name, description: outfit.description ?? "" } : null,
+          equipped: equippedItemsInOrder(state.items).map((item) => ({
+            slot: item.location.slice("equipped:".length),
+            itemId: item.id,
+            name: item.name,
+            description: item.description ?? "",
+          })),
+        };
+      });
+
+      // The block the narrator gets in a chat: worn, carried, stored. Hidden
+      // items are left out by the same rule (visibleToModel).
+      routes.get("/inventory/:chatId/:ownerId/summary", async (request) => {
+        const { chatId, ownerId } = request.params;
+        const state = await loadInventoryState(documents, chatId, ownerId);
+        const name = await resolvePersonaName(persistence, resources, chatId, state.hostOwner);
+        return { ownerName: name, text: inventorySummaryText(name, state.items.filter(visibleToModel)) ?? "" };
+      });
+
+      routes.get("/inventory/:chatId/:ownerId/settings", async (request) => {
+        const { chatId, ownerId } = request.params;
+        const state = await loadInventoryState(documents, chatId, ownerId);
+        // A sheet nobody saved yet reads as every default.
+        const defaults = await loadInventoryState({ getById: async () => null }, chatId, ownerId);
+        return { settings: pickSettings(state), defaults: pickSettings(defaults) };
+      });
+
+      // ── The tracker without the chat pipeline ─────────────────────────────
+      // A host calls the model itself: /tracker/context is what the Agent is
+      // shown and asked, /tracker/apply takes the model's JSON and applies it
+      // exactly as a chat turn would (hidden items, ask-first, pending).
+      routes.get("/inventory/:chatId/:ownerId/tracker/context", async (request) => {
+        const { chatId, ownerId } = request.params;
+        const state = await loadInventoryState(documents, chatId, ownerId);
+        const agent = await readTrackerAgent();
+        return {
+          context: formatAgentRuntimeContext(
+            agentVisibleItems(state),
+            agentVisibleOutfits(state).map((outfit) => outfit.name),
+          ),
+          promptTemplate: agent?.defaultPromptTemplate ?? "",
+          settings: agent?.defaultSettings ?? null,
+          resultShape: { addItem: [], updateItem: [], removeItem: [], equipOutfit: null },
+        };
+      });
+
+      routes.post("/inventory/:chatId/:ownerId/tracker/apply", async (request, reply) => {
+        const { chatId, ownerId } = request.params;
+        const data = request.body?.data;
+        if (!data || typeof data !== "object" || Array.isArray(data)) {
+          return reply.status(400).send({ error: "Send the model's JSON as { data: { ... } }" });
+        }
+        const before = (await loadInventoryDoc(documents, chatId, ownerId))?.revision ?? 0;
+        await reconcileTrackerOutput(documents, persistState, chatId, ownerId, data, logger);
+        const doc = await loadInventoryDoc(documents, chatId, ownerId);
+        const state = await loadInventoryState(documents, chatId, ownerId);
+        return {
+          // False when the turn was skipped whole (too many operations, or nothing to do).
+          applied: (doc?.revision ?? 0) !== before,
+          items: state.items,
+          outfits: state.outfits,
+          lastTrackerChange: state.lastTrackerChange,
+          pendingHiddenChanges: state.pendingHiddenChanges,
+        };
+      });
+
+      // Says who a scope's sheet is about. Body: { personaId, name, appearance,
+      // avatarUrl }, any of them; an empty body clears it. Scopes only: a
+      // chat's sheet always follows the chat's own persona.
+      routes.patch("/inventory/:chatId/:ownerId/owner", async (request, reply) => {
+        const { chatId, ownerId } = request.params;
+        if (!isScopeKey(chatId)) return reply.status(400).send({ error: "A chat's sheet follows the chat's persona" });
+        const state = await loadInventoryState(documents, chatId, ownerId);
+        state.hostOwner = normalizeHostOwner(request.body);
+        await persistState(chatId, ownerId, state);
+        return { hostOwner: state.hostOwner };
+      });
+
+      // The owners that have a sheet in a scope, and removing a whole scope
+      // (the host deleted its world): every sheet in it and their portraits.
+      const scopeDocs = async (scope) =>
+        (await documents.list(PACKAGE_ID, INVENTORY_KIND)).filter((doc) => doc.data?.chatId === scope);
+
+      routes.get("/scopes/:scope/owners", async (request) => {
+        const docs = await scopeDocs(request.params.scope);
+        return { owners: docs.map((doc) => doc.data.ownerId).filter((ownerId) => typeof ownerId === "string") };
+      });
+
+      routes.delete("/scopes/:scope", async (request) => {
+        const { scope } = request.params;
+        const docs = await scopeDocs(scope);
+        for (const doc of docs) await documents.remove(PACKAGE_ID, doc.id, doc.revision);
+        // A chat linked to a sheet that is gone goes back to its own.
+        for (const link of await scopeLinks(scope)) {
+          const linkDoc = await documents.getById(PACKAGE_ID, linkDocId(link.chatId));
+          if (linkDoc) await documents.remove(PACKAGE_ID, linkDoc.id, linkDoc.revision);
+        }
+        await rm(galleryPortraitDir(context.dataDir, scope), { recursive: true, force: true });
+        return { deleted: docs.length };
+      });
+
       // Bundled, not per-chat — no chatId/ownerId in the path. NOT cached
       // aggressively, despite that: this route's URL is just the slot name
       // ("/inventory/slot-icon/head"), which never changes across package
@@ -2140,23 +2659,22 @@ export async function activate(context) {
       routes.get("/inventory/:chatId/:ownerId", async (request, reply) => {
         const { chatId, ownerId } = request.params;
         const state = await loadInventoryState(documents, chatId, ownerId);
-        const personaAvatarUrl = await resolvePersonaAvatarUrl(persistence, resources, chatId);
+        const personaAvatarUrl = await resolvePersonaAvatarUrl(persistence, resources, chatId, state.hostOwner);
+        if (isScopeKey(chatId)) {
+          const revision = (await loadInventoryDoc(documents, chatId, ownerId))?.revision ?? 0;
+          return { ...state, equipSlots: EQUIP_SLOTS, personaAvatarUrl, revision };
+        }
         return { ...state, equipSlots: EQUIP_SLOTS, personaAvatarUrl };
       });
 
-      routes.post("/inventory/:chatId/:ownerId/items", async (request, reply) => {
-        const { chatId, ownerId } = request.params;
-        const body = request.body ?? {};
-        const name = normalizeText(body.name, MAX_ITEM_NAME_LENGTH);
-        if (!name) return reply.status(400).send({ error: "Item name is required" });
-
+      // Adds one new item to `state` from a request body, or says why not.
+      const addNewItem = (state, body) => {
+        const name = normalizeText(body?.name, MAX_ITEM_NAME_LENGTH);
+        if (!name) return "Item name is required";
         const defaultSlot = body.defaultSlot === undefined ? null : normalizeDefaultSlot(body.defaultSlot);
-        if (defaultSlot === undefined) return reply.status(400).send({ error: "Invalid defaultSlot" });
-
-        const state = await loadInventoryState(documents, chatId, ownerId);
+        if (defaultSlot === undefined) return "Invalid defaultSlot";
         const location = body.location === undefined ? "bag" : normalizeLocation(body.location, state);
-        if (location === null) return reply.status(400).send({ error: "Invalid location" });
-
+        if (location === null) return "Invalid location";
         const item = {
           id: randomUUID(),
           name,
@@ -2168,6 +2686,32 @@ export async function activate(context) {
         };
         applyLocation(state.items, item, location);
         state.items.push(item);
+        return null;
+      };
+
+      routes.post("/inventory/:chatId/:ownerId/items", async (request, reply) => {
+        const { chatId, ownerId } = request.params;
+        const state = await loadInventoryState(documents, chatId, ownerId);
+        const error = addNewItem(state, request.body ?? {});
+        if (error) return reply.status(400).send({ error });
+        await persistState(chatId, ownerId, state);
+        return { items: state.items, outfits: state.outfits };
+      });
+
+      // Several new items in one save (loot, a shop, a starting kit). Body:
+      // { items: [...] }, each shaped like the single route's body. All or
+      // nothing: one bad entry and none are added.
+      routes.post("/inventory/:chatId/:ownerId/items/batch", async (request, reply) => {
+        const { chatId, ownerId } = request.params;
+        const entries = request.body?.items;
+        if (!Array.isArray(entries) || entries.length === 0 || entries.length > MAX_BATCH_ITEMS) {
+          return reply.status(400).send({ error: `Send 1 to ${MAX_BATCH_ITEMS} items as { items: [...] }` });
+        }
+        const state = await loadInventoryState(documents, chatId, ownerId);
+        for (const [index, entry] of entries.entries()) {
+          const error = addNewItem(state, entry);
+          if (error) return reply.status(400).send({ error: `Item ${index + 1}: ${error}` });
+        }
         await persistState(chatId, ownerId, state);
         return { items: state.items, outfits: state.outfits };
       });
@@ -2269,7 +2813,7 @@ export async function activate(context) {
         state.outfits = state.previousSnapshot.outfits;
         state.previousSnapshot = null;
 
-        const active = state.outfits.find((candidate) => outfitMatchesCurrent(candidate, state.items));
+        const active = activeOutfit(state);
         await syncRealAvatarForOutfit(persistence, resources, context.dataDir, chatId, state, active ?? null);
 
         await persistState(chatId, ownerId, state);
@@ -2353,7 +2897,7 @@ export async function activate(context) {
         }
 
         state.lastTrackerChange = change;
-        const active = state.outfits.find((candidate) => outfitMatchesCurrent(candidate, state.items));
+        const active = activeOutfit(state);
         await syncRealAvatarForOutfit(persistence, resources, context.dataDir, chatId, state, active ?? null);
 
         await persistState(chatId, ownerId, state);
@@ -2441,7 +2985,7 @@ export async function activate(context) {
         if (item && body.show === true && state.items.includes(item)) item.hidden = false;
         state.pendingHiddenChanges = state.pendingHiddenChanges.filter((candidate) => candidate.id !== pendingId);
 
-        const active = state.outfits.find((candidate) => outfitMatchesCurrent(candidate, state.items));
+        const active = activeOutfit(state);
         await syncRealAvatarForOutfit(persistence, resources, context.dataDir, chatId, state, active ?? null);
         await persistState(chatId, ownerId, state);
         return {
@@ -2556,7 +3100,19 @@ export async function activate(context) {
         const state = await loadInventoryState(documents, chatId, ownerId);
         const item = state.items.find((candidate) => candidate.id === itemId);
         if (!item) return reply.status(404).send({ error: "Item not found" });
-        return { prompt: buildItemImagePrompt(state.itemImagePromptTemplate, item) };
+        // `template` in the body is a host's own, for this call only.
+        const template = hostText(request.body?.template, state.itemImagePromptTemplate);
+        // The chosen image style's words go in front (`styleId` in the body: a host's own choice, "" for none).
+        const style = await findImageStyle(hostText(request.body?.styleId, state.imageStyleId, 100), logger);
+        return {
+          prompt: applyImageStyle(buildItemImagePrompt(template, item), style),
+          pieces: {
+            style: style ? { id: style.id, name: style.name } : null,
+            template: template.trim() ? template : DEFAULT_ITEM_IMAGE_PROMPT_TEMPLATE,
+            item: item.name,
+            itemDescription: item.description ?? "",
+          },
+        };
       });
 
       // The paid call. Body: { prompt } -- the review-step text (possibly
@@ -2577,7 +3133,7 @@ export async function activate(context) {
 
         let connection;
         try {
-          connection = await resolveImageConnection(state.imageConnectionId);
+          connection = await resolveImageConnection(hostText(body.connectionId, state.imageConnectionId, 200));
         } catch (error) {
           logger?.warn(
             "[quartermaster] could not reach the Engine's own connections list: %s",
@@ -2592,6 +3148,7 @@ export async function activate(context) {
             connectionId: connection.id,
             name: item.name,
             prompt,
+            negativePrompt: (await findImageStyle(hostText(body.styleId, state.imageStyleId, 100), logger))?.negativeTags,
             width: ITEM_IMAGE_GEN_WIDTH,
             height: ITEM_IMAGE_GEN_HEIGHT,
             logger,
@@ -2646,6 +3203,7 @@ export async function activate(context) {
           portraitFile: null,
         };
         state.outfits.push(outfit);
+        chooseOutfit(state, outfit); // saved from what is worn, so it is the one worn
         await persistState(chatId, ownerId, state);
         return { items: state.items, outfits: state.outfits };
       });
@@ -2667,7 +3225,10 @@ export async function activate(context) {
         }
         // "Update" in the extension's sense — resave the currently-equipped
         // items into this outfit without changing its name/description.
-        if (body.resnapshot === true) outfit.slots = currentEquippedSlots(state.items);
+        if (body.resnapshot === true) {
+          outfit.slots = currentEquippedSlots(state.items);
+          chooseOutfit(state, outfit);
+        }
         // A hidden outfit is never offered to the agent (agentVisibleOutfits)
         // or used by the outfit appearance feeds; the user can still equip it.
         if (body.hidden !== undefined) {
@@ -2703,9 +3264,21 @@ export async function activate(context) {
         const debugMode = body.debugMode === true || (api.runtime.isDebugAgentsEnabled?.() ?? false);
 
         const state = await loadInventoryState(documents, chatId, ownerId);
-        const personaContext = includePersonaContext
-          ? await resolvePersonaWardrobeContext(persistence, resources, chatId)
-          : null;
+        // A host can send who it is dressing itself ({ personaContext: {
+        // description, personality, scenario, appearance, backstory } }).
+        const hostContext =
+          body.personaContext && typeof body.personaContext === "object" && !Array.isArray(body.personaContext)
+            ? Object.fromEntries(
+                ["description", "personality", "scenario", "appearance", "backstory"]
+                  .map((key) => [key, normalizeText(body.personaContext[key], MAX_WARDROBE_CONTEXT_FIELD_LENGTH)])
+                  .filter(([, value]) => value),
+              )
+            : null;
+        const personaContext = !includePersonaContext
+          ? null
+          : hostContext && Object.keys(hostContext).length > 0
+            ? hostContext
+            : await resolvePersonaWardrobeContext(persistence, resources, chatId, state.hostOwner);
         const chat = await persistence.getChat(chatId);
         // The tracker agent's own configured connection (editable in the
         // Agents menu) takes priority, so switching it there also moves
@@ -2717,7 +3290,8 @@ export async function activate(context) {
           runtime: api.runtime,
           logger,
           debugMode,
-          agentConnectionId: agentConfig?.connectionId ?? null,
+          // A connection named in the call wins (a scope has no chat to fall back on).
+          agentConnectionId: hostText(body.connectionId, agentConfig?.connectionId ?? null, 200),
           chatConnectionId: chat?.connectionId ?? null,
           direction,
           personaContext,
@@ -2784,7 +3358,7 @@ export async function activate(context) {
         const state = await loadInventoryState(documents, chatId, ownerId);
         const outfit = state.outfits.find((candidate) => candidate.id === outfitId);
         if (!outfit) return reply.status(404).send({ error: "Outfit not found" });
-        const wasActive = outfitMatchesCurrent(outfit, state.items);
+        const wasActive = activeOutfit(state) === outfit;
         state.outfits = state.outfits.filter((candidate) => candidate.id !== outfitId);
 
         if (outfit.portraitFile) {
@@ -2822,7 +3396,7 @@ export async function activate(context) {
         outfit.portraitFile = filename;
         if (previousFile) await removePortraitFileIfExists(join(dir, previousFile));
 
-        if (outfitMatchesCurrent(outfit, state.items)) {
+        if (activeOutfit(state) === outfit) {
           await syncRealAvatarForOutfit(persistence, resources, context.dataDir, chatId, state, outfit);
         }
 
@@ -2842,7 +3416,7 @@ export async function activate(context) {
         const outfit = state.outfits.find((candidate) => candidate.id === outfitId);
         if (!outfit) return reply.status(404).send({ error: "Outfit not found" });
 
-        const personaData = await resolveChatPersonaData(persistence, resources, chatId);
+        const personaData = await resolveChatPersonaData(persistence, resources, chatId, state.hostOwner);
         const personaName = (personaData && typeof personaData.name === "string" && personaData.name.trim()) || "the character";
         const rawPersonaAppearance =
           typeof personaData?.appearance === "string"
@@ -2852,12 +3426,29 @@ export async function activate(context) {
               : "";
         const personaAppearance = stripAppearanceMacroToken(rawPersonaAppearance, ownerId);
 
+        // A host can send its own template and its own value for each
+        // placeholder ({ template, name, personaAppearance, equippedItems }),
+        // for this call only. The pieces used come back beside the result.
+        const body = request.body ?? {};
+        const template = hostText(body.template, state.outfitPortraitPromptTemplate);
+        const style = await findImageStyle(hostText(body.styleId, state.imageStyleId, 100), logger);
+        const pieces = {
+          style: style ? { id: style.id, name: style.name } : null,
+          template: template.trim() ? template : DEFAULT_OUTFIT_PORTRAIT_PROMPT_TEMPLATE,
+          name: hostText(body.name, personaName),
+          personaAppearance: hostText(body.personaAppearance, personaAppearance),
+          equippedItems: hostText(body.equippedItems, outfitPortraitItemsText(outfit, state.appearanceFeedMode)),
+        };
         return {
-          prompt: buildOutfitPortraitPrompt(state.outfitPortraitPromptTemplate, {
-            personaName,
-            personaAppearance,
-            equippedItemsText: outfitPortraitItemsText(outfit, state.appearanceFeedMode),
-          }),
+          prompt: applyImageStyle(
+            buildOutfitPortraitPrompt(template, {
+              personaName: pieces.name,
+              personaAppearance: pieces.personaAppearance,
+              equippedItemsText: pieces.equippedItems,
+            }),
+            style,
+          ),
+          pieces,
         };
       });
 
@@ -2877,7 +3468,7 @@ export async function activate(context) {
 
         let connection;
         try {
-          connection = await resolveImageConnection(state.imageConnectionId);
+          connection = await resolveImageConnection(hostText(body.connectionId, state.imageConnectionId, 200));
         } catch (error) {
           logger?.warn(
             "[quartermaster] could not reach the Engine's own connections list: %s",
@@ -2892,6 +3483,7 @@ export async function activate(context) {
             connectionId: connection.id,
             name: outfit.name,
             prompt,
+            negativePrompt: (await findImageStyle(hostText(body.styleId, state.imageStyleId, 100), logger))?.negativeTags,
             width: OUTFIT_PORTRAIT_GEN_WIDTH,
             height: OUTFIT_PORTRAIT_GEN_HEIGHT,
             logger,
@@ -2917,7 +3509,7 @@ export async function activate(context) {
           outfit.portraitFile = null;
         }
 
-        if (outfitMatchesCurrent(outfit, state.items)) {
+        if (activeOutfit(state) === outfit) {
           await syncRealAvatarForOutfit(persistence, resources, context.dataDir, chatId, state, outfit);
         }
 
@@ -2966,7 +3558,7 @@ export async function activate(context) {
         // here so the client can put a real name on the downloaded file
         // instead of just a date, for a user juggling exports from several
         // personas.
-        const personaName = await resolvePersonaName(persistence, resources, chatId);
+        const personaName = await resolvePersonaName(persistence, resources, chatId, state.hostOwner);
         // portraitFile is a filename in THIS chat's own gallery folder — meaningless
         // (and a dead reference) once exported, so it's replaced with the actual image
         // bytes (base64) instead, which travel with the file and get re-saved as a real
@@ -3186,7 +3778,7 @@ export async function activate(context) {
           if (!wasOn && nowOn) {
             // Reflect the currently-equipped outfit's portrait immediately,
             // rather than waiting for the next explicit equip action.
-            const active = state.outfits.find((candidate) => outfitMatchesCurrent(candidate, state.items));
+            const active = activeOutfit(state);
             await syncRealAvatarForOutfit(persistence, resources, context.dataDir, chatId, state, active ?? null);
           }
         }
@@ -3196,6 +3788,12 @@ export async function activate(context) {
             return reply.status(400).send({ error: "Invalid imageConnectionId" });
           }
           state.imageConnectionId = body.imageConnectionId || null;
+        }
+        if (body.imageStyleId !== undefined) {
+          if (body.imageStyleId !== null && typeof body.imageStyleId !== "string") {
+            return reply.status(400).send({ error: "Invalid imageStyleId" });
+          }
+          state.imageStyleId = (body.imageStyleId || "").slice(0, 100);
         }
         for (const key of ["itemImagePromptTemplate", "outfitPortraitPromptTemplate"]) {
           if (body[key] === undefined) continue;
@@ -3211,6 +3809,7 @@ export async function activate(context) {
           showWeapons: state.showWeapons,
           replaceRealAvatarOnEquip: state.replaceRealAvatarOnEquip,
           imageConnectionId: state.imageConnectionId,
+          imageStyleId: state.imageStyleId,
           itemImagePromptTemplate: state.itemImagePromptTemplate,
           outfitPortraitPromptTemplate: state.outfitPortraitPromptTemplate,
           askBeforeHiddenChanges: state.askBeforeHiddenChanges,
@@ -3218,6 +3817,58 @@ export async function activate(context) {
           wardrobeUsesHidden: state.wardrobeUsesHidden,
           hiddenOnlyInHiddenTab: state.hiddenOnlyInHiddenTab,
         };
+      });
+
+      // The Engine's image style presets, for the Image style picker.
+      routes.get("/image-styles", async () => ({
+        styles: (await loadImageStyles(logger)).map(({ id, name, promptMode }) => ({ id, name, promptMode })),
+      }));
+
+      // "Rewrite with AI" on a picture prompt. Body: { prompt, variant: "prose" |
+      // "tags", connectionId? }. One language-model call, nothing saved; answers
+      // { prompt }. Uses the connection Build Wardrobe uses.
+      routes.post("/inventory/:chatId/:ownerId/image-prompt/rewrite", async (request, reply) => {
+        const { chatId } = request.params;
+        const body = request.body ?? {};
+        const prompt = normalizeText(body.prompt, MAX_REVIEW_PROMPT_LENGTH);
+        if (!prompt) return reply.status(400).send({ error: "A prompt is required" });
+        if (!Object.hasOwn(IMAGE_PROMPT_REWRITE_VARIANTS, body.variant)) {
+          return reply.status(400).send({ error: 'variant must be "prose" or "tags"' });
+        }
+        const debugMode = body.debugMode === true || (api.runtime.isDebugAgentsEnabled?.() ?? false);
+        const chat = await persistence.getChat(chatId);
+        const agentConfig = await api.runtime.getAgentConfig();
+        let resolved;
+        try {
+          resolved = await api.runtime.languageModels.resolveForRequest({
+            connectionId: hostText(body.connectionId, agentConfig?.connectionId ?? null, 200),
+            chatConnectionId: chat?.connectionId ?? null,
+          });
+        } catch (error) {
+          logger?.warn(
+            "[quartermaster] prompt rewrite could not resolve a language model: %s",
+            error instanceof Error ? error.message : String(error),
+          );
+          return reply.status(502).send({ error: "no-connection" });
+        }
+        try {
+          const messages = buildImagePromptRewriteMessages(prompt, body.variant);
+          const result = await resolved.chatComplete(messages, {
+            temperature: 0.4,
+            maxTokens: IMAGE_PROMPT_REWRITE_MAX_TOKENS,
+            debugMode,
+          });
+          const rewritten = cleanRewrittenPrompt(typeof result.content === "string" ? result.content : "");
+          logger?.debugOverride?.(debugMode, "[quartermaster] prompt rewrite (%s): %s", body.variant, rewritten);
+          if (!rewritten) return reply.status(502).send({ error: "generation-failed" });
+          return { prompt: rewritten };
+        } catch (error) {
+          logger?.warn(
+            "[quartermaster] prompt rewrite call failed: %s",
+            error instanceof Error ? error.message : String(error),
+          );
+          return reply.status(502).send({ error: "generation-failed" });
+        }
       });
     },
     { prefix: `/api/${PACKAGE_ID}` },

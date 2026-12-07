@@ -7,6 +7,7 @@
 import { z, type ZodType } from "zod";
 import type {
   Cutout,
+  OtomeProviderFailure,
   Outfit,
   Paint,
   Pronouns,
@@ -66,12 +67,23 @@ export const PronounsSchema: ZodType<Pronouns> = z.object({
 /** Nothing assumes a gender: a missing set of pronouns reads as they/them. */
 export const defaultPronouns = (): Pronouns => ({ subject: "they", object: "them", possessive: "their" });
 
+/**
+ * #2594: a provider failure's connection and reason, as S/generation.ts providerFailure (a text job's) and S/art/paint.ts
+ * paintClaimed (`image`, a look's) write them.
+ */
+export const ProviderFailureSchema: ZodType<OtomeProviderFailure> = z.object({
+  job: z.enum(["narration", "structured", "chat", "compress", "imagePrompts", "image"]),
+  connectionId: z.string(),
+  reason: z.string(),
+});
+
 export const PaintSchema: ZodType<Paint> = z.object({
   state: z.enum(["waiting-consent", "pending", "ready", "failed", "stopped"]),
   at: z.string(),
   url: z.string().optional(),
   ref: z.string().optional(),
   error: z.string().optional(),
+  provider: ProviderFailureSchema.optional(),
 });
 
 const CutoutSchema = PaintSchema.and(
@@ -111,6 +123,7 @@ export const OutfitSchema: ZodType<Outfit> = z.object({
   url: z.string().min(1).max(2000),
   ref: z.string().max(200).optional(),
   at: z.string(),
+  keepLikeness: z.boolean().optional(),
 });
 
 /** At most this many looks per person: every look of every banner fits many times over. */

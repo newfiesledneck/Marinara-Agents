@@ -1026,6 +1026,12 @@ async function startServer({ proposal = { items: [], outfits: [] } } = {}) {
         const current = docs.get(doc.id);
         docs.set(doc.id, { ...current, ...structuredClone(doc), revision: current.revision + 1 });
       },
+      async list(_packageId, kind) {
+        return [...docs.values()].filter((doc) => doc.kind === kind).map((doc) => structuredClone(doc));
+      },
+      async remove(_packageId, id, expectedRevision) {
+        return docs.get(id)?.revision === expectedRevision && docs.delete(id);
+      },
     },
     async getChat(id) {
       return chatFor(id);
@@ -1079,7 +1085,7 @@ async function startServer({ proposal = { items: [], outfits: [] } } = {}) {
   const dataDir = await mkdtemp(join(tmpdir(), "qm-server-"));
   await activate({ api, dataDir });
 
-  const call = async (method, path, { params = {}, body } = {}) => {
+  const call = async (method, path, { params = {}, body, query } = {}) => {
     const reply = {
       statusCode: 200,
       status(code) {
@@ -1096,12 +1102,15 @@ async function startServer({ proposal = { items: [], outfits: [] } } = {}) {
         return this;
       },
     };
-    const result = await handlers.get(`${method} ${path}`)({ params, body }, reply);
+    const result = await handlers.get(`${method} ${path}`)({ params, body, query }, reply);
     return result && "statusCode" in result && "body" in result ? result : { statusCode: 200, body: result };
   };
   const inv = (chatId) => ({ chatId, ownerId: "persona" });
   const image = (chatId, itemId) => ({ ...inv(chatId), itemId });
   const server = {
+    call,
+    docs,
+    chats,
     llmCalls,
     itemsDir: join(dataDir, "gallery", "quartermaster", "items"),
     dataDir,
@@ -1172,6 +1181,7 @@ async function startServer({ proposal = { items: [], outfits: [] } } = {}) {
         })
       )?.text ?? "",
     appearance: (chatId) => chatFor(chatId).metadata.macroVariables?.quartermaster_appearance_persona ?? "",
+    narrator: (request) => narrator(request),
   };
   server.item = async (chatId, name) => (await server.get(chatId)).items.find((item) => item.name === name);
   server.seed = async (chatId, items) => {
@@ -2105,4 +2115,591 @@ await test("the pending popup opens for new changes, stays shut once deferred, a
   api.state.pendingHiddenChanges = [];
   api.state._notify();
   assert.equal(popup.backdrop, null);
+});
+
+await test("another package keeps a sheet in its own scope, and a chat's sheet is untouched", async () => {
+  const server = await startServer();
+  const scope = "wanderworld:world-1";
+  const sheet = "/inventory/:chatId/:ownerId";
+  const at = (chatId, ownerId = "persona") => ({ chatId, ownerId });
+
+  // Ids are checked before anything reads or writes: they become folder names.
+  for (const chatId of ["..", "../x", "a/b", "a\b", "", "a:..", "Wander:x", "a:b:c", "a|b"]) {
+    assert.equal((await server.call("GET", sheet, { params: at(chatId) })).statusCode, 400, `chat id "${chatId}"`);
+  }
+  for (const ownerId of ["..", "a/b", "a:b:c", ""]) {
+    assert.equal((await server.call("GET", sheet, { params: at("chat-1", ownerId) })).statusCode, 400);
+  }
+  assert.equal((await server.call("GET", "/scopes/:scope/owners", { params: { scope: "chat-1" } })).statusCode, 400);
+  assert.equal(server.docs.size, 0, "a refused id writes nothing");
+
+  // A chat's sheet: same document id as always, and no host fields in its answer.
+  await server.addItem("chat-1", { name: "Sword" });
+  assert.ok(server.docs.has("chat-1:persona"));
+  assert.equal("hostOwner" in (await server.get("chat-1")), false);
+  assert.equal((await server.call("PATCH", `${sheet}/owner`, { params: at("chat-1"), body: {} })).statusCode, 400);
+
+  // A scope's sheet, one per owner, never mixed up with a chat that shares its text.
+  await server.addItem(scope, { name: "Lantern", location: "equipped:head", defaultSlot: "head" });
+  await server.call("POST", `${sheet}/items`, { params: at(scope, "character:c1"), body: { name: "Lute" } });
+  await server.call("POST", `${sheet}/items`, { params: at("wanderworld", "world-1:persona"), body: { name: "Rope" } });
+  assert.deepEqual(
+    (await server.get(scope)).items.map((item) => item.name),
+    ["Lantern"],
+  );
+  assert.ok(server.docs.has("wanderworld:world-1|persona") && server.docs.has("wanderworld:world-1|character:c1"));
+
+  // The owner is whoever the host says; an outside portrait address is dropped.
+  const owner = await server.call("PATCH", `${sheet}/owner`, {
+    params: at(scope),
+    body: { personaId: "persona-1", name: "Mira", appearance: "tall", avatarUrl: "https://example.com/a.png" },
+  });
+  assert.deepEqual(owner.body.hostOwner, { personaId: "persona-1", name: "Mira", appearance: "tall", avatarUrl: null });
+  await server.call("PATCH", `${sheet}/owner`, { params: at(scope), body: { name: "Mira", avatarUrl: "/api/a.png" } });
+  assert.equal((await server.get(scope)).personaAvatarUrl, "/api/a.png");
+  assert.equal((await server.get(scope)).items.length, 1, "naming the owner keeps the sheet");
+
+  // Chat-only effects never run for a scope: no chat is looked up or written.
+  await server.settings(scope, { replaceRealAvatarOnEquip: true, appearanceFeedMode: "equipped" });
+  await server.saveOutfit(scope, { name: "Night Watch", description: "x" });
+  const [outfit] = (await server.get(scope)).outfits;
+  await server.equipOutfit(scope, outfit.id);
+  await server.unequipAll(scope);
+  assert.equal(server.chats.has(scope), false);
+  assert.match((await server.portraitPrompt(scope, outfit.id)).body.prompt, /Mira/);
+
+  // Its portraits get their own folder, and the whole scope can be removed.
+  const png = `data:image/png;base64,${Buffer.from("portrait").toString("base64")}`;
+  const uploaded = await server.call("POST", `${sheet}/outfits/:outfitId/portrait`, {
+    params: { ...at(scope), outfitId: outfit.id },
+    body: { imageDataUrl: png },
+  });
+  assert.equal(uploaded.statusCode, 200);
+  const scopeDir = join(server.dataDir, "gallery", "quartermaster", "portraits", "@scopes", "wanderworld", "world-1");
+  assert.equal((await readdir(scopeDir)).length, 1);
+
+  const owners = (await server.call("GET", "/scopes/:scope/owners", { params: { scope } })).body.owners;
+  assert.deepEqual(owners.sort(), ["character:c1", "persona"]);
+  assert.equal((await server.call("DELETE", "/scopes/:scope", { params: { scope } })).body.deleted, 2);
+  assert.deepEqual([...server.docs.keys()].sort(), ["chat-1:persona", "wanderworld:world-1:persona"]);
+  await assert.rejects(readdir(scopeDir));
+
+  const status = (await server.call("GET", "/status")).body;
+  const manifest = JSON.parse(
+    await readFile(new URL("../packages/quartermaster/manifest.json", import.meta.url), "utf8"),
+  );
+  assert.equal(status.version, manifest.version);
+  assert.ok(status.features.includes("scopes"));
+});
+
+await test("a host reads what is worn, the summary and the settings, and runs the tracker itself", async () => {
+  const server = await startServer();
+  const scope = "wanderworld:world-2";
+  const at = { chatId: scope, ownerId: "persona" };
+  const sheet = "/inventory/:chatId/:ownerId";
+  await server.call("PATCH", `${sheet}/owner`, { params: at, body: { name: "Mira" } });
+  const items = await server.seed(scope, [
+    { name: "Lantern", description: "brass", location: "equipped:head", defaultSlot: "head" },
+    { name: "Sword", quantity: 2 },
+    { name: "Red Amulet" },
+  ]);
+  await server.patchItem(scope, items["Red Amulet"].id, { hidden: true });
+
+  // Worn text: empty while the Feed is off, unless the call names a mode.
+  const worn = async (query) => (await server.call("GET", `${sheet}/appearance`, { params: at, query })).body;
+  assert.equal((await worn()).text, "");
+  assert.match((await worn({ mode: "equippedNamesDescriptions" })).text, /Lantern.*brass/);
+  assert.deepEqual((await worn()).equipped, [
+    { slot: "head", itemId: items.Lantern.id, name: "Lantern", description: "brass" },
+  ]);
+  await server.saveOutfit(scope, { name: "Night Watch", description: "x" });
+  assert.equal((await worn({ mode: "outfitName" })).outfit.name, "Night Watch");
+
+  const summary = (await server.call("GET", `${sheet}/summary`, { params: at })).body;
+  assert.match(summary.text, /^Mira's inventory/);
+  assert.match(summary.text, /Carrying: Sword ×2/);
+  assert.doesNotMatch(summary.text, /Red Amulet/);
+
+  await server.settings(scope, { appearanceFeedMode: "equippedNames" });
+  const settings = (await server.call("GET", `${sheet}/settings`, { params: at })).body;
+  assert.equal(settings.settings.appearanceFeedMode, "equippedNames");
+  assert.equal(settings.defaults.appearanceFeedMode, "off");
+  assert.equal((await worn()).text.includes("Lantern"), true, "the sheet's own Feed setting is used");
+
+  // The tracker's two halves: what it is shown, then its answer applied by the usual rules.
+  const context = (await server.call("GET", `${sheet}/tracker/context`, { params: at })).body;
+  assert.match(context.context, /\[1\] Lantern -- brass/);
+  assert.doesNotMatch(context.context, /Red Amulet/);
+  assert.ok(context.promptTemplate.length > 100);
+  const apply = (data) => server.call("POST", `${sheet}/tracker/apply`, { params: at, body: { data } });
+  assert.equal((await apply(undefined)).statusCode, 400);
+  const applied = (await apply({ addItem: [{ name: "Rope", location: "bag" }], removeItem: [2] })).body;
+  assert.equal(applied.applied, true);
+  assert.deepEqual(applied.items.map((item) => item.name).sort(), ["Lantern", "Red Amulet", "Rope"]);
+  assert.ok(applied.lastTrackerChange);
+  assert.equal(server.chats.has(scope), false, "applying a tracker answer needs no chat");
+
+  // A scope's sheet says its revision; a chat's answer keeps the fields it had.
+  assert.equal(typeof (await server.get(scope)).revision, "number");
+  assert.equal("revision" in (await server.get("chat-1")), false);
+  const status = (await server.call("GET", "/status")).body;
+  assert.ok(status.features.includes("tracker-routes") && status.limits.itemNameLength > 0);
+  assert.ok(status.equipSlots.includes("head"));
+});
+
+await test("another package opens the dock on its own sheet, and closing gives the chat back", async () => {
+  const api = {};
+  const listeners = new Map();
+  const window = {
+    addEventListener: (name, fn) => listeners.set(fn, name),
+    removeEventListener: (_name, fn) => listeners.delete(fn),
+    dispatchEvent: (event) => {
+      for (const [fn, name] of listeners) if (name === event.type) fn(event);
+    },
+  };
+  class CustomEvent {
+    constructor(type, init) {
+      this.type = type;
+      this.detail = init.detail;
+    }
+  }
+  const context = vm.createContext({
+    QM: api,
+    window,
+    CustomEvent,
+    TypeError,
+    QM_ICON_SVG: "<svg/>",
+    QM_VERSION: "9.9.9",
+  });
+  vm.runInContext(stateSource, context);
+  vm.runInContext(
+    await readFile(new URL("../packages/quartermaster/src/95-host.js", import.meta.url), "utf8"),
+    context,
+  );
+  const reads = [];
+  api.listItems = async (chatId, ownerId) => {
+    reads.push(`${chatId}/${ownerId}`);
+    return { items: [], outfits: [] };
+  };
+  const owners = [];
+  api.setSheetOwner = async (...args) => owners.push(args);
+  let open = false;
+  const look = new Map();
+  const titleNode = { textContent: "Quartermaster" };
+  api.dock = {
+    root: {
+      dataset: {},
+      style: {
+        setProperty: (name, value) => look.set(name, value),
+        removeProperty: (name) => look.delete(name),
+      },
+      querySelector: (selector) => (selector === "#qm-dock-title" ? titleNode : null),
+    },
+    isOpen: () => open,
+    openPanel() {
+      open = true;
+      api.state.ensureLoaded();
+    },
+    close() {
+      open = false;
+      if (api.hostSheet) api.releaseHostSheet();
+    },
+  };
+  const host = window.Quartermaster;
+  assert.equal(host.version, "9.9.9");
+  await assert.rejects(host.open({ scope: "chat-a" }), TypeError);
+  await assert.rejects(host.open({ scope: "wanderworld:w1", owner: "a/b" }), TypeError);
+
+  api.state.setChat("chat-a");
+  await host.open({ scope: "wanderworld:w1", owner: "persona:p1", persona: { name: "Mira" } });
+  assert.deepEqual(owners, [["wanderworld:w1", "persona:p1", { name: "Mira" }]]);
+  assert.equal(api.state.chatId, "wanderworld:w1");
+  assert.equal(host.isOpen(), true);
+  assert.equal(api.dock.root.dataset.qmHost, "wanderworld");
+  assert.ok(reads.includes("wanderworld:w1/persona:p1"));
+
+  // Opening the sheet already showing reads it again; so does reload() for it, and only it.
+  const count = () => reads.filter((read) => read === "wanderworld:w1/persona:p1").length;
+  await new Promise((resolve) => setImmediate(resolve));
+  let before = count();
+  await host.open({ scope: "wanderworld:w1", owner: "persona:p1" });
+  assert.equal(count(), before + 1);
+  before = count();
+  host.reload("wanderworld:w2", "persona:p1");
+  host.reload("wanderworld:w1", "persona");
+  assert.equal(count(), before);
+  host.reload("wanderworld:w1", "persona:p1");
+  assert.equal(count(), before + 1);
+
+  const changes = [];
+  const stop = host.onChange((detail) => changes.push(detail));
+  await api.state._mutate(Promise.resolve({ items: [] }));
+  stop();
+  await api.state._mutate(Promise.resolve({ items: [] }));
+  assert.equal(JSON.stringify(changes), JSON.stringify([{ scope: "wanderworld:w1", owner: "persona:p1" }]));
+  await api.state._mutate(Promise.reject(new Error("nope")));
+
+  // A host can dress the dock: its title, and the variables and font the dock reads. Only on the
+  // dock, only safe values, and gone when it closes.
+  await host.open({
+    scope: "wanderworld:w1",
+    owner: "persona:p1",
+    title: "Mira’s pack",
+    theme: { vars: { "--popover": "#2b2118", color: "red", "--x": "a;b" }, font: "Georgia, serif" },
+  });
+  assert.equal(titleNode.textContent, "Mira’s pack");
+  assert.deepEqual(
+    [...look],
+    [
+      ["--popover", "#2b2118"],
+      ["font-family", "Georgia, serif"],
+    ],
+  );
+
+  // Closing hands the views back to the chat that was showing, as its persona.
+  host.close();
+  assert.equal(titleNode.textContent, "Quartermaster");
+  assert.deepEqual([...look], [["font-family", "system-ui, sans-serif"]]);
+  assert.equal(api.hostSheet, null);
+  assert.equal(api.state.chatId, "chat-a");
+  assert.equal(reads.at(-1), "chat-a/persona");
+  assert.equal("qmHost" in api.dock.root.dataset, false);
+});
+
+await test("a linked chat works on the host's sheet, and gets its own back when unlinked", async () => {
+  const server = await startServer();
+  const scope = "wanderworld:world-3";
+  const names = async (chatId) => (await server.get(chatId)).items.map((item) => item.name).sort();
+  await server.call("PATCH", "/inventory/:chatId/:ownerId/owner", {
+    params: { chatId: scope, ownerId: "persona" },
+    body: { name: "Mira" },
+  });
+  await server.settings(scope, { appearanceFeedMode: "equippedNames" });
+  await server.addItem(scope, { name: "Lantern", location: "equipped:head", defaultSlot: "head" });
+  await server.addItem("scene-1", { name: "Old Coin" });
+
+  const link = (chatId, body) => server.call("POST", "/links/:chatId", { params: { chatId }, body });
+  assert.equal((await link(scope, { scope })).statusCode, 400, "only a chat can be linked");
+  assert.equal((await link("scene-1", { scope: "scene-2" })).statusCode, 400);
+  assert.equal((await link("scene-1", { scope, ownerId: "a/b" })).statusCode, 400);
+  assert.deepEqual((await link("scene-1", { scope })).body.link, { chatId: "scene-1", scope, ownerId: "persona" });
+
+  // The chat's routes, macro, narrator and tracker all see the world's sheet.
+  assert.deepEqual(await names("scene-1"), ["Lantern"]);
+  assert.match(server.appearance("scene-1"), /Lantern/);
+  const fed = await server.narrator({ chatId: "scene-1", mode: "roleplay", chatMeta: {} });
+  assert.match(fed.text, /^Mira's inventory/, "fed without the Agent enabled, by the link alone");
+  assert.equal(await server.narrator({ chatId: "scene-9", mode: "roleplay", chatMeta: {} }), null);
+  assert.match(await server.agentContext("scene-1"), /\[1\] Lantern/);
+  await server.agentTurn("scene-1", { addItem: [{ name: "Rope", location: "bag" }] });
+  await server.addItem("scene-1", { name: "Map" });
+  assert.deepEqual(await names(scope), ["Lantern", "Map", "Rope"]);
+  assert.deepEqual(
+    server.docs.get("scene-1:persona").data.items.map((item) => item.name),
+    ["Old Coin"],
+    "the chat's own sheet is kept aside, untouched",
+  );
+
+  // A change made from the host's side reaches the linked chat's macro.
+  await server.unequipAll(scope);
+  assert.equal(server.appearance("scene-1"), "");
+  const links = (await server.call("GET", "/scopes/:scope/links", { params: { scope } })).body.links;
+  assert.deepEqual(links, [{ chatId: "scene-1", scope, ownerId: "persona" }]);
+
+  // Unlinked, the chat has its own sheet again and the world keeps what happened.
+  assert.equal((await server.call("DELETE", "/links/:chatId", { params: { chatId: "scene-1" } })).body.unlinked, true);
+  assert.deepEqual(await names("scene-1"), ["Old Coin"]);
+  assert.deepEqual(await names(scope), ["Lantern", "Map", "Rope"]);
+
+  // Deleting the world lets go of the chats linked to it.
+  await link("scene-1", { scope });
+  await server.call("DELETE", "/scopes/:scope", { params: { scope } });
+  assert.equal((await server.call("GET", "/links/:chatId", { params: { chatId: "scene-1" } })).body.link, null);
+  assert.deepEqual(await names("scene-1"), ["Old Coin"]);
+});
+
+await test("a host sets picture prompts per call, adds items in one save, and carries a sheet by export", async () => {
+  const server = await startServer({
+    proposal: {
+      items: [{ name: "Travel Cloak", description: "a grey cloak", quantity: 1, defaultSlot: "back" }],
+      outfits: [{ name: "Road", description: "travel wear", itemNames: ["Travel Cloak"] }],
+    },
+  });
+  const scope = "wanderworld:world-4";
+  const at = { chatId: scope, ownerId: "persona" };
+  const sheet = "/inventory/:chatId/:ownerId";
+
+  // Several items in one save, or none at all.
+  const batch = (items) => server.call("POST", `${sheet}/items/batch`, { params: at, body: { items } });
+  assert.equal((await batch([])).statusCode, 400);
+  const refused = await batch([{ name: "Rope" }, { name: "" }]);
+  assert.equal(refused.statusCode, 400);
+  assert.match(refused.body.error, /^Item 2:/);
+  assert.equal((await server.get(scope)).items.length, 0);
+  await batch([
+    { name: "Lantern", description: "brass", location: "equipped:head", defaultSlot: "head" },
+    { name: "Rope" },
+  ]);
+  const lantern = await server.item(scope, "Lantern");
+  assert.equal(lantern.location, "equipped:head");
+
+  // Picture prompts: the sheet's own by default, any piece the host's for one call.
+  const itemPrompt = (body) =>
+    server.call("POST", `${sheet}/items/:itemId/image/prompt-preview`, { params: { ...at, itemId: lantern.id }, body });
+  assert.equal((await itemPrompt({ template: "a photo of {item}" })).body.prompt, "a photo of Lantern");
+  assert.match((await itemPrompt()).body.pieces.template, /\{item\}/);
+  await server.saveOutfit(scope, { name: "Night Watch", description: "dark wool" });
+  const [outfit] = (await server.get(scope)).outfits;
+  const portraitPrompt = (body) =>
+    server.call("POST", `${sheet}/outfits/:outfitId/portrait/prompt-preview`, {
+      params: { ...at, outfitId: outfit.id },
+      body,
+    });
+  const own = await portraitPrompt({
+    template: "{name} | {persona_appearance} | {equipped_items}",
+    name: "Zed",
+    personaAppearance: "scarred",
+    equippedItems: "a red cloak",
+  });
+  assert.equal(own.body.prompt, "Zed | scarred | a red cloak");
+  const defaults = (await portraitPrompt()).body;
+  assert.match(defaults.prompt, /dark wool/);
+  assert.equal(defaults.pieces.equippedItems, "dark wool");
+  assert.equal((await server.portraitPrompt("chat-1", "missing")).statusCode, 404);
+
+  // Build Wardrobe dresses whoever the host describes.
+  const built = await server.call("POST", `${sheet}/wardrobe/generate`, {
+    params: at,
+    body: { direction: "travel wear", personaContext: { appearance: "a tall ranger with a grey braid" } },
+  });
+  assert.equal(built.statusCode, 200);
+  assert.match(JSON.stringify(server.llmCalls.at(-1)), /a tall ranger with a grey braid/);
+
+  // The same export file goes from a host's sheet into a chat and back, portrait included.
+  const png = `data:image/png;base64,${Buffer.from("portrait").toString("base64")}`;
+  await server.call("POST", `${sheet}/outfits/:outfitId/portrait`, {
+    params: { ...at, outfitId: outfit.id },
+    body: { imageDataUrl: png },
+  });
+  const file = JSON.parse(JSON.stringify(await server.exportSheet(scope)));
+  assert.equal((await server.importSheet("scene-5", file)).statusCode, 200);
+  const inChat = await server.get("scene-5");
+  assert.deepEqual(inChat.items.map((item) => item.name).sort(), ["Lantern", "Rope"]);
+  assert.ok(inChat.outfits[0].portraitFile, "the portrait came along");
+  await server.addItem("scene-5", { name: "Map" });
+  const back = JSON.parse(JSON.stringify(await server.exportSheet("scene-5")));
+  assert.equal((await server.importSheet("wanderworld:world-5", back)).statusCode, 200);
+  const inWorld = await server.get("wanderworld:world-5");
+  assert.deepEqual(inWorld.items.map((item) => item.name).sort(), ["Lantern", "Map", "Rope"]);
+  assert.ok(inWorld.outfits[0].portraitFile);
+});
+
+await test("only one outfit counts as worn when several match what is equipped", async () => {
+  const server = await startServer();
+  const chat = "chat-active";
+  const wear = (name, slot) => server.addItem(chat, { name, location: `equipped:${slot}`, defaultSlot: slot });
+  const worn = async () => {
+    const result = await server.call("GET", "/inventory/:chatId/:ownerId/appearance", {
+      params: { chatId: chat, ownerId: "persona" },
+    });
+    return result.body.outfit?.name ?? null;
+  };
+  const outfitId = async (name) => (await server.get(chat)).outfits.find((outfit) => outfit.name === name).id;
+
+  await wear("Boots", "feet");
+  await wear("Shirt", "head");
+  await server.saveOutfit(chat, { name: "Light" });
+  const coat = (await wear("Coat", "back")).body.items.find((item) => item.name === "Coat");
+  await server.saveOutfit(chat, { name: "Full" });
+  await server.saveOutfit(chat, { name: "Twin" });
+
+  // All three match; Light covers fewer slots, and Twin was the last one saved.
+  assert.equal(await worn(), "Twin");
+  await server.equipOutfit(chat, await outfitId("Full"));
+  assert.equal(await worn(), "Full", "of two outfits made of the same items, the one equipped by name");
+  await server.equipOutfit(chat, await outfitId("Light"));
+  assert.equal(await worn(), "Light");
+  // The coat goes back on: the outfits that include it describe what is worn better.
+  await server.patchItem(chat, coat.id, { location: "equipped:back" });
+  assert.equal(await worn(), "Full");
+
+  // The dock marks the same single outfit.
+  const sheet = await server.get(chat);
+  const before = { items: QM.state.items, outfits: QM.state.outfits };
+  Object.assign(QM.state, { items: sheet.items, outfits: sheet.outfits });
+  try {
+    const marked = sheet.outfits.filter((outfit) => QM.state.activeOutfit() === outfit);
+    assert.deepEqual(
+      marked.map((outfit) => outfit.name),
+      ["Full"],
+    );
+  } finally {
+    Object.assign(QM.state, before);
+  }
+});
+
+await test("a wardrobe asked for before the dock closed is still there to review", async () => {
+  QM.state.chatId = "chat-a";
+  dock.isOpenFlag = true;
+  dock.wardrobeBuilderBackdrop = null;
+  dock._renderWardrobeBuilderContent = () => {};
+  let opened = 0;
+  const realOpen = dock._openWardrobeBuilder;
+  dock._openWardrobeBuilder = () => opened++;
+  let settle;
+  QM.state.hiddenItemAccess = "userHidden";
+  QM.state.generateWardrobe = () => new Promise((resolve) => (settle = resolve));
+  try {
+    dock._resetWardrobe();
+    const pending = dock._submitWardrobeGeneration();
+    dock.close(); // the user shuts the dock while the model is still working
+    settle({ proposal: { items: [], outfits: [{ name: "Road" }] } });
+    await pending;
+    assert.equal(dock._wardrobeProposal.outfits[0].name, "Road", "the reply is kept");
+    assert.equal(opened, 0, "nothing opens over a closed dock");
+
+    QM.state.chatId = "chat-b";
+    dock._resumeWardrobe();
+    assert.equal(opened, 0, "another chat does not get this chat's wardrobe");
+    QM.state.chatId = "chat-a";
+    dock._resumeWardrobe();
+    assert.equal(opened, 1, "the review opens when the dock next opens on that sheet");
+
+    // With the dock open and only the window closed, the review opens by itself.
+    dock._resetWardrobe();
+    dock.isOpenFlag = true;
+    const second = dock._submitWardrobeGeneration();
+    dock._closeWardrobeBuilder();
+    settle({ proposal: { items: [], outfits: [] } });
+    await second;
+    assert.equal(opened, 2);
+
+    // Cancel is the end of it.
+    dock._discardWardrobe();
+    dock._resumeWardrobe();
+    assert.equal(opened, 2);
+  } finally {
+    dock._openWardrobeBuilder = realOpen;
+    dock.isOpenFlag = false;
+  }
+});
+
+await test("a chosen Engine image style goes on picture prompts, and a prompt can be rewritten", async () => {
+  const server = await startServer({ proposal: "brass lantern, warm glow" });
+  const chat = "chat-style";
+  const at = { chatId: chat, ownerId: "persona" };
+  const sent = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    const path = new URL(url).pathname;
+    const json = (body) => ({ ok: true, status: 200, json: async () => body });
+    if (path === "/api/app-settings/ui") {
+      const profiles = [
+        { id: "off", name: "Off" },
+        { id: "auto", name: "Auto", baseStyle: "auto", promptMode: "hybrid", styleText: "Infer a style." },
+        {
+          id: "anime",
+          name: "Anime",
+          baseStyle: "anime",
+          promptMode: "tagged",
+          styleText: "Anime illustration.",
+          positiveTags: "anime style, clean lineart",
+          negativeTags: "photorealistic",
+        },
+        {
+          id: "paint",
+          name: "Painterly",
+          baseStyle: "painterly",
+          promptMode: "natural",
+          styleText: "Loose oil painting.",
+        },
+      ];
+      return json({ value: JSON.stringify({ imageStyleProfiles: { defaultProfileId: "auto", profiles } }) });
+    }
+    if (path === "/api/connections") return json([{ id: "img-1", provider: "image_generation", isDefault: true }]);
+    if (path === "/api/characters/avatar-generation") {
+      sent.push(JSON.parse(options.body));
+      return json({ image: "data:image/png;base64,AAAA", prompt: sent.at(-1).appearance });
+    }
+    throw new Error(`unexpected Engine call ${path}`);
+  };
+  try {
+    const styles = (await server.call("GET", "/image-styles")).body.styles;
+    assert.deepEqual(
+      styles.map((style) => style.name),
+      ["Auto", "Anime", "Painterly"],
+    );
+
+    const item = (await server.addItem(chat, { name: "Lantern", description: "brass" })).body.items[0];
+    const params = { ...at, itemId: item.id };
+    const preview = async (body) =>
+      (await server.call("POST", "/inventory/:chatId/:ownerId/items/:itemId/image/prompt-preview", { params, body }))
+        .body;
+    const plain = await preview({});
+    assert.equal(plain.pieces.style, null);
+
+    assert.equal((await server.settings(chat, { imageStyleId: 5 })).statusCode, 400);
+    assert.equal((await server.settings(chat, { imageStyleId: "anime" })).body.imageStyleId, "anime");
+    const styled = await preview({});
+    assert.equal(styled.prompt, `anime style, clean lineart, ${plain.prompt}`, "a tag-only style adds its tags alone");
+    assert.deepEqual(JSON.parse(JSON.stringify(styled.pieces.style)), { id: "anime", name: "Anime" });
+    assert.equal((await preview({ styleId: "paint" })).prompt, `Loose oil painting, ${plain.prompt}`);
+    assert.equal((await preview({ styleId: "auto" })).prompt, plain.prompt, "Auto's instruction is not prompt text");
+    assert.equal((await preview({ styleId: "" })).prompt, plain.prompt, "a host can turn the style off for a call");
+
+    const generate = (body) =>
+      server.call("POST", "/inventory/:chatId/:ownerId/items/:itemId/image/generate", { params, body });
+    await generate({ prompt: "a lantern" });
+    assert.equal(sent[0].promptOverrides[0].negativePrompt, "photorealistic", "the style's avoid tags go with it");
+    await server.settings(chat, { imageStyleId: "" });
+    await generate({ prompt: "a lantern" });
+    assert.equal("negativePrompt" in sent[1].promptOverrides[0], false);
+
+    const rewrite = (body) =>
+      server.call("POST", "/inventory/:chatId/:ownerId/image-prompt/rewrite", { params: at, body });
+    assert.equal((await rewrite({ prompt: "a lantern", variant: "poem" })).statusCode, 400);
+    assert.equal((await rewrite({ prompt: "", variant: "tags" })).statusCode, 400);
+    const rewritten = await rewrite({ prompt: "A brass lantern that glows warmly.", variant: "tags" });
+    assert.equal(rewritten.body.prompt, "brass lantern, warm glow", "quotes around the reply are removed");
+    const asked = server.llmCalls.at(-1);
+    assert.match(asked[0].content, /comma-separated tags/);
+    assert.equal(asked[1].content, "A brass lantern that glows warmly.");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+await test("a rewritten picture prompt can be undone, and a late reply never lands on another dialog", async () => {
+  QM.state.chatId = "chat-a";
+  dock._renderImageGenContent = () => {};
+  let settle;
+  let fail;
+  QM.rewriteImagePrompt = () =>
+    new Promise((resolve, reject) => {
+      settle = resolve;
+      fail = reject;
+    });
+
+  dock._imageGenPrompt = "old";
+  dock._imageGenPromptBeforeRewrite = null;
+  let pending = dock._submitImageGenRewrite("tags");
+  assert.equal(dock._imageGenRewriting, "tags");
+  settle({ prompt: "new" });
+  await pending;
+  assert.equal(dock._imageGenPrompt, "new");
+  assert.equal(dock._imageGenPromptBeforeRewrite, "old", "Undo has the old text");
+  assert.equal(dock._imageGenRewriting, null);
+
+  pending = dock._submitImageGenRewrite("prose");
+  fail(new Error("generation-failed"));
+  await pending;
+  assert.equal(dock._imageGenPrompt, "new", "a failed rewrite leaves the prompt alone");
+  assert.match(dock._imageGenRewriteError, /could not be rewritten/);
+
+  pending = dock._submitImageGenRewrite("prose");
+  dock._closeImageGenModal();
+  dock._imageGenPrompt = "another item";
+  settle({ prompt: "late" });
+  await pending;
+  assert.equal(dock._imageGenPrompt, "another item");
 });

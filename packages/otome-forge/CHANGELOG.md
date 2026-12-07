@@ -1,5 +1,173 @@
 # Otome Hearth release notes
 
+## 0.63.2 — 2026-12-07
+
+- Assigned character card voices, side-character card links, and cast speaker matching now match names that differ by a title or leading article (for example Madam Faruzan with a card named Faruzan, or The Doctor with a card named Doctor). Ambiguous cards that share a core name with different voices still fall back to the voice pool rather than guessing.
+
+## 0.63.1 — 2026-12-07
+
+- On NovelAI V5 (Full or Curated) at NovelAI's own address, looks, faces, stickers, kittens and figurines now ask for a see-through background with NovelAI's transparency tags instead of a chroma background, so they come back with real transparency and the cut-out keeps them as they are. This follows the connection's Transparent backgrounds setting: choosing Not supported keeps the chroma background. Places, CGs and other connections are unchanged.
+
+## 0.63.0 — 2026-12-07
+
+- Added a Central mystery toggle on step 1 of story setup (on by default). Turning it off lets you run a character-driven romance or slice-of-life story without a mandatory overarching secret, mystery reveals, or required antagonists, and scales bible secrets to match the premise. When on, the world plan prompt now fits the mystery's scale and stakes to the premise, and love interest wounds scale to the premise's tone.
+- Linked character cards' example dialogue (mes_example) is now passed into character bible generation so generated voice fields capture card speech patterns and dialects without adding extra tokens to ongoing scenes.
+- Added a Copy log button to the reader's Backlog dialog to copy the current chapter log as plain text.
+
+## 0.62.0 — 2026-12-07
+
+- 5★ Memory banner artwork (both on initial banner creation and when repainted or opened) now dresses the featured love interest and protagonist in the banner's 5★ outfits rather than whatever outfits are currently equipped at home. During banner creation, the rotation's His Wardrobe and My Wardrobe 5★ looks paint before the Memories banner so their painted 5★ cut-outs are used as references; welcome banners dress the newcomer in their welcome banner's 5★ look.
+- Bought figurines in the Shop (and on the Wardrobe shelf) now have a **Repaint** button to reroll their image. While repainting or if a repaint fails, the current figurine stays on screen; once the new figurine lands, its transparent cut-out is generated and the replaced image is cleaned up.
+
+## 0.61.1 — 2026-12-06
+
+- Alternative form look prompts now enforce a single centered figure (`solo, single character`, anti-side-by-side negatives, and an explicit single-figure reference instruction) and omit the character's original base appearance tags when a likeness reference is attached, so image models paint only the alternative form instead of placing the original look next to it.
+- The protagonist's portrait in **Your cast**, **Your bible**, and Date Night's look picker now uses the ready transparent cut-out instead of the raw chroma-matte image, removing the bright neon green background behind the protagonist's avatar.
+
+## 0.61.0 — 2026-12-06
+
+- Love interests can now have an **Alternative form** (a disguise, masked persona, or full transformation such as a werewolf). During bible creation, the model decides whether they have one, writes its name and visual description, and chooses whether painting it keeps their likeness or paints purely from the description. Once painted, it is always attached to scene wardrobes alongside Underwear so scenes can switch into and out of it. AI-created forms stay hidden behind a spoiler card in the Wardrobe (with an optional **Reveal spoiler** button) until they first appear in a scene. For existing stories, toggle **Alternative form** on in a love interest's bible and save to create and paint (or repaint) its sprite.
+- Shop figurines now always paint in the love interest's standard outfit rather than whichever temporary look they happen to wear.
+
+## 0.60.1 — 2026-12-06
+
+- Love interests now remember their earlier character chapters during Character Stories and route chapters. A Character Story carries that love interest's own previous character chapter in full, and both Character Stories and route or repair chapters put his earlier character chapters' summaries first inside the recall budget, newest first, even without embeddings or an overlapping topic. Route and repair chapters carry that love interest's own newest Character Story instead of another love interest's. Friends' rank and make-up stories do the same. Applies to chapters started after the update.
+- Daily messages, group squabbles, weekly date invitations and friends' weekly messages now space remaining attempts across the time left before reset, capped at 2 hours daily and 24 hours weekly. Previously, a limit of 2 a day waited 12 hours, and 2 a week waited 3.5 days.
+
+## 0.60.0 — 2026-12-05
+
+- A story can now use your Engine lorebooks to say more about its world than the premise holds. Pick them under Lorebooks in setup or in Settings → Content. Always-on entries go into every prompt that describes the world, right after it. A keyword entry goes in when its keys match the story in that prompt, never Otome's own instructions, and its Whole Words, Case Sensitive, Regex and Selective settings work as in the Engine. In prompts with a cached story context, keyword entries come after the cached part. {{user}} becomes your protagonist's name; other macros stay as written. Each prompt carries up to about 8,000 tokens of entries, always-on first. Switched-off lorebooks and entries are skipped, and so are switched-off folders on an Engine that reports them. A story uses at most 100 lorebooks. Messages, the group chat and memory summaries carry none.
+
+## 0.59.2 — 2026-12-05
+
+- When a mood has no generated track, it now takes turns through all the Engine library music that fits it, changing track when the mood changes (unless only one fits): calm tracks for calm scenes (never horror), tense and intense ones for tense scenes. Before, the same two tracks played all story long. A music folder laid out like the Engine's library works the same way. A saved generated track still plays for its mood, except while a music folder is chosen with Generate music off.
+- With Generate music on, music that fails to generate is tried again by itself about 30 seconds and 2 minutes later while the Engine's music plays (each try: 1 music call, plus 1 call for the mood's brief if it isn't written yet). A retry waits for its mood to play. After the third failure the reader says so, with Try again and Dismiss. Before, failed music wasn't tried again until the music settings changed.
+
+## 0.59.1 — 2026-12-05
+
+- A side character who matches one of your character cards with an empty Appearance now gets a look written for them, as other side characters do, and their sprite is painted from that look, named when they are a known character. Before, their sprite's prompt described nobody, so the picture showed someone else. The card's picture is still sent as a reference when it has one. For a side character painted before this update, Repaint writes their look first (1 Messages call).
+
+## 0.59.0 — 2026-12-05
+
+- A story can have a single love interest: setup now takes one to five love interests instead of two to five.
+- With one love interest, they lead every main chapter, and the chapter planner adds no second love interest whose goals get in the way. **Meet someone new** can still bring in more, and once there are two, chapters plan as before.
+- With one love interest, the His Wardrobe banner's 4★s are more looks for them, in place of looks for the others.
+- A side character's look no longer asks for adult features. A side character who is a child is now drawn as a child, and their sprite is always painted safe for work, whatever the story's image rating. Everyone else's sprite is painted as before. A side character's look written before this update is written again the next time you paint or repaint their sprite or review its prompt (1 Messages call for each of them).
+
+## 0.58.3 — 2026-12-05
+
+- Choices can go badly more often. When a choice touches something that matters to a love interest in the scene, one of its options may hurt them, for example by letting them down when they were counting on you. Picking it can cost their trust or leave them holding a grievance, and on a first play it costs 15 affection, as hostile picks already did. Most choices still have no such option.
+- After a Confrontation walkout, the love interest stays wary of you until it is mended, and after you are Shut out of a Closer they keep their distance until that is mended. An open grievance now shows in how the one holding it treats the other until a scene resolves it. What a walkout, Shut out or hostile pick pays and costs is unchanged. This applies to scenes written from now on.
+
+## 0.58.2 — 2026-12-04
+
+- On a computer and in fullscreen, a love interest now stands low in the scene, as on a phone: the choices and the text box stand in front of their lower body, and their head is in the upper part of the scene. Before, their whole body was fitted above the text box, so they floated in the middle of the scene.
+- A painted look whose cut-out fails now shows uncut, with its backdrop, in the Wardrobe, Wish, the Shop and a date's look picker, as it already did on Home. Before, the Wardrobe showed the wearer's initials and Wish showed nothing.
+
+## 0.58.1 — 2026-12-03
+
+- In a sex scene, someone who undresses now changes into their Underwear look, and their picture changes with it. Every chapter now offers the story each person's Underwear once it has been opened in the Wardrobe and painted, on top of the looks it picks at random. Chapters already started keep the looks they had; chapters that start after the update offer it.
+
+## 0.58.0 — 2026-12-03
+
+- A smaller Memory size in Settings now starts shortening story memory when you save it, and a chapter you're in the middle of follows it from the first scene after that shortening finishes. A larger size reaches that chapter when it ends; everything else follows a new size from its next prompt. The size is now split into about two thirds for the story so far, a tenth for earlier chapters and memories that fit the moment, and a quarter for smaller memories. At small sizes fewer recent summaries are kept word for word. A story whose memory is over its new share gets shortened once after the update (1 Memory call, more if a reply runs long).
+- Messages, the group chat, the End the Story epilogue, and the plans of dates, route and repair chapters, Character Stories and friends' stories now bring back earlier chapters that fit the moment, as many as fit in that tenth; route and repair chapters also bring back his Character Stories. Main chapters already did, but stopped at three.
+
+## 0.57.3 — 2026-12-03
+
+- A line that the story ends with a cue such as [breaks off] or [trails off], instead of a dash or an ellipsis, now ends in "—" or "…". "…on the clear understanding that [breaks off]" used to show as "…on the clear understanding that", as if a word were missing. This applies to scenes and goodnights written from now on.
+
+## 0.57.2 — 2026-12-03
+
+- A finished date always pays its full affection now. Before, it shared the daily 150 affection with the games, so after a few games with a love interest a date with them could pay nothing. A date's affection has no daily limit any more and doesn't count toward the games' 150. A date's Starlight still counts toward the day's Starlight limit, and a hangout's friendship keeps its daily limit.
+
+## 0.57.1 — 2026-12-03
+
+- When a provider refuses something you asked for, for example because your credit balance is too low, the message now names the connection (Story, Planning, Messages, Memory, Image prompts, or Image for a look being painted) and gives the provider's own reason, instead of "Something went wrong". Work that runs on its own, such as the Caring message, still fails quietly.
+
+## 0.57.0 — 2026-12-02
+
+- Home has a guide. The question mark beside your Starlight walks you through every button on Home and in the menu, one at a time: tap anywhere outside its box, or press Next, to go on.
+- The Home button at the top is just a house now, with no name beside it: its colour shows which love interest is on Home.
+- When an arc ends, its choices for the next arc show on the Story screen even while a side story is still open, such as a Wardrobe look's first-wear scene or a Memory from the Album. So do End the Story and Read the epilogue. Only an unfinished main chapter holds them back.
+
+## 0.56.0 — 2026-12-02
+
+- Sound cues, a new switch in setup and Settings → Audio: scenes can mark a sound in the narration, like [rain against the window], and it plays as a sound effect when its line appears. Each new sound is 1 generation on your music connection or the Engine's default, kept for reuse. Settings → Audio → Levels has a Sound effects slider.
+- Goodnight on Home, from affection rank 5: the love interest on Home talks you to sleep, about six minutes in which only he speaks. One a night (1 call). It is voiced with voices on, plays its sounds with Sound cues and drives your toys with Haptics; otherwise it is a message to read.
+- Rough day? is now Rough day, and holds the Caring message on days the period tracker marks.
+- A love interest who joins mid-story gets a welcome banner in Wish (1 background call): two 5★s, two 4★s and four 3★s, all theirs, with a pity count of its own. It is live for 14 days, then moves to Echoes.
+
+## 0.55.0 — 2026-12-02
+
+- The Shop has a Costumes shelf: a maid costume, a latex bunny suit, a swimsuit and, under NSFW Heat, a kink suit, 1,000 Starlight each.
+- Buy asks who it is for: you or one of your love interests, one each. One model call designs it for that person, and it joins their wardrobe as a 5★ look with a first-wear scene. With an image connection it is painted as any look is. For your own, you pick which love interest sees you in it first.
+- The kink suit is designed from the wearer's own tastes, so it can only be bought for someone whose tastes are written in their bible.
+- A costume is sold out once you and every love interest have it, and on sale again when a new love interest joins.
+- Everyone gets Underwear for free: yours from the start, a love interest's at affection level 5. It is a plain look with no scene, and its outfit is written the first time you open it (1 call). Stories in progress get it on their next visit.
+
+## 0.54.4 — 2026-12-02
+
+- A Caring message is written for today with the Engine's Debug mode on. Debug mode used to hold the line about today back and answer with a comfort line written in advance; now only the tracker's Keep it off the model does that.
+- No debug setting holds that line back any more. While the server logs model requests in full (DEBUG_AGENTS on, or a debug log level), the Engine writes the one line about today into the server log; the Debug mode switch alone does not.
+
+## 0.54.3 — 2026-12-02
+
+- Create your bible keeps your quiz answers. A tap outside the dialog, Escape or a reload used to start the quiz over; now the dialog opens again on the part you were on, with your answers and your name as you left them.
+- They are kept on this device for each story until your bible is written, or until you delete the story here.
+
+## 0.54.2 — 2026-12-02
+
+- Character bibles no longer have sample lines: a love interest's guarded, tender and angry lines, a friend's warm, teasing and worried ones, and the lines in your own voice. The story kept repeating them and fell into patterns.
+- Everything else about how each character speaks stays in their bible. The bible editor no longer shows sample lines, and stories in progress stop using the ones they already have. You don't need to edit anything.
+
+## 0.54.0 — 2026-12-02
+
+- You have a character bible of your own, written first when a new story is forged. Once it exists, the story writes you from it instead of from your persona's text.
+- In setup, You comes after Content and offers From a persona or Create someone new: a name and pronouns, then a quiz and a sheet you can skip any part of. The quiz scores six traits as you answer, such as introverted or extraverted.
+- Under NSFW Heat, Kinks and turn-ons is one free-text field in either mode.
+- Upload a picture makes a picture of your own your look, in setup or on your card in Your cast. Without one, a story with an image connection paints you from your bible.
+- Your cast starts with your card. Your bible there has no spoiler gate, and you can edit it. You are always an adult.
+- A story from before this update offers Create your bible on your card: From my persona or Take the quiz (1 call), which can also rename you. Until then it reads your persona as before.
+
+## 0.53.0 — 2026-12-02
+
+- Settings → Connections has a Memory size: how many tokens of each story prompt memory may use. It is 20,000 by default and goes from 10,000 to 30,000 in steps of 5,000. A smaller size costs less on every call; a larger one remembers more.
+- Three quarters of the size go to the story so far (the running summary and the chapter summaries) and one quarter to smaller memories (messages, dates, games). Earlier chapters that long-term recall brings back now count inside the three quarters.
+- Lowering the size condenses the story so far in the background right away, without waiting for the next chapter.
+- Every memory in a prompt says between which chapters it happened, for example "between chapters 3 and 4". Stories in progress get this on their next prompt.
+- At the default size, the story so far is condensed past 15,000 tokens (it was 14,000) and smaller memories fill 5,000 (it was 6,000).
+
+## 0.52.7 — 2026-12-02
+
+- Love interests now remember the letters they left at your Hearth and the dishes you cooked together, in the chapters they're in and in their messages. Until now neither reached the story. Their Home notes, Read Them and Read Me can recall a dish but not a letter.
+- Only the love interest it happened with remembers each one: a letter as written, with what they drew, while it stays under Kept letters, and a dish by what you cooked and how it came out, for their 40 newest.
+- Letters and dishes share space with their message threads, Snapshots, games and dates, so about thirty kept letters push the older ones of those out.
+- A Spend time scene you finished now reaches the next main, route or repair chapter you start, whoever leads it, before Memory has summarized it. It's marked private between you and that love interest, and the chapter doesn't pick up from it.
+- A chapter already started keeps its memories, so what happens at home reaches the story from the next chapter on.
+
+## 0.52.6 — 2026-12-01
+
+- Under NSFW: Explicit, sex scenes now fit where they happen. The place, the time the two of them have and the risk of being caught decide their positions, their pace and how quiet they keep. A hurried encounter is still written out in full.
+- Positions change during a sex scene and vary from one intimate scene to the next.
+- Love interests act on the kinks and tastes in their bible whenever a scene turns intimate, one or two at a time and different ones from scene to scene, within your Lines and Veils. Before, they were told the tastes were optional, so most scenes left them out. This applies under NSFW: Fade too.
+- Explicit scenes are no longer told to bring every part of the body into the act, which kept steering them to the same moves. This applies to scenes written from now on.
+
+## 0.52.5 — 2026-12-01
+
+- In Read Him, Read Me and Tarot Night, his lines still to come are voiced ahead while the current one plays, so each new moment, guess or card starts its voice as it opens, without a pause.
+- When a voice made ahead fails, the lines you reached while it was being made are still voiced ahead. Before, tapping on during a timeout left the next lines to be voiced only as they appeared.
+
+## 0.52.4 — 2026-12-01
+
+- One voice that couldn't be made ahead (a rate limit or a timeout, for example) no longer stops voices ahead for the rest of your visit. Until now, Character Stories, Memories and dates read after such a failure voiced each line only once it appeared, until you switched a voice setting. Now the lines after a failed voice are made ahead again from the next line on.
+- In Tarot Night, his reaction to your reading is made while your reading plays, so it follows at once.
+- With Emotion cues on, a line that opens with a cue keeps its own ellipsis or dash: "[whispers] …and then I" shows as "…and then I", not "and then I". This applies to scenes written from now on.
+
+## 0.52.3 — 2026-12-01 [highlight]
+
+- Important: please install this update before your next Marinara Engine update. That Engine update hands packages each persona in the same card format as characters, and older Otome Hearth versions would read your protagonist's backstory, appearance and avatar there as blank. Otome Hearth now reads personas in both formats. Your personas and chats stay as they are. (#2554)
+
 ## 0.52.2 — 2026-11-30
 
 - Otome Hearth uses less battery on phones. After 30 seconds without a touch, its background motion (stars, light, drifting motes, his breathing, the Wish halo) holds still until you touch the screen again, so a screen left open stops redrawing. Loading and typing indicators keep moving.

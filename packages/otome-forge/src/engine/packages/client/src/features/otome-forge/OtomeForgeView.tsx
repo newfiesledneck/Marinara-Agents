@@ -11,15 +11,19 @@
 // A failed summary shows on every screen of the open story (components/MemoryBanner.tsx), never on the story list:
 // the index carries no memory status, and a request for each story is not worth it, so a story's banner shows once
 // it is opened.
+// #2592: on a story's Home, the top bar's question mark opens Home's guide (components/HomeGuide.tsx), held open here
+// and closed whenever the screen or the story changes beneath it.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { Heart, RotateCcw } from "lucide-react";
 import { useOtomeApi } from "./api";
 import { Dock } from "./components/Dock";
+import { HomeGuide } from "./components/HomeGuide";
 import { MemoryBanner } from "./components/MemoryBanner";
 import { Stage } from "./components/Stage";
 import { TopBar } from "./components/TopBar";
+import { useConnections } from "./hooks/use-engine-resources";
 import { INDEX_QUERY_KEY, useOtomeIndex } from "./hooks/use-index";
 import { useLook, type LookPreference } from "./hooks/use-look";
 import { OtomeAudioProvider } from "./hooks/use-otome-audio";
@@ -30,7 +34,7 @@ import { accentOf } from "./lib/accent";
 import { dropStaleCareNotes } from "./lib/cycle-storage";
 import { localDay } from "./lib/tap-mood";
 import { OtomePropsContext, readOtomeProps } from "./props";
-import { BibleView, FriendBibleView } from "./screens/BibleView";
+import { BibleView, FriendBibleView, PlayerBibleView } from "./screens/BibleView";
 import { ClawMachine } from "./screens/dates/ClawMachine";
 import { DateNight, type DateOpen } from "./screens/dates/DateNight";
 import type { HangoutInvite } from "./screens/album/Hangouts";
@@ -40,7 +44,7 @@ import { PhotoShoot } from "./screens/dates/PhotoShoot";
 import { ReadHim } from "./screens/dates/ReadHim";
 import { ReadMe } from "./screens/dates/ReadMe";
 import { TarotNight } from "./screens/dates/TarotNight";
-import { ForgeProgress } from "./screens/ForgeProgress";
+import { ForgeProgress, PLAYER_BIBLE } from "./screens/ForgeProgress";
 import { Hearth } from "./screens/hearth/Hearth";
 import { HomeScreen, useHomeLi } from "./screens/home/HomeScreen";
 import { ClosesLanding } from "./screens/phone/CloseAndRemember";
@@ -179,6 +183,8 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
   // #2458: a friend's invitation accepted in Messages, kept with its story so another story never opens it.
   const [hangoutInvite, setHangoutInvite] = useState<(HangoutInvite & { runKey: string }) | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
+  // #2592: Home's guide is open.
+  const [guide, setGuide] = useState(false);
   const [openError, setOpenError] = useState<string | null>(null);
   const screenRef = useRef<HTMLDivElement>(null);
   const retryRef = useRef<HTMLButtonElement>(null);
@@ -187,7 +193,7 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
   // heading (every screen starts with an <h1 tabIndex={-1}>), which also announces it; after a failed retry, on Try again.
   const navigated = useRef(false);
   const view: RunView | null = run.data ?? null;
-  // The top bar's chip shows whoever Home is about (the player's pick, else the first love interest).
+  // The top bar's Home button takes the colour of whoever Home is about (the player's pick, else the first LI).
   const homeLi = useHomeLi(activeRun, view);
   // With no choice made, the active story opens where it is: forging, or Home once it is ready.
   const wanted: ScreenId =
@@ -203,6 +209,9 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
   // His colour from his portrait, on any screen: an LI added mid-story (#2251) is picked the moment his card is linked,
   // where the forge screen alone would have left him on the colour his name hashes to.
   useSampledAccents(view ?? undefined);
+
+  // #2592: the guide belongs to the Home it opened on: another screen or another story closes it.
+  useEffect(() => setGuide(false), [screen, activeRun]);
 
   // Kept while the Album opens a date or a story and Back returns to it, and through Settings on the way (#2302);
   // anywhere else, the Album opens as usual.
@@ -363,6 +372,8 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
     home: activeRun ? undefined : "picker",
   };
   const backTo = back[screen];
+  // #2592: the guide is offered only where Home shows a story's Home (HomeScreen shows nothing without a cast).
+  const guideHere = screen === "home" && !!activeRun && !!view && view.lis.length > 0;
 
   const content =
     screen === "picker" && index.data ? (
@@ -385,6 +396,9 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
           setChosen("bible");
         }}
       />
+    ) : screen === "bible" && activeRun && bibleLi === PLAYER_BIBLE && view ? (
+      // #2570: the protagonist's own bible, which has no spoiler gate.
+      <PlayerBibleView runKey={activeRun} view={view} />
     ) : screen === "bible" && activeRun && bibleOf && view ? (
       <BibleView runKey={activeRun} li={bibleOf} lis={view.lis} />
     ) : screen === "bible" && activeRun && friendBibleOf && view ? (
@@ -422,7 +436,11 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
         runKey={activeRun}
         view={view}
         onOpenStory={openReader("wish")}
-        onOpenWardrobe={() => go("wardrobe")}
+        onOpenWardrobe={(owner) => {
+          // #2583: a costume bought in the Shop opens the Wardrobe on the looks of whoever it is for.
+          if (owner) setWardrobeOwner(owner);
+          go("wardrobe");
+        }}
         onOpenDate={(item) => openDate("wish")({ item })}
       />
     ) : screen === "wardrobe" && activeRun && view ? (
@@ -538,6 +556,7 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
             onBack={backTo ? () => go(backTo) : undefined}
             onHome={() => go("home")}
             onSettings={screen === "settings" ? undefined : () => openSettings()}
+            onHelp={guideHere ? () => setGuide(true) : undefined}
           />
         )}
         {activeRun && view && screen !== "picker" && screen !== "setup" ? (
@@ -587,9 +606,19 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
             locked={view?.locked}
           />
         ) : null}
+        {guide && guideHere ? <HomeGuide name={homeLi?.name ?? ""} onClose={() => setGuide(false)} /> : null}
       </OtomeHapticsProvider>
     </OtomeAudioProvider>
   );
+}
+
+/**
+ * #2594: keeps the Engine's connection list loaded while Otome Hearth is open, so a provider failure on any screen can
+ * name its connection (useOtomeApi reads the names from it and renders its caller again once it arrives).
+ */
+function ConnectionNames() {
+  useConnections();
+  return null;
 }
 
 export function OtomeForgeView({ capabilityProps }: { capabilityProps: Record<string, unknown> }) {
@@ -615,6 +644,7 @@ export function OtomeForgeView({ capabilityProps }: { capabilityProps: Record<st
       data-otome-forge-root=""
     >
       <OtomePropsContext.Provider value={props}>
+        <ConnectionNames />
         <Stage>
           <OtomeForgeScreens lookPreference={preference} onLookPreference={setPreference} />
         </Stage>

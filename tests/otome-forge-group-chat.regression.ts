@@ -886,8 +886,8 @@ test("squabbles: off by default, armed a minute after a visit starts, spread by 
   assert.equal((await beat(T0)).status, "scheduled");
   assert.equal((await beat(T0 + 30_000)).status, "waiting");
   assert.equal((await beat(T0 + 60_000)).status, "queued");
-  // Spent before anything is written, the next 12 h away, and one at a time.
-  assert.deepEqual((await t.world()).groupDaily!.days["2026-11-02"], { attempts: 1, nextAt: T0 + 60_000 + 12 * HOUR });
+  // Spent before anything is written, the next capped at 2 h (#2644), and one at a time.
+  assert.deepEqual((await t.world()).groupDaily!.days["2026-11-02"], { attempts: 1, nextAt: T0 + 60_000 + 2 * HOUR });
   assert.equal((await beat(T0 + 61_000)).status, "busy");
   for (let round = 0; round < 400 && t.background.has(groupJobKey(t.runId)); round += 1) await tick();
   const thread = (await t.thread())!;
@@ -1100,7 +1100,9 @@ test("Close and remember in the group: P18g, one session with its members, no af
   assert.ok(JSON.stringify(dm.messages).includes(MEMORY.memory));
   assert.equal((await t.call("POST", send, { body: { text: "Again." } })).status, 200);
   const next = t.groupCalls().at(-1)!.messages[1]!.content;
-  assert.ok(next.includes(`CONVERSATIONS THAT ARE OVER (in this group chat)\n- ${MEMORY.memory}`));
+  // 2026-12-02 (#2571): each conversation listed as over says where it falls among the main chapters, as every other
+  // memory does: this one was saved after chapter 2, the newest main chapter completed.
+  assert.ok(next.includes(`CONVERSATIONS THAT ARE OVER (in this group chat)\n- [After chapter 2] ${MEMORY.memory}`));
   assert.ok(!next.includes(`# Recalled memory: A group chat with`));
 });
 

@@ -339,6 +339,22 @@ function qmBuildCardBadge(text, color) {
   return badge;
 }
 
+// A card's name on a row of its own, under the buttons: up to two lines, the
+// full name on hover, and a click or tap shows all of it (and again folds it).
+function qmBuildCardName(text) {
+  const name = document.createElement("div");
+  name.textContent = text;
+  name.title = text;
+  const folded = { display: "-webkit-box", webkitLineClamp: "2", webkitBoxOrient: "vertical", overflow: "hidden" };
+  Object.assign(name.style, { fontWeight: "600", wordBreak: "break-word", cursor: "pointer", ...folded });
+  let open = false;
+  name.addEventListener("click", () => {
+    open = !open;
+    Object.assign(name.style, open ? { display: "block", overflow: "visible" } : folded);
+  });
+  return name;
+}
+
 function qmBuildCardCornerDot(corner) {
   const dot = document.createElement("span");
   dot.setAttribute("aria-hidden", "true");
@@ -712,6 +728,7 @@ QM.dock = {
     this.errorNode = null;
     this.feedSelect = null;
     this.imageConnectionSelect = null;
+    this.imageStyleSelect = null;
     this.itemPromptTextarea = null;
     this.outfitPromptTextarea = null;
     this.settingsSection = null;
@@ -774,6 +791,7 @@ QM.dock = {
     }
     QM.state.ensureLoaded();
     this._paint();
+    this._resumeWardrobe();
   },
 
   close() {
@@ -794,6 +812,8 @@ QM.dock = {
       QM.state.stopPolling();
     }
     this._syncToggles();
+    // Opened by another package on its own sheet: hand the views back to the chat.
+    if (QM.hostSheet) QM.releaseHostSheet();
   },
 
   _syncToggles() {
@@ -1055,6 +1075,7 @@ QM.dock = {
       flexShrink: "0",
     });
     const title = document.createElement("span");
+    title.id = "qm-dock-title";
     title.textContent = "Quartermaster";
     const closeButton = QM.button("×", { bg: QM_COLOR_DANGER, fg: QM_COLOR_DANGER_FG });
     closeButton.setAttribute("aria-label", "Close Quartermaster");
@@ -1288,6 +1309,9 @@ QM.dock = {
     if (this.imageConnectionSelect && !this.imageConnectionSelect.disabled) {
       this.imageConnectionSelect.value = QM.state.imageConnectionId || "";
     }
+    if (this.imageStyleSelect && !this.imageStyleSelect.disabled) {
+      this.imageStyleSelect.value = QM.state.imageStyleId || "";
+    }
     // Guarded against the active element: _paint() fires on every state
     // change, including ones unrelated to these fields (e.g. an equip action
     // elsewhere in the dock) -- an unconditional value= assignment here would
@@ -1471,6 +1495,53 @@ QM.dock = {
     };
     populateConnections();
 
+    // Image style: one of the Engine's own style presets (Settings → Image
+    // generation there), put in front of every picture prompt this sheet builds.
+    const styleRow = document.createElement("div");
+    Object.assign(styleRow.style, { display: "flex", alignItems: "center", gap: "6px" });
+    const styleLabel = document.createElement("span");
+    styleLabel.textContent = "Image style:";
+    styleLabel.style.color = "var(--muted-foreground, currentcolor)";
+    const styleSelect = QM.smallInput("select");
+    styleSelect.style.flex = "1";
+    styleSelect.disabled = true;
+    styleSelect.addEventListener("change", () => QM.state.updateImageStyleId(styleSelect.value));
+    this.imageStyleSelect = styleSelect;
+    styleRow.append(styleLabel, styleSelect);
+    const styleNote = document.createElement("p");
+    Object.assign(styleNote.style, { margin: "0", fontSize: "11px", color: "var(--muted-foreground, currentcolor)" });
+    const styleOption = (value, text) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = text;
+      return option;
+    };
+    styleSelect.replaceChildren(styleOption("", "Checking…"));
+    QM.listImageStyles().then(
+      (styles) => {
+        const saved = QM.state.imageStyleId || "";
+        const options = [
+          styleOption("", "None (prompt as written)"),
+          ...styles.map((style) => styleOption(style.id, style.name)),
+        ];
+        // A saved style the Engine no longer lists stays selectable, so opening Settings never changes it.
+        if (saved && !styles.some((style) => style.id === saved)) {
+          options.push(styleOption(saved, `${saved} (not found)`));
+        }
+        styleSelect.replaceChildren(...options);
+        styleSelect.value = saved;
+        styleSelect.disabled = false;
+        styleNote.textContent =
+          styles.length === 0
+            ? "No style presets were found in the Engine (they need Engine 2.5.2 or later, under its Image generation settings)."
+            : "Adds the Engine style preset's words to item and outfit picture prompts. You still see and can edit the prompt before generating.";
+      },
+      () => {
+        styleSelect.replaceChildren(styleOption(QM.state.imageStyleId || "", "Could not load styles"));
+        styleNote.textContent = "Could not read the Engine's style presets. The saved choice is kept.";
+      },
+    );
+
     const itemPromptLabel = document.createElement("p");
     itemPromptLabel.textContent = "Item image prompt template:";
     Object.assign(itemPromptLabel.style, { margin: "0", color: "var(--muted-foreground, currentcolor)" });
@@ -1520,6 +1591,8 @@ QM.dock = {
     wrapper.append(
       connectionRow,
       connectionNote,
+      styleRow,
+      styleNote,
       itemPromptLabel,
       itemPromptTextarea,
       itemPromptNote,
@@ -3652,12 +3725,12 @@ QM.dock = {
   // Edit and Equip instead, since it acts on live equip state rather than
   // editing a stored field. Delete stays directly on the card like it does
   // on an item card. The currently-equipped outfit
-  // (QM.state.outfitMatchesCurrent) gets a success-colored border/glow
+  // (QM.state.activeOutfit) gets a success-colored border/glow
   // instead of the theme accent, echoing the Add Item form's own "borrow a
   // semantic color instead of a new shape" approach to standing out from
   // its neighbors.
   _buildOutfitRow(outfit) {
-    const equipped = QM.state.outfitMatchesCurrent(outfit);
+    const equipped = QM.state.activeOutfit() === outfit;
     const hidden = outfit.hidden === true;
     const thumbnailPx = QM_THUMBNAIL_SIZES[this.thumbnailSize];
     const row = document.createElement("li");
@@ -3693,27 +3766,19 @@ QM.dock = {
 
     const nameLine = document.createElement("div");
     Object.assign(nameLine.style, { display: "flex", alignItems: "center", gap: "6px" });
-    const nameLabel = document.createElement("span");
-    nameLabel.textContent = outfit.name;
-    Object.assign(nameLabel.style, {
-      flex: "1",
-      minWidth: "0",
-      fontWeight: "600",
-      overflow: "hidden",
-      textOverflow: "ellipsis",
-      whiteSpace: "nowrap",
-    });
-    nameLine.appendChild(nameLabel);
+    const nameLabel = qmBuildCardName(outfit.name);
+    const nameSpacer = document.createElement("span");
+    nameSpacer.style.flex = "1";
+    nameLine.appendChild(nameSpacer);
     if (hidden) {
       nameLabel.style.color = "var(--muted-foreground, currentcolor)";
       nameLine.appendChild(qmBuildCardBadge("Hidden", "var(--muted-foreground, currentcolor)"));
     }
     if (equipped) nameLine.appendChild(qmBuildCardBadge("Equipped", QM_COLOR_SUCCESS));
 
-    // [Name] [Hidden?] [Equipped?] [⋯] [Equip] -- Hide/Edit/Update/Delete
-    // collapsed into the overflow menu, Equip promoted up here so the
-    // description below (no more actionColumn beside it) gets the full card
-    // width.
+    // [Hidden?] [Equipped?] [⋯] [Equip], then the name on its own row so a
+    // long one isn't cut short by the buttons. Hide/Edit/Update/Delete are in
+    // the overflow menu.
     const deleteOutfit = () => this._confirmDelete(outfit.name, () => QM.state.deleteOutfit(outfit.id));
     const overflowMenu = this._buildCardOverflowMenu([
       {
@@ -3753,7 +3818,7 @@ QM.dock = {
     });
     descriptionRow.appendChild(descriptionPreview);
 
-    detailsColumn.append(nameLine, descriptionRow);
+    detailsColumn.append(nameLine, nameLabel, descriptionRow);
     row.append(portraitControl, detailsColumn);
     return row;
   },
@@ -4189,7 +4254,7 @@ QM.dock = {
   // moved). Only quantity stays directly on the card, per the request: it's
   // the one field someone adjusts constantly during play (used a charge,
   // picked up another), while the rest are set-once-and-rarely-touched.
-  // Layout: [name ... qty] [⋯] [Equip] / slot+stored (only when either
+  // Layout: [★ ... qty] [⋯] [Equip] / name / slot+stored (only when either
   // carries real info, see below) / description, full width.
   _buildItemRow(item) {
     const thumbnailPx = QM_THUMBNAIL_SIZES[this.thumbnailSize];
@@ -4221,16 +4286,9 @@ QM.dock = {
 
     const nameLine = document.createElement("div");
     Object.assign(nameLine.style, { display: "flex", alignItems: "center", gap: "6px" });
-    const nameLabel = document.createElement("span");
-    nameLabel.textContent = item.name;
-    Object.assign(nameLabel.style, {
-      flex: "1",
-      minWidth: "0",
-      fontWeight: "600",
-      overflow: "hidden",
-      textOverflow: "ellipsis",
-      whiteSpace: "nowrap",
-    });
+    const nameLabel = qmBuildCardName(item.name);
+    const nameSpacer = document.createElement("span");
+    nameSpacer.style.flex = "1";
 
     // Same up/down adjustment as before (a plain number input's native
     // spinner) — the one field that stays directly editable on the card.
@@ -4257,7 +4315,7 @@ QM.dock = {
     favoriteButton.title = item.favorite ? "Remove from favorites" : "Add to favorites";
     favoriteButton.addEventListener("click", () => QM.state.updateItem(item.id, { favorite: !item.favorite }));
 
-    nameLine.append(favoriteButton, nameLabel);
+    nameLine.append(favoriteButton, nameSpacer);
     if (hidden) {
       nameLabel.style.color = "var(--muted-foreground, currentcolor)";
       nameLine.appendChild(qmBuildCardBadge("Hidden", "var(--muted-foreground, currentcolor)"));
@@ -4294,7 +4352,7 @@ QM.dock = {
     // noise, so that row is entirely omitted for them; detailsColumn's
     // justify-content:space-between then hands the reclaimed height to the
     // description below instead.
-    const detailRows = [nameLine];
+    const detailRows = [nameLine, nameLabel];
     const storedText = item.location.startsWith("stored:") ? item.location.slice("stored:".length) : null;
     if (item.defaultSlot || storedText) {
       const slotLine = document.createElement("div");

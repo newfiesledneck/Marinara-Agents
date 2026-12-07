@@ -5,7 +5,18 @@
 // other if both happen to be visible at once — each view just subscribes
 // and repaints on change rather than keeping its own copy.
 
-const QM_OWNER_ID = "persona";
+// Whose sheet the views show. Always "persona" in a chat; another package's
+// sheet can name a different owner (QM.state.setSheet, 95-host.js).
+// ponytail: one module-wide owner, like the one chatId beside it. It becomes a
+// field of QM.state if two sheets ever need to be on screen at once.
+let QM_OWNER_ID = "persona";
+
+// Tells other packages a sheet changed (window.Quartermaster.onChange).
+function qmAnnounceChange(chatId) {
+  if (typeof window === "undefined" || typeof window.dispatchEvent !== "function") return;
+  if (typeof CustomEvent !== "function") return;
+  window.dispatchEvent(new CustomEvent("quartermaster:changed", { detail: { scope: chatId, owner: QM_OWNER_ID } }));
+}
 
 // Mirrors server.mjs's EQUIP_SLOTS exactly (same order too) — client and
 // server are separate bundles, so this is duplicated rather than shared.
@@ -504,6 +515,7 @@ QM.state = {
   // field comments for why this never affects any other feature. Empty
   // template string means "use the built-in default", not the literal text.
   imageConnectionId: null,
+  imageStyleId: "",
   itemImagePromptTemplate: "",
   outfitPortraitPromptTemplate: "",
   // Hidden items (per chat; see server.mjs's loadInventoryState for each).
@@ -528,7 +540,13 @@ QM.state = {
   },
 
   setChat(chatId) {
-    if (this.chatId === chatId) return;
+    this.setSheet(chatId, "persona");
+  },
+
+  // chatId is a chat's id or another package's scope ("<package>:<key>").
+  setSheet(chatId, ownerId = "persona") {
+    if (this.chatId === chatId && QM_OWNER_ID === ownerId) return;
+    QM_OWNER_ID = ownerId;
     this._chatToken++;
     this._reloadToken++;
     this.chatId = chatId;
@@ -543,6 +561,7 @@ QM.state = {
     this.previousSnapshot = null;
     this.lastTrackerChange = null;
     this.imageConnectionId = null;
+    this.imageStyleId = "";
     this.itemImagePromptTemplate = "";
     this.outfitPortraitPromptTemplate = "";
     this.askBeforeHiddenChanges = true;
@@ -607,6 +626,7 @@ QM.state = {
         previousSnapshot: result.previousSnapshot ?? null,
         lastTrackerChange: result.lastTrackerChange ?? null,
         imageConnectionId: result.imageConnectionId ?? null,
+        imageStyleId: result.imageStyleId || "",
         itemImagePromptTemplate: result.itemImagePromptTemplate || "",
         outfitPortraitPromptTemplate: result.outfitPortraitPromptTemplate || "",
         askBeforeHiddenChanges: result.askBeforeHiddenChanges !== false,
@@ -635,6 +655,7 @@ QM.state = {
         previousSnapshot: this.previousSnapshot,
         lastTrackerChange: this.lastTrackerChange,
         imageConnectionId: this.imageConnectionId,
+        imageStyleId: this.imageStyleId,
         itemImagePromptTemplate: this.itemImagePromptTemplate,
         outfitPortraitPromptTemplate: this.outfitPortraitPromptTemplate,
         askBeforeHiddenChanges: this.askBeforeHiddenChanges,
@@ -694,6 +715,7 @@ QM.state = {
       if (result.previousSnapshot !== undefined) this.previousSnapshot = result.previousSnapshot;
       if (result.lastTrackerChange !== undefined) this.lastTrackerChange = result.lastTrackerChange;
       if (result.imageConnectionId !== undefined) this.imageConnectionId = result.imageConnectionId;
+      if (result.imageStyleId !== undefined) this.imageStyleId = result.imageStyleId || "";
       if (result.itemImagePromptTemplate !== undefined) this.itemImagePromptTemplate = result.itemImagePromptTemplate;
       if (result.outfitPortraitPromptTemplate !== undefined)
         this.outfitPortraitPromptTemplate = result.outfitPortraitPromptTemplate;
@@ -708,6 +730,7 @@ QM.state = {
       }
       this.error = null;
       outcome = { ok: true, result };
+      qmAnnounceChange(chatId);
     } catch (error) {
       if (this.chatId !== chatId || chatToken !== this._chatToken) return;
       this.error = error && error.message ? error.message : String(error);
@@ -863,6 +886,9 @@ QM.state = {
   updateImageConnectionId(value) {
     return this._mutate(QM.updateSettings(this.chatId, QM_OWNER_ID, { imageConnectionId: value || null }));
   },
+  updateImageStyleId(value) {
+    return this._mutate(QM.updateSettings(this.chatId, QM_OWNER_ID, { imageStyleId: value || "" }));
+  },
   updateItemImagePromptTemplate(value) {
     return this._mutate(QM.updateSettings(this.chatId, QM_OWNER_ID, { itemImagePromptTemplate: value }));
   },
@@ -988,14 +1014,28 @@ QM.state = {
     });
   },
 
-  // The outfit (if any) whose slots exactly match what's currently equipped
-  // AND has a portrait set — used by the portrait ring to decide whether to
-  // show that portrait instead of the persona's own avatar. Ambiguous when
-  // two saved outfits happen to have identical slots (picks the first, same
-  // tie-break outfitMatchesCurrent's server-side counterpart already accepts
-  // for the appearance-macro's "outfitDescription" mode).
+  // The one outfit shown as equipped. Several can match at once (one saved
+  // with a coat and one without, or two saved from the same items); the pick
+  // is the match covering the most slots, then the one last equipped by name
+  // (`chosen`), then the first. Mirrors server.mjs's activeOutfit.
+  activeOutfit() {
+    let best = null;
+    let bestSize = 0;
+    for (const outfit of this.outfits ?? []) {
+      if (!this.outfitMatchesCurrent(outfit)) continue;
+      const size = Object.keys(outfit.slots ?? {}).length;
+      if (!best || size > bestSize || (size === bestSize && outfit.chosen === true && best.chosen !== true)) {
+        best = outfit;
+        bestSize = size;
+      }
+    }
+    return best;
+  },
+
+  // The equipped outfit's portrait, if it has one — the portrait ring shows it
+  // in place of the persona's own avatar.
   activeOutfitPortraitUrl() {
-    const active = (this.outfits ?? []).find((outfit) => outfit.portraitFile && this.outfitMatchesCurrent(outfit));
-    return active ? QM.outfitPortraitUrl(this.chatId, QM_OWNER_ID, active.id) : null;
+    const active = this.activeOutfit();
+    return active?.portraitFile ? QM.outfitPortraitUrl(this.chatId, QM_OWNER_ID, active.id) : null;
   },
 };

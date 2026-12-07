@@ -169,7 +169,7 @@ ${R}[data-resting="true"] :is(
     .of-rh-hearts [data-state="current"]
   ),
 ${R}[data-resting="true"] .of-rh-portrait::before,
-${R}[data-resting="true"] :is(.of-wish-orb, .of-home-care)::after {
+${R}[data-resting="true"] .of-wish-orb::after {
   animation-play-state: paused !important;
 }
 /* Once Home has faded in (--of-fade), the scene under its room is not drawn at all: opacity 0, which leaves the layers
@@ -214,11 +214,6 @@ ${R} .of-topbar {
   padding: max(12px, env(safe-area-inset-top)) 12px 6px;
 }
 ${R} .of-topbar-spacer { flex: 1; }
-${R} .of-chip {
-  display: inline-flex; align-items: center; gap: 9px; min-width: 0; max-width: 58%; height: 42px;
-  padding-block: 3px; padding-inline: 3px 15px; border-radius: 999px; cursor: pointer;
-}
-${R} .of-chip:hover { background: var(--of-surface-strong); }
 ${R} .of-avatar {
   position: relative; flex: none; display: grid; place-items: center; width: 34px; height: 34px; overflow: hidden;
   border-radius: 50%;
@@ -241,15 +236,6 @@ ${R} .of-avatar img.of-avatar-face {
      crop's inline style already guards against). */
   max-width: none; max-height: none;
 }
-${R} .of-avatar--empty {
-  background: transparent; color: var(--of-accent-text); box-shadow: none;
-  border: 1.5px dashed var(--of-border-strong);
-}
-${R} .of-chip-name {
-  min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-  font-family: var(--of-font-display); font-weight: 600; font-size: 1.14rem; line-height: 1;
-}
-${R} .of-chip-name--empty { font-style: italic; color: var(--of-text-soft); }
 ${R} .of-starlight {
   display: inline-flex; align-items: center; gap: 6px; height: 34px; padding-block: 0; padding-inline: 10px 13px;
   border-radius: 999px;
@@ -261,6 +247,16 @@ ${R} .of-icon-button {
   cursor: pointer;
 }
 ${R} .of-icon-button:hover { background: var(--of-surface-strong); color: var(--of-accent-text); }
+/* The Home button (TopBar.tsx): its house in the colour of the love interest on Home, hovered or not; with nobody home,
+   the accent ink on a dashed ring. Every accent is a light pastel, so on Pearl's pale glass the house takes it half and
+   half with the ink to clear 3:1 as a mark (lowest 3.6:1 on the plain glass, 3.3:1 over Story's rose glow, at a yellow
+   hue; 60% fell to 2.6:1). */
+${R} .of-home-button, ${R} .of-home-button:hover { color: var(--of-li-accent, var(--of-accent-text)); }
+${R}[data-look="pearl"] .of-home-button:not(.of-home-button--empty),
+${R}[data-look="pearl"] .of-home-button:not(.of-home-button--empty):hover {
+  color: color-mix(in srgb, var(--of-li-accent) 50%, var(--of-text));
+}
+${R} .of-home-button--empty { border-style: dashed; border-color: var(--of-border-strong); }
 /* A failed summary (components/MemoryBanner.tsx): in the stage's flow below the top bar, or first on a full-stage
    screen (the reader), so it pushes the screen down and covers none of its controls. Its actions go below the text
    when the row is too narrow for both, sharing one row; the provider's words keep to two lines (Settings → Connections
@@ -555,6 +551,14 @@ ${R} .of-field-hint {
 ${R} .of-counter { flex: none; font-variant-numeric: tabular-nums; color: var(--of-text-faint); }
 ${R} .of-select-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 ${R} .of-select-row > .of-input { flex: 1; min-width: 0; }
+/* Settings → Connections' memory size (#2571): minus, the size, plus. The buttons are 44px, for a thumb; one that can
+   go no further stays focusable and looks switched off. */
+${R} .of-memory-size { display: flex; align-items: center; gap: 10px; }
+${R} .of-memory-size .of-icon-button { width: 44px; height: 44px; }
+${R} .of-memory-size .of-icon-button[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+${R} .of-memory-size-value {
+  min-width: 8.5em; text-align: center; font-size: 0.95rem; font-weight: 700; font-variant-numeric: tabular-nums;
+}
 ${R} .of-search { margin-bottom: 4px; }
 ${R} .of-fieldset { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
 ${R} .of-legend {
@@ -600,6 +604,8 @@ ${R} .of-pill[data-checked="true"] {
 ${R} .of-pill:has(input:focus-visible) { outline: 2px solid var(--of-focus); outline-offset: 2px; }
 ${R} .of-pills--small .of-pill { min-height: 30px; padding: 0 11px; font-size: 0.76rem; }
 ${R} .of-fieldset:disabled .of-pill { cursor: default; opacity: 0.62; }
+/* #2570: answers that may run long (the protagonist's quiz) wrap inside their pill. */
+${R} .of-pills--wrap .of-pill { white-space: normal; text-align: start; padding-block: 6px; border-radius: 18px; }
 ${R} .of-pronouns { display: flex; flex-direction: column; gap: 8px; }
 ${R} .of-pronoun-custom { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 /* Switch: a checkbox drawn as a track and a pearl knob. */
@@ -1363,6 +1369,12 @@ ${R} .of-ward-frame {
 ${R} .of-ward-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center; }
 ${R} .of-ward-frame--small { width: 64px; border-radius: 10px; }
 ${R} .of-ward-frame--small .of-item-initials { font-size: 1rem; }
+${R} .of-ward-frame--spoiler {
+  background: radial-gradient(75% 65% at 50% 40%, color-mix(in srgb, var(--of-li-accent, var(--of-rarity-violet)) 35%, transparent), transparent 72%),
+    linear-gradient(180deg, #4b4557, #2d2936);
+}
+${R} .of-ward-spoiler-icon { color: rgb(255 255 255 / 0.72); }
+${R} .of-ward-alt-badge { margin: 0; font-size: 0.72rem; font-weight: 700; color: var(--of-text-soft); letter-spacing: 0.02em; }
 ${R} .of-ward-worn {
   position: absolute; top: 6px; inset-inline-end: 6px; z-index: 2; display: grid; place-items: center; width: 24px;
   height: 24px; border-radius: 50%; color: ${PALETTE.ink}; background: ${PALETTE.champagne};
@@ -1770,7 +1782,12 @@ ${R} .of-quiz-point {
   transition: border-color 240ms var(--of-ease), background-color 240ms var(--of-ease);
 }
 ${R} .of-quiz-point:hover:not([aria-disabled="true"]) { border-color: rgb(230 201 138 / 0.85); }
-${R} .of-quiz-point[aria-pressed="true"] { border-color: rgb(230 201 138 / 0.85); background: var(--of-tint-strong); color: var(--of-accent-text); }
+${R} .of-quiz-point:is([aria-pressed="true"], [data-checked="true"]) { border-color: rgb(230 201 138 / 0.85); background: var(--of-tint-strong); color: var(--of-accent-text); }
+/* #2570: the protagonist's quiz asks on the same scale with radio groups: each point is one radio's label, and the
+   statement is the group's legend. */
+${R} label.of-quiz-point { position: relative; display: grid; place-items: center; }
+${R} .of-quiz-point:has(input:focus-visible) { outline: 2px solid var(--of-focus); outline-offset: 2px; }
+${R} legend.of-quiz-statement { padding: 0; }
 ${R} .of-quiz-point[aria-disabled="true"] { cursor: default; }
 ${R} .of-quiz-point[aria-disabled="true"]:not([aria-pressed="true"]) { opacity: 0.6; }
 ${R} .of-quiz-ends { display: flex; justify-content: space-between; gap: 8px; margin-top: -4px; font-size: 0.75rem; color: var(--of-text-soft); }
@@ -2226,6 +2243,16 @@ ${R} .of-reader-notice { align-items: center; justify-content: space-between; fl
 ${R} .of-reader-notice > span { flex: 1 1 16rem; }
 ${R} .of-reader-notice .of-button { margin-inline-start: auto; white-space: nowrap; }
 ${R} .of-reader-show { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); inset-inline-end: 14px; }
+/* A frame wider than a phone (the 9:16 stage in a desktop window, or fullscreen) stands the figure as a phone does: it
+   runs on behind the choices and the text box, its head in the scene's upper part, instead of fitting its whole body
+   above them, mid-scene. Its width follows the stage's height (the phone's 420px cap would crop a tall stage's cut-out
+   at its sides). */
+@container of-frame (width > 560px) {
+  ${R} .of-reader-bottom { margin-top: auto; }
+  ${R} .of-reader-stage:has(.of-face-art) { position: absolute; inset: clamp(100px, 18cqh, 150px) 0 0; }
+  ${R} .of-reader-stage .of-face-art { width: min(100%, 64cqh); }
+  ${R} .of-reader-stage .of-face-img[data-cut="true"] { object-fit: cover; object-position: 50% 0; }
+}
 @container of-frame (max-width: 560px) { ${MOBILE_READER_RULES} }
 /* A phone turned sideways still uses the mobile controls, even with a wide viewport. */
 @media (pointer: coarse) and (max-height: 560px) {
@@ -2595,26 +2622,26 @@ ${R} .of-home-rail {
   display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
 }
 ${R} .of-home-rail > * { max-width: 100%; }
-/* M6's Remind Me and Caring message: round, side by side at the rail's foot; only the buttons take the pointer. */
-${R} .of-home-rail-row { display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }
-${R} .of-home-rail-row > * { pointer-events: auto; }
-/* #2542: with the Hearth's door the row holds four on a day Caring message shows. They stand closer then, and each is
-   a quarter of the rail's own widest (its max-width, less the three gaps and a pixel for rounding), at most the usual
+/* M6's Remind Me, Your thoughts… (#2127), Goodnight (#2587) and the Hearth's door (#2542): round, side by side at the
+   rail's foot; only the buttons take the pointer. The row always holds the four. They stand 4 px apart, and each is a
+   quarter of the rail's own widest (its max-width, less the three gaps and a pixel for rounding), at most the usual
    38 px: 38 on a 360 px stage, 33 on a 320 px one, 32 in the 305 px frame a 1280 × 720 window gives. So the four keep
-   one row on every stage, and the rail is as tall as with three. */
-${R} .of-home-rail-row:has(> :nth-child(4)) { gap: 8px 4px; }
-${R} .of-home-rail-row:has(> :nth-child(4)) .of-icon-button {
+   one row on every stage. */
+${R} .of-home-rail-row { display: flex; flex-wrap: wrap; gap: 8px 4px; pointer-events: none; }
+${R} .of-home-rail-row > * { pointer-events: auto; }
+${R} .of-home-rail-row .of-icon-button {
   --of-rail-quarter: calc((min(11rem, 46cqw) - 13px) / 4);
   width: min(38px, var(--of-rail-quarter)); height: min(38px, var(--of-rail-quarter));
 }
 /* Your thoughts… (#2127): Wish's new-tab dot at its top end corner while thoughts wait for the next chapter. */
-${R} :is(.of-home-thoughts, .of-home-remind, .of-home-hearth) { position: relative; }
-/* #2542: the Hearth's door while it is locked: greyed, with a small lock at its lower end corner (a champagne chip in
-   both looks). It keeps the button's size and takes focus; only its hover stays quiet. */
-${R} .of-home-hearth[aria-disabled="true"] { cursor: default; color: var(--of-text-faint); }
-${R} .of-home-hearth[aria-disabled="true"]:hover { color: var(--of-text-faint); }
-${R} .of-home-hearth[aria-disabled="true"] > svg { opacity: 0.6; }
-/* Its words when the locked door is pressed: a bubble over his nameplate, at the foot and inline end of the figure's
+${R} :is(.of-home-thoughts, .of-home-remind, .of-home-goodnight, .of-home-hearth) { position: relative; }
+/* #2542: the Hearth's door while it is locked, and #2587's Goodnight as it is: greyed, with a small lock at its lower
+   end corner (a champagne chip in both looks). It keeps the button's size and takes focus; only its hover stays
+   quiet. */
+${R} :is(.of-home-hearth, .of-home-goodnight)[aria-disabled="true"] { cursor: default; color: var(--of-text-faint); }
+${R} :is(.of-home-hearth, .of-home-goodnight)[aria-disabled="true"]:hover { color: var(--of-text-faint); }
+${R} :is(.of-home-hearth, .of-home-goodnight)[aria-disabled="true"] > svg { opacity: 0.6; }
+/* A locked button's words when it is pressed: a bubble over his nameplate, at the foot and inline end of the figure's
    column. The nameplate only tells (his name and mood), so no button is hidden while the words show: the rail, the
    door and the tap zones stay clear. It lies in the main cell without sizing it (no minimum width, no wider than the
    cell), so Home is the same with and without it, and it lets taps through. */
@@ -2638,8 +2665,7 @@ ${R}[data-look="pearl"] .of-home-remind .of-tab-dot { background: var(--of-accen
   ${R} .of-home-rail { gap: 5px; }
   ${R} .of-home-rail .of-home-action { min-height: 36px; }
   ${R} .of-home-rail .of-himme-option { min-height: 30px; }
-  ${R} .of-home-rail-row .of-icon-button { width: 36px; height: 36px; }
-  ${R} .of-home-rail-row:has(> :nth-child(4)) .of-icon-button {
+  ${R} .of-home-rail-row .of-icon-button {
     width: min(36px, var(--of-rail-quarter)); height: min(36px, var(--of-rail-quarter));
   }
 }
@@ -2785,13 +2811,36 @@ ${R} .of-note-photo::before {
   ${R} .of-note-photo { width: 56px; padding-bottom: 6px; }
 }
 
-/* Rough day? and Who's home? */
+/* Rough day and Who's home? */
 ${R} .of-comfort { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 0; text-align: center; }
 ${R} .of-comfort-line {
   margin: 0; font-family: var(--of-font-hand); font-weight: 500; font-size: 1.62rem; line-height: 1.16;
   color: var(--of-text); overflow-wrap: anywhere;
 }
 ${R} .of-comfort-by { font-family: var(--of-font-display); font-style: italic; font-weight: 600; color: var(--of-text-soft); }
+/* #2587: the caring message's part of the Rough day window, under a hairline: its heading, what a press sends and
+   the button, then the note in their place. Focus waits on the part as a button of its own leaves. */
+${R} .of-rough-care {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 4px; padding-top: 14px;
+  border-top: 1px solid var(--of-border); text-align: center;
+}
+${R} .of-rough-care:focus-visible { outline-offset: 4px; border-radius: 6px; }
+/* Goodnight (#2587): his avatar beside the night's title (or what the window says while it waits), over the night's
+   text, which scrolls on its own as the story so far does (.of-so-far-text) in a taller box. The line being played
+   wears his accent down its inline start. */
+${R} .of-goodnight { gap: 12px; }
+${R} .of-goodnight-head { display: flex; align-items: center; gap: 12px; }
+${R} .of-goodnight-status { flex: 1; min-width: 0; }
+${R} .of-goodnight-title {
+  font-family: var(--of-font-display); font-style: italic; font-weight: 600; font-size: 1.24rem; line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+${R} .of-goodnight-text { max-height: min(24rem, 46cqh); }
+${R} .of-goodnight-text > p { padding-inline-start: 10px; border-inline-start: 2px solid transparent; }
+${R} .of-goodnight-text > .of-goodnight-now {
+  border-inline-start-color: var(--of-li-accent);
+  background: color-mix(in srgb, var(--of-li-accent) 14%, transparent);
+}
 ${R} .of-home-picks { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 ${R} .of-home-pick {
   display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px; border-radius: 18px; cursor: pointer;
@@ -3091,6 +3140,10 @@ ${R} .of-toast--cg { font-weight: 800; font-size: 0.88rem; color: var(--of-champ
 ${R} .of-toast--cg svg { filter: drop-shadow(0 0 6px var(--of-wish-glow)); }
 ${R} .of-toast-note { font-weight: 600; color: var(--of-text-soft); }
 ${R} .of-toast--audio { font-weight: 700; font-size: 0.8rem; color: var(--of-text-soft); }
+/* Music that could not be generated offers Try again: that toast stays, without the fade out, until Try again or
+   Dismiss is tapped. */
+${R} .of-toast--held { pointer-events: auto; padding-inline-end: 6px; animation: of-rise 0.4s var(--of-ease) both; }
+${R} .of-toast--held .of-icon-button { width: 32px; height: 32px; }
 ${R} .of-reader-chip-slot { flex: none; display: flex; }
 ${R} .of-reader-chip--paint {
   cursor: pointer; color: var(--of-champagne-text); border-color: rgb(230 201 138 / 0.55); font-family: inherit;
@@ -3287,8 +3340,8 @@ ${R} .of-range:focus-visible::-moz-range-thumb { outline: 2px solid var(--of-foc
 ${R} .of-range:disabled { opacity: 0.5; cursor: default; }`;
 
 // Remind Me (M6): the month and its hearts, the chosen day, what is coming up, the cycle and the player's birthday;
-// the period tracker's settings; and the caring message on Home. A logged period day is a filled heart on a rose wash,
-// a predicted one an outlined heart on a dashed cell, so neither depends on colour.
+// the period tracker's settings; and the caring message in Home's Rough day window (#2587). A logged period day is a
+// filled heart on a rose wash, a predicted one an outlined heart on a dashed cell, so neither depends on colour.
 const REMIND_RULES = `
 ${R} .of-month { display: flex; flex-direction: column; gap: 10px; padding: 12px 10px 14px; border-radius: 22px; }
 ${R} .of-month-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; }
@@ -3385,31 +3438,18 @@ ${R} .of-starts li > svg { color: var(--of-accent-text); }
 ${R} .of-starts-remove { width: 34px; height: 34px; border: 0; background: transparent; color: var(--of-text-soft); }
 ${R} .of-file-button { position: relative; }
 ${R} .of-file-button:has(input:focus-visible) { outline: 2px solid var(--of-focus); outline-offset: 3px; }
+${R} .of-file-button:has(input[aria-disabled="true"]) { cursor: default; opacity: 0.6; }
 ${R} .of-delete-cycle { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-/* Caring message: a rose rim, a light rose wash and a slow glow over the strong glass, its icon in the text colour,
-   so it reads over his look in both moods (at least 3:1, as an icon needs). */
-/* The glow is a still shadow on ::after that fades in and out: a growing box-shadow was repainted every frame. */
-${R} .of-home-care {
-  position: relative; border-color: rgb(231 166 184 / 0.7);
-  background: linear-gradient(135deg, rgb(231 166 184 / 0.2), rgb(230 201 138 / 0.12)), var(--of-surface-strong);
-}
-${R} .of-home-care::after {
-  content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; opacity: 0;
-  box-shadow: 0 0 18px 2px var(--of-glow-soft); animation: of-care-glow 3.2s ease-in-out infinite alternate;
-}
-${R} .of-care-seal { position: relative; display: inline-grid; }
-${R} .of-care-heart {
-  position: absolute; bottom: -3px; inset-inline-end: -5px; color: ${PALETTE.rose};
-  filter: drop-shadow(0 0 6px var(--of-glow));
-}
+/* The caring message, in the Rough day window (#2587): the note, or what stands in for it while it is written or
+   after it failed, then its Play and Try again, then where it came from. */
+${R} .of-care { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 ${R} .of-care-body { display: flex; align-items: center; justify-content: center; min-height: 3.4em; }
 ${R} .of-care-body > .of-notice { text-align: start; }
 ${R} .of-care-writing {
   display: flex; align-items: center; gap: 8px; font-family: var(--of-font-hand); font-size: 1.36rem; line-height: 1.15;
   color: var(--of-text-soft);
 }
-${R} .of-care-source { text-align: center; }
-@keyframes of-care-glow { from { opacity: 0; } to { opacity: 1; } }`;
+${R} .of-care-source { text-align: center; }`;
 
 // Dialogs render into the stage's own layer (Stage.tsx), over the top bar and the dock.
 const DIALOG_RULES = `
@@ -3457,7 +3497,61 @@ ${R} .of-gate-statement {
   border-radius: 4px 14px 14px 4px; background: var(--of-tint);
   font-family: var(--of-font-display); font-style: italic; font-weight: 600; font-size: 1.22rem; line-height: 1.25;
 }
-${R}[dir="rtl"] .of-gate-statement { border-radius: 14px 4px 4px 14px; }`;
+${R}[dir="rtl"] .of-gate-statement { border-radius: 14px 4px 4px 14px; }
+/* #2592: Home's guide (components/HomeGuide.tsx), in this layer as a dialog is, under Stop the toys. The catch covers
+   the stage and takes each tap as Next. The spotlight is a padded hole in the dim (its own shadow, as wide as any
+   stage), ringed and lit in the accent; the bubble stands beside it. Both glide from one step to the next; the bubble
+   jumps to its first place (data-settled comes after it), and reduced motion stops both (MOTION_RULES). Neither is
+   among the loops that rest pauses, so the guide works the same at rest. */
+${R} .of-guide {
+  position: absolute; inset: 0; z-index: 2; pointer-events: auto; cursor: pointer;
+  animation: of-fade-in 360ms var(--of-ease) both;
+}
+/* Its outline shows only under forced colours, which drop every shadow: there it is the ring that says which control. */
+${R} .of-guide-spot {
+  position: absolute; pointer-events: none; outline: 2px solid transparent;
+  box-shadow: 0 0 0 2px var(--of-accent-text), 0 0 22px 4px var(--of-glow), 0 0 0 100vmax var(--of-scrim);
+  transition: left 420ms var(--of-ease), top 420ms var(--of-ease), width 420ms var(--of-ease),
+    height 420ms var(--of-ease), border-radius 420ms var(--of-ease);
+}
+${R} .of-guide-bubble {
+  position: absolute; display: flex; flex-direction: column; gap: 8px;
+  width: min(300px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow-y: auto;
+  padding: 12px 16px 14px; border-radius: 22px; cursor: auto; text-align: start;
+  transition: opacity 360ms var(--of-ease), background-color var(--of-fade) var(--of-ease);
+}
+${R} .of-guide-bubble[data-settled] {
+  transition: opacity 360ms var(--of-ease), left 420ms var(--of-ease), top 420ms var(--of-ease),
+    background-color var(--of-fade) var(--of-ease);
+}
+${R} .of-guide-bubble:focus { outline: none; }
+/* The title beside the close button, then the words, then the count beside Back and Next. */
+${R} .of-guide-head { display: flex; align-items: flex-start; gap: 8px; }
+${R} .of-guide-title {
+  flex: 1; min-width: 0; padding-top: 5px;
+  font-family: var(--of-font-display); font-weight: 600; font-size: 1.32rem; line-height: 1.1; overflow-wrap: anywhere;
+}
+${R} .of-guide-close {
+  width: 34px; height: 34px; margin-block-start: -2px; margin-inline-end: -8px; border: 0; background: transparent;
+}
+${R} .of-guide-text { color: var(--of-text-soft); font-size: 0.92rem; line-height: 1.4; }
+${R} .of-guide-lock {
+  display: flex; align-items: flex-start; gap: 6px; font-size: 0.84rem; font-weight: 700; line-height: 1.35;
+  color: var(--of-accent-text);
+}
+${R} .of-guide-lock svg { flex: none; margin-top: 2px; }
+${R} .of-guide-actions { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+${R} .of-guide-count {
+  margin-inline-end: auto; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.06em; white-space: nowrap;
+  font-variant-numeric: tabular-nums; color: var(--of-champagne-text);
+}
+/* A short stage (a 320 x 568 phone under the Engine's header) gets a tighter bubble, so it still fits above or below a
+   control halfway down. */
+@container of-frame (max-height: 640px) {
+  ${R} .of-guide-bubble { gap: 6px; padding: 10px 14px 12px; }
+  ${R} .of-guide-title { font-size: 1.16rem; padding-top: 6px; }
+  ${R} .of-guide-text { font-size: 0.88rem; line-height: 1.35; }
+}`;
 
 // Dates (M5): pick who to spend time with, the activities, today's capped rewards, and the plush shelf.
 const DATES_RULES = `

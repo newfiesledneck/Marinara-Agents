@@ -134,8 +134,12 @@ export function lineRef(timeline: Timeline, index: number, base: string): string
 /**
  * 0.34.0: what the toys do at line `index`: the newest line up to it that carries haptic cues, by its index (null before
  * the first, and from a line of stops on). A line's cues replace every cue before it, and each beat starts still.
+ * #2587: a goodnight's lines are read the same way, so it takes any lines that hold a segment.
  */
-export function hapticAt(timeline: Timeline, index: number): { index: number; cues: HapticCue[] } | null {
+export function hapticAt(
+  timeline: { lines: readonly { segment: Pick<Segment, "haptic"> }[] },
+  index: number,
+): { index: number; cues: HapticCue[] } | null {
   for (let at = Math.min(index, timeline.lines.length - 1); at >= 0; at -= 1) {
     const cues = timeline.lines[at]!.segment.haptic;
     if (!cues?.length) continue;
@@ -349,4 +353,30 @@ export function stageLooks(
 ): SceneArt["looks"] {
   if (!scene) return undefined;
   return scene.id === sceneId || scene.id.startsWith(chapterPrefix) ? scene.art.looks : undefined;
+}
+
+/** Formats backlog lines as plain text for the reader's Copy log button. */
+export function formatBacklogText(
+  entries: ReadonlyArray<{ line: ReaderLine }>,
+  lis: readonly RunLiView[],
+  protagonist: string,
+  labels: { aftermath: string; yourThought: string; thinking: string },
+): string {
+  return entries
+    .map(({ line }) => {
+      if (line.kind === "aftermath") return labels.aftermath;
+      const text = line.segment.text;
+      const voice = voiceOf(line.segment, lis, protagonist);
+      const thought = voice.kind !== "narration" && voice.thought;
+      if (voice.kind === "li") {
+        return thought ? `${voice.li.name} (${labels.thinking}): ${text}` : `${voice.li.name}: ${text}`;
+      }
+      if (voice.kind === "protagonist") {
+        return `${thought ? labels.yourThought : protagonist}: ${text}`;
+      }
+      if (voice.kind === "other") return `${voice.name}: ${text}`;
+      return text;
+    })
+    .filter(Boolean)
+    .join("\n\n");
 }

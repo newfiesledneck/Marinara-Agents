@@ -1,7 +1,8 @@
-// Quartermaster 0.1.34 — Marinara Engine roleplay-tracker capability (single-file client bundle)
-// Built from packages/quartermaster/src (11 modules) by scripts/build-quartermaster-package.mjs. Do not edit; edit src/ and rebuild.
+// Quartermaster 0.1.41 — Marinara Engine roleplay-tracker capability (single-file client bundle)
+// Built from packages/quartermaster/src (12 modules) by scripts/build-quartermaster-package.mjs. Do not edit; edit src/ and rebuild.
 (() => {
 "use strict";
+const QM_VERSION = "0.1.41";
 // ===== 00-api.js =====
 // Quartermaster — client-side fetch helpers for the package's own privileged
 // routes (server.mjs). QM is the shared namespace concatenated files use to
@@ -64,6 +65,18 @@ async function qmRequest(path, options) {
 
 QM.listItems = (chatId, ownerId) =>
   qmRequest(`/inventory/${encodeURIComponent(chatId)}/${encodeURIComponent(ownerId)}`, { method: "GET" });
+
+// For another package's sheet only: who it is about (see the README).
+QM.setSheetOwner = (scope, ownerId, owner) =>
+  qmRequest(`/inventory/${encodeURIComponent(scope)}/${encodeURIComponent(ownerId)}/owner`, {
+    method: "PATCH",
+    body: JSON.stringify(owner),
+  });
+
+// A chat using another package's sheet (server.mjs, "Linked chats").
+QM.linkChat = (chatId, scope, ownerId) =>
+  qmRequest(`/links/${encodeURIComponent(chatId)}`, { method: "POST", body: JSON.stringify({ scope, ownerId }) });
+QM.unlinkChat = (chatId) => qmRequest(`/links/${encodeURIComponent(chatId)}`, { method: "DELETE" });
 
 QM.addItem = (chatId, ownerId, item) =>
   qmRequest(`/inventory/${encodeURIComponent(chatId)}/${encodeURIComponent(ownerId)}/items`, {
@@ -242,6 +255,16 @@ QM.generateOutfitPortrait = (chatId, ownerId, outfitId, prompt) =>
 // what server.mjs itself can call, not what browser JS can fetch same-origin,
 // so this needs no package permission. Filtered client-side the same way
 // server.mjs's own resolveImageConnection filters server-side.
+// The Engine's image style presets ([{ id, name, promptMode }]), for the Image style picker.
+QM.listImageStyles = async () => (await qmRequest("/image-styles")).styles ?? [];
+
+// "Rewrite with AI" on a picture prompt; variant is "prose" or "tags". Answers { prompt }.
+QM.rewriteImagePrompt = (chatId, ownerId, prompt, variant) =>
+  qmRequest(`/inventory/${encodeURIComponent(chatId)}/${encodeURIComponent(ownerId)}/image-prompt/rewrite`, {
+    method: "POST",
+    body: JSON.stringify({ prompt, variant }),
+  });
+
 QM.listImageConnections = async () => {
   const response = await fetch("/api/connections", {
     headers: { ...qmAuthHeaders("GET"), Accept: "application/json" },
@@ -540,7 +563,18 @@ QM.buildSlotIconRaster = function buildSlotIconRaster(slot, sizePx) {
 // other if both happen to be visible at once — each view just subscribes
 // and repaints on change rather than keeping its own copy.
 
-const QM_OWNER_ID = "persona";
+// Whose sheet the views show. Always "persona" in a chat; another package's
+// sheet can name a different owner (QM.state.setSheet, 95-host.js).
+// ponytail: one module-wide owner, like the one chatId beside it. It becomes a
+// field of QM.state if two sheets ever need to be on screen at once.
+let QM_OWNER_ID = "persona";
+
+// Tells other packages a sheet changed (window.Quartermaster.onChange).
+function qmAnnounceChange(chatId) {
+  if (typeof window === "undefined" || typeof window.dispatchEvent !== "function") return;
+  if (typeof CustomEvent !== "function") return;
+  window.dispatchEvent(new CustomEvent("quartermaster:changed", { detail: { scope: chatId, owner: QM_OWNER_ID } }));
+}
 
 // Mirrors server.mjs's EQUIP_SLOTS exactly (same order too) — client and
 // server are separate bundles, so this is duplicated rather than shared.
@@ -1039,6 +1073,7 @@ QM.state = {
   // field comments for why this never affects any other feature. Empty
   // template string means "use the built-in default", not the literal text.
   imageConnectionId: null,
+  imageStyleId: "",
   itemImagePromptTemplate: "",
   outfitPortraitPromptTemplate: "",
   // Hidden items (per chat; see server.mjs's loadInventoryState for each).
@@ -1063,7 +1098,13 @@ QM.state = {
   },
 
   setChat(chatId) {
-    if (this.chatId === chatId) return;
+    this.setSheet(chatId, "persona");
+  },
+
+  // chatId is a chat's id or another package's scope ("<package>:<key>").
+  setSheet(chatId, ownerId = "persona") {
+    if (this.chatId === chatId && QM_OWNER_ID === ownerId) return;
+    QM_OWNER_ID = ownerId;
     this._chatToken++;
     this._reloadToken++;
     this.chatId = chatId;
@@ -1078,6 +1119,7 @@ QM.state = {
     this.previousSnapshot = null;
     this.lastTrackerChange = null;
     this.imageConnectionId = null;
+    this.imageStyleId = "";
     this.itemImagePromptTemplate = "";
     this.outfitPortraitPromptTemplate = "";
     this.askBeforeHiddenChanges = true;
@@ -1142,6 +1184,7 @@ QM.state = {
         previousSnapshot: result.previousSnapshot ?? null,
         lastTrackerChange: result.lastTrackerChange ?? null,
         imageConnectionId: result.imageConnectionId ?? null,
+        imageStyleId: result.imageStyleId || "",
         itemImagePromptTemplate: result.itemImagePromptTemplate || "",
         outfitPortraitPromptTemplate: result.outfitPortraitPromptTemplate || "",
         askBeforeHiddenChanges: result.askBeforeHiddenChanges !== false,
@@ -1170,6 +1213,7 @@ QM.state = {
         previousSnapshot: this.previousSnapshot,
         lastTrackerChange: this.lastTrackerChange,
         imageConnectionId: this.imageConnectionId,
+        imageStyleId: this.imageStyleId,
         itemImagePromptTemplate: this.itemImagePromptTemplate,
         outfitPortraitPromptTemplate: this.outfitPortraitPromptTemplate,
         askBeforeHiddenChanges: this.askBeforeHiddenChanges,
@@ -1229,6 +1273,7 @@ QM.state = {
       if (result.previousSnapshot !== undefined) this.previousSnapshot = result.previousSnapshot;
       if (result.lastTrackerChange !== undefined) this.lastTrackerChange = result.lastTrackerChange;
       if (result.imageConnectionId !== undefined) this.imageConnectionId = result.imageConnectionId;
+      if (result.imageStyleId !== undefined) this.imageStyleId = result.imageStyleId || "";
       if (result.itemImagePromptTemplate !== undefined) this.itemImagePromptTemplate = result.itemImagePromptTemplate;
       if (result.outfitPortraitPromptTemplate !== undefined)
         this.outfitPortraitPromptTemplate = result.outfitPortraitPromptTemplate;
@@ -1243,6 +1288,7 @@ QM.state = {
       }
       this.error = null;
       outcome = { ok: true, result };
+      qmAnnounceChange(chatId);
     } catch (error) {
       if (this.chatId !== chatId || chatToken !== this._chatToken) return;
       this.error = error && error.message ? error.message : String(error);
@@ -1398,6 +1444,9 @@ QM.state = {
   updateImageConnectionId(value) {
     return this._mutate(QM.updateSettings(this.chatId, QM_OWNER_ID, { imageConnectionId: value || null }));
   },
+  updateImageStyleId(value) {
+    return this._mutate(QM.updateSettings(this.chatId, QM_OWNER_ID, { imageStyleId: value || "" }));
+  },
   updateItemImagePromptTemplate(value) {
     return this._mutate(QM.updateSettings(this.chatId, QM_OWNER_ID, { itemImagePromptTemplate: value }));
   },
@@ -1523,15 +1572,29 @@ QM.state = {
     });
   },
 
-  // The outfit (if any) whose slots exactly match what's currently equipped
-  // AND has a portrait set — used by the portrait ring to decide whether to
-  // show that portrait instead of the persona's own avatar. Ambiguous when
-  // two saved outfits happen to have identical slots (picks the first, same
-  // tie-break outfitMatchesCurrent's server-side counterpart already accepts
-  // for the appearance-macro's "outfitDescription" mode).
+  // The one outfit shown as equipped. Several can match at once (one saved
+  // with a coat and one without, or two saved from the same items); the pick
+  // is the match covering the most slots, then the one last equipped by name
+  // (`chosen`), then the first. Mirrors server.mjs's activeOutfit.
+  activeOutfit() {
+    let best = null;
+    let bestSize = 0;
+    for (const outfit of this.outfits ?? []) {
+      if (!this.outfitMatchesCurrent(outfit)) continue;
+      const size = Object.keys(outfit.slots ?? {}).length;
+      if (!best || size > bestSize || (size === bestSize && outfit.chosen === true && best.chosen !== true)) {
+        best = outfit;
+        bestSize = size;
+      }
+    }
+    return best;
+  },
+
+  // The equipped outfit's portrait, if it has one — the portrait ring shows it
+  // in place of the persona's own avatar.
   activeOutfitPortraitUrl() {
-    const active = (this.outfits ?? []).find((outfit) => outfit.portraitFile && this.outfitMatchesCurrent(outfit));
-    return active ? QM.outfitPortraitUrl(this.chatId, QM_OWNER_ID, active.id) : null;
+    const active = this.activeOutfit();
+    return active?.portraitFile ? QM.outfitPortraitUrl(this.chatId, QM_OWNER_ID, active.id) : null;
   },
 };
 
@@ -2032,6 +2095,22 @@ function qmBuildCardBadge(text, color) {
   return badge;
 }
 
+// A card's name on a row of its own, under the buttons: up to two lines, the
+// full name on hover, and a click or tap shows all of it (and again folds it).
+function qmBuildCardName(text) {
+  const name = document.createElement("div");
+  name.textContent = text;
+  name.title = text;
+  const folded = { display: "-webkit-box", webkitLineClamp: "2", webkitBoxOrient: "vertical", overflow: "hidden" };
+  Object.assign(name.style, { fontWeight: "600", wordBreak: "break-word", cursor: "pointer", ...folded });
+  let open = false;
+  name.addEventListener("click", () => {
+    open = !open;
+    Object.assign(name.style, open ? { display: "block", overflow: "visible" } : folded);
+  });
+  return name;
+}
+
 function qmBuildCardCornerDot(corner) {
   const dot = document.createElement("span");
   dot.setAttribute("aria-hidden", "true");
@@ -2405,6 +2484,7 @@ QM.dock = {
     this.errorNode = null;
     this.feedSelect = null;
     this.imageConnectionSelect = null;
+    this.imageStyleSelect = null;
     this.itemPromptTextarea = null;
     this.outfitPromptTextarea = null;
     this.settingsSection = null;
@@ -2467,6 +2547,7 @@ QM.dock = {
     }
     QM.state.ensureLoaded();
     this._paint();
+    this._resumeWardrobe();
   },
 
   close() {
@@ -2487,6 +2568,8 @@ QM.dock = {
       QM.state.stopPolling();
     }
     this._syncToggles();
+    // Opened by another package on its own sheet: hand the views back to the chat.
+    if (QM.hostSheet) QM.releaseHostSheet();
   },
 
   _syncToggles() {
@@ -2748,6 +2831,7 @@ QM.dock = {
       flexShrink: "0",
     });
     const title = document.createElement("span");
+    title.id = "qm-dock-title";
     title.textContent = "Quartermaster";
     const closeButton = QM.button("×", { bg: QM_COLOR_DANGER, fg: QM_COLOR_DANGER_FG });
     closeButton.setAttribute("aria-label", "Close Quartermaster");
@@ -2981,6 +3065,9 @@ QM.dock = {
     if (this.imageConnectionSelect && !this.imageConnectionSelect.disabled) {
       this.imageConnectionSelect.value = QM.state.imageConnectionId || "";
     }
+    if (this.imageStyleSelect && !this.imageStyleSelect.disabled) {
+      this.imageStyleSelect.value = QM.state.imageStyleId || "";
+    }
     // Guarded against the active element: _paint() fires on every state
     // change, including ones unrelated to these fields (e.g. an equip action
     // elsewhere in the dock) -- an unconditional value= assignment here would
@@ -3164,6 +3251,53 @@ QM.dock = {
     };
     populateConnections();
 
+    // Image style: one of the Engine's own style presets (Settings → Image
+    // generation there), put in front of every picture prompt this sheet builds.
+    const styleRow = document.createElement("div");
+    Object.assign(styleRow.style, { display: "flex", alignItems: "center", gap: "6px" });
+    const styleLabel = document.createElement("span");
+    styleLabel.textContent = "Image style:";
+    styleLabel.style.color = "var(--muted-foreground, currentcolor)";
+    const styleSelect = QM.smallInput("select");
+    styleSelect.style.flex = "1";
+    styleSelect.disabled = true;
+    styleSelect.addEventListener("change", () => QM.state.updateImageStyleId(styleSelect.value));
+    this.imageStyleSelect = styleSelect;
+    styleRow.append(styleLabel, styleSelect);
+    const styleNote = document.createElement("p");
+    Object.assign(styleNote.style, { margin: "0", fontSize: "11px", color: "var(--muted-foreground, currentcolor)" });
+    const styleOption = (value, text) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = text;
+      return option;
+    };
+    styleSelect.replaceChildren(styleOption("", "Checking…"));
+    QM.listImageStyles().then(
+      (styles) => {
+        const saved = QM.state.imageStyleId || "";
+        const options = [
+          styleOption("", "None (prompt as written)"),
+          ...styles.map((style) => styleOption(style.id, style.name)),
+        ];
+        // A saved style the Engine no longer lists stays selectable, so opening Settings never changes it.
+        if (saved && !styles.some((style) => style.id === saved)) {
+          options.push(styleOption(saved, `${saved} (not found)`));
+        }
+        styleSelect.replaceChildren(...options);
+        styleSelect.value = saved;
+        styleSelect.disabled = false;
+        styleNote.textContent =
+          styles.length === 0
+            ? "No style presets were found in the Engine (they need Engine 2.5.2 or later, under its Image generation settings)."
+            : "Adds the Engine style preset's words to item and outfit picture prompts. You still see and can edit the prompt before generating.";
+      },
+      () => {
+        styleSelect.replaceChildren(styleOption(QM.state.imageStyleId || "", "Could not load styles"));
+        styleNote.textContent = "Could not read the Engine's style presets. The saved choice is kept.";
+      },
+    );
+
     const itemPromptLabel = document.createElement("p");
     itemPromptLabel.textContent = "Item image prompt template:";
     Object.assign(itemPromptLabel.style, { margin: "0", color: "var(--muted-foreground, currentcolor)" });
@@ -3213,6 +3347,8 @@ QM.dock = {
     wrapper.append(
       connectionRow,
       connectionNote,
+      styleRow,
+      styleNote,
       itemPromptLabel,
       itemPromptTextarea,
       itemPromptNote,
@@ -5345,12 +5481,12 @@ QM.dock = {
   // Edit and Equip instead, since it acts on live equip state rather than
   // editing a stored field. Delete stays directly on the card like it does
   // on an item card. The currently-equipped outfit
-  // (QM.state.outfitMatchesCurrent) gets a success-colored border/glow
+  // (QM.state.activeOutfit) gets a success-colored border/glow
   // instead of the theme accent, echoing the Add Item form's own "borrow a
   // semantic color instead of a new shape" approach to standing out from
   // its neighbors.
   _buildOutfitRow(outfit) {
-    const equipped = QM.state.outfitMatchesCurrent(outfit);
+    const equipped = QM.state.activeOutfit() === outfit;
     const hidden = outfit.hidden === true;
     const thumbnailPx = QM_THUMBNAIL_SIZES[this.thumbnailSize];
     const row = document.createElement("li");
@@ -5386,27 +5522,19 @@ QM.dock = {
 
     const nameLine = document.createElement("div");
     Object.assign(nameLine.style, { display: "flex", alignItems: "center", gap: "6px" });
-    const nameLabel = document.createElement("span");
-    nameLabel.textContent = outfit.name;
-    Object.assign(nameLabel.style, {
-      flex: "1",
-      minWidth: "0",
-      fontWeight: "600",
-      overflow: "hidden",
-      textOverflow: "ellipsis",
-      whiteSpace: "nowrap",
-    });
-    nameLine.appendChild(nameLabel);
+    const nameLabel = qmBuildCardName(outfit.name);
+    const nameSpacer = document.createElement("span");
+    nameSpacer.style.flex = "1";
+    nameLine.appendChild(nameSpacer);
     if (hidden) {
       nameLabel.style.color = "var(--muted-foreground, currentcolor)";
       nameLine.appendChild(qmBuildCardBadge("Hidden", "var(--muted-foreground, currentcolor)"));
     }
     if (equipped) nameLine.appendChild(qmBuildCardBadge("Equipped", QM_COLOR_SUCCESS));
 
-    // [Name] [Hidden?] [Equipped?] [⋯] [Equip] -- Hide/Edit/Update/Delete
-    // collapsed into the overflow menu, Equip promoted up here so the
-    // description below (no more actionColumn beside it) gets the full card
-    // width.
+    // [Hidden?] [Equipped?] [⋯] [Equip], then the name on its own row so a
+    // long one isn't cut short by the buttons. Hide/Edit/Update/Delete are in
+    // the overflow menu.
     const deleteOutfit = () => this._confirmDelete(outfit.name, () => QM.state.deleteOutfit(outfit.id));
     const overflowMenu = this._buildCardOverflowMenu([
       {
@@ -5446,7 +5574,7 @@ QM.dock = {
     });
     descriptionRow.appendChild(descriptionPreview);
 
-    detailsColumn.append(nameLine, descriptionRow);
+    detailsColumn.append(nameLine, nameLabel, descriptionRow);
     row.append(portraitControl, detailsColumn);
     return row;
   },
@@ -5882,7 +6010,7 @@ QM.dock = {
   // moved). Only quantity stays directly on the card, per the request: it's
   // the one field someone adjusts constantly during play (used a charge,
   // picked up another), while the rest are set-once-and-rarely-touched.
-  // Layout: [name ... qty] [⋯] [Equip] / slot+stored (only when either
+  // Layout: [★ ... qty] [⋯] [Equip] / name / slot+stored (only when either
   // carries real info, see below) / description, full width.
   _buildItemRow(item) {
     const thumbnailPx = QM_THUMBNAIL_SIZES[this.thumbnailSize];
@@ -5914,16 +6042,9 @@ QM.dock = {
 
     const nameLine = document.createElement("div");
     Object.assign(nameLine.style, { display: "flex", alignItems: "center", gap: "6px" });
-    const nameLabel = document.createElement("span");
-    nameLabel.textContent = item.name;
-    Object.assign(nameLabel.style, {
-      flex: "1",
-      minWidth: "0",
-      fontWeight: "600",
-      overflow: "hidden",
-      textOverflow: "ellipsis",
-      whiteSpace: "nowrap",
-    });
+    const nameLabel = qmBuildCardName(item.name);
+    const nameSpacer = document.createElement("span");
+    nameSpacer.style.flex = "1";
 
     // Same up/down adjustment as before (a plain number input's native
     // spinner) — the one field that stays directly editable on the card.
@@ -5950,7 +6071,7 @@ QM.dock = {
     favoriteButton.title = item.favorite ? "Remove from favorites" : "Add to favorites";
     favoriteButton.addEventListener("click", () => QM.state.updateItem(item.id, { favorite: !item.favorite }));
 
-    nameLine.append(favoriteButton, nameLabel);
+    nameLine.append(favoriteButton, nameSpacer);
     if (hidden) {
       nameLabel.style.color = "var(--muted-foreground, currentcolor)";
       nameLine.appendChild(qmBuildCardBadge("Hidden", "var(--muted-foreground, currentcolor)"));
@@ -5987,7 +6108,7 @@ QM.dock = {
     // noise, so that row is entirely omitted for them; detailsColumn's
     // justify-content:space-between then hands the reclaimed height to the
     // description below instead.
-    const detailRows = [nameLine];
+    const detailRows = [nameLine, nameLabel];
     const storedText = item.location.startsWith("stored:") ? item.location.slice("stored:".length) : null;
     if (item.defaultSlot || storedText) {
       const slotLine = document.createElement("div");
@@ -6655,20 +6776,62 @@ Object.assign(QM.dock, {
   _wardrobeSummary: null,
   _wardrobeContentContainer: null,
   // Bumped every time the modal closes (including the close-then-reopen
-  // _openWardrobeBuilder already does) -- lets _submitWardrobeGeneration tell
-  // a still-in-flight generation from a previous session apart from the
-  // current one, so a stale response can't overwrite what the user's looking
-  // at now.
+  // _openWardrobeBuilder already does) -- lets _submitWardrobeConfirm tell a
+  // still-in-flight confirm from a previous session apart from the current
+  // one, so a stale response can't overwrite what the user's looking at now.
   _wardrobeSessionToken: 0,
+  // A generation outlives the modal and the dock: closing either while the
+  // model is working must not lose the reply (it is slow and costs a call).
+  // The reply is kept with the sheet it was asked for and the review opens
+  // by itself, at once if the dock is open on that sheet, else the next time
+  // it is. Bumped by each new generation and each discard, so only the newest
+  // request's reply is kept.
+  _wardrobeRunToken: 0,
+  _wardrobeSheet: null,
+  _wardrobeConfirming: false,
 
-  _openWardrobeBuilder() {
-    this._closeWardrobeBuilder();
+  _wardrobeCurrentSheet() {
+    return `${QM.state.chatId}|${QM_OWNER_ID}`;
+  },
+
+  // A request in flight, or a reply not yet answered, for the sheet now showing.
+  _wardrobeWaiting() {
+    if (this._wardrobeSheet !== this._wardrobeCurrentSheet() || this._wardrobeConfirming) return false;
+    const view = this._wardrobeViewState;
+    return (
+      view === "loading" || view === "hidden" || view === "error" || (view === "preview" && !this._wardrobeSummary)
+    );
+  },
+
+  _resetWardrobe() {
+    this._wardrobeRunToken++;
+    this._wardrobeSheet = null;
+    this._wardrobeConfirming = false;
     this._wardrobeViewState = "form";
     this._wardrobeProposal = null;
     this._wardrobeHiddenMatches = [];
     this._wardrobeHiddenChoices = {};
     this._wardrobeError = null;
     this._wardrobeSummary = null;
+  },
+
+  // Cancel, and Close after adding: the proposal is done with.
+  _discardWardrobe() {
+    this._resetWardrobe();
+    this._closeWardrobeBuilder();
+  },
+
+  // Called when the dock opens: shows a reply that came back while it was shut.
+  _resumeWardrobe() {
+    if (!this.wardrobeBuilderBackdrop && this._wardrobeViewState !== "loading" && this._wardrobeWaiting()) {
+      this._openWardrobeBuilder();
+    }
+  },
+
+  _openWardrobeBuilder() {
+    this._closeWardrobeBuilder();
+    // Picks up where it was when there is something waiting for this sheet.
+    if (!this._wardrobeWaiting()) this._resetWardrobe();
 
     const backdrop = document.createElement("div");
     Object.assign(backdrop.style, {
@@ -6793,7 +6956,7 @@ Object.assign(QM.dock, {
 
   _renderWardrobeBuilderLoading() {
     const node = document.createElement("div");
-    node.textContent = "Generating wardrobe…";
+    node.textContent = "Generating wardrobe… You can close this; the result will open here when it is ready.";
     Object.assign(node.style, {
       fontSize: "12px",
       textAlign: "center",
@@ -6804,12 +6967,14 @@ Object.assign(QM.dock, {
   },
 
   async _submitWardrobeGeneration() {
-    const token = this._wardrobeSessionToken;
+    const token = ++this._wardrobeRunToken;
+    this._wardrobeSheet = this._wardrobeCurrentSheet();
+    this._wardrobeConfirming = false;
     this._wardrobeViewState = "loading";
     this._renderWardrobeBuilderContent();
     try {
       const result = await QM.state.generateWardrobe(this._wardrobeDirection, this._wardrobeIncludePersonaContext);
-      if (token !== this._wardrobeSessionToken) return; // modal closed/reopened while this was in flight
+      if (token !== this._wardrobeRunToken) return; // discarded, or a newer request replaced this one
       this._wardrobeProposal = result.proposal;
       this._wardrobeHiddenMatches = result.hiddenMatches ?? [];
       // Skip by default; Show starts from the chat's access setting.
@@ -6822,13 +6987,16 @@ Object.assign(QM.dock, {
       this._wardrobeSummary = null;
       this._wardrobeViewState = "preview";
     } catch (error) {
-      if (token !== this._wardrobeSessionToken) return;
+      if (token !== this._wardrobeRunToken) return;
       const code = error && error.message;
       this._wardrobeError =
         (code && QM_WARDROBE_ERROR_MESSAGES[code]) || code || "The wardrobe could not be generated.";
       this._wardrobeViewState = "error";
     }
-    this._renderWardrobeBuilderContent();
+    // Still open: show it. Closed with the dock open on this sheet: open the
+    // review. Otherwise it waits for _resumeWardrobe.
+    if (this.wardrobeBuilderBackdrop) this._renderWardrobeBuilderContent();
+    else if (this.isOpenFlag) this._resumeWardrobe();
   },
 
   // Sectioned, not one run-on sentence — a wardrobe touching a dozen
@@ -6886,7 +7054,7 @@ Object.assign(QM.dock, {
       fragment.append(this._buildWardrobeSummaryNode(this._wardrobeSummary));
       const closeButton = QM.button("Close", { border: true });
       closeButton.style.width = "100%";
-      closeButton.addEventListener("click", () => this._closeWardrobeBuilder());
+      closeButton.addEventListener("click", () => this._discardWardrobe());
       fragment.append(closeButton);
       return fragment;
     }
@@ -6943,7 +7111,7 @@ Object.assign(QM.dock, {
     const retryButton = QM.button("Retry", { border: true });
     retryButton.addEventListener("click", () => this._submitWardrobeGeneration());
     const cancelButton = QM.button("Cancel", { border: true });
-    cancelButton.addEventListener("click", () => this._closeWardrobeBuilder());
+    cancelButton.addEventListener("click", () => this._discardWardrobe());
     buttonRow.append(confirmButton, retryButton, cancelButton);
 
     fragment.append(list, buttonRow);
@@ -7085,6 +7253,8 @@ Object.assign(QM.dock, {
     const token = this._wardrobeSessionToken;
     const chatId = QM.state.chatId;
     confirmButton.disabled = true;
+    // Being added: no longer something to show again if the window is closed now.
+    this._wardrobeConfirming = true;
     try {
       const result = await QM.state.confirmWardrobe(this._wardrobeProposal, this._wardrobeHiddenChoices);
       if (token !== this._wardrobeSessionToken || chatId !== QM.state.chatId) return;
@@ -7094,6 +7264,7 @@ Object.assign(QM.dock, {
     } catch (error) {
       if (token !== this._wardrobeSessionToken || chatId !== QM.state.chatId) return;
       confirmButton.disabled = false;
+      this._wardrobeConfirming = false;
       this._wardrobeError = (error && error.message) || "The wardrobe could not be added.";
       this._wardrobeViewState = "error";
       this._renderWardrobeBuilderContent();
@@ -7114,7 +7285,7 @@ Object.assign(QM.dock, {
       this._renderWardrobeBuilderContent();
     });
     const cancelButton = QM.button("Cancel", { border: true });
-    cancelButton.addEventListener("click", () => this._closeWardrobeBuilder());
+    cancelButton.addEventListener("click", () => this._discardWardrobe());
     buttonRow.append(tryAgainButton, cancelButton);
     fragment.append(message, buttonRow);
     return fragment;
@@ -7151,6 +7322,9 @@ Object.assign(QM.dock, {
   _imageGenHasConnections: null, // null = still checking, true/false once resolved
   _imageGenConnectionsError: false, // the check itself failed (distinct from "checked, found none")
   _imageGenPrompt: "",
+  _imageGenPromptBeforeRewrite: null, // what "Undo rewrite" puts back
+  _imageGenRewriting: null, // "prose" | "tags" while a rewrite is in flight
+  _imageGenRewriteError: null,
   _imageGenLoadingLabel: "",
   _imageGenError: null,
   _imageGenContentContainer: null,
@@ -7170,6 +7344,9 @@ Object.assign(QM.dock, {
     this._imageGenHasConnections = null;
     this._imageGenConnectionsError = false;
     this._imageGenPrompt = "";
+    this._imageGenPromptBeforeRewrite = null;
+    this._imageGenRewriting = null;
+    this._imageGenRewriteError = null;
     this._imageGenError = null;
 
     const backdrop = document.createElement("div");
@@ -7379,8 +7556,85 @@ Object.assign(QM.dock, {
       generateButton.disabled = !promptInput.value.trim();
     });
 
-    fragment.append(hint, promptInput, buttonRow);
+    // Rewrite with AI: the same prompt reworded for the image model in use,
+    // as prose (models that read sentences) or tags (tag-trained models).
+    const rewriteRow = document.createElement("div");
+    Object.assign(rewriteRow.style, {
+      display: "flex",
+      alignItems: "center",
+      gap: "6px",
+      flexWrap: "wrap",
+      fontSize: "11px",
+    });
+    const busy = Boolean(this._imageGenRewriting);
+    const rewriteLabel = document.createElement("span");
+    rewriteLabel.textContent = busy ? "Rewriting…" : "Rewrite with AI:";
+    rewriteLabel.style.color = "var(--muted-foreground, inherit)";
+    rewriteRow.appendChild(rewriteLabel);
+    for (const [variant, label, help] of [
+      ["prose", "Prose", "One descriptive paragraph, for image models that read sentences."],
+      ["tags", "Tags", "Short comma-separated tags, for tag-trained image models."],
+    ]) {
+      const button = QM.button(label, { border: true });
+      button.title = help;
+      button.disabled = busy || !this._imageGenPrompt.trim();
+      button.addEventListener("click", () => this._submitImageGenRewrite(variant));
+      rewriteRow.appendChild(button);
+    }
+    if (this._imageGenPromptBeforeRewrite !== null && !busy) {
+      const undoButton = QM.button("Undo rewrite", { border: true });
+      undoButton.addEventListener("click", () => {
+        this._imageGenPrompt = this._imageGenPromptBeforeRewrite;
+        this._imageGenPromptBeforeRewrite = null;
+        this._imageGenRewriteError = null;
+        this._renderImageGenContent();
+      });
+      rewriteRow.appendChild(undoButton);
+    }
+    promptInput.disabled = busy;
+    if (busy) generateButton.disabled = true;
+
+    fragment.append(hint, promptInput, rewriteRow);
+    if (this._imageGenRewriteError) {
+      const rewriteError = document.createElement("div");
+      rewriteError.textContent = this._imageGenRewriteError;
+      Object.assign(rewriteError.style, { fontSize: "11px", color: QM_COLOR_DANGER });
+      fragment.appendChild(rewriteError);
+    }
+    fragment.appendChild(buttonRow);
     return fragment;
+  },
+
+  // One language-model call (the connection Build Wardrobe uses); the prompt
+  // box shows the result, still editable, and Undo puts the old text back.
+  async _submitImageGenRewrite(variant) {
+    const token = this._imageGenSessionToken;
+    const chatId = QM.state.chatId;
+    const original = this._imageGenPrompt;
+    this._imageGenRewriting = variant;
+    this._imageGenRewriteError = null;
+    this._renderImageGenContent();
+    let result = null;
+    let failure = null;
+    try {
+      result = await QM.rewriteImagePrompt(chatId, QM_OWNER_ID, original, variant);
+    } catch (error) {
+      failure = error;
+    }
+    // Closed, reopened for something else, or another chat: not this dialog's any more.
+    if (token !== this._imageGenSessionToken || chatId !== QM.state.chatId) return;
+    this._imageGenRewriting = null;
+    if (result && typeof result.prompt === "string" && result.prompt.trim()) {
+      this._imageGenPromptBeforeRewrite = original;
+      this._imageGenPrompt = result.prompt;
+    } else {
+      const code = failure && failure.message;
+      this._imageGenRewriteError =
+        code === "no-connection"
+          ? "No language model connection is available for the rewrite."
+          : "The prompt could not be rewritten. Your prompt is unchanged.";
+    }
+    this._renderImageGenContent();
   },
 
   _renderImageGenLoading() {
@@ -8083,7 +8337,7 @@ QM.panel = {
       name.style.flex = "1";
       name.className = "font-semibold " + QM_TRACKER_TEXT_ROW;
 
-      const equipped = QM.state.outfitMatchesCurrent(outfit);
+      const equipped = QM.state.activeOutfit() === outfit;
       const toggleButton = equipped
         ? QM.button("Unequip", {
             bg: "var(--secondary, transparent)",
@@ -8204,7 +8458,10 @@ class QuartermasterElement extends HTMLElement {
 
   _render() {
     if (!this.isConnected) return;
-    QM.state.setChat(this._chatId);
+    // While another package has the dock open on its own sheet, the chat
+    // waits: closing that dock brings this chat back (95-host.js).
+    if (QM.hostSheet) QM.hostReturnChatId = this._chatId;
+    else QM.state.setChat(this._chatId);
 
     const view = this.getAttribute("view");
     if (view === "tracker") {
@@ -8239,5 +8496,143 @@ class QuartermasterElement extends HTMLElement {
 
 const QUARTERMASTER_TAG = "marinara-capability-quartermaster";
 if (!customElements.get(QUARTERMASTER_TAG)) customElements.define(QUARTERMASTER_TAG, QuartermasterElement);
+
+// ===== 95-host.js =====
+// Quartermaster — the public client API for other packages: window.Quartermaster.
+// A package on the Home tab (or anywhere with no chat) opens the dock on a sheet
+// of its own, a scope "<package id>:<key>" (README, "For other packages").
+//
+// The client bundle is only loaded by the Engine once a chat slot mounts it, so
+// a host loads it first:
+//   await import(`/api/capability-packages/quartermaster/client?v=${version}`)
+// with the version from GET /api/quartermaster/status. It is the same address
+// the Engine uses, so the browser keeps one copy.
+//
+// Nothing here runs for a chat unless another package calls it.
+
+// Same rules as server.mjs (QM_SCOPE_RE, QM_OWNER_RE); the server checks again.
+const QM_HOST_SCOPE_RE = /^[a-z0-9][a-z0-9-]{0,63}:[A-Za-z0-9_-]{1,100}$/;
+const QM_HOST_OWNER_RE = /^[A-Za-z0-9_-]{1,100}(:[A-Za-z0-9_-]{1,100})?$/;
+
+// The sheet a host has the dock open on, and the chat to go back to when that
+// dock closes (90-element.js records it while the host's sheet is showing).
+QM.hostSheet = null;
+QM.hostReturnChatId = null;
+
+// A host's look for the dock while its sheet is open: the title, and values
+// for the CSS variables the dock already reads (--popover, --primary, …) set
+// on the dock's own root, so nothing reaches the rest of the Engine.
+// ponytail: the dock window only. The editors and menus it opens are separate
+// elements and keep the Engine's theme; a host reaches them with its own
+// stylesheet through [data-qm-host] until they take the theme too.
+let qmHostThemeProperties = [];
+function qmApplyHostLook(root, { title, theme } = {}) {
+  qmClearHostLook(root);
+  const titleNode = root.querySelector ? root.querySelector("#qm-dock-title") : null;
+  if (titleNode && typeof title === "string" && title.trim()) titleNode.textContent = title.trim().slice(0, 80);
+  const vars = theme && typeof theme.vars === "object" && theme.vars ? theme.vars : {};
+  for (const [name, value] of Object.entries(vars)) {
+    if (!/^--[A-Za-z0-9_-]{1,60}$/.test(name) || typeof value !== "string" || /[;{}]/.test(value)) continue;
+    root.style.setProperty(name, value.slice(0, 500));
+    qmHostThemeProperties.push(name);
+  }
+  if (theme && typeof theme.font === "string" && !/[;{}]/.test(theme.font)) {
+    root.style.setProperty("font-family", theme.font.slice(0, 200));
+    qmHostThemeProperties.push("font-family");
+  }
+}
+function qmClearHostLook(root) {
+  for (const name of qmHostThemeProperties) root.style.removeProperty(name);
+  if (qmHostThemeProperties.includes("font-family")) root.style.setProperty("font-family", "system-ui, sans-serif");
+  qmHostThemeProperties = [];
+  const titleNode = root.querySelector ? root.querySelector("#qm-dock-title") : null;
+  if (titleNode) titleNode.textContent = "Quartermaster";
+}
+
+QM.releaseHostSheet = () => {
+  QM.hostSheet = null;
+  if (QM.dock.root) {
+    delete QM.dock.root.dataset.qmHost;
+    qmClearHostLook(QM.dock.root);
+  }
+  const chatId = QM.hostReturnChatId;
+  QM.hostReturnChatId = null;
+  QM.state.setChat(chatId);
+};
+
+const Quartermaster = {
+  version: typeof QM_VERSION === "string" ? QM_VERSION : null,
+  // Grows as the client API does; never shrinks. The server's own list is GET /status.
+  features: ["open", "reload", "changed-event", "icon", "links", "title", "theme"],
+  icon: QM_ICON_SVG,
+
+  // Opens the dock on a host's sheet and reads it afresh, since the host may
+  // have changed it through the routes while the dock was closed. `persona`,
+  // when given, says who the sheet is about first ({ personaId, name,
+  // appearance, avatarUrl }, any of them). `title` replaces the dock's title
+  // and `theme` ({ vars: { "--popover": "…" }, font }) its colors and font,
+  // both until the dock closes. Rejects on a bad scope or owner.
+  async open({ scope, owner = "persona", persona, title, theme } = {}) {
+    if (typeof scope !== "string" || !QM_HOST_SCOPE_RE.test(scope)) {
+      throw new TypeError('Quartermaster.open needs a scope like "my-package:world-1"');
+    }
+    if (typeof owner !== "string" || !QM_HOST_OWNER_RE.test(owner)) {
+      throw new TypeError('Quartermaster.open: owner must look like "persona" or "character:<id>"');
+    }
+    if (persona && typeof persona === "object") await QM.setSheetOwner(scope, owner, persona);
+    if (!QM.hostSheet) QM.hostReturnChatId = QM.state.chatId;
+    QM.hostSheet = { scope, owner };
+    const alreadyShowing = QM.state.chatId === scope && QM_OWNER_ID === owner;
+    QM.state.setSheet(scope, owner);
+    QM.dock.openPanel();
+    if (QM.dock.root) {
+      QM.dock.root.dataset.qmHost = scope.split(":")[0];
+      qmApplyHostLook(QM.dock.root, { title, theme });
+    }
+    // A new sheet is loaded by setSheet; one already showing is read again.
+    if (alreadyShowing) QM.state._reload();
+  },
+
+  close() {
+    QM.dock.close();
+  },
+
+  toggle(options) {
+    if (QM.dock.isOpen()) QM.dock.close();
+    else return Quartermaster.open(options);
+  },
+
+  isOpen() {
+    return QM.dock.isOpen();
+  },
+
+  // "I changed this sheet through the routes, read it again." Does nothing
+  // unless that sheet is the one showing.
+  reload(scope, owner = "persona") {
+    if (QM.state.chatId === scope && QM_OWNER_ID === owner) QM.state._reload();
+  },
+
+  // Makes a chat (a scene started from your world, say) use your sheet until
+  // unlinkChat: its dock, tracker and narrator all work on that one sheet, so
+  // nothing has to be carried in or out. The chat's own sheet is kept aside.
+  linkChat(chatId, { scope, owner = "persona" } = {}) {
+    return QM.linkChat(chatId, scope, owner);
+  },
+
+  unlinkChat(chatId) {
+    return QM.unlinkChat(chatId);
+  },
+
+  // Calls fn({ scope, owner }) after the dock or panel changes a sheet (a chat's
+  // too: scope is then the chat id). Returns a function that stops it. The same
+  // news is the window event "quartermaster:changed".
+  onChange(fn) {
+    const listener = (event) => fn(event.detail);
+    window.addEventListener("quartermaster:changed", listener);
+    return () => window.removeEventListener("quartermaster:changed", listener);
+  },
+};
+
+if (typeof window !== "undefined") window.Quartermaster = Quartermaster;
 
 })();

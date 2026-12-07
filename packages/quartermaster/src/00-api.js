@@ -60,6 +60,18 @@ async function qmRequest(path, options) {
 QM.listItems = (chatId, ownerId) =>
   qmRequest(`/inventory/${encodeURIComponent(chatId)}/${encodeURIComponent(ownerId)}`, { method: "GET" });
 
+// For another package's sheet only: who it is about (see the README).
+QM.setSheetOwner = (scope, ownerId, owner) =>
+  qmRequest(`/inventory/${encodeURIComponent(scope)}/${encodeURIComponent(ownerId)}/owner`, {
+    method: "PATCH",
+    body: JSON.stringify(owner),
+  });
+
+// A chat using another package's sheet (server.mjs, "Linked chats").
+QM.linkChat = (chatId, scope, ownerId) =>
+  qmRequest(`/links/${encodeURIComponent(chatId)}`, { method: "POST", body: JSON.stringify({ scope, ownerId }) });
+QM.unlinkChat = (chatId) => qmRequest(`/links/${encodeURIComponent(chatId)}`, { method: "DELETE" });
+
 QM.addItem = (chatId, ownerId, item) =>
   qmRequest(`/inventory/${encodeURIComponent(chatId)}/${encodeURIComponent(ownerId)}/items`, {
     method: "POST",
@@ -237,6 +249,16 @@ QM.generateOutfitPortrait = (chatId, ownerId, outfitId, prompt) =>
 // what server.mjs itself can call, not what browser JS can fetch same-origin,
 // so this needs no package permission. Filtered client-side the same way
 // server.mjs's own resolveImageConnection filters server-side.
+// The Engine's image style presets ([{ id, name, promptMode }]), for the Image style picker.
+QM.listImageStyles = async () => (await qmRequest("/image-styles")).styles ?? [];
+
+// "Rewrite with AI" on a picture prompt; variant is "prose" or "tags". Answers { prompt }.
+QM.rewriteImagePrompt = (chatId, ownerId, prompt, variant) =>
+  qmRequest(`/inventory/${encodeURIComponent(chatId)}/${encodeURIComponent(ownerId)}/image-prompt/rewrite`, {
+    method: "POST",
+    body: JSON.stringify({ prompt, variant }),
+  });
+
 QM.listImageConnections = async () => {
   const response = await fetch("/api/connections", {
     headers: { ...qmAuthHeaders("GET"), Accept: "application/json" },
