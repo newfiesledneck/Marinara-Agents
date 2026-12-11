@@ -12,15 +12,17 @@
 //                                                               else the love interest on Home) in the background; his
 //                                                               new look gets its faces (M2b expressions), in the
 //                                                               background
-// POST /runs/:run/wardrobe/show {li, look}                   → ShowResult {line, face?, grants}; P24 (on the Messages
-//                                                               connection, job "chat"), and +5 affection the first
-//                                                               time she shows him that look
+// POST /runs/:run/wardrobe/show {look, li?}                  → ShowResult {reactions, line, face?, grants}; P24 (on the
+//                                                               Messages connection, job "chat") for every love
+//                                                               interest in one call (or one when `li` is given), and
+//                                                               +5 affection the first time she shows each that look
 // POST /runs/:run/wardrobe/pair {hers, prompt?, negativePrompt?} → {art}; paints the set's pair portrait (1 image)
 // POST /runs/:run/wardrobe/pair/prompt {hers}                → {prompt, negativePrompt}
-// A look is worn once painted: only its image can stand on Home. Wearing is idempotent. A Show is a model call each time;
-// its affection lands once per look and love interest, in one revision-checked write of the state, within the day's
-// activity cap (one the cap took entirely stays owed to a later Show). Two Shows of the same look to the same love
-// interest at once share one call.
+// A look is worn once painted: only its image can stand on Home. Wearing is idempotent. Each love interest's Show
+// reaction is saved on the look item and replayed on later opens with no model call; only love interests without a
+// saved reaction yet are generated. Its affection lands once per look and love interest, in one revision-checked write
+// of the state, within the day's activity cap (one the cap took entirely stays owed to a later Show, while the saved
+// reaction still marks the look as shown). Two Shows of the same look at once share one call.
 // Home (S/routes/home.ts) shows what is worn: wornLookUrl(unit) on him, cut out there as M3 cuts out every worn look,
 // and wornLookUrl(player) on Me with `player.noticed` (P19, written here) under it; `noticingLooks` tells it the line
 // is on its way.
@@ -50,6 +52,7 @@ import {
   SHOW_WORDS_MAX,
   type CoupleSet,
   type LookView,
+  type ShowReaction,
   type ShowResult,
   type WardrobeGrant,
   type WardrobeView,
@@ -75,21 +78,29 @@ import { figurinePicture, queueFigurineCutouts, type FigurineDeps } from "../art
 import { paintView, updateIfChanged } from "../art/paint.js";
 import { generateJson, runForeground } from "../generation.js";
 import { OtomeForgeError, debugModeOf, parseBody, runParam, type RegisterRoutes, type RouteDeps } from "../http.js";
-import { isLiId, playerId, runDocTarget, stateId, unitId } from "../ids.js";
+import { isLiId, itemId, playerId, runDocTarget, stateId, unitId } from "../ids.js";
 import { revealAlternateForm } from "../items/alternate-form.js";
 import { STORY_KINDS } from "../items/character-story.js";
 import { couplesOf, ownedItems, readItem, readItems, readOwnedItem } from "../items/open.js";
-import { noticedMessages, showMessages } from "../prompts.js";
-import { LINE_TOKENS, LineReplySchema, ShowReplySchema, checkLine } from "../items/replies.js";
+import { noticedMessages, showAllMessages, showMessages } from "../prompts.js";
+import {
+  LINE_TOKENS,
+  LineReplySchema,
+  ShowAllReplySchema,
+  ShowReplySchema,
+  checkLine,
+  type ShowAllReply,
+} from "../items/replies.js";
 import { normalizePlayer } from "../schemas/player.js";
 import { normalizeState, readRun, readyFaces, type RunDocuments } from "../schemas/state.js";
 import { normalizeUnit } from "../schemas/unit.js";
+import { normalizeItem } from "../schemas/wish.js";
 import { grant } from "../state/rewards.js";
 
 const PROMPT_MAX = 4000;
 const LookId = z.string().min(1).max(80);
 const WearBody = z.object({ owner: z.string().min(1).max(84), look: LookId, li: z.string().max(80).optional() });
-const ShowBody = z.object({ li: z.string().min(1).max(80), look: LookId });
+const ShowBody = z.object({ li: z.string().min(1).max(80).optional(), look: LookId });
 const PairBody = z.object({
   hers: LookId,
   prompt: z.string().max(PROMPT_MAX).optional(),
@@ -247,16 +258,19 @@ export async function wardrobeView(deps: FigurineDeps, runId: string): Promise<W
       return cutLook(unit, faces ? { ...view, faces, ...(painted ? { facesPainted: true as const } : {}) } : view);
     });
   }
-  const shownTo = (look: string) =>
-    Object.entries(run.state.lis)
-      .filter(([, liState]) => !!liState.firsts[showFirst(look)])
-      .map(([li]) => li);
+  const shownTo = (item: Item) => {
+    const ids = new Set<LiId>(Object.keys(item.shownReactions ?? {}));
+    for (const [li, liState] of Object.entries(run.state.lis)) {
+      if (liState.firsts[showFirst(item.id)]) ids.add(li);
+    }
+    return [...ids];
+  };
   const me = [
     baseLook(runId, "me", run.player, !run.player.wornOutfit),
     ...looks
       .filter((item) => lookWearer(item) === "player")
       .map((item) =>
-        marked({ ...itemLook(runId, item, "me", run.player.wornOutfit, run.world), shownTo: shownTo(item.id) }),
+        marked({ ...itemLook(runId, item, "me", run.player.wornOutfit, run.world), shownTo: shownTo(item) }),
       ),
   ].map((view) => cutLook(player, view));
   const couples: CoupleSet[] = couplesOf(allItems)
@@ -445,65 +459,170 @@ export async function wearLook(
   deps.art?.queueExpressions(runId, { segments: [{ speaker: unit.name, text: "…" }], choices: [] }, { debugMode });
 }
 
-// ── Show {{name}} ──
+// ── Show off ──
 
-/** One P24 call per `${runId}|${li}|${look}` at a time: a second Show while it runs shares its line. */
-const showing = new Map<string, Promise<{ text: string; face?: Face }>>();
+/** One P24 call per `${runId}|${li ?? "*"}|${look}` at a time: a second Show while it runs shares its reactions. */
+const showing = new Map<string, Promise<ShowReaction[]>>();
+
+/** Matches each multi-LI reaction entry back to its unit in cast order, or explains what is wrong for a repair turn. */
+function normalizeShowAll(raw: ShowAllReply, units: readonly Unit[]): ShowAllReply | string {
+  const byId = new Map<LiId, ShowAllReply["lines"][number]>();
+  for (const entry of raw.lines) {
+    const token = entry.li.trim();
+    let unit = units.find((candidate) => candidate.id === token);
+    if (!unit) {
+      const lowered = token.toLowerCase();
+      const byName = units.filter((candidate) => candidate.name.trim().toLowerCase() === lowered);
+      if (byName.length === 1) unit = byName[0];
+    }
+    if (!unit) return `unknown love interest "${entry.li}"`;
+    if (byId.has(unit.id)) return `duplicate entry for ${unit.id}`;
+    const line = checkLine(entry.text, SHOW_WORDS_MAX);
+    if (typeof line === "string") return `${unit.name}: ${line}`;
+    byId.set(unit.id, { li: unit.id, text: line.text, face: entry.face });
+  }
+  const missing = units.filter((unit) => !byId.has(unit.id));
+  if (missing.length) {
+    return `missing reaction for ${missing.map((unit) => `${unit.name} (${unit.id})`).join(", ")}`;
+  }
+  return { lines: units.map((unit) => byId.get(unit.id)!) };
+}
 
 /** POST .../wardrobe/show: see the header. */
 export async function showLook(
   deps: RouteDeps,
   runId: string,
-  { li, look }: { li: string; look: string },
+  { li, look }: { li?: string; look: string },
   { debugMode }: { debugMode: boolean },
 ): Promise<ShowResult> {
   if (look === BASE_LOOK) throw badRequest("Show a look won on Wish.");
   if (!isItemId(look)) throw notFound("look");
   const { run, item } = await readOwnedItem(deps, runId, look);
-  const unit = castOf(run).find((candidate) => candidate.id === li);
-  if (!unit) throw notFound("love interest");
+  const cast = castOf(run);
+  const targets = li ? cast.filter((candidate) => candidate.id === li) : cast;
+  if (!targets.length) throw notFound("love interest");
   if (lookWearer(item) !== "player" || !item.look) throw badRequest("Only the protagonist's looks can be shown.");
-  const key = `${runId}|${li}|${look}`;
-  let reply = showing.get(key);
-  if (!reply) {
-    const itemLook = item.look;
-    reply = runForeground(runId, async () => {
-      const now = (await readRun(deps.store, runId)) ?? run;
-      const { value } = await generateJson(deps, {
-        runId,
-        job: "chat",
-        label: `show/${li}/${look}`,
-        messages: showMessages({ world: now.world, player: now.player, unit, state: now.state, look: itemLook }),
-        schema: ShowReplySchema,
-        normalize: (raw) => {
-          const line = checkLine(raw.text, SHOW_WORDS_MAX);
-          return typeof line === "string" ? line : { text: line.text, face: raw.face };
-        },
-        maxTokens: LINE_TOKENS,
-        debugMode,
-        lane: "foreground",
-      });
-      return { text: value.text, ...(isFace(value.face) ? { face: value.face } : {}) };
-    }).finally(() => showing.delete(key));
-    showing.set(key, reply);
+  const toShowReaction = (id: LiId, saved: { line: string; face?: Face }): ShowReaction => ({
+    li: id,
+    line: saved.line,
+    ...(saved.face ? { face: saved.face } : {}),
+  });
+  const savedReactions = item.shownReactions ?? {};
+  const missing = targets.filter((unit) => !savedReactions[unit.id]);
+  let reactions: ShowReaction[];
+  if (!missing.length) {
+    reactions = targets.map((unit) => toShowReaction(unit.id, savedReactions[unit.id]!));
+  } else {
+    const key = `${runId}|${li ?? "*"}|${look}`;
+    let reply = showing.get(key);
+    if (!reply) {
+      const itemLook = item.look;
+      reply = runForeground(runId, async () => {
+        const freshItem = (await readItem(deps.store, runId, look)) ?? item;
+        const existing = freshItem.shownReactions ?? {};
+        const needed = targets.filter((unit) => !existing[unit.id]);
+        let merged: Record<LiId, { line: string; face?: Face }> = existing;
+        if (needed.length) {
+          const now = (await readRun(deps.store, runId)) ?? run;
+          let generated: ShowReaction[];
+          if (needed.length === 1) {
+            const unit = needed[0]!;
+            const { value } = await generateJson(deps, {
+              runId,
+              job: "chat",
+              label: `show/${unit.id}/${look}`,
+              messages: showMessages({ world: now.world, player: now.player, unit, state: now.state, look: itemLook }),
+              schema: ShowReplySchema,
+              normalize: (raw) => {
+                const line = checkLine(raw.text, SHOW_WORDS_MAX);
+                return typeof line === "string" ? line : { text: line.text, face: raw.face };
+              },
+              maxTokens: LINE_TOKENS,
+              debugMode,
+              lane: "foreground",
+            });
+            generated = [{ li: unit.id, line: value.text, ...(isFace(value.face) ? { face: value.face } : {}) }];
+          } else {
+            const { value } = await generateJson(deps, {
+              runId,
+              job: "chat",
+              label: `show/all/${look}`,
+              messages: showAllMessages({
+                world: now.world,
+                player: now.player,
+                units: needed,
+                state: now.state,
+                look: itemLook,
+              }),
+              schema: ShowAllReplySchema,
+              normalize: (raw) => normalizeShowAll(raw, needed),
+              maxTokens: Math.min(2000, Math.max(LINE_TOKENS, needed.length * 220)),
+              debugMode,
+              lane: "foreground",
+            });
+            generated = value.lines.map((entry) => ({
+              li: entry.li as LiId,
+              line: entry.text,
+              ...(isFace(entry.face) ? { face: entry.face } : {}),
+            }));
+          }
+          const savedItem = await updateIfChanged(
+            deps.store,
+            runDocTarget("item", itemId(runId, look)),
+            normalizeItem,
+            (current) => {
+              if (!current.id) return undefined;
+              const prev = current.shownReactions ?? {};
+              const next: Record<LiId, { line: string; face?: Face }> = { ...prev };
+              let changed = false;
+              for (const entry of generated) {
+                if (next[entry.li]) continue;
+                next[entry.li] = { line: entry.line, ...(entry.face ? { face: entry.face } : {}) };
+                changed = true;
+              }
+              return changed ? { ...current, shownReactions: next } : undefined;
+            },
+          );
+          merged =
+            savedItem?.value.shownReactions ??
+            Object.fromEntries([
+              ...Object.entries(existing),
+              ...generated.map((entry) => [
+                entry.li,
+                { line: entry.line, ...(entry.face ? { face: entry.face } : {}) },
+              ]),
+            ]);
+        }
+        return targets.map((unit) => toShowReaction(unit.id, merged[unit.id]!));
+      }).finally(() => showing.delete(key));
+      showing.set(key, reply);
+    }
+    reactions = await reply;
   }
-  const line = await reply;
   let grants: WardrobeGrant[] = [];
   const at = new Date().toISOString();
   const saved = await updateIfChanged(deps.store, runDocTarget("state", stateId(runId)), normalizeState, (current) => {
     grants = [];
-    const liState = current.lis[li];
-    if (!liState || liState.firsts[showFirst(look)]) return undefined;
-    const paid = grant(current, { source: "show-him", li, affection: AFFECTION_EARNINGS.showHim });
-    // The day's cap took it all: it stays owed, and a later Show pays it.
-    if (!paid.granted.affection) return undefined;
-    grants = [{ source: "show-him", li, affection: paid.granted.affection }];
-    const next: RunState = paid.state;
-    const his = next.lis[li]!;
-    return { ...next, lis: { ...next.lis, [li]: { ...his, firsts: { ...his.firsts, [showFirst(look)]: at } } } };
+    let next: RunState = current;
+    for (const unit of targets) {
+      const liState = next.lis[unit.id];
+      if (!liState || liState.firsts[showFirst(look)]) continue;
+      const paid = grant(next, { source: "show-him", li: unit.id, affection: AFFECTION_EARNINGS.showHim });
+      // The day's cap took it all: it stays owed, and a later Show pays it.
+      if (!paid.granted.affection) continue;
+      grants.push({ source: "show-him", li: unit.id, affection: paid.granted.affection });
+      next = paid.state;
+      const his = next.lis[unit.id]!;
+      next = {
+        ...next,
+        lis: { ...next.lis, [unit.id]: { ...his, firsts: { ...his.firsts, [showFirst(look)]: at } } },
+      };
+    }
+    return grants.length ? next : undefined;
   });
   if (!saved) throw notFound("Otome Hearth story");
-  return { line: line.text, ...(line.face ? { face: line.face } : {}), grants };
+  const first = reactions[0]!;
+  return { reactions, line: first.line, ...(first.face ? { face: first.face } : {}), grants };
 }
 
 // ── Routes ──

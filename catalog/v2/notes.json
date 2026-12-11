@@ -356,6 +356,12 @@
     "character-tracker": {
       "versions": [
         {
+          "version": "1.2.0",
+          "date": "2026-12-09",
+          "notes": "- Use one incremental output contract, without conditional host preambles or legacy resend-all instructions. Requires Engine 2.5.3 with capability API 1.852 or newer.",
+          "highlight": true
+        },
+        {
           "version": "1.1.1",
           "date": "2026-10-01",
           "notes": "- The description now says what it does in plain words.",
@@ -466,6 +472,12 @@
     "custom-tracker": {
       "versions": [
         {
+          "version": "1.2.0",
+          "date": "2026-12-09",
+          "notes": "- Use one incremental output contract, without conditional host preambles or legacy resend-all instructions. Requires Engine 2.5.3 with capability API 1.852 or newer.",
+          "highlight": true
+        },
+        {
           "version": "1.1.1",
           "date": "2026-10-01",
           "notes": "- The description now says what it does in plain words.",
@@ -481,6 +493,12 @@
     },
     "gacha-forge": {
       "versions": [
+        {
+          "version": "1.27.8",
+          "date": "2026-12-10",
+          "notes": "- An open conversation keeps your place when Home updates around it, for example when a Vigor point comes in. Before, it jumped to the newest message and moved your typing focus to the text box, so you lost your place in older messages and a phone's keyboard could open. It also stays on the newest message when the screen changes size.",
+          "highlight": false
+        },
         {
           "version": "1.27.7",
           "date": "2026-11-17",
@@ -594,12 +612,6 @@
           "date": "2026-10-27",
           "notes": "- New **Expression portraits** setting in World → Sources → Images, off by default. Story portraits then show anger, fear, sadness or joy line by line, marked in the same request that writes the scene. Four faces per look are painted in the background, only for characters who speak. A failed set is not retried on its own: turn the setting off and on to try once more.\n- Your persona keeps its own voice even when another character shares part of its name, and turning Voice other characters off and on again no longer asks to pay again for combat lines that were never made.",
           "highlight": false
-        },
-        {
-          "version": "1.24.6",
-          "date": "2026-10-27",
-          "notes": "- New **Voice other characters** toggle next to Read character dialogue. NPCs and units without an assigned voice speak with a voice from the Engine's Random NPC Voices lists (Connections → Text to Speech), matched to male or female when known. With both lists empty, any voice of the current connection is used. Each name keeps the same voice. Assigned voices still win, and your persona uses only its own.\n- Combat voice lines now play in Classic and Formation fights, start preparing when the battle screen opens, and include your persona's assigned voice. A short notice says when nobody in the team can be voiced.",
-          "highlight": false
         }
       ]
     },
@@ -664,6 +676,12 @@
     "inventory-tracker": {
       "versions": [
         {
+          "version": "1.3.0",
+          "date": "2026-12-09",
+          "notes": "- Use one incremental output contract, without conditional host preambles or legacy resend-all instructions. Requires Engine 2.5.3 with capability API 1.852 or newer.",
+          "highlight": true
+        },
+        {
           "version": "1.2.2",
           "date": "2026-11-03",
           "notes": "- Fixed the tracker often missing purchases, drops and pickups. The agent is now shown that every change belongs under currencies, equipped or inventory, so it stops sending changes in a form the tracker ignored.",
@@ -691,6 +709,18 @@
     },
     "long-term-memory": {
       "versions": [
+        {
+          "version": "1.6.22",
+          "date": "2026-12-10",
+          "notes": "- The Vault's \"need fixing\" bar now goes away on its own once the background reindex has finished, and no longer asks for a reindex after a change that left the memories' text as it was, such as restoring a rejected suggestion.",
+          "highlight": false
+        },
+        {
+          "version": "1.6.21",
+          "date": "2026-12-09",
+          "notes": "- Reindex no longer fails for good when a memory's text has a very long run of letters with no spaces. That run is left out of the keywords and the memory is indexed with the rest.",
+          "highlight": false
+        },
         {
           "version": "1.6.20",
           "date": "2026-12-05",
@@ -797,18 +827,6 @@
           "version": "1.6.3",
           "date": "2026-11-16",
           "notes": "- A chat can read its summaries instead of its messages in the background. Set \"Read from\" to Summaries in Chat Settings under \"Memories from this chat\". A summary is read once it covers a finished stretch, and one that keeps changing stays in Sources. The default stays Messages, so no chat changes until you pick Summaries.",
-          "highlight": false
-        },
-        {
-          "version": "1.6.2",
-          "date": "2026-11-16",
-          "notes": "- Background import no longer reads a message piece that failed again each time a later piece closes; it is read again on Retry in Chat Settings, after a change of the extraction connection, or on the first reply after ten minutes.",
-          "highlight": false
-        },
-        {
-          "version": "1.6.1",
-          "date": "2026-11-14",
-          "notes": "- \"Checked N of M\" in the three AI checks counts only memories the model actually reviewed, and a check that stops at its limit has a \"Check the next batch\" button, so every memory can be reviewed.",
           "highlight": false
         }
       ]
@@ -1050,6 +1068,84 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.73.1",
+          "date": "2026-12-10",
+          "notes": "- Scenes, Confrontations and Closers say a few things once instead of twice. When dubious consent or non-consent isn't one of your Lines, the rule that a refusal is the protagonist's own and binds only them is now stated once; the romance and dark-romance lines no longer repeat it. The expression rule no longer repeats the writing rule that a face may contradict the words. A banned phrase you typed that is already on the built-in list is sent once.",
+          "highlight": false
+        },
+        {
+          "version": "0.73.0",
+          "date": "2026-12-10",
+          "notes": "- New in Settings → Images: Use my backgrounds (off by default). A new place gets the closest-matching background from your Engine’s backgrounds instead of a painting, matched by meaning with the story’s embedding model at no model cost, or by shared words when that model is missing or slow. It needs no image connection, places that already have a picture keep it, and Background in a scene still changes any place.",
+          "highlight": true
+        },
+        {
+          "version": "0.72.0",
+          "date": "2026-12-10",
+          "notes": "- Scenes send far less. A scene no longer lists every place saved in your story: a place the story names again still gets its saved picture, matched by its name, and a place named some other way is painted as a new one. Each love interest's card, what everyone wears and the earlier chapters the story recalls are now picked once per chapter, for everyone in it, and sent in the part of the prompt your connection can cache, so a chapter's later scenes, its Confrontation and its Closer cost less. A look changed during a chapter is still told to the scenes after it. In a story with 194 saved places, a scene went from about 21,600 tokens to about 10,000 before its memory and the chapter's earlier scenes.",
+          "highlight": true
+        },
+        {
+          "version": "0.71.1",
+          "date": "2026-12-10",
+          "notes": "- Each main chapter's planner is now told to ask you one or two questions about your protagonist in Before this chapter, before its first scene is written, so the chapter can build on your answers. Before, it usually asked none. A chapter whose plan still asks none, or no question it can use, starts without them. Route, repair, bond and friend chapters still ask nothing.",
+          "highlight": false
+        },
+        {
+          "version": "0.71.0",
+          "date": "2026-12-09",
+          "notes": "- People now change with the story. When an arc ends and you choose how the story goes on, the story first asks, in 1 call on the Planning connection, whether that arc left a lasting change in each love interest and in you, for better or for worse. Whoever changed has those parts of their bible rewritten, their look included, and the story follows the new bible from the next arc on. Nothing announces it: read who they are now in Your cast. Pictures already painted stay as they are, and the story keeps the old text of every part that changed.",
+          "highlight": true
+        },
+        {
+          "version": "0.70.0",
+          "date": "2026-12-08",
+          "notes": "- Chapter summaries now note the promises and plans a love interest and your protagonist make, and which earlier ones a chapter keeps or breaks. Later chapters are planned with the open ones in mind, and a love interest's messages know the open ones between you.\n- In Messages, a love interest's replies know up to five of the latest changes in how things stand between you.\n- Settings → Connections lists what Memory has written under Saved summaries. Edit one to correct it: later prompts read your words, and a chapter's summary keeps them through Retry and later updates (the condensed story so far is rewritten the next time it is condensed).\n- A chapter that goes back to a place the story has been before brings back the earlier chapters set there more readily.",
+          "highlight": true
+        },
+        {
+          "version": "0.69.0",
+          "date": "2026-12-08",
+          "notes": "- A love interest from a character card whose portrait fails to paint now stands in that card's sprites, with the faces they have, instead of showing no picture, as he would in a story with no image connection. His portrait counts as done in Your cast, and Repaint still paints him. A card with only an avatar keeps the failure for you to try again.",
+          "highlight": true
+        },
+        {
+          "version": "0.68.0",
+          "date": "2026-12-08",
+          "notes": "- In the Wardrobe, each love interest's everyday look and yours now have Repaint (1 image), like the other looks. It shows when the story has an image connection and the look already has a portrait, and it works like Repaint in Your cast, so prompt review comes first when it is on. The card says Painting… until the new portrait is saved. The old portrait stays until then, and stays if the repaint fails.",
+          "highlight": true
+        },
+        {
+          "version": "0.66.1",
+          "date": "2026-12-08",
+          "notes": "- A love interest's faces no longer keep a dark, blurry halo, or show through his dark clothes, when the image model returned his look already cut out (GPT Image 2.5 can do this). Each face is now painted from his look laid on a plain backdrop, so its cut-out is as clean as the look's. Faces painted before this version keep the halo: use Repaint expressions in Your cast for that look.",
+          "highlight": false
+        },
+        {
+          "version": "0.66.0",
+          "date": "2026-12-07",
+          "notes": "- Pinball has sound. The launch, the flippers, the ball hitting walls, hearts, slingshots, targets and lanes, the multiplier going up, a lost ball and the game's end each play one of Marinara Engine's sound effects, on your love interest's balls too. The game's Sound button turns them off, and Settings → Audio's sound-effect level and Mute everything apply. On a phone that can vibrate, Vibration buzzes your own ball's hits.\n- Your love interest talks during Pinball: as the game starts, after a ball, when your multiplier goes up and on the end screen. Each line shows over the top of the table, so nothing on the screen moves, and with voices on it is read aloud. The lines are each love interest's own, written with their other lines. In a story from before this version, opening Games writes them in the background, 1 call per love interest, and until then they say lines shared by everyone.",
+          "highlight": true
+        },
+        {
+          "version": "0.65.1",
+          "date": "2026-12-07",
+          "notes": "- Wardrobe Show off now saves each love interest's reaction on the look so an outfit shown to everyone always counts as shown (with the checkmark) even when a love interest has reached the daily affection cap. Clicking Show off again on an already-shown look opens and replays what the love interests already said without making a new model call, and only generates for any love interest who has not seen it yet.",
+          "highlight": false
+        },
+        {
+          "version": "0.65.0",
+          "date": "2026-12-07",
+          "notes": "- Added Pinball to Games: play a pinball table with a love interest, taking turns, three balls each. It makes no model calls. A game pays 20 Starlight, 10 more for every 5,000 points you score (up to 80 more), and 30 affection, within the day's caps. Your best score and each love interest's best are kept as High scores, and every love interest knows them in Messages and the group chat. With an image connection, Paint the table paints a backdrop in your story's look for 1 image.",
+          "highlight": true
+        },
+        {
+          "version": "0.64.0",
+          "date": "2026-12-07",
+          "notes": "- Clicking Show off on a look in the Wardrobe now shows it to every love interest at once in a single model call instead of asking you to pick one love interest at a time. When voices are on, their reactions play one after another automatically, with controls to step between love interests or replay any line, and first-time affection (+5 per love interest within each daily cap) is granted together.",
+          "highlight": true
+        },
+        {
           "version": "0.63.2",
           "date": "2026-12-07",
           "notes": "- Assigned character card voices, side-character card links, and cast speaker matching now match names that differ by a title or leading article (for example Madam Faruzan with a card named Faruzan, or The Doctor with a card named Doctor). Ambiguous cards that share a core name with different voices still fall back to the voice pool rather than guessing.",
@@ -1090,84 +1186,22 @@
           "date": "2026-12-06",
           "notes": "- Love interests now remember their earlier character chapters during Character Stories and route chapters. A Character Story carries that love interest's own previous character chapter in full, and both Character Stories and route or repair chapters put his earlier character chapters' summaries first inside the recall budget, newest first, even without embeddings or an overlapping topic. Route and repair chapters carry that love interest's own newest Character Story instead of another love interest's. Friends' rank and make-up stories do the same. Applies to chapters started after the update.\n- Daily messages, group squabbles, weekly date invitations and friends' weekly messages now space remaining attempts across the time left before reset, capped at 2 hours daily and 24 hours weekly. Previously, a limit of 2 a day waited 12 hours, and 2 a week waited 3.5 days.",
           "highlight": false
-        },
+        }
+      ]
+    },
+    "persona-stats": {
+      "versions": [
         {
-          "version": "0.60.0",
-          "date": "2026-12-05",
-          "notes": "- A story can now use your Engine lorebooks to say more about its world than the premise holds. Pick them under Lorebooks in setup or in Settings → Content. Always-on entries go into every prompt that describes the world, right after it. A keyword entry goes in when its keys match the story in that prompt, never Otome's own instructions, and its Whole Words, Case Sensitive, Regex and Selective settings work as in the Engine. In prompts with a cached story context, keyword entries come after the cached part. {{user}} becomes your protagonist's name; other macros stay as written. Each prompt carries up to about 8,000 tokens of entries, always-on first. Switched-off lorebooks and entries are skipped, and so are switched-off folders on an Engine that reports them. A story uses at most 100 lorebooks. Messages, the group chat and memory summaries carry none.",
+          "version": "1.2.0",
+          "date": "2026-12-10",
+          "notes": "- Track optional RPG pools (HP, MP and the other pools from the persona's Roleplay Stats), an outfit line and custom fields, each switched on under Persona fields in the agent's settings. Requires capability API 1.854 or newer.\n- A switched-off field leaves the prompt together with its own guidance. Attributes such as STR stay card values.",
           "highlight": true
         },
         {
-          "version": "0.59.2",
-          "date": "2026-12-05",
-          "notes": "- When a mood has no generated track, it now takes turns through all the Engine library music that fits it, changing track when the mood changes (unless only one fits): calm tracks for calm scenes (never horror), tense and intense ones for tense scenes. Before, the same two tracks played all story long. A music folder laid out like the Engine's library works the same way. A saved generated track still plays for its mood, except while a music folder is chosen with Generate music off.\n- With Generate music on, music that fails to generate is tried again by itself about 30 seconds and 2 minutes later while the Engine's music plays (each try: 1 music call, plus 1 call for the mood's brief if it isn't written yet). A retry waits for its mood to play. After the third failure the reader says so, with Try again and Dismiss. Before, failed music wasn't tried again until the music settings changed.",
+          "version": "1.1.0",
+          "date": "2026-12-09",
+          "notes": "- Use one incremental output contract, without conditional host preambles or legacy resend-all instructions. Requires Engine 2.5.3 with capability API 1.852 or newer.\n- Report only changed totals for configured status bars. Respect each bar maximum, preserve unchanged values and return an empty object when nothing changes. Deleted chat bars stay deleted. Custom resources are supported; unconfigured default bars are no longer invented.",
           "highlight": false
-        },
-        {
-          "version": "0.59.1",
-          "date": "2026-12-05",
-          "notes": "- A side character who matches one of your character cards with an empty Appearance now gets a look written for them, as other side characters do, and their sprite is painted from that look, named when they are a known character. Before, their sprite's prompt described nobody, so the picture showed someone else. The card's picture is still sent as a reference when it has one. For a side character painted before this update, Repaint writes their look first (1 Messages call).",
-          "highlight": false
-        },
-        {
-          "version": "0.59.0",
-          "date": "2026-12-05",
-          "notes": "- A story can have a single love interest: setup now takes one to five love interests instead of two to five.\n- With one love interest, they lead every main chapter, and the chapter planner adds no second love interest whose goals get in the way. **Meet someone new** can still bring in more, and once there are two, chapters plan as before.\n- With one love interest, the His Wardrobe banner's 4★s are more looks for them, in place of looks for the others.\n- A side character's look no longer asks for adult features. A side character who is a child is now drawn as a child, and their sprite is always painted safe for work, whatever the story's image rating. Everyone else's sprite is painted as before. A side character's look written before this update is written again the next time you paint or repaint their sprite or review its prompt (1 Messages call for each of them).",
-          "highlight": true
-        },
-        {
-          "version": "0.58.3",
-          "date": "2026-12-05",
-          "notes": "- Choices can go badly more often. When a choice touches something that matters to a love interest in the scene, one of its options may hurt them, for example by letting them down when they were counting on you. Picking it can cost their trust or leave them holding a grievance, and on a first play it costs 15 affection, as hostile picks already did. Most choices still have no such option.\n- After a Confrontation walkout, the love interest stays wary of you until it is mended, and after you are Shut out of a Closer they keep their distance until that is mended. An open grievance now shows in how the one holding it treats the other until a scene resolves it. What a walkout, Shut out or hostile pick pays and costs is unchanged. This applies to scenes written from now on.",
-          "highlight": false
-        },
-        {
-          "version": "0.58.2",
-          "date": "2026-12-04",
-          "notes": "- On a computer and in fullscreen, a love interest now stands low in the scene, as on a phone: the choices and the text box stand in front of their lower body, and their head is in the upper part of the scene. Before, their whole body was fitted above the text box, so they floated in the middle of the scene.\n- A painted look whose cut-out fails now shows uncut, with its backdrop, in the Wardrobe, Wish, the Shop and a date's look picker, as it already did on Home. Before, the Wardrobe showed the wearer's initials and Wish showed nothing.",
-          "highlight": false
-        },
-        {
-          "version": "0.58.1",
-          "date": "2026-12-03",
-          "notes": "- In a sex scene, someone who undresses now changes into their Underwear look, and their picture changes with it. Every chapter now offers the story each person's Underwear once it has been opened in the Wardrobe and painted, on top of the looks it picks at random. Chapters already started keep the looks they had; chapters that start after the update offer it.",
-          "highlight": false
-        },
-        {
-          "version": "0.58.0",
-          "date": "2026-12-03",
-          "notes": "- A smaller Memory size in Settings now starts shortening story memory when you save it, and a chapter you're in the middle of follows it from the first scene after that shortening finishes. A larger size reaches that chapter when it ends; everything else follows a new size from its next prompt. The size is now split into about two thirds for the story so far, a tenth for earlier chapters and memories that fit the moment, and a quarter for smaller memories. At small sizes fewer recent summaries are kept word for word. A story whose memory is over its new share gets shortened once after the update (1 Memory call, more if a reply runs long).\n- Messages, the group chat, the End the Story epilogue, and the plans of dates, route and repair chapters, Character Stories and friends' stories now bring back earlier chapters that fit the moment, as many as fit in that tenth; route and repair chapters also bring back his Character Stories. Main chapters already did, but stopped at three.",
-          "highlight": true
-        },
-        {
-          "version": "0.57.3",
-          "date": "2026-12-03",
-          "notes": "- A line that the story ends with a cue such as [breaks off] or [trails off], instead of a dash or an ellipsis, now ends in \"—\" or \"…\". \"…on the clear understanding that [breaks off]\" used to show as \"…on the clear understanding that\", as if a word were missing. This applies to scenes and goodnights written from now on.",
-          "highlight": false
-        },
-        {
-          "version": "0.57.2",
-          "date": "2026-12-03",
-          "notes": "- A finished date always pays its full affection now. Before, it shared the daily 150 affection with the games, so after a few games with a love interest a date with them could pay nothing. A date's affection has no daily limit any more and doesn't count toward the games' 150. A date's Starlight still counts toward the day's Starlight limit, and a hangout's friendship keeps its daily limit.",
-          "highlight": false
-        },
-        {
-          "version": "0.57.1",
-          "date": "2026-12-03",
-          "notes": "- When a provider refuses something you asked for, for example because your credit balance is too low, the message now names the connection (Story, Planning, Messages, Memory, Image prompts, or Image for a look being painted) and gives the provider's own reason, instead of \"Something went wrong\". Work that runs on its own, such as the Caring message, still fails quietly.",
-          "highlight": false
-        },
-        {
-          "version": "0.57.0",
-          "date": "2026-12-02",
-          "notes": "- Home has a guide. The question mark beside your Starlight walks you through every button on Home and in the menu, one at a time: tap anywhere outside its box, or press Next, to go on.\n- The Home button at the top is just a house now, with no name beside it: its colour shows which love interest is on Home.\n- When an arc ends, its choices for the next arc show on the Story screen even while a side story is still open, such as a Wardrobe look's first-wear scene or a Memory from the Album. So do End the Story and Read the epilogue. Only an unfinished main chapter holds them back.",
-          "highlight": true
-        },
-        {
-          "version": "0.56.0",
-          "date": "2026-12-02",
-          "notes": "- Sound cues, a new switch in setup and Settings → Audio: scenes can mark a sound in the narration, like [rain against the window], and it plays as a sound effect when its line appears. Each new sound is 1 generation on your music connection or the Engine's default, kept for reuse. Settings → Audio → Levels has a Sound effects slider.\n- Goodnight on Home, from affection rank 5: the love interest on Home talks you to sleep, about six minutes in which only he speaks. One a night (1 call). It is voiced with voices on, plays its sounds with Sound cues and drives your toys with Haptics; otherwise it is a message to read.\n- Rough day? is now Rough day, and holds the Caring message on days the period tracker marks.\n- A love interest who joins mid-story gets a welcome banner in Wish (1 background call): two 5★s, two 4★s and four 3★s, all theirs, with a pity count of its own. It is live for 14 days, then moves to Echoes.",
-          "highlight": true
         }
       ]
     },
@@ -1361,6 +1395,24 @@
     },
     "ruleset-2e-remaster-orc": {
       "versions": [
+        {
+          "version": "0.4.0",
+          "date": "2026-12-09",
+          "notes": "- A Spells list and catalog: the core book's 25 cantrips, 300 spells, 19 rituals and the 147 focus spells of six of its eight classes.\n- The builder's Spells step offers the cantrips and spells of the class's tradition (a witch's by its patron) up to the rank it casts. A ranger gets warden spells with the warden feats. Clerics pick domain spells at two steps of their own, and a witch picks its first hex at a Witch hex step.\n- A muse, patron, school, order or feat that gives a focus or innate spell writes it, shown as held. Rituals and other spells are added from the Spells list's own picker, which doesn't check them.\n- A chat moving to version 4 gains the Spells step; run the builder again to get granted spells. A 0.3.0 witch or wizard loses its lesson picks or its Advanced School Spell pick, as each lesson and school is now its own entry, and picks them again once under Class feats.",
+          "highlight": true
+        },
+        {
+          "version": "0.3.0",
+          "date": "2026-12-08",
+          "notes": "- The Class feats step covers all eight classes: 518 feats (69 bard, 69 cleric, 63 druid, 92 fighter, 61 ranger, 81 rogue, 39 witch, 44 wizard).\n- New subclass picks: a bard's muse, a ranger's hunter's edge, a wizard's school and thesis. Doctrine, order and racket are now recorded too.\n- The builder checks prerequisites on another feat, a subclass, a divine font, a sanctification, a skill rank and an attribute.\n- A muse, order, doctrine or the familiar thesis grants its feat, shown as held. Feats that give a Focus Point raise the pool, up to 3. Five feats (such as Hierophant's Power) set 10th-rank slots to 2. A ruffian's medium armor rises with light armor.\n- A chat moving to version 3 keeps its built rows. The builder asks for the new muse, hunter's edge, school or thesis pick under Class advancement. A cleric, druid or rogue built before 0.3.0 removes its doctrine, order or racket there and picks it again, which records it and grants its feat.",
+          "highlight": true
+        },
+        {
+          "version": "0.2.0",
+          "date": "2026-12-08",
+          "notes": "- The builder gains feat steps for background, ancestry, skill and general feats, each with a by-level step that applies the later benefits the sheet can hold, such as Canny Acumen's master rank. Others, such as a feat's spell at a higher level, stay in the feat's text. The class step stays hidden until 0.3.0, when class feats arrive.\n- A feats catalog with 186 ancestry feats (versatile heritages included), 106 skill feats and 20 general feats. The 40 backgrounds now grant their skill feat from it.\n- The builder checks the prerequisites the sheet can read (a skill rank, an attribute, an ancestry or heritage, another feat); the rest stay in the feat's text. Repeatable feats appear as numbered copies.\n- Base Speed (feet) is the field you set. The Speed shown in play adds feats such as Fleet.\n- A wizard's curriculum slots now stop at rank 9. Languages holds up to 32 rows. Weapon familiarity feats write a text row on Features.",
+          "highlight": true
+        },
         {
           "version": "0.1.0",
           "date": "2026-12-05",
@@ -1923,6 +1975,12 @@
     },
     "world-state": {
       "versions": [
+        {
+          "version": "1.2.0",
+          "date": "2026-12-09",
+          "notes": "- Use one incremental output contract, without conditional host preambles or legacy resend-all instructions. Requires Engine 2.5.3 with capability API 1.852 or newer.",
+          "highlight": true
+        },
         {
           "version": "1.1.0",
           "date": "2026-09-14",

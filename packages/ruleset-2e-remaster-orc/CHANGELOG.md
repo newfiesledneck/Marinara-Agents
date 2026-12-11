@@ -1,5 +1,28 @@
 # 2e Remaster (ORC)
 
+## 0.4.0 - 2026-12-09
+
+- A Spells list and catalog: the core book's 25 cantrips, 300 spells, 19 rituals and the 147 focus spells of six of its eight classes.
+- The builder's Spells step offers the cantrips and spells of the class's tradition (a witch's by its patron) up to the rank it casts. A ranger gets warden spells with the warden feats. Clerics pick domain spells at two steps of their own, and a witch picks its first hex at a Witch hex step.
+- A muse, patron, school, order or feat that gives a focus or innate spell writes it, shown as held. Rituals and other spells are added from the Spells list's own picker, which doesn't check them.
+- A chat moving to version 4 gains the Spells step; run the builder again to get granted spells. A 0.3.0 witch or wizard loses its lesson picks or its Advanced School Spell pick, as each lesson and school is now its own entry, and picks them again once under Class feats.
+
+## 0.3.0 - 2026-12-08
+
+- The Class feats step covers all eight classes: 518 feats (69 bard, 69 cleric, 63 druid, 92 fighter, 61 ranger, 81 rogue, 39 witch, 44 wizard).
+- New subclass picks: a bard's muse, a ranger's hunter's edge, a wizard's school and thesis. Doctrine, order and racket are now recorded too.
+- The builder checks prerequisites on another feat, a subclass, a divine font, a sanctification, a skill rank and an attribute.
+- A muse, order, doctrine or the familiar thesis grants its feat, shown as held. Feats that give a Focus Point raise the pool, up to 3. Five feats (such as Hierophant's Power) set 10th-rank slots to 2. A ruffian's medium armor rises with light armor.
+- A chat moving to version 3 keeps its built rows. The builder asks for the new muse, hunter's edge, school or thesis pick under Class advancement. A cleric, druid or rogue built before 0.3.0 removes its doctrine, order or racket there and picks it again, which records it and grants its feat.
+
+## 0.2.0 - 2026-12-08
+
+- The builder gains feat steps for background, ancestry, skill and general feats, each with a by-level step that applies the later benefits the sheet can hold, such as Canny Acumen's master rank. Others, such as a feat's spell at a higher level, stay in the feat's text. The class step stays hidden until 0.3.0, when class feats arrive.
+- A feats catalog with 186 ancestry feats (versatile heritages included), 106 skill feats and 20 general feats. The 40 backgrounds now grant their skill feat from it.
+- The builder checks the prerequisites the sheet can read (a skill rank, an attribute, an ancestry or heritage, another feat); the rest stay in the feat's text. Repeatable feats appear as numbered copies.
+- Base Speed (feet) is the field you set. The Speed shown in play adds feats such as Fleet.
+- A wizard's curriculum slots now stop at rank 9. Languages holds up to 32 rows. Weapon familiarity feats write a text row on Features.
+
 ## 0.1.0 - 2026-12-05
 
 - First release, staging only: d20 checks with proficiency ranks against a DC, read as four degrees of success; a character sheet with saves, Perception, the sixteen skills, Lore, class and spell DCs, hit points, hero and focus points, spell slots and the dying, wounded and doomed tracks; the 8-hour rest and Refocus; and a DC-by-level table for the Game Master.

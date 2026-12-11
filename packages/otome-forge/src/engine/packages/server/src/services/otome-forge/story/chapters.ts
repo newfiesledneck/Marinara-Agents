@@ -27,9 +27,12 @@
 // recalls in detail, by its arc's purpose for it, its Lead and cast, those thoughts and how the previous chapter ended,
 // after its arc is known, among the chapters its Lead led (#2304: main chapters they led, their route and repair), and
 // saves them on the chapter (`recalled`), so each of its scenes sends exactly those; #2614: but for a memory size
-// lowered since, to which its first scene after the upkeep fits them once (S/story/beats.ts).
-// #2503: the plan may ask the player up to QUESTIONS_MAX questions about the protagonist, each for the node that first
-// needs the answer; one that names no node of the plan or asks nothing is dropped, never repaired. They are saved on
+// lowered since, to which its first scene after the upkeep fits them once (S/story/beats.ts). #2676 (the maintainer's,
+// 2026-12-08): once the plan names its places, they are chosen again with those the story has been to, and that list
+// and its story context are saved when it differs; the plan read the first (S/story/canon.ts recallAtPlaces).
+// #2503: the plan asks the player 1 to QUESTIONS_MAX questions about the protagonist (required since 0.71.1), each for
+// the node that first needs the answer; one that names no node of the plan or asks nothing is dropped, never repaired,
+// and a plan that asks none still goes ahead. They are saved on
 // the chapter, and its scenes wait for the answers (S/story/beats.ts, S/routes/story.ts).
 import type { CapabilityRuntimeHost } from "@marinara-engine/shared";
 import type {
@@ -106,11 +109,19 @@ import { validItems } from "../schemas/common.js";
 import { repairOffers, routeEntries } from "../state/stages.js";
 import type { OtomeStore } from "../store.js";
 import { withPersonaStoryAbout } from "../setup/cast.js";
-import { cancellable } from "./beats.js";
+import { cancellable, type BeatDeps } from "./beats.js";
+import { growBibles, type GrowthDeps } from "./growth.js";
 import { hisSideOffers } from "./his-side.js";
 import { removeLoveInterest } from "./introduce.js";
 import type { RecallIndex } from "../memory/recall-index.js";
-import { chapterContextOf, readBeat, recallText, type StoryMemory } from "./canon.js";
+import {
+  chapterContextOf,
+  readBeat,
+  recallAtPlaces,
+  recallText,
+  type RecallTextOptions,
+  type StoryMemory,
+} from "./canon.js";
 import { waitingBondRank } from "./bond.js";
 import { chapterPlanMessages, knownRows } from "../prompts.js";
 import {
@@ -649,7 +660,7 @@ export async function planNextChapter(
     // never reaches the node guides.
     const leadName = units.find((unit) => unit.id === lead)?.name ?? "";
     const others = units.filter((unit) => unit.id !== lead).map((unit) => unit.name);
-    const memory = await recallText(deps, runId, {
+    const recallOptions: RecallTextOptions = {
       job: "structured",
       cast: [lead],
       continues: "main",
@@ -668,7 +679,8 @@ export async function planNextChapter(
       ],
       signal,
       debugMode,
-    });
+    };
+    const memory = await recallText(deps, runId, recallOptions);
     const context: PlanContext = {
       units,
       state: run.state,
@@ -733,6 +745,14 @@ export async function planNextChapter(
       const at = plan.nodes.map((node) => !node.reveal).lastIndexOf(true);
       if (at >= 0) plan.nodes = plan.nodes.map((node, i) => (i === at ? { ...node, reveal: { kind: "truth" } } : node));
     }
+    // #2676: its scenes recall by its places too (S/story/canon.ts recallAtPlaces).
+    const placed = await recallAtPlaces(
+      deps,
+      runId,
+      recallOptions,
+      memory,
+      plan.nodes.map((node) => node.place),
+    );
     const chapter: Chapter = {
       key,
       kind: "main",
@@ -744,10 +764,11 @@ export async function planNextChapter(
       plannedAt: new Date().toISOString(),
       connectionId,
       ...(thoughts ? { thoughts: thoughts.text } : {}),
-      ...(memory.recalled ? { recalled: memory.recalled } : {}),
+      ...(placed.recalled ? { recalled: placed.recalled } : {}),
       // 0.24.2: the story context the plan read, which every scene of the chapter sends (S/story/beats.ts). #2614:
       // marked with the memory size it was read at; one read while the timeline is owed the upkeep is not current.
-      ...(memory.text ? { context: chapterContextOf(memory) } : {}),
+      // #2676: or the one chosen again at its places.
+      ...(placed.text ? { context: chapterContextOf(placed) } : {}),
     };
     const saved = await deps.store.mutateDoc(
       runDocTarget("chapter", chapterId(runId, key)),
@@ -776,9 +797,12 @@ export async function planNextChapter(
  * waits, then gets the 409 without a model call or a second newcomer. 409 while the current arc is unfinished or a next
  * arc already exists. 0.51.0: `survey`, the player's survey of the arc just finished, goes to the arc's plan and nowhere
  * else.
+ * #2689: before the plan, one more call writes what the arc just finished changed in the cast into their bibles
+ * (S/story/growth.ts), so the arc is planned from who they are now. It is made once for that arc: after a plan that
+ * failed, the next tap finds it done and pays for the plan alone. It fails the tap as a failed plan does.
  */
 export async function startArc(
-  deps: ChapterDeps,
+  deps: BeatDeps & GrowthDeps,
   runId: string,
   choice: StoryArc["choice"]["kind"],
   {
@@ -840,14 +864,24 @@ export async function startArc(
           signal: stop,
           debugMode,
         });
+        // #2689: someone who arrived on this tap is the next arc's newcomer; the arc that ended is not theirs.
+        await growBibles(
+          deps,
+          runId,
+          { world: run.world, arc: latest, units, state: run.state, player: run.player, memory: memory.text },
+          { debugMode, signal: stop, memory },
+        );
+        // The story as it stands now, for the same cast: the bibles that call changed, and the world's settings (its
+        // Heat) as they are after the wait, which a change in Settings meanwhile may have moved.
+        const now = (await readRun(deps.store, runId)) ?? run;
         return planArc(
           deps,
           runId,
           {
-            world: run.world,
-            player: await withPersonaStoryAbout(deps.runtime, run.player),
-            units,
-            state: run.state,
+            world: now.world,
+            player: await withPersonaStoryAbout(deps.runtime, now.player),
+            units: cast.flatMap((li) => now.units.filter((unit) => unit.id === li && unit.bible)),
+            state: now.state,
             memory: memory.text,
             previous: arcs,
             chapters: mains,

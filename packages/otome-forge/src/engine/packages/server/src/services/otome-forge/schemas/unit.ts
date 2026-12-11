@@ -192,6 +192,8 @@ const BIBLE_FIELDS: { [K in keyof Bible]-?: ZodType<Bible[K]> } = {
 };
 
 export const BibleSchema: ZodType<Bible> = z.object(BIBLE_FIELDS);
+/** Every top-level field a bible may hold (#2689: what the story's own change to one may name). */
+export const BIBLE_KEYS: readonly string[] = Object.keys(BIBLE_FIELDS);
 
 /**
  * #2646: the shape P3 bible generation replies with: adds `hasAlternateForm` so the model explicitly decides whether
@@ -324,6 +326,20 @@ export const FixedLinesSchema: ZodType<FixedLines> = z.object({
   // 0.35.0: optional, so a pack written before Kitty Cards still reads.
   kitty: z
     .object({ start: LineList, good: LineList, cheat: LineList, caught: LineList, win: LineList, lose: LineList })
+    .optional(),
+  // 0.66.0: optional, so a pack written before Pinball's lines still reads.
+  pinball: z
+    .object({
+      start: LineList,
+      turn: LineList,
+      cheer: LineList,
+      good: LineList,
+      proud: LineList,
+      oops: LineList,
+      win: LineList,
+      lose: LineList,
+      draw: LineList,
+    })
     .optional(),
   at: z.string(),
   contract: z.string().max(40).optional(),

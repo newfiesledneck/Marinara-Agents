@@ -265,12 +265,12 @@ const EXPECTED_ANGST: Record<string, string> = {
   bannerHis: "546ff1e667a60ca6",
   bannerMemories: "28fc42f9b9ae9daa",
   bannerMine: "91331a658a94deaf",
-  beat: "22918f47835c96f8",
-  beatWithCg: "848252b89a28c18b",
-  chapterPlan: "8e125084255a7fdc",
-  closer: "03e10be3a7b4825c",
+  beat: "bf34b93cf7a1c941",
+  beatWithCg: "935521e056ab214f",
+  chapterPlan: "2323a4555dbceeef",
+  closer: "cafc87c852418e89",
   // 0.38.3 (#2425): P12's composure line gives each stance its situation, and its disclosure field loses its example.
-  confrontation: "2157dbdf624230aa",
+  confrontation: "ea6eaa8da9219a01",
   repairPlan: "7adc2d396b7b9b22",
   routePlan: "7c0e096f213b9934",
 };
@@ -311,17 +311,23 @@ const EXPECTED_ANGST: Record<string, string> = {
 // 2026-12-05 (0.58.3, #2629): the writing rules say an open grievance shows in how its holder treats the other, the
 // scenes' choice effects ask for options that can hurt a love interest, and the confrontation's walkout and the
 // closer's shut say the hurt lasts until it is mended, so every digest in both sets moved.
+// 2026-12-10 (0.71.1): the chapter plan's `ask` is required, 1 to 2 questions about the protagonist, so both
+// chapterPlan digests moved.
+// 2026-12-10 (0.72.0, #2710): the scene writers lose the saved places list and gain the cached chapter part, so both
+// sets' beat, beatWithCg, confrontation and closer moved.
+// 2026-12-10 (0.73.1, #2714): their expression line no longer repeats the writing rule on faces, so the same four moved
+// again in both sets.
 const EXPECTED_GENTLE: Record<string, string> = {
   bannerDates: "cce0a760226c277d",
   bannerHis: "c7ffd0399936f83f",
   bannerMemories: "5f1b20462c759683",
   bannerMine: "a3b22a7d00fd5f5f",
-  beat: "bc3a700f5b65ef5d",
-  beatWithCg: "c279c5bc250cb403",
-  chapterPlan: "b21bb2311b4aecc5",
-  closer: "01861485bdfb6d8b",
+  beat: "559960156cf41675",
+  beatWithCg: "7b17da1a8130a154",
+  chapterPlan: "8bd40235a0166b28",
+  closer: "03ac94036733be58",
   // 0.38.3 (#2425): P12's composure line gives each stance its situation, and its disclosure field loses its example.
-  confrontation: "b57fb60c67e4e668",
+  confrontation: "a72ef5bc3128eaca",
   repairPlan: "6f6802f31b146f2f",
   routePlan: "8f2ebc48722e47af",
 };

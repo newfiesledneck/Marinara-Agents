@@ -6,6 +6,8 @@
 // once it is painted. A her-look5 names the his-look5 it pairs with as a couple set (SH/wish.ts `coupleWith`).
 // Showing a love interest one of her looks pays affection once per look and love interest (SH/economy.ts showHim,
 // within the day's activity cap). A love interest may be any gender: the client names them or uses their pronouns.
+// #2677 (the maintainer's, 2026-12-08): a base look's card offers Repaint where Your cast offers it (standardRepaint),
+// and sends it to Your cast's art route (standardLookTarget).
 import type { Favorite, LiId, Noticed, Outfit, Paint, SoundtrackTrack, TimelineEntry } from "./api-types";
 import type { CostumeId } from "./costumes";
 import type { Face, MusicMood } from "./faces";
@@ -152,8 +154,68 @@ export interface WardrobeGrant {
   affection: number;
 }
 
-/** POST /runs/:run/wardrobe/show {li, look}: his one line about her look (P24), and its face. */
+/** One love interest's reaction when the protagonist shows them a look (P24). */
+export interface ShowReaction {
+  li: LiId;
+  line: string;
+  face?: Face;
+}
+
+/** Pause between consecutive love-interest voice lines during a Wardrobe Show Off. */
+export const SHOW_GAP_MS = 350;
+
+export type ShowSpeakOutcome = "spoken" | "silent" | "stopped" | "failed";
+
+export interface ShowVoicePlayer {
+  wouldSpeak: (index: number) => boolean;
+  speak: (index: number) => Promise<ShowSpeakOutcome>;
+  sleep: (ms: number) => Promise<void>;
+  onIndex: (index: number) => void;
+}
+
+export interface ShowPlaybackRun {
+  done: Promise<number>;
+  cancel: () => void;
+}
+
+/**
+ * Plays voiced Show Off reactions sequentially from `from` through `count - 1`.
+ * Advances only after a line finishes speaking ("spoken"), so non-voiced reading stays on the current reaction and
+ * manual stops/jumps halt auto-advance cleanly.
+ */
+export function playShowReactions(count: number, from: number, player: ShowVoicePlayer): ShowPlaybackRun {
+  let cancelled = false;
+  let wake: (outcome: "stopped") => void = () => undefined;
+  const stop = new Promise<"stopped">((resolve) => {
+    wake = resolve;
+  });
+  const done = (async (): Promise<number> => {
+    for (let index = Math.max(0, from); index < count; index += 1) {
+      if (cancelled) return index;
+      player.onIndex(index);
+      if (!player.wouldSpeak(index)) return index;
+      const outcome = await Promise.race([player.speak(index), stop]);
+      if (cancelled || outcome !== "spoken") return index;
+      if (index + 1 < count) {
+        const waited = await Promise.race([player.sleep(SHOW_GAP_MS).then(() => "ok" as const), stop]);
+        if (cancelled || waited === "stopped") return index;
+      }
+    }
+    return count;
+  })();
+  return {
+    done,
+    cancel: () => {
+      cancelled = true;
+      wake("stopped");
+    },
+  };
+}
+
+/** POST /runs/:run/wardrobe/show {look, li?}: each shown love interest's line about her look (P24), and its face. */
 export interface ShowResult {
+  reactions: ShowReaction[];
+  /** First reaction's line and face, kept for single-LI callers. */
   line: string;
   face?: Face;
   grants: WardrobeGrant[];
@@ -262,3 +324,20 @@ export function wardrobeWorking(wardrobe: WardrobeView | undefined): boolean {
       !!wardrobe.figurines?.some((figurine) => figurine.art?.state === "pending" || figurine.cutting))
   );
 }
+
+/**
+ * #2677: the Repaint a base look's card offers, where Your cast offers that look's: with images on, once its portrait
+ * is painted. "retry" after a repaint that failed or stopped (its portrait stays, and the card says it did not finish);
+ * null while it paints (the card says Painting…), before any portrait, without images, and for every other look.
+ */
+export function standardRepaint(
+  look: Pick<LookView, "id" | "url" | "art">,
+  images: boolean,
+): "repaint" | "retry" | null {
+  if (look.id !== BASE_LOOK || !look.url || !images || look.art?.state === "pending") return null;
+  return look.art?.state === "failed" || look.art?.state === "stopped" ? "retry" : "repaint";
+}
+
+/** #2677: the art route's target for someone's base look (S/routes/setup.ts), as Your cast's Repaint sends it. */
+export const standardLookTarget = (owner: WardrobeOwner) =>
+  ({ kind: "look", owner: owner === "me" ? "player" : `li:${owner}` }) as const;
