@@ -12,11 +12,12 @@ import type { FriendBible, FriendState, FriendStoryKind } from "./friends";
 import type { ClawRound } from "./claw";
 import type { HearthMood, HearthState } from "./hearth";
 import type { KittyRound } from "./kitty";
+import type { PinballState } from "./pinball";
 import type { McQuizAnswers, McSheet } from "./mc-quiz";
 import type { ReadHimPaid } from "./read-him";
 import type { NotebookEntry, ReadMePaid } from "./read-me";
 import type { TarotPaid } from "./tarot";
-import type { ClawLineKind, KittyLineKind, TapZone, TimeOfDay } from "./home";
+import type { ClawLineKind, KittyLineKind, PinballLineKind, TapZone, TimeOfDay } from "./home";
 import type { FigurinePicture, GiftId } from "./shop";
 import type { PlayerSticker } from "./stickers";
 import type { ChapterWardrobe } from "./wardrobe";
@@ -180,6 +181,11 @@ export interface ImageSettings {
    * true: named, false: their look alone (for an image service that refuses named characters).
    */
   nameKnownCharacters?: boolean;
+  /**
+   * #2712: "Use my backgrounds": a place with no picture yet takes the closest background in the Engine's library
+   * (S/art/library.ts) and is never painted; absent or false: places are painted as before.
+   */
+  library?: boolean;
 }
 
 export type ForgeStepState = "pending" | "running" | "done" | "failed" | "waiting-consent";
@@ -680,13 +686,16 @@ export interface StageLines {
 
 export type ClawLines = Record<ClawLineKind, string[]>;
 export type KittyLines = Record<KittyLineKind, string[]>;
+export type PinballLines = Record<PinballLineKind, string[]>;
 
-/** Lines written with his first stage pack: generic rough-day comfort, the Claw Machine's and Kitty Cards'. */
+/** Lines written with his first stage pack: generic rough-day comfort, the Claw Machine's, Kitty Cards' and Pinball's. */
 export interface FixedLines {
   comfort: string[];
   claw: ClawLines;
   /** 0.35.0: absent in a pack written before Kitty Cards (the client plays the catalog's fallback lines). */
   kitty?: KittyLines;
+  /** 0.66.0: absent in a pack written before Pinball's lines (the client plays the catalog's). */
+  pinball?: PinballLines;
   at: string;
   /** #2152: the content it was written under, as StageLines.contract; its claw lines serve by the same rule. */
   contract?: string;
@@ -1132,7 +1141,16 @@ export interface Ledgers {
    */
   conflicts: Array<{ id: string; li: LiId; type: string; status: ConflictStatus; chapter: number; key?: string }>;
   offscreen: Array<{ key: string; li: LiId; line: string }>;
+  /**
+   * #2673: the promises and plans between a love interest and the protagonist that chapter summaries recorded
+   * (S/memory/memory.ts): `id` p1, p2, … given by code and never reused, `key` the chapter it was made in and
+   * `chapter` the main chapter number "since chapter N" names, as a conflict's. A state saved before it reads [].
+   */
+  promises: Array<{ id: string; li: LiId; line: string; key: string; chapter: number; status: PromiseStatus }>;
 }
+
+/** #2673: a recorded promise or plan, open until a later chapter's summary says it was kept or broken. */
+export type PromiseStatus = "open" | "kept" | "broken";
 
 export interface TimelineEntry {
   at: string;
@@ -1208,6 +1226,8 @@ export interface RunState {
   claw: { rounds: ClawRound[] };
   /** 0.35.0: each LI's newest finished Kitty Cards games, kept as the Claw's rounds are. */
   kitty: { rounds: KittyRound[] };
+  /** 0.65.0: Pinball's kept games, the best scores and the painted table; absent in a state saved before it. */
+  pinball?: PinballState;
   /** The newest paid Read Him sets (M5): the finish's once-only mark, in the same write as its pay. */
   readHim: { paid: ReadHimPaid[] };
   /** The newest paid Read Me sets (#1945): the once-only mark of the write that paid them and filled the notebook. */
@@ -1435,6 +1455,13 @@ export interface Chapter {
   memories?: string[];
   /** #2509: the looks its scenes may dress each person in, and what they start in (S/story/scene-looks.ts; hidden). */
   wardrobe?: ChapterWardrobe;
+  /**
+   * #2710: its cast as its first scene wrote it (S/prompts.ts chapterCastText: every love interest's scene card and what
+   * everyone wears as it opens), so every scene sends the same text in its cached part (S/story/beats.ts; hidden).
+   */
+  cards?: string;
+  /** #2710: the fingerprint of the notebooks `cards` was written with; a change writes them again (hidden). */
+  cardsNotebooks?: string;
   /**
    * #2458: her friends as its first scene told them (by id, with the rank the prompts gave), so every scene sends the
    * same HER FRIENDS block; [] when none came into it (S/story/beats.ts; hidden from the client).
@@ -1716,6 +1743,8 @@ export type ChapterView = Omit<
   | "hisSide"
   | "recalled"
   | "memories"
+  | "cards"
+  | "cardsNotebooks"
   | "friends"
   | "context"
   | "friendStory"
@@ -1984,7 +2013,7 @@ export interface Grant {
  * the date's own, never capped (the gift was paid for in Starlight).
  */
 export interface ActivityGrant {
-  source: "read-him" | "read-me" | "tarot" | "date" | "claw" | "kitty" | "cook" | "gift";
+  source: "read-him" | "read-me" | "tarot" | "date" | "claw" | "kitty" | "pinball" | "cook" | "gift";
   starlight?: number;
   li?: LiId;
   affection?: number;
@@ -2056,6 +2085,20 @@ export interface RecallIndexStatus {
   message?: string;
   /** This Engine lets the story use a connection's embedding model (capability API 1.818); otherwise only Built-in. */
   choosable: boolean;
+}
+
+/**
+ * #2675: GET /runs/:run/memory/summaries, and POST the same path {key, text} → {summaries}: every saved summary the
+ * story's prompts may send, the condensed story so far first (`key` SH/memory.ts SUMMARY_HEAD_KEY), then each chapter's
+ * in story order with the chapter as the Story screen names it (none for a chapter no longer saved).
+ */
+export interface SavedSummaryView {
+  /** The memory's source key for it (JSON [kind, chapter key]), or SUMMARY_HEAD_KEY. */
+  key: string;
+  chapter?: Pick<StoryChapterEntry, "key" | "kind" | "title" | "li" | "friendStory" | "ending"> & { number?: number };
+  text: string;
+  /** Its chapter is condensed into the story so far, whose text an edit of this one leaves as it is. */
+  condensed?: true;
 }
 
 // ── Wire shapes ──
@@ -2248,6 +2291,7 @@ export interface SettingsInput {
       | "style"
       | "sideSprites"
       | "nameKnownCharacters"
+      | "library"
     >
   >;
   connections?: Connections;

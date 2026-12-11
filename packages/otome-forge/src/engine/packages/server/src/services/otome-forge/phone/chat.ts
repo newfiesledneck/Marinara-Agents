@@ -13,7 +13,9 @@
 // ledger lines and his grievances and disclosures his own reader may know (S/prompts.ts ownView), so another love
 // interest's route, repair or date chapter never reaches him here. #2615: what the newest messages bring back by
 // meaning (older small memories, and earlier chapters he may know, ranked together within a tenth of the memory size)
-// follows the cached part (S/story/canon.ts recallText `apart`).
+// follows the cached part (S/story/canon.ts recallText `apart`). #2674 and #2673 (the maintainer's, 2026-12-08): from
+// the same view he also gets his newest relationship lines and his open promises and plans with her (ownView); a
+// friend's thread gets neither.
 //
 // Send (P17) and close (P18) each hold the thread's one write in flight (the kit's withForgeChatSend): a second while
 // one runs is a 409 `busy`, and forgeChatReplyBusy shows it on the history page. 0.47.1: a close holds it only while it
@@ -93,6 +95,7 @@ import { applyFriendHurts } from "../state/friends.js";
 import { applyMessageHurts, type MessageHurt } from "../state/relationship.js";
 import { listArcs } from "../story/arc.js";
 import { recallText, tagAt, type StoryMemory } from "../story/canon.js";
+import { pinballStandings } from "../minigames/pinball.js";
 import { chatReplyMessages, ownView, type ChatFriend } from "../prompts.js";
 import { ChatReplySchema, HIS_NOTES_KEPT, normalizeChatReply, type ChatReply, type ReplyStickers } from "./replies.js";
 
@@ -552,8 +555,8 @@ async function writeReply(
     listed: memories.map((session) => sessionSourceId(li, session)),
     debugMode,
   });
-  const { liState, offscreen, bondPlayed } = friend
-    ? { liState: defaultLiState(), offscreen: "", bondPlayed: 0 }
+  const { liState, offscreen, bondPlayed, relationshipLines, promises } = friend
+    ? { liState: defaultLiState(), offscreen: "", bondPlayed: 0, relationshipLines: [], promises: [] }
     : ownView(run.state, li);
   const stickers = replyStickers(runId, run, li);
   const { value } = await generateJson(deps, {
@@ -572,12 +575,15 @@ async function writeReply(
       story: story.text,
       recalls: story.recalls?.text ?? "",
       offscreen,
+      relationshipLines,
+      promises,
       first,
       stickers,
       invite,
       reason,
       ...(remote ? { remote, toys: deps.haptics?.devicesText() ?? "" } : {}),
       ...(friend ? { friend } : {}),
+      pinball: pinballStandings(run.state, run.units, run.player.name),
     }),
     memory: story,
     // A conversation's replies come minutes apart, so the five-minute cache, at a cheaper write, carries it (0.20.2).

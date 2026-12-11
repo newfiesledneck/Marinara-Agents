@@ -1,5 +1,61 @@
 # Otome Hearth release notes
 
+## 0.73.1 — 2026-12-10
+
+- Scenes, Confrontations and Closers say a few things once instead of twice. When dubious consent or non-consent isn't one of your Lines, the rule that a refusal is the protagonist's own and binds only them is now stated once; the romance and dark-romance lines no longer repeat it. The expression rule no longer repeats the writing rule that a face may contradict the words. A banned phrase you typed that is already on the built-in list is sent once.
+
+## 0.73.0 — 2026-12-10
+
+- New in Settings → Images: Use my backgrounds (off by default). A new place gets the closest-matching background from your Engine’s backgrounds instead of a painting, matched by meaning with the story’s embedding model at no model cost, or by shared words when that model is missing or slow. It needs no image connection, places that already have a picture keep it, and Background in a scene still changes any place.
+
+## 0.72.0 — 2026-12-10
+
+- Scenes send far less. A scene no longer lists every place saved in your story: a place the story names again still gets its saved picture, matched by its name, and a place named some other way is painted as a new one. Each love interest's card, what everyone wears and the earlier chapters the story recalls are now picked once per chapter, for everyone in it, and sent in the part of the prompt your connection can cache, so a chapter's later scenes, its Confrontation and its Closer cost less. A look changed during a chapter is still told to the scenes after it. In a story with 194 saved places, a scene went from about 21,600 tokens to about 10,000 before its memory and the chapter's earlier scenes.
+
+## 0.71.1 — 2026-12-10
+
+- Each main chapter's planner is now told to ask you one or two questions about your protagonist in Before this chapter, before its first scene is written, so the chapter can build on your answers. Before, it usually asked none. A chapter whose plan still asks none, or no question it can use, starts without them. Route, repair, bond and friend chapters still ask nothing.
+
+## 0.71.0 — 2026-12-09
+
+- People now change with the story. When an arc ends and you choose how the story goes on, the story first asks, in 1 call on the Planning connection, whether that arc left a lasting change in each love interest and in you, for better or for worse. Whoever changed has those parts of their bible rewritten, their look included, and the story follows the new bible from the next arc on. Nothing announces it: read who they are now in Your cast. Pictures already painted stay as they are, and the story keeps the old text of every part that changed.
+
+## 0.70.0 — 2026-12-08
+
+- Chapter summaries now note the promises and plans a love interest and your protagonist make, and which earlier ones a chapter keeps or breaks. Later chapters are planned with the open ones in mind, and a love interest's messages know the open ones between you.
+- In Messages, a love interest's replies know up to five of the latest changes in how things stand between you.
+- Settings → Connections lists what Memory has written under Saved summaries. Edit one to correct it: later prompts read your words, and a chapter's summary keeps them through Retry and later updates (the condensed story so far is rewritten the next time it is condensed).
+- A chapter that goes back to a place the story has been before brings back the earlier chapters set there more readily.
+
+## 0.69.0 — 2026-12-08
+
+- A love interest from a character card whose portrait fails to paint now stands in that card's sprites, with the faces they have, instead of showing no picture, as he would in a story with no image connection. His portrait counts as done in Your cast, and Repaint still paints him. A card with only an avatar keeps the failure for you to try again.
+
+## 0.68.0 — 2026-12-08
+
+- In the Wardrobe, each love interest's everyday look and yours now have Repaint (1 image), like the other looks. It shows when the story has an image connection and the look already has a portrait, and it works like Repaint in Your cast, so prompt review comes first when it is on. The card says Painting… until the new portrait is saved. The old portrait stays until then, and stays if the repaint fails.
+
+## 0.66.1 — 2026-12-08
+
+- A love interest's faces no longer keep a dark, blurry halo, or show through his dark clothes, when the image model returned his look already cut out (GPT Image 2.5 can do this). Each face is now painted from his look laid on a plain backdrop, so its cut-out is as clean as the look's. Faces painted before this version keep the halo: use Repaint expressions in Your cast for that look.
+
+## 0.66.0 — 2026-12-07
+
+- Pinball has sound. The launch, the flippers, the ball hitting walls, hearts, slingshots, targets and lanes, the multiplier going up, a lost ball and the game's end each play one of Marinara Engine's sound effects, on your love interest's balls too. The game's Sound button turns them off, and Settings → Audio's sound-effect level and Mute everything apply. On a phone that can vibrate, Vibration buzzes your own ball's hits.
+- Your love interest talks during Pinball: as the game starts, after a ball, when your multiplier goes up and on the end screen. Each line shows over the top of the table, so nothing on the screen moves, and with voices on it is read aloud. The lines are each love interest's own, written with their other lines. In a story from before this version, opening Games writes them in the background, 1 call per love interest, and until then they say lines shared by everyone.
+
+## 0.65.1 — 2026-12-07
+
+- Wardrobe Show off now saves each love interest's reaction on the look so an outfit shown to everyone always counts as shown (with the checkmark) even when a love interest has reached the daily affection cap. Clicking Show off again on an already-shown look opens and replays what the love interests already said without making a new model call, and only generates for any love interest who has not seen it yet.
+
+## 0.65.0 — 2026-12-07
+
+- Added Pinball to Games: play a pinball table with a love interest, taking turns, three balls each. It makes no model calls. A game pays 20 Starlight, 10 more for every 5,000 points you score (up to 80 more), and 30 affection, within the day's caps. Your best score and each love interest's best are kept as High scores, and every love interest knows them in Messages and the group chat. With an image connection, Paint the table paints a backdrop in your story's look for 1 image.
+
+## 0.64.0 — 2026-12-07
+
+- Clicking Show off on a look in the Wardrobe now shows it to every love interest at once in a single model call instead of asking you to pick one love interest at a time. When voices are on, their reactions play one after another automatically, with controls to step between love interests or replay any line, and first-time affection (+5 per love interest within each daily cap) is granted together.
+
 ## 0.63.2 — 2026-12-07
 
 - Assigned character card voices, side-character card links, and cast speaker matching now match names that differ by a title or leading article (for example Madam Faruzan with a card named Faruzan, or The Doctor with a card named Doctor). Ambiguous cards that share a core name with different voices still fall back to the voice pool rather than guessing.

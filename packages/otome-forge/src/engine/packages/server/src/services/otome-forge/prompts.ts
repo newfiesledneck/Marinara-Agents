@@ -75,6 +75,8 @@
 //   closerMessages: P12c Closer, #1938 (S/story/beats.ts)
 // (e) Memory wording
 //   SUMMARY_WORDING, OVERVIEW_WORDING, withRules: what each summary prompt ends with (S/memory/memory.ts; P18 too)
+//   romanticFirstsAsk, promisesAsk with closablePromises: what a chapter summary also reports, its love interests'
+//     romantic firsts and #2673 the promises and plans made, kept or broken in it (S/memory/memory.ts), in (d)
 //   notebookMemories: older Read Me entries as recall records (S/memory/memory.ts)
 // (f) Phone
 //   renderThread: the thread as prompt text (P17, S/phone/memory.ts)
@@ -85,8 +87,8 @@
 //   groupChatMessages: P17g the group chat's reply and squabble (#2154, S/phone/group.ts); both P17 and P17g may name
 //     what her message hurt (#2424), and P17 with reason "date" is his date invitation (S/phone/invite.ts)
 // (g) Home and care
-//   linePackMessages: P15 Home line pack (S/home/lines.ts); 0.35.0: with `kittyOnly`, Kitty Cards' lines alone, for a
-//     fixed pack written before them (S/home/lines.ts writeKittyLines)
+//   linePackMessages: P15 Home line pack (S/home/lines.ts); with `only`, one game's lines alone (Kitty Cards' since
+//     0.35.0, Pinball's since 0.66.0), for a fixed pack written before them (S/home/lines.ts writeGameLines)
 //   noteMessages: P16 message of the day (S/home/note.ts)
 //   letterMessages: a letter a guest left at her home, #2542 (S/hearth/letters.ts): P16 with its own lines, under the
 //     chat contract
@@ -570,7 +572,11 @@ export const STORY_PACING_INSTRUCTION =
  * speech may use them as people do.
  */
 export function bannedPhrasesRule(own?: string): string {
-  const theirs = parseBannedPhrases(own).map((phrase) => JSON.stringify(phrase));
+  // #2714: a phrase of the player's already on the built-in list (or typed twice) is sent once, case aside.
+  const seen = new Set(BANNED_PHRASES.map((phrase) => phrase.toLowerCase()));
+  const theirs = parseBannedPhrases(own)
+    .filter((phrase) => !seen.has(phrase.toLowerCase()) && !!seen.add(phrase.toLowerCase()))
+    .map((phrase) => JSON.stringify(phrase));
   return `- Never use these overused phrases or patterns: ${[...BANNED_PHRASES, ...theirs].join("; ")}. In narration, never use these sentence patterns either: ${NARRATION_BANNED_PATTERNS.join("; ")}.`;
 }
 
@@ -654,9 +660,12 @@ const ANGST_NSFW =
 
 const DARK_ADDITION =
   "Dark romance: each love interest's darkness has a reason they believe, a hidden cost they pay, and whatever red lines they keep. The protagonist's options always include refusing, and the story honours what the player picks.";
-/** #2279: the same while dubious consent or non-consent is not a Line: a refusal is real, and binds only the protagonist. */
+/**
+ * #2279: the same while dubious consent or non-consent is not a Line. CONSENT, always sent beside it, says the refusal
+ * is the protagonist's own and binds only them (#2714: no longer said twice).
+ */
 const DARK_ADDITION_OPEN =
-  "Dark romance: each love interest's darkness has a reason they believe, a hidden cost they pay, and whatever red lines they keep. The protagonist's options always include refusing, written as the protagonist's own refusal; within the Lines and Veils, a love interest or a villain may still press on past it, or take what they want.";
+  "Dark romance: each love interest's darkness has a reason they believe, a hidden cost they pay, and whatever red lines they keep. The protagonist's options always include refusing.";
 
 // NSFW mode only (planner, scene and chat), from the maintainer's NSFW prompt, mapped onto Otome's settings: rape is
 // the non-consent Line; torture, gore and mutilation, self-harm and a love interest's violence toward the protagonist
@@ -665,8 +674,11 @@ const DARK_ADDITION_OPEN =
 const NO_MINORS = "Nothing sexual or romantic ever involves anyone under 18, in the story or in anyone's past.";
 const ROMANCE =
   'Flirtation, desire, jealousy, possessiveness, seduction and messy attachment belong in this story and escalate naturally; a love interest may make the first move instead of waiting for the protagonist. Nothing intimate, from hand-holding, pinning and kisses to sex itself, causes an out-of-character pause, a disclaimer or a consent check in the writing: the player opted in through their content settings and has Ease off to stop a scene. A love interest never asks permission, checks in or offers to stop ("tell me to stop", "are you sure?", "we can stop whenever you want"). When a choice is about intimacy, one option lets the protagonist decline, and the story honours the pick.';
-/** #2279: ROMANCE's decline while dubious consent or non-consent is not a Line: the protagonist's to make, not the other's to obey. */
-const ROMANCE_OPEN = `Flirtation, desire, jealousy, possessiveness, seduction and messy attachment belong in this story and escalate naturally; a love interest may make the first move instead of waiting for the protagonist. Nothing intimate, from hand-holding, pinning and kisses to sex itself, causes an out-of-character pause, a disclaimer or a consent check in the writing: the player opted in through their content settings and has Ease off to stop a scene. A love interest never asks permission, checks in or offers to stop ("tell me to stop", "are you sure?", "we can stop whenever you want"). When a choice is about intimacy, one option lets the protagonist decline; the decline is written as the protagonist's own, and within the Lines and Veils the other character need not stop at it.`;
+/**
+ * #2279: ROMANCE's decline while dubious consent or non-consent is not a Line. CONSENT, always sent beside it, says the
+ * decline is the protagonist's to make, not the other's to obey (#2714: no longer said twice).
+ */
+const ROMANCE_OPEN = `Flirtation, desire, jealousy, possessiveness, seduction and messy attachment belong in this story and escalate naturally; a love interest may make the first move instead of waiting for the protagonist. Nothing intimate, from hand-holding, pinning and kisses to sex itself, causes an out-of-character pause, a disclaimer or a consent check in the writing: the player opted in through their content settings and has Ease off to stop a scene. A love interest never asks permission, checks in or offers to stop ("tell me to stop", "are you sure?", "we can stop whenever you want"). When a choice is about intimacy, one option lets the protagonist decline.`;
 const LANGUAGE =
   "Language is not sanitized: crude and vulgar words are fine in dialogue and narration alike (fuck, shit, cock, pussy and the like) whenever they fit the character's voice and the moment.";
 /** An SFW contract's language (the maintainer's call): swearing where it fits, the sexual words stay NSFW mode's. */
@@ -1097,10 +1109,11 @@ const WORLD_HEAD = /^(?:WORLD(?::.*)?|PREMISE)$/u;
 /**
  * The heading that follows the WORLD or PREMISE block in each builder with one: PROTAGONIST (alone, with its colon or
  * with its note in brackets), THE PROTAGONIST, THIS LOVE INTEREST, THIS FRIEND, the arc planner's mystery pieces and
- * the costume's WHO WEARS IT:. Named, so a line in capitals in a premise or setting stays in the block.
+ * the costume's WHO WEARS IT: and the growth call's THE ARC (#2689). Named, so a line in capitals in a premise or
+ * setting stays in the block.
  */
 const NEXT_HEAD =
-  /^(?:(?:THE )?PROTAGONIST(?:$|:| \()|THIS (?:LOVE INTEREST|FRIEND)$|WHAT THE MYSTERY HOLDS, PER LOVE INTEREST$|WHO WEARS IT: )/u;
+  /^(?:(?:THE )?PROTAGONIST(?:$|:| \()|THIS (?:LOVE INTEREST|FRIEND)$|WHAT THE MYSTERY HOLDS, PER LOVE INTEREST$|WHO WEARS IT: |THE ARC$)/u;
 
 /** The index of the message whose WORLD (or PREMISE) block gets the LORE block, or -1 when the prompt has none. */
 export function loreAt(messages: readonly OtomeMessage[]): number {
@@ -1885,6 +1898,11 @@ export function musicBriefMessages(world: Pick<World, "premise" | "setting">, cu
 // were both confrontations, P10 plans none unless its stage asks for one; otherwise P10 is byte for byte as it was.
 // #2627: with one love interest in the cast, P5 has no Foil (its clause, field, rule and THE OTHERS are left out) and
 // P2 no web, in the maintainer's approved wording; a cast of two or more gets the prompts it got before.
+// #2673 (the maintainer's, 2026-12-08): ledgerBlock lists the open promises and plans the chapter summaries recorded,
+// right after the open conflicts, the newest RECENT_LEDGER a planner may know (knownRows), so a later chapter can keep
+// one, break one or bring it back; with none recorded the block is as it was. A chapter summary reports them after the
+// romantic firsts (promisesAsk), shown only the newest RECENT_LEDGER open ones it may close (closablePromises), in the
+// approved wording.
 
 // ── The blocks and rules the story prompts share ──
 // Most other prompts carry these blocks too (betweenYou, knowsAboutYou, protagonistBlock, appearanceLine, bibleBlock,
@@ -1957,21 +1975,7 @@ const briefRule = (world: Pick<World, "content" | "images">) => {
 const cgShape = (world: Pick<World, "content" | "images">) =>
   `, "cg": {"at": 0, "cast": ["..."]${explicitCgAllowed(world) ? ', "explicit": false' : ""}}`;
 
-const PLACE_REUSE_RULE =
-  '- Reuse a saved background only for the same physical location: add optional "reuse":"<saved key>" to its places entry, with the name used by this scene. Omit reuse for a new location. Never invent a key or add a scene/chapter number to a returning location. Real numbered rooms, wings and floors are distinct unless the scene explicitly establishes that they are the same place. Saved backgrounds are visual lookup records, not evidence of events or character knowledge.';
-
-/** No extra model lookup: the writer can select an existing background in its normal scene reply. */
-function savedBackgrounds(world: Pick<World, "places">): string {
-  const places = Object.entries(world.places).map(([key, place]) => ({ key, name: place.name, tags: place.tags }));
-  return places.length ? `SAVED BACKGROUNDS\n${JSON.stringify(places)}` : "";
-}
-
 const liStateOf = (state: RunState, li: LiId): LiState => state.lis[li] ?? defaultLiState();
-/** His card's state with the bond stories he has played (0.23.0), so the card names the rank he stands at. */
-const cardStateOf = (state: RunState, li: LiId): LiState & { bondPlayed: number } => ({
-  ...liStateOf(state, li),
-  bondPlayed: bondStoriesPlayed(state.chapters, li),
-});
 const stageOf = (state: RunState, li: LiId) => liStateOf(state, li).stage;
 
 /**
@@ -2008,23 +2012,43 @@ function seenBy(liState: LiState, li: LiId, knows: readonly LiId[]): LiState {
   };
 }
 
+/** #2674, #2673: how many of his relationship lines and open promises his Messages replies (P17) carry. */
+const OWN_RELATIONSHIP_LINES = 5;
+const OWN_PROMISES = 3;
+
 /**
  * What a love interest's own reader (M3's note P16 and chat reply P17) may know of the state, as a planner for them
  * sees it: their state without another love interest's own chapter (seenBy), and their latest relationship and
  * off-screen lines among the rows they may see (knownRows), "" for none. `bondPlayed` is the bond stories he has
- * played (0.23.0), so his card names the rank he stands at.
+ * played (0.23.0), so his card names the rank he stands at. Among the same rows, #2674 (the maintainer's, 2026-12-08)
+ * `relationshipLines`, his newest OWN_RELATIONSHIP_LINES relationship lines, and #2673 `promises`, his newest
+ * OWN_PROMISES open promises, each oldest first (P17 sends them; the other readers keep what they sent).
  */
 export function ownView(
   state: RunState,
   li: LiId,
-): { liState: LiState; relationship: string; offscreen: string; bondPlayed: number } {
-  const latest = (rows: RunState["ledgers"]["offscreen"]) =>
-    [...knownRows(rows, [li])].reverse().find((row) => row.li === li)?.line ?? "";
+): {
+  liState: LiState;
+  relationship: string;
+  offscreen: string;
+  bondPlayed: number;
+  relationshipLines: string[];
+  promises: string[];
+} {
+  const own = <T extends { key?: string; li: LiId; line: string }>(rows: readonly T[]) =>
+    knownRows(rows, [li]).filter((row) => row.li === li);
+  const latest = (rows: RunState["ledgers"]["offscreen"]) => own(rows).at(-1)?.line ?? "";
+  const lines = (rows: ReadonlyArray<{ line: string }>, count: number) => rows.slice(-count).map((row) => row.line);
   return {
     liState: seenBy(liStateOf(state, li), li, [li]),
     relationship: latest(state.ledgers.relationship),
     offscreen: latest(state.ledgers.offscreen),
     bondPlayed: bondStoriesPlayed(state.chapters, li),
+    relationshipLines: lines(own(state.ledgers.relationship), OWN_RELATIONSHIP_LINES),
+    promises: lines(
+      own(state.ledgers.promises).filter((row) => row.status === "open"),
+      OWN_PROMISES,
+    ),
   };
 }
 
@@ -2156,6 +2180,51 @@ export function romanticFirstsAsk(units: ReadonlyArray<Pick<Unit, "id" | "name">
 }
 
 /**
+ * #2673: the open promises of the cast (`units`) a chapter summary is shown and may close (promisesAsk): for a source
+ * that is one love interest's own (`owner`: a date, his route or repair chapter, his Character Story) all of his that
+ * he may know, as his Messages see them (ownView); for any other (a main chapter, or a friend's story, whose audience
+ * is no love interest) only those every love interest may know, made in a main chapter, so a private promise never
+ * reaches shared canon. The newest RECENT_LEDGER of them, oldest first, as ledgerBlock lists them.
+ * ponytail: so a main chapter cannot close a private promise, even one it keeps; it stays open until his own chapter
+ * does. The upgrade path is a second, private ask in the summary of a main chapter he is in.
+ * ponytail: past RECENT_LEDGER open ones, a summary cannot close the oldest until newer ones close, and the list is
+ * not measured against the call's room (at most 8 lines of STATE_LIMITS.text). The upgrade path is fitting the list
+ * to what fitsSummary leaves (S/memory/memory.ts).
+ */
+export function closablePromises(
+  state: RunState,
+  units: ReadonlyArray<Pick<Unit, "id">>,
+  owner?: LiId,
+): RunState["ledgers"]["promises"] {
+  const open = state.ledgers.promises.filter(
+    (row) => row.status === "open" && units.some((unit) => unit.id === row.li),
+  );
+  const his = units.some((unit) => unit.id === owner) ? owner : undefined;
+  const closable = his ? knownRows(open, [his]).filter((row) => row.li === his) : knownRows(open, []);
+  return closable.slice(-RECENT_LEDGER);
+}
+
+/**
+ * #2673 (the maintainer's wording, 2026-12-08): what a chapter summary also reports, after the romantic firsts: the
+ * promises and plans made in it, and which of the `open` ones listed (closablePromises) it keeps or breaks. The list's
+ * sentence only when some are listed; "" with no love interest to name.
+ */
+export function promisesAsk(
+  units: ReadonlyArray<Pick<Unit, "id" | "name">>,
+  open: RunState["ledgers"]["promises"],
+): string {
+  if (!units.length) return "";
+  const nameOf = (li: LiId) => units.find((unit) => unit.id === li)?.name ?? li;
+  const listed = open.map((row) => `${row.id} (${nameOf(row.li)}): ${row.line}`);
+  return [
+    `Also return "promises", shaped exactly like {"made": [{"li": "<love interest's name>", "line": "..."}], "kept": ["<id>"], "broken": ["<id>"]}. In "made", put ONE sentence for each promise or plan for later made in the supplied source between a love interest and the protagonist and not yet kept by its end: who promised or planned what. In "kept" and "broken", put the ids of the open promises listed here that the supplied source keeps or breaks; leave a list empty when nothing fits.`,
+    listed.length ? `Open promises: ${listed.join("; ")}` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/**
  * #2156: the protagonist told him from Routes that she is upset with him (LiState.upset). Only his messages (P17) and
  * the story's plans and scenes (P5, P6 but a date's, P12, P12c, P10, P11) carry it, beside his card or bible, after the
  * cache breakpoint; "" while she isn't. Why is his to work out from what has happened: the button takes no reason.
@@ -2254,7 +2323,10 @@ export function protagonistBlock(player: Player, { wearing = true } = {}): strin
     .join("\n");
 }
 
-/** The ledgers a planner for `knows` may see (knownTo): no line or conflict of another love interest's own chapter. */
+/**
+ * The ledgers a planner for `knows` may see (knownTo): no line, conflict or (#2673) promise of another love interest's
+ * own chapter.
+ */
 export function ledgerBlock(state: RunState, units: readonly Unit[], knows: readonly LiId[]): string {
   const name = (li: LiId) => units.find((unit) => unit.id === li)?.name ?? li;
   const relationship = knownRows(state.ledgers.relationship, knows);
@@ -2263,6 +2335,11 @@ export function ledgerBlock(state: RunState, units: readonly Unit[], knows: read
   for (const row of relationship.slice(-RECENT_LEDGER)) lines.push(`- ${row.key}, ${name(row.li)}: ${row.line}`);
   const open = knownRows(state.ledgers.conflicts, knows).filter((row) => row.status === "open");
   const conflictLines = open.map((row) => `- ${row.id} (${row.type}, ${name(row.li)}, since chapter ${row.chapter})`);
+  // #2673: the newest open promises it may know, oldest first, so a later chapter can keep, break or bring one back.
+  const promiseLines = knownRows(state.ledgers.promises, knows)
+    .filter((row) => row.status === "open")
+    .slice(-RECENT_LEDGER)
+    .map((row) => `- ${row.id}, ${name(row.li)} (since chapter ${row.chapter}): ${row.line}`);
   const angst = units
     .map((unit) => ({ unit, recent: liStateOf(state, unit.id).angst.slice(-2) }))
     .filter(({ recent }) => recent.length)
@@ -2274,6 +2351,7 @@ export function ledgerBlock(state: RunState, units: readonly Unit[], knows: read
   return [
     lines.length ? `Relationship lines so far:\n${lines.join("\n")}` : "",
     conflictLines.length ? `Open conflicts:\n${conflictLines.join("\n")}` : "",
+    promiseLines.length ? `Open promises and plans:\n${promiseLines.join("\n")}` : "",
     angst.length ? angst.join("\n") : "",
     latestOffscreen.length ? `Where the absent were, last time:\n${latestOffscreen.join("\n")}` : "",
   ]
@@ -2372,8 +2450,11 @@ export function sceneCardBlock(
 // `cached`), the task. Each of the first three parts ends where the provider may cache the prompt (cacheBreakpoint,
 // capability API 1.814; P5, P12 and P12c mark the story context alone, as no later call shares the rest, and P5 on a
 // connection of its own marks nothing), so after a chapter's first call its story context is sent at the cached price.
-// Nothing in the story context may follow the node, its cast or the prompt's kind. 0.20.4: P6, P12 and P12c send the
-// chapter's small memories (S/story/canon.ts `pool`) as a cached part of their own right after it, the same for every
+// Nothing in the story context may follow the node, its cast or the prompt's kind. #2710: P6 sends the chapter's
+// recalls and its cast (chapterCastText: the scene cards of every love interest in the chapter and what everyone wears,
+// saved by its first scene) in the chapter's own cached part below, so its last turn holds only the newest scene and the
+// node; no story prompt lists the saved places (a place is matched by its name, S/art/places.ts). 0.20.4: P6, P12 and
+// P12c send the chapter's small memories (S/story/canon.ts `pool`) as a cached part of their own right after it, the same for every
 // scene of the chapter; P5's own recalls still follow its cached part.
 
 export interface StoryContextInput {
@@ -2525,6 +2606,19 @@ const plannerPremise = (world: Pick<World, "premise" | "setting">, keep = "which
   world.premise.trim() && world.setting.trim()
     ? [`The player's premise, read only for its genre, era and technology, ${keep}: ${world.premise.trim()}`]
     : [];
+
+/**
+ * An arc already planned, in one line: its name, kind and range, its goal, how it ends, its antagonist and what it
+ * reveals where. The arc planner reads the arcs before its own this way, and the growth call the arc that ended (#2689).
+ */
+const plannedArcLine = (arc: StoryArc) =>
+  `Arc ${arc.number} "${arc.label}" (${arc.kind}, chapters ${arc.from}–${arc.endsAt}): ${arc.goal}. Ends: ${
+    arc.endsWith?.what ?? "quietly"
+  }.${arc.antagonist ? ` Antagonist: ${arc.antagonist.name}.` : ""}${
+    arc.reveals.length
+      ? ` Revealed: ${arc.reveals.map((reveal) => `${reveal.kind} in chapter ${reveal.n}`).join(", ")}.`
+      : ""
+  }`;
 
 /** 0.51.0: what each rating and answer of the player's survey is called in the arc planner's prompt, in its order. */
 const SURVEY_LINES: Record<SurveyRating | SurveyAnswer, string> = {
@@ -2685,20 +2779,7 @@ export function arcPlanMessages(
       .join("\n\n"),
     "",
     "ARCS BEFORE THIS ONE (do not repeat them)",
-    previous.length
-      ? previous
-          .map(
-            (arc) =>
-              `Arc ${arc.number} "${arc.label}" (${arc.kind}, chapters ${arc.from}–${arc.endsAt}): ${arc.goal}. Ends: ${
-                arc.endsWith?.what ?? "quietly"
-              }.${arc.antagonist ? ` Antagonist: ${arc.antagonist.name}.` : ""}${
-                arc.reveals.length
-                  ? ` Revealed: ${arc.reveals.map((reveal) => `${reveal.kind} in chapter ${reveal.n}`).join(", ")}.`
-                  : ""
-              }`,
-          )
-          .join("\n")
-      : "(none: this is the first)",
+    previous.length ? previous.map(plannedArcLine).join("\n") : "(none: this is the first)",
     "",
     memory.trim() ? `STORY MEMORY\n${memory.trim()}` : "",
     "",
@@ -2711,6 +2792,96 @@ export function arcPlanMessages(
   return [
     { role: "system" as const, content: system },
     { role: "user" as const, content: user },
+  ];
+}
+
+// ── Bible growth (#2689; structured, planner contract) ──
+
+/**
+ * The id the growth call's prompt and reply name the protagonist by. Never a love interest's: theirs all start "li-"
+ * (S/ids.ts).
+ */
+export const GROWTH_PROTAGONIST = "protagonist";
+
+export interface BibleGrowthInput {
+  world: World;
+  /** The arc that has just ended. */
+  arc: StoryArc;
+  /** The love interests whose bibles may change, in cast order; each has one. */
+  units: readonly Unit[];
+  state: RunState;
+  /** The protagonist; their bible is sent, and may change, only when they have one. */
+  player: Player;
+  /** The story memory's text (S/story/canon.ts recallText), or "". */
+  memory: string;
+}
+
+/**
+ * #2689: the one call made when an arc has ended and the next is asked for (S/story/growth.ts), before that arc is
+ * planned: who the ended arc changed, and the bible fields it changed, each whole. Every bible is sent whole, as stored
+ * (its look and its later bond reveals too, unlike bibleBlock's, so a field the reply returns loses nothing on the
+ * merge), but for the intimacy block where the story's Heat is SFW, which no prompt of such a story reads and which a
+ * change there keeps as it is. The wording is the maintainer's (2026-12-09), but for the language rule, which names the
+ * image fields that stay English as the bible prompts' own do (#2690 review).
+ */
+export function bibleGrowthMessages({ world, arc, units, state, player, memory }: BibleGrowthInput): OtomeMessage[] {
+  const open = intimacyOpen(world.content);
+  const stored = <T extends { intimacy?: unknown }>(bible: T) => {
+    if (open) return bible;
+    const { intimacy: _intimacy, ...rest } = bible;
+    return rest;
+  };
+  const system = [
+    "You keep the character bibles of an otome visual novel. A story arc has just ended. For every love interest and for the protagonist, decide whether that arc changed who they are, for better or for worse, and rewrite the parts of their bible that it changed.",
+    "Reply with ONLY a JSON object of this shape:",
+    '{"characters": [{"id": "<the id given with their bible>", "changed": true, "bible": {"<field>": "<its new value>"}}]}',
+    "RULES",
+    "- One entry for each character below. changed is true only when the arc left a lasting change in them; false when they came out of it the same, and then bible is left out.",
+    "- bible holds only the fields that changed, each one whole, in the shape it has in their bible now. Any field may change, their appearance (look) included.",
+    "- Write a change as who they are now, not as what happened to them: the story memory already holds the events.",
+    "- Keep what did not change word for word.",
+    `- Write every text field in ${world.language}, except look and alternateForm.visualDescription: those stay English only, visual-only comma-separated tags.`,
+    "",
+    otomeWritingRules({ story: false, style: world.writingStyle, banned: world.bannedPhrases }),
+    "",
+    otomeContentContract({ world, lis: units.map((unit) => ({ name: unit.name })), kind: "planner" }),
+  ].join("\n");
+  const user = [
+    "WORLD",
+    world.setting.trim() || world.premise.trim(),
+    "",
+    "THE ARC",
+    plannedArcLine(arc),
+    ...(player.bible
+      ? [
+          "",
+          "PROTAGONIST",
+          `id ${GROWTH_PROTAGONIST}: ${player.name || "The protagonist"} (${pronounText(player.pronouns)}).`,
+          `BIBLE: ${JSON.stringify(stored(player.bible))}`,
+        ]
+      : []),
+    "",
+    "THE LOVE INTERESTS",
+    units
+      .flatMap((unit) =>
+        unit.bible
+          ? [
+              `id ${unit.id}: ${unit.name} (${pronounText(unit.pronouns)}), stage ${stageOf(state, unit.id)}.\nBIBLE: ${JSON.stringify(stored(unit.bible))}`,
+            ]
+          : [],
+      )
+      .join("\n\n"),
+    "",
+    memory.trim() ? `STORY MEMORY\n${memory.trim()}` : "",
+    "",
+    `Decide who changed in arc ${arc.number}, and rewrite their bibles.`,
+    otomeContractReminder("planner"),
+  ]
+    .filter((line, index, lines) => line !== "" || lines[index - 1] !== "")
+    .join("\n");
+  return [
+    { role: "system", content: system },
+    { role: "user", content: user },
   ];
 }
 
@@ -2857,7 +3028,7 @@ export function chapterPlanMessages({
     "- ledger.relationship: one line per love interest present on what moved between them and the protagonist. ledger.conflict: conflict seeds: plant a new one (type from: " +
       ANGST_TYPES.join(", ") +
       "), or escalate, complicate or resolve an open one by its id. ledger.offscreen: one line for every love interest NOT in this chapter: what they were doing meanwhile.",
-    `- ask (optional, usually omitted): at most ${QUESTIONS_MAX} questions for the player about the protagonist, each with the index of the first node that needs the answer, only when a node needs something about the protagonist that nothing given shows (their past, what they like, how they would act) and you would otherwise guess, or when a memory reveal or twist rests on the player's input. Write that node's guide so any answer works.`,
+    `- ask: 1 to ${QUESTIONS_MAX} questions for the player about the protagonist, each with the index of the first node that needs the answer: something a node needs about the protagonist that nothing given shows (their past, what they like, how they would act), or the player's input a memory reveal or twist rests on. Write that node's guide so any answer works.`,
     "RULES",
     `- ${NODES_MIN} to ${NODES_MAX} nodes; 1 or 2 moment nodes; at most one climax node, a confrontation or a closer, as the second-to-last or last node; at most 2 nodes with cg.`,
     "- A climax only when the chapter builds to one; a chapter may go without, and end on an ordinary scene or a moment.",
@@ -3232,17 +3403,23 @@ export interface BeatMessagesInput {
   handOff?: string;
   /** 0.34.0: the protagonist's connected toys as S/haptics.ts devicesText lists them, or "" (with haptics on). */
   toys?: string;
-  /** #2509: what the people in the node wear and may change into (S/story/scene-looks.ts); absent: no one may. */
+  /** #2509: what the people in the chapter wear and may change into (S/story/scene-looks.ts); absent: no one may. */
   looks?: SceneLooks;
+  /**
+   * #2710: the chapter's cast as its first scene wrote it (chapterCastText, saved on the chapter), the same for each of
+   * its scenes; absent, it is written from this call's own input.
+   */
+  cast?: string;
 }
 
-/** #2509: the looks of a node's people as the scene writer sees them: names only, never what they look like. */
+/** #2509: the looks of a chapter's people as the scene writer sees them: names only, never what they look like. */
 export interface SceneLooks {
   /** Someone in the chapter may change looks: the writer gets the `wear` rule, the same for each of its scenes. */
   change: boolean;
   /**
-   * The protagonist and the node's love interests with more than one look: the one worn now, all of theirs, the name of
-   * their Underwear among them (tagged "(underwear)"), and (#2646) the name of their alternate form (tagged "(alternate form)").
+   * The protagonist and the chapter's love interests with more than one look, as the chapter opens (#2710): the one
+   * worn then, all of theirs, the name of their Underwear among them (tagged "(underwear)"), and (#2646) the name of
+   * their alternate form (tagged "(alternate form)").
    */
   people: Array<{
     name: string;
@@ -3253,11 +3430,77 @@ export interface SceneLooks {
   }>;
   /** A date's love interests who choose what to wear for it, in its first scene. */
   choosing?: string[];
+  /** #2710: who in this node is in another look than the chapter opened with, and its name. */
+  moved?: Array<{ name: string; now: string }>;
 }
 
 /** #2509, #2646: P6's `wear` (S/story/beats.ts wearOf). */
 const WEAR_RULE =
   '- wear: everyone in this node who is in other clothes than they wear now, changing on the page or coming in already changed: {"<exact name>": "<a look from their list under WHAT THEY WEAR>"}, else {}. Only "wear" dresses them and changes their picture, for this whole node and the ones after, so never write a change of clothes without it. Change clothes only when it makes sense, and when someone undresses in a sex scene, put them in their underwear look. When someone shifts into or out of a disguise, transformation, or alternate form, switch them to their alternate form look (or back to everyday).';
+
+/**
+ * #2710 (the maintainer's, 2026-12-10: cards and looks are picked once per chapter, and cached): the chapter's cast as
+ * P6 sends it in the chapter's cached part. The scene card of every love interest in any of its nodes, beside what they
+ * may know of the protagonist and their tastes, then what everyone wears as it opens (wearingLines). Its first scene
+ * writes it and the chapter keeps it (Chapter.cards, S/story/beats.ts), so every scene of the chapter sends the same
+ * text; a node's own cast, and a look changed since, go with its task.
+ */
+/** The chapter cast's love interests, and each one's card state: a date's holds only what they may know (ownView). */
+function chapterLis({ units, state, chapter }: Pick<BeatMessagesInput, "units" | "state" | "chapter">) {
+  const cast = new Set(chapter.nodes.flatMap((node) => node.cast));
+  // A date (M5) is their own evening, so their card holds only what they may know (ownView), as the date's plan did.
+  const date = chapter.kind === "date";
+  // 0.23.0: with the bond stories he has played, so the card names the rank he stands at (Dottore, #2254).
+  const cardState = (li: LiId): LiState & { bondPlayed: number } => ({
+    ...(date ? ownView(state, li).liState : liStateOf(state, li)),
+    bondPlayed: bondStoriesPlayed(state.chapters, li),
+  });
+  return { present: units.filter((unit) => cast.has(unit.id)), date, cardState };
+}
+
+/**
+ * #2710: the chapter cast's notebooks as chapterCastText writes them. The player may edit or delete an entry at any
+ * time and a delete is final (S/minigames/read-me.ts), so the chapter's saved cards are written again whenever this
+ * changes (S/story/beats.ts).
+ */
+export function chapterNotebooks(input: Pick<BeatMessagesInput, "units" | "state" | "chapter">): string {
+  const { present, cardState } = chapterLis(input);
+  return present.map((unit) => knowsAboutYou(unit, cardState(unit.id))).join("\n");
+}
+
+export function chapterCastText({
+  world,
+  player,
+  units,
+  state,
+  chapter,
+  looks,
+}: Pick<BeatMessagesInput, "world" | "player" | "units" | "state" | "chapter" | "looks">): string {
+  const { present, date, cardState } = chapterLis({ units, state, chapter });
+  // Every grievance any node may resolve, so each one's card shows it (betweenYou).
+  const resolves = chapter.nodes.flatMap((node) => node.resolves ?? []);
+  return [
+    present.length ? "LOVE INTERESTS IN THIS CHAPTER" : "",
+    // Each one's own notebook beside their own card, named as theirs (knowsAboutYou), in a main chapter too.
+    present
+      .map((unit) =>
+        [
+          sceneCardBlock(unit, cardState(unit.id), resolves),
+          // #2156: never a date's scenes, as never its plan (P26).
+          date ? "" : upsetLine(unit, cardState(unit.id)),
+          knowsAboutYou(unit, cardState(unit.id)),
+          intimacyLine(world, unit),
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      )
+      .join("\n\n"),
+    ...wearingLines(player, looks),
+  ]
+    .filter((line, index, lines) => line !== "" || (index > 0 && lines[index - 1] !== ""))
+    .join("\n")
+    .trim();
+}
 
 export function beatMessages({
   world,
@@ -3277,27 +3520,21 @@ export function beatMessages({
   handOff = "",
   toys = "",
   looks,
+  cast,
 }: BeatMessagesInput): OtomeMessage[] {
-  const backgrounds = savedBackgrounds(world);
   // #2155: his side tells one scene again from his point of view: only he thinks, and it offers no choice. Only his
   // side's own messages change; every other chapter's stay as they were.
   const pov = chapter.hisSide ? units.find((unit) => unit.id === chapter.li) : undefined;
   const present = units.filter((unit) => node.cast.includes(unit.id));
   const thinkers = present.filter((unit) => stageOf(state, unit.id) >= 2).map((unit) => unit.name);
   const last = node.i === chapter.nodes.length - 1;
-  // A date (M5) is the protagonist and one love interest; it never ends on a big choice. It is their own evening, so
-  // their card holds only what they may know (ownView), as the date's plan did.
+  // A date (M5) is the protagonist and one love interest; it never ends on a big choice.
   const date = chapter.kind === "date" ? chapter.date : undefined;
   const partner = date ? units.find((unit) => unit.id === date.li) : undefined;
   // #2303: everyone else on a pulled date (a double date's second keeps its scenes as they were written).
   const company = date?.cast
     ? date.cast.slice(1).flatMap((li) => units.filter((unit) => unit.id === li))
     : ([] as Unit[]);
-  // 0.23.0: with the bond stories he has played, so the card names the rank he stands at (Dottore, #2254).
-  const cardState = (li: LiId): LiState & { bondPlayed: number } => ({
-    ...(date ? ownView(state, li).liState : liStateOf(state, li)),
-    bondPlayed: bondStoriesPlayed(state.chapters, li),
-  });
   // The narrator's instructions are the same for every node: what a node changes (who may think aloud, whether it is
   // the chapter's last and may end on a big choice, its key-image rules, a date's or side-with's choice) is told with
   // the task, so a chapter's scenes share one cached prompt (#2066, #2091).
@@ -3319,7 +3556,7 @@ export function beatMessages({
     pov
       ? `- thought: true for an inner line by ${pov.name} only, in ${pov.name}'s own words, with "speaker" set to ${pov.name}, as often as the scene needs; nobody else, the protagonist included, has thought lines in this scene.`
       : `- thought: true for an inner line, in the thinker's own words, with "speaker" set to the thinker. The protagonist may think freely. ${PROTAGONIST_THOUGHTS} A love interest gets at most ONE thought line in this node, and only one the task names as far enough along.`,
-    `- expression: on a love interest's dialogue or thought line, or a dialogue line of one of her friends, only: ${FACES.join(", ")}, when the face shows it. Now and then a face may contradict the words. Omit it for a neutral line and for narration.`,
+    `- expression: on a love interest's dialogue or thought line, or a dialogue line of one of her friends, only: ${FACES.join(", ")}, when the face shows it. Omit it for a neutral line and for narration.`,
     EXITS_RULE,
     ...(looks?.change ? [WEAR_RULE] : []),
     ...hapticRules(world),
@@ -3358,27 +3595,9 @@ export function beatMessages({
       ? [storyHandOff(handOff, "scene")]
       : []),
     "",
-    ...(backgrounds ? [backgrounds, PLACE_REUSE_RULE, ""] : []),
-    present.length ? "LOVE INTERESTS IN THIS NODE" : "No love interest is in this node.",
-    // Each one's own notebook beside their own card, named as theirs (knowsAboutYou), in a main chapter too.
-    present
-      .map((unit) =>
-        [
-          sceneCardBlock(unit, cardState(unit.id), node.resolves ?? []),
-          // #2156: never a date's scenes, as never its plan (P26).
-          date ? "" : upsetLine(unit, cardState(unit.id)),
-          knowsAboutYou(unit, cardState(unit.id)),
-          intimacyLine(world, unit),
-        ]
-          .filter(Boolean)
-          .join("\n"),
-      )
-      .join("\n\n"),
-    ...wearingLines(player, looks),
+    ...nodeCastLines(present, player, looks),
     "",
     groupIntimacyFor(world, present, state),
-    "",
-    recalls.trim(),
     // A main chapter's own (#2127): no other chapter's scenes ever carry them.
     ...thoughtsLines(player, chapter.kind === "main" ? chapter.thoughts : undefined, "scene"),
     ...answersLines(player, chapter, node.i),
@@ -3444,7 +3663,11 @@ export function beatMessages({
     chapterTexts(chapter, units, storySoFar, opening, friends),
     rest,
     // Only a Rewrite of his side shares its instructions, so they are no cache write of their own (#2091).
-    { ...(pov ? { marks: "context" as const } : {}), pool },
+    // #2710: the chapter's own cached part holds its small memories, its recalls and its cast, the same for each scene.
+    {
+      ...(pov ? { marks: "context" as const } : {}),
+      pool: chapterPart({ world, player, units, state, chapter, looks, cast }, pool, recalls),
+    },
   );
 }
 
@@ -3453,8 +3676,51 @@ const listNames = (names: readonly string[]) =>
   names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? "");
 
 /**
- * #2509: what the protagonist wears now (her look left the cached story context, since a scene may change it), and the
- * looks each person in the node may change into, by name. Nothing when there is neither.
+ * #2710: the chapter's own cached part in P6, P12 and P12c, the same for each of its scenes: its small memories, its
+ * recalls (recallText for everyone in the chapter) and its cast (the saved chapterCastText, or written from this input).
+ */
+function chapterPart(
+  input: Pick<BeatMessagesInput, "world" | "player" | "units" | "state" | "chapter" | "looks" | "cast">,
+  pool: string,
+  recalls: string,
+): string {
+  const cast = input.cast ?? chapterCastText(input);
+  return [pool.trim(), recalls.trim(), cast.trim()].filter(Boolean).join("\n\n");
+}
+
+/** #2710: who is in this node (their cards are the chapter's, in its cached part), and who changed looks since. */
+function nodeCastLines(present: readonly Unit[], player: Player, looks: SceneLooks | undefined): string[] {
+  return [
+    present.length
+      ? `LOVE INTERESTS IN THIS NODE: ${listNames(present.map((unit) => unit.name))}`
+      : "No love interest is in this node.",
+    ...movedLines(player, present, looks),
+  ];
+}
+
+/**
+ * #2710: who in this node wears another look than the chapter opened with (SceneLooks `moved`), each with the line of
+ * the look they wear now (the chapter's cards show the one it opened with). Nothing when nobody changed.
+ */
+function movedLines(player: Player, present: readonly Unit[], looks: SceneLooks | undefined): string[] {
+  const moved = looks?.moved ?? [];
+  if (!moved.length) return [];
+  const me = player.name || "the protagonist";
+  return [
+    "",
+    "WHAT THEY WEAR",
+    ...moved.flatMap(({ name, now }) => {
+      const unit = present.find((entry) => entry.name === name);
+      const look = name === me ? protagonistLook(player) : unit ? appearanceLine(unit) : "";
+      return [...(look ? [look] : []), `- ${name}, in ${JSON.stringify(now)} now.`];
+    }),
+  ];
+}
+
+/**
+ * #2509: what the protagonist wears (her look left the cached story context, since a scene may change it), and the
+ * looks each person may change into, by name; #2710: as the chapter opens, in its cast (chapterCastText). Nothing when
+ * there is neither.
  */
 function wearingLines(player: Player, looks: SceneLooks | undefined): string[] {
   const hers = protagonistLook(player);
@@ -4077,7 +4343,6 @@ export function confrontationMessages(input: ConfrontationMessagesInput): OtomeM
     li,
     toys = "",
   } = input;
-  const backgrounds = savedBackgrounds(world);
   const present = units.filter((unit) => node.cast.includes(unit.id) || unit.id === li);
   const him = units.find((unit) => unit.id === li);
   const name = him?.name ?? "the love interest";
@@ -4099,11 +4364,10 @@ export function confrontationMessages(input: ConfrontationMessagesInput): OtomeM
     ...emotionCues(world),
     ...soundCues(world),
     `- thought: true for an inner line, with "speaker" set to the thinker. The protagonist may think freely. ${PROTAGONIST_THOUGHTS} A love interest gets at most ONE thought line in the whole confrontation, on any path a player can take through it (the opening, the rounds' lines, the answers to the stances taken and the ending together), and only ${thinkers.length ? `these, who are far enough along: ${thinkers.join(", ")}` : "none of those present: they are still behind their masks"}.`,
-    `- expression: on a love interest's dialogue or thought line, or a dialogue line of one of her friends, only: ${FACES.join(", ")}. Now and then a face may contradict the words. Omit it for a neutral line and for narration.`,
+    `- expression: on a love interest's dialogue or thought line, or a dialogue line of one of her friends, only: ${FACES.join(", ")}. Omit it for a neutral line and for narration.`,
     EXITS_RULE,
     ...hapticRules(world),
     `- places: where it happens (at most ${BEAT_PLACES_MAX}); tags: 4-8 short comma-separated English tags for an image model, with "no humans".`,
-    ...(backgrounds ? [PLACE_REUSE_RULE] : []),
     ...(node.cg
       ? [
           `- cg: one key image of the opening, only when it holds a story-defining moment. at: the index of the opening segment it opens on. cast: the exact names of at most ${CG_PEOPLE_MAX} people in the frame. Omit "cg" otherwise.`,
@@ -4122,26 +4386,9 @@ export function confrontationMessages(input: ConfrontationMessagesInput): OtomeM
     .filter(Boolean)
     .join("\n");
   const rest = [
-    ...(backgrounds ? [backgrounds, ""] : []),
-    "LOVE INTERESTS IN THIS NODE",
-    // The argument is theirs: only the opponent's notebook rides beside their card, never a bystander's.
-    present
-      .map((unit) =>
-        [
-          sceneCardBlock(unit, cardStateOf(state, unit.id), node.resolves ?? []),
-          upsetLine(unit, liStateOf(state, unit.id)),
-          unit.id === li ? knowsAboutYou(unit, liStateOf(state, li)) : "",
-        ]
-          .filter(Boolean)
-          .join("\n"),
-      )
-      .join("\n\n"),
-    // #2509: what she wears now (no look changes in a climax: everyone stays as the scene before left them).
-    ...wearingLines(player, undefined),
+    ...nodeCastLines(present, player, input.looks),
     "",
     groupIntimacyFor(world, present, state),
-    "",
-    recalls.trim(),
     ...thoughtsLines(player, chapter.kind === "main" ? chapter.thoughts : undefined, "scene"),
     ...answersLines(player, chapter, node.i),
     "",
@@ -4165,7 +4412,7 @@ export function confrontationMessages(input: ConfrontationMessagesInput): OtomeM
     system + VOICES_INSTRUCTION,
     chapterTexts(chapter, units, storySoFar, "(This is the chapter's first node.)", friends),
     rest,
-    { marks: "context", pool },
+    { marks: "context", pool: chapterPart(input, pool, recalls) },
   );
 }
 
@@ -4193,7 +4440,6 @@ export function closerMessages(input: ConfrontationMessagesInput): OtomeMessage[
     li,
     toys = "",
   } = input;
-  const backgrounds = savedBackgrounds(world);
   const present = units.filter((unit) => node.cast.includes(unit.id) || unit.id === li);
   const partner = units.find((unit) => unit.id === li);
   const name = partner?.name ?? "the love interest";
@@ -4218,11 +4464,10 @@ export function closerMessages(input: ConfrontationMessagesInput): OtomeMessage[
     ...emotionCues(world),
     ...soundCues(world),
     `- thought: true for an inner line, with "speaker" set to the thinker. The protagonist may think freely. ${PROTAGONIST_THOUGHTS} A love interest gets at most ONE thought line in the whole closer, on any path a player can take through it (the opening, the rounds' lines, the answers given and the ending together), and only ${thinkers.length ? `these, who are far enough along: ${thinkers.join(", ")}` : "none of those present: they are still behind their masks"}.`,
-    `- expression: on a love interest's dialogue or thought line, or a dialogue line of one of her friends, only: ${FACES.join(", ")}. Now and then a face may contradict the words. Omit it for a neutral line and for narration.`,
+    `- expression: on a love interest's dialogue or thought line, or a dialogue line of one of her friends, only: ${FACES.join(", ")}. Omit it for a neutral line and for narration.`,
     EXITS_RULE,
     ...hapticRules(world),
     `- places: where it happens (at most ${BEAT_PLACES_MAX}); tags: 4-8 short comma-separated English tags for an image model, with "no humans".`,
-    ...(backgrounds ? [PLACE_REUSE_RULE] : []),
     ...(node.cg
       ? [
           `- cg: one key image of the opening, only when it holds a story-defining moment. at: the index of the opening segment it opens on. cast: the exact names of at most ${CG_PEOPLE_MAX} people in the frame. Omit "cg" otherwise.`,
@@ -4236,27 +4481,9 @@ export function closerMessages(input: ConfrontationMessagesInput): OtomeMessage[
     .filter(Boolean)
     .join("\n");
   const rest = [
-    ...(backgrounds ? [backgrounds, ""] : []),
-    "LOVE INTERESTS IN THIS NODE",
-    present
-      .map((unit) =>
-        [
-          sceneCardBlock(unit, cardStateOf(state, unit.id), node.resolves ?? []),
-          upsetLine(unit, liStateOf(state, unit.id)),
-          // The partner's notebook (#1945), as P12 gives the opponent theirs; a bystander's is never here.
-          unit.id === li ? knowsAboutYou(unit, liStateOf(state, li)) : "",
-          intimacyLine(world, unit),
-        ]
-          .filter(Boolean)
-          .join("\n"),
-      )
-      .join("\n\n"),
-    // #2509: what she wears now (no look changes in a climax: everyone stays as the scene before left them).
-    ...wearingLines(player, undefined),
+    ...nodeCastLines(present, player, input.looks),
     "",
     groupIntimacyFor(world, present, state),
-    "",
-    recalls.trim(),
     ...thoughtsLines(player, chapter.kind === "main" ? chapter.thoughts : undefined, "scene"),
     ...answersLines(player, chapter, node.i),
     "",
@@ -4280,7 +4507,7 @@ export function closerMessages(input: ConfrontationMessagesInput): OtomeMessage[
     system + VOICES_INSTRUCTION,
     chapterTexts(chapter, units, storySoFar, "(This is the chapter's first node.)", friends),
     rest,
-    { marks: "context", pool },
+    { marks: "context", pool: chapterPart(input, pool, recalls) },
   );
 }
 
@@ -4374,11 +4601,10 @@ export function timelineShortenMessages(timeline: string, words: number, limit: 
 
 /**
  * The request's messages, its system message ending with the job's rules (and a chapter summary's own wording, then
- * `firsts`, its romanticFirstsAsk).
+ * `asks`, its romanticFirstsAsk and #2673 promisesAsk).
  */
-export const withRules = (request: SummaryRequest, { rules }: SummaryJob, firsts = ""): OtomeMessage[] => {
-  const ending =
-    request.kind === "detail" ? [rules, CHAPTER_SUMMARY_WORDING, firsts].filter(Boolean).join("\n") : rules;
+export const withRules = (request: SummaryRequest, { rules }: SummaryJob, asks = ""): OtomeMessage[] => {
+  const ending = request.kind === "detail" ? [rules, CHAPTER_SUMMARY_WORDING, asks].filter(Boolean).join("\n") : rules;
   return request.messages.map((message, index) =>
     index === 0 && message.role === "system" ? { ...message, content: `${message.content}\n\n${ending}` } : message,
   );
@@ -4441,6 +4667,10 @@ export function notebookMemories(
 // message of hers). His recall, knowledge boundary, hard rules and contract are the same.
 // Read Me (#1945): P17 carries his own notebook beside his card (knowsAboutYou, Story), so a reply may show
 // what he has come to know about the protagonist; P18 writes no one's words and gets none.
+// #2674 and #2673 (the maintainer's, 2026-12-08, approved wording): in WHO YOU ARE, P17 also gets how things moved
+// between them lately (his newest five relationship lines, before what he was doing lately) and the promises and plans
+// between them still open (his newest three, after it), each one line, oldest first, only what he may know (ownView).
+// They change only when a chapter ends, so they stay in the cached part; with none, no line and P17 is as it was.
 // P18 is GF's sv(): what he will remember of a closed conversation, on the `summary` contract with the summary wording
 // and no knowledge boundary (it writes no one's words). Its quote must be a line the conversation really holds.
 // Stickers (#2044): P17 lists the stickers he and the protagonist may send now (S/art/stickers.ts sendableStickers), by
@@ -4558,6 +4788,10 @@ export interface ChatReplyInput {
   recalls?: string;
   /** His latest off-screen line from the ledgers, or "". */
   offscreen?: string;
+  /** #2674: his newest relationship lines he may know, oldest first (ownView), or none. */
+  relationshipLines?: readonly string[];
+  /** #2673: his newest open promises and plans he may know, oldest first (ownView), or none. */
+  promises?: readonly string[];
   /** He writes first, on his own (a daily message): his message answers nothing she sent. */
   first?: boolean;
   /** #2044: the stickers he may send, and the thread's sticker names; without it no sticker is offered. */
@@ -4573,6 +4807,8 @@ export interface ChatReplyInput {
   remote?: number;
   /** 0.34.0: her connected toys as S/haptics.ts devicesText lists them, while he holds the remote. */
   toys?: string;
+  /** 0.65.0: the best Pinball scores everyone knows (S/minigames/pinball.ts pinballStandings), or "" before any game. */
+  pinball?: string;
   /**
    * #2458: the thread is one of her friends': their bible and level, the love interests (by id and name), and what
    * stands between you. The love interest's card, stage and invitations give way to theirs.
@@ -4624,6 +4860,8 @@ export function chatReplyMessages({
   story,
   recalls = "",
   offscreen = "",
+  relationshipLines = [],
+  promises = [],
   first = false,
   stickers,
   invite = false,
@@ -4631,6 +4869,7 @@ export function chatReplyMessages({
   remote = 0,
   toys = "",
   friend,
+  pinball = "",
 }: ChatReplyInput): OtomeMessage[] {
   const name = unit.name;
   const them = player.name || "the protagonist";
@@ -4712,9 +4951,18 @@ export function chatReplyMessages({
           // An empty notebook adds no line (a "" here would leave a blank one before the off-screen line).
           ...(known ? [known] : []),
         ]),
-    offscreen.trim()
-      ? `What you were doing lately, away from ${them}: ${offscreen.trim()} You may hint at it in your own way; never give away what you are hiding.`
-      : "",
+    // #2674, #2673: spread, never "", so a reply without them is byte for byte as it was.
+    ...(relationshipLines.length
+      ? [`How things have moved between you and ${them} lately: ${relationshipLines.join(" ")}`]
+      : []),
+    ...(offscreen.trim()
+      ? [
+          `What you were doing lately, away from ${them}: ${offscreen.trim()} You may hint at it in your own way; never give away what you are hiding.`,
+        ]
+      : []),
+    ...(promises.length
+      ? [`Promises and plans between you and ${them} that are still open: ${promises.join(" ")}`]
+      : []),
     "",
     "THE PROTAGONIST",
     `${them} (${pronounText(player.pronouns)}). Never assume a gender the pronouns do not state.`,
@@ -4746,6 +4994,8 @@ export function chatReplyMessages({
     ...(recalls.trim()
       ? [`OLDER MEMORIES THE THREAD BRINGS BACK (part of what you know of the story)\n${recalls.trim()}`, ""]
       : []),
+    // 0.65.0: after the cached part, as a game can change it between replies.
+    ...(pinball ? [pinball, ""] : []),
     "THE THREAD NOW (oldest first)",
     tail.length ? renderThread(tail, { li: name, player: them }, "his", stickers?.name) : "(no messages yet)",
     "",
@@ -4850,6 +5100,8 @@ export interface GroupChatInput {
   recalls?: string;
   /** A squabble: the two who start it, by name; absent, a reply to the protagonist. */
   squabble?: readonly string[];
+  /** 0.65.0: the best Pinball scores everyone knows (as ChatReplyInput's), or "". */
+  pinball?: string;
 }
 
 export function groupChatMessages({
@@ -4863,6 +5115,7 @@ export function groupChatMessages({
   story,
   recalls = "",
   squabble,
+  pinball = "",
 }: GroupChatInput): OtomeMessage[] {
   const them = player.name || "the protagonist";
   const names = members.map(({ unit }) => unit.name);
@@ -4950,6 +5203,7 @@ export function groupChatMessages({
     ...(recalls.trim()
       ? [`OLDER MEMORIES THE GROUP CHAT BRINGS BACK (part of what everyone knows of the story)\n${recalls.trim()}`, ""]
       : []),
+    ...(pinball ? [pinball, ""] : []),
     "THE GROUP CHAT NOW (oldest first)",
     tail.length
       ? renderThread(tail, { li: "Someone", player: them }, "his", stickerName, speaker)
@@ -5058,20 +5312,16 @@ export interface LinePackInput {
   player: Pick<Player, "name" | "pronouns">;
   unit: Pick<Unit, "name" | "pronouns" | "bible">;
   stage: number;
-  /** Write the lines written once as well: comfort, the Claw Machine's and Kitty Cards'. */
+  /** Write the lines written once as well: comfort, the Claw Machine's, Kitty Cards' and Pinball's. */
   withFixed: boolean;
-  /** 0.35.0: write Kitty Cards' lines and nothing else, for a fixed pack written before them. */
-  kittyOnly?: boolean;
+  /**
+   * Write one game's lines and nothing else, for a fixed pack written before them: Kitty Cards' (0.35.0), Pinball's
+   * (0.66.0).
+   */
+  only?: "kitty" | "pinball";
 }
 
-export function linePackMessages({
-  world,
-  player,
-  unit,
-  stage,
-  withFixed,
-  kittyOnly = false,
-}: LinePackInput): OtomeMessage[] {
+export function linePackMessages({ world, player, unit, stage, withFixed, only }: LinePackInput): OtomeMessage[] {
   const name = unit.name;
   const counts = LINE_COUNTS;
   // #2152: NSFW Heat writes the pack under the full contract and opens the intimate zones; any other world keeps the
@@ -5087,19 +5337,22 @@ export function linePackMessages({
   const facesShape = zones.map((zone) => `"${zone}": "..."`).join(", ");
   const kittyShape =
     '"kitty": {"start": ["..."], "good": ["..."], "cheat": ["..."], "caught": ["..."], "win": ["..."], "lose": ["..."]}';
+  const pinballShape =
+    '"pinball": {"start": ["..."], "turn": ["..."], "cheer": ["..."], "good": ["..."], "proud": ["..."], "oops": ["..."], "win": ["..."], "lose": ["..."], "draw": ["..."]}';
   const fixedShape = withFixed
-    ? `, "comfort": ["..."], "claw": {"cheer": ["..."], "cheat": ["..."], "win": ["..."], "miss": ["..."], "plush": ["..."]}, ${kittyShape}`
+    ? `, "comfort": ["..."], "claw": {"cheer": ["..."], "cheat": ["..."], "win": ["..."], "miss": ["..."], "plush": ["..."]}, ${kittyShape}, ${pinballShape}`
     : "";
-  const shape = kittyOnly
-    ? `{${kittyShape}}`
+  const shape = only
+    ? `{${only === "kitty" ? kittyShape : pinballShape}}`
     : `{"tap": {${tapShape}}, "faces": {${facesShape}}, "annoyed": ["..."], "cold": ["..."]${fixedShape}}`;
   const places = zones.map((zone) => `${zone}: ${ZONE_GLOSS[zone]}`).join("; ");
   const style = unit.bible?.play.cheat ?? "steady";
   const cheat = CHEAT_TEXT[style];
   const kittyCheat = KITTY_CHEAT_TEXT[style](name);
   const kittyField = `- kitty: lines for Kitty Cards, a card game the two of them play together, taking turns to put kitten cards into coloured cups: start (${counts.kitty.start}, as a game begins), good (${counts.kitty.good}, when the protagonist puts a kitten into a cup of its own colour), cheat (${counts.kitty.cheat}, when ${name} cheats by ${kittyCheat.cheat}), caught (${counts.kitty.caught}, when ${kittyCheat.caught}), win (${counts.kitty.win}, when the protagonist wins), lose (${counts.kitty.lose}, when ${name} wins).`;
-  const fields = kittyOnly
-    ? [kittyField]
+  const pinballField = `- pinball: lines for pinball, which the two of them play in turns, three balls each: start (${counts.pinball.start}, as a game begins), turn (${counts.pinball.turn}, as ${name} takes the table), cheer (${counts.pinball.cheer}, while the protagonist's ball scores), good (${counts.pinball.good}, after the protagonist's good ball), proud (${counts.pinball.proud}, after ${name}'s own good ball), oops (${counts.pinball.oops}, when ${name}'s ball drains), win (${counts.pinball.win}, when the protagonist wins), lose (${counts.pinball.lose}, when ${name} wins), draw (${counts.pinball.draw}, when they tie).`;
+  const fields = only
+    ? [only === "kitty" ? kittyField : pinballField]
     : [
         `- tap: for each place the protagonist touches (${places}), ${counts.tap} lines for the morning, ${counts.tap} for the day and ${counts.tap} for the night, each fitting that time.`,
         `- faces: for each place, the one face ${name} shows when touched there at this stage: ${FACES.join(", ")}. Every line for that place fits it.`,
@@ -5110,13 +5363,16 @@ export function linePackMessages({
               `- comfort: ${counts.comfort} lines of generic comfort for a rough day, said in ${name}'s own register. ${COMFORT_RULE} Never guess why the day was hard. These lines are warmth only, whatever the stage${intimate ? ", the Heat" : ""} and the rules below: no darkness, possessiveness, jealousy, sharpness, menace or cost.`,
               `- claw: lines for a claw machine the two of them play together: cheer (${counts.claw.cheer}, while the protagonist plays), cheat (${counts.claw.cheat}, when ${name} cheats for them by ${cheat}), win (${counts.claw.win}, when they win), miss (${counts.claw.miss}, when the claw misses), plush (${counts.claw.plush}, when a plush joins their shelf).`,
               kittyField,
+              pinballField,
             ]
           : []),
       ];
   const system = [
-    kittyOnly
+    only === "kitty"
       ? `You write the pre-written Kitty Cards lines of ${name}, a love interest in an otome visual novel. The protagonist and ${name} play Kitty Cards together, and at each moment below ${name} says one of these lines at once, so each line must stand on its own.`
-      : `You write the pre-written Home lines of ${name}, a love interest in an otome visual novel. On the Home screen the protagonist touches ${name} in one of the places below and hears one of these lines at once, so each line must stand on its own.`,
+      : only === "pinball"
+        ? `You write the pre-written Pinball lines of ${name}, a love interest in an otome visual novel. The protagonist and ${name} play pinball together, and at each moment below ${name} says one of these lines at once, so each line must stand on its own.`
+        : `You write the pre-written Home lines of ${name}, a love interest in an otome visual novel. On the Home screen the protagonist touches ${name} in one of the places below and hears one of these lines at once, so each line must stand on its own.`,
     "Reply with ONLY a JSON object of this shape:",
     shape,
     "FIELDS",
@@ -5124,15 +5380,15 @@ export function linePackMessages({
     "RULES",
     `- Every line is ${LINE_WORDS_MAX} words or fewer, spoken by ${name} to the protagonist, in ${name}'s own voice: the register, tics and never-list on the scene card.`,
     `- Fit stage ${stage}: only what ${name} lets show at this stage.`,
-    kittyOnly
+    only
       ? `- Through stage ${SLOW_BURN_LAST_STAGE} ${name} never says what they feel outright.`
       : `- Touch draws a bolder answer as they grow closer: at stage 1 it meets ${name}'s mask; by stage 6 ${name} answers it as someone who is theirs. Through stage ${SLOW_BURN_LAST_STAGE} ${name} never says what they feel outright.`,
-    ...(intimate && !kittyOnly
+    ...(intimate && !only
       ? [
           `- A touch to the chest or the crotch is an intimate one, and ${name} answers it as the content contract allows.`,
         ]
       : []),
-    kittyOnly
+    only
       ? "- No question that demands an answer: no line has a question mark."
       : "- No question that demands an answer: no line has a question mark, except an annoyed line's rhetorical one.",
     "- No spoilers: never state a hidden secret; it may show only as a tell.",
@@ -5157,7 +5413,7 @@ export function linePackMessages({
     // His tastes (#1936) under NSFW Heat only; "" otherwise.
     intimacyLine(world, unit),
     "",
-    `Write ${name}'s ${kittyOnly ? "Kitty Cards" : "Home"} lines for stage ${stage} now.`,
+    `Write ${name}'s ${only === "kitty" ? "Kitty Cards" : only === "pinball" ? "Pinball" : "Home"} lines for stage ${stage} now.`,
     otomeContractReminder(kind),
   ]
     .filter((text, index, all) => text !== "" || all[index - 1] !== "")
@@ -7258,6 +7514,55 @@ export function showMessages(input: LookLineInput): OtomeMessage[] {
   ];
 }
 
+export interface ShowAllInput {
+  world: World;
+  player: Player;
+  units: readonly Unit[];
+  state: RunState;
+  look: ItemLook;
+}
+
+/** P24 (cast): each love interest's separate one-line reaction when the protagonist shows them a look in one call. */
+export function showAllMessages({ world, player, units, state, look }: ShowAllInput): OtomeMessage[] {
+  if (units.length === 1) return showMessages({ world, player, unit: units[0]!, state, look });
+  const system = [
+    "You write one separate line each love interest in an otome visual novel says when the protagonist holds up one of their looks to show them privately.",
+    `Reply with ONLY a JSON object: {"lines": [{"li": "<id>", "text": "...", "face": "${FACES.join("|")}"}]}`,
+    "RULES",
+    '- One entry per love interest below, in the same order, using their exact id in "li".',
+    `- Each line is at most ${SHOW_WORDS_MAX} words, in that love interest's own voice and register, in ${world.language}.`,
+    "- Each reaction is a separate moment: they do not see or react to each other, nothing happens in the story, and nobody else is there.",
+    "- What each notices is the look itself; care shows in their own register, and before stage 4 tenderness costs them something.",
+    "- Never a question that demands an answer. Never mention time apart, waiting, or the protagonist's real life. Nothing about the protagonist's body beyond what they wear.",
+    `- face: the face they make, one of ${FACES.join(", ")}; it may contradict the words. Omit it for a neutral line.`,
+    "",
+    otomeWritingRules({ story: true, style: world.writingStyle, banned: world.bannedPhrases }),
+    "",
+    otomeContentContract({ world, lis: units.map((unit) => ({ name: unit.name })), kind: "chat" }),
+  ].join("\n");
+  const cast = units
+    .map((unit) =>
+      sceneCardBlock(unit, (({ liState, bondPlayed }) => ({ ...liState, bondPlayed }))(ownView(state, unit.id))),
+    )
+    .join("\n\n");
+  const user = [
+    "LOVE INTERESTS",
+    cast,
+    "",
+    "PROTAGONIST",
+    protagonistBlock(player, { wearing: false }),
+    "",
+    lookBlock(look),
+    "",
+    `Write one separate reaction for each love interest (${units.map((unit) => `${unit.name}: ${unit.id}`).join(", ")}) now.`,
+    otomeContractReminder("chat"),
+  ].join("\n");
+  return [
+    { role: "system", content: system },
+    { role: "user", content: user },
+  ];
+}
+
 // ── #2583: a costume's look (structured, planner contract and the image tags) ──
 
 export interface CostumeInput {
@@ -7484,6 +7789,9 @@ export function lookMatte(outfit: string, identity = ""): string {
   }
   return best.name;
 }
+
+/** lookMatte's colour as "FF00FF": a see-through face reference is laid on it (#2669, S/art/on-matte.ts). */
+export const lookMatteHex = (outfit: string, identity = "") => lookMatte(outfit, identity).slice(-6);
 
 /**
  * The backdrop of a picture that is cut out (a look, a sticker, a kitten, a figurine): NovelAI's transparency tags on
@@ -8399,6 +8707,22 @@ export function hearthRoomPrompt(input: HearthRoomInput, edited: Partial<ImagePr
   // Tags that already end on the word are not given it twice.
   const paper = input.wallpaper.trim().replace(/[,\s]*\bwallpaper$/iu, "");
   const tags = ["interior of a home, living room", `${paper} wallpaper`, ...input.furniture]
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(", ");
+  return placePrompt({ name: "", tags, world: input.world, style: input.style }, edited);
+}
+
+/**
+ * 0.65.0: Pinball's painted table (S/minigames/pinball-table.ts): a place with nobody in it, painted as a scene's place
+ * is (placePrompt: its framing, rating tags and negatives), as pinball playfield art from the English tags of the
+ * places the story has been.
+ */
+export function pinballTablePrompt(
+  input: { places: readonly string[]; world: Pick<World, "content" | "images">; style: StyleProfile },
+  edited: Partial<ImagePrompt> = {},
+): ImagePrompt {
+  const tags = ["pinball playfield artwork, vertical composition", ...input.places]
     .map((part) => part.trim())
     .filter(Boolean)
     .join(", ");

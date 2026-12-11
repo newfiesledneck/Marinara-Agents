@@ -2,7 +2,16 @@
 // image client that counts paid calls; the CG's loopback request is checked against the real client.
 import assert from "node:assert/strict";
 import { FACES } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/faces.ts";
+import {
+  BASE_LOOK,
+  standardLookTarget,
+  standardRepaint,
+  type LookView,
+  type WardrobeOwner,
+  type WardrobeView,
+} from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/wardrobe.ts";
 import test from "node:test";
+import { inflateSync } from "node:zlib";
 import { queueScenePaints } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cg.ts";
 import { createCutoutClient } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cutout.ts";
 import { createOtomeArt } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/expressions.ts";
@@ -20,6 +29,7 @@ import {
   expressionPrompt,
   figurinePrompt,
   kittenPrompt,
+  lookMatteHex,
   lookPrompt,
   placePrompt,
   stickerPrompt,
@@ -43,6 +53,7 @@ import {
 import { registerArtRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/art.ts";
 import { registerSetupRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/setup.ts";
 import { registerRunRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/runs.ts";
+import { registerWardrobeRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/wardrobe.ts";
 import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
 import { normalizeState } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
 import {
@@ -261,80 +272,6 @@ test(
     }
   },
 );
-
-test("the writer reuses an explicitly selected saved background without another model lookup or paid image", async (context) => {
-  const canonical = "Dottore’s wing4";
-  const key = placeKey(canonical);
-  const t = await artWorld({
-    runKey: "r-bgreuse-aaaaaa",
-    images: { expressions: false },
-    replies: [
-      json(
-        beatReply({
-          places: [{ name: "dottore’s wing5", tags: "unused replacement tags", reuse: `  ${key}\t ` }],
-          segments: [{ speaker: "", text: "The same lab.", place: "dottore’s wing5" }],
-        }),
-      ),
-    ],
-  });
-  await seedChapter(t.store, t.runId, 1);
-  const original = {
-    name: canonical,
-    tags: "laboratory, green glass, no humans",
-    art: { state: "ready" as const, at: "old", url: "/api/global-gallery/file/lab.png", ref: "global-gallery:lab" },
-  };
-  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
-    ...world,
-    places: { [key]: original },
-  }));
-  const before = await t.state();
-  const art = createOtomeArt(t.deps);
-  context.after(() => art.dispose());
-  const served = await storyRoutes({ ...t.deps, art }, "r-bgreuse-aaaaaa")(
-    "POST",
-    "/runs/:run/chapters/:key/beats/:i",
-    {},
-    { key: KEY, i: "0" },
-  );
-  assert.equal(served.status, 200, JSON.stringify(served.body));
-  assert.equal(served.body.beat.segments[0].place, canonical);
-  assert.deepEqual((await readStoredBeat(t.store, t.runId, 0))!.places, [{ name: canonical, tags: original.tags }]);
-  assert.deepEqual((await t.store.readDoc(worldId(t.runId), normalizeWorld))!.places, { [key]: original });
-  assert.deepEqual(await t.state(), before, "art lookup never progresses the story");
-  assert.equal(t.calls.length, 1, "only the already-required writer call");
-  const prompt = t.calls[0]!.messages.map((message) => message.content).join("\n");
-  assert.match(prompt, /SAVED BACKGROUNDS/);
-  assert.ok(prompt.includes(JSON.stringify({ key, name: canonical, tags: original.tags })));
-  assert.match(prompt, /numbered rooms, wings and floors are distinct/);
-  assert.equal(t.paid.length, 0);
-  assert.deepEqual(t.deleted, []);
-});
-
-test("unknown background references use only the existing content repair and save or paint nothing", async (context) => {
-  const invalid = json(beatReply({ places: [{ name: "Lab", tags: "laboratory", reuse: "missing-place" }] }));
-  const t = await artWorld({
-    runKey: "r-bgbadref-aaaaaa",
-    images: { expressions: false },
-    replies: [invalid, invalid],
-  });
-  await seedChapter(t.store, t.runId, 1);
-  const art = createOtomeArt(t.deps);
-  context.after(() => art.dispose());
-  const before = await t.state();
-  const response = await storyRoutes({ ...t.deps, art }, "r-bgbadref-aaaaaa")(
-    "POST",
-    "/runs/:run/chapters/:key/beats/:i",
-    {},
-    { key: KEY, i: "0" },
-  );
-  assert.deepEqual([response.status, response.body.code], [502, "bad-format"]);
-  assert.equal(t.calls.length, 2);
-  assert.match(t.calls[1]!.messages.at(-1)!.content, /reuse.*existing saved place key/);
-  assert.equal(await readStoredBeat(t.store, t.runId, 0), null);
-  assert.deepEqual(await t.state(), before);
-  assert.deepEqual((await t.store.readDoc(worldId(t.runId), normalizeWorld))!.places, {});
-  assert.equal(t.paid.length, 0);
-});
 
 test("a scene written ahead paints its CG as soon as it is written, so it is ready when the reader gets there", async (context) => {
   // The maintainer's, 2026-11-03: the key image should be waiting when its moment comes, as before 0.6.27. An Ease off
@@ -1580,6 +1517,59 @@ test("Repaint answers with its pending record and paints on without the request;
   assert.equal(t.paid.length, 1);
 });
 
+test("#2677: the Wardrobe offers a base look's Repaint once painted, on Your cast's routes, and keeps the old portrait", async (context) => {
+  const t = await castWorld("r-wardbase-aaaaaa", 1);
+  context.after(() => (t.release(), t.art.dispose()));
+  const wardrobe = routesOf(registerWardrobeRoutes, t.deps, "r-wardbase-aaaaaa");
+  const base = async (owner: WardrobeOwner): Promise<LookView> => {
+    const view = (await wardrobe("GET", "/runs/:run/wardrobe")).body as WardrobeView;
+    return (owner === "me" ? view.me : view.him[owner]!)[0]!;
+  };
+  const kai = await base(KAI);
+  assert.deepEqual([kai.id, standardRepaint(kai, true), standardRepaint(kai, false)], [BASE_LOOK, "repaint", null]);
+  assert.equal(standardRepaint(await base("me"), true), null, "no portrait yet: her first paint is Your cast's");
+
+  // Reviewed: the prompt from Your cast's prompt route, sent back edited to its paint route.
+  const prompt = await t.setup("POST", "/runs/:run/art/prompt", { target: standardLookTarget(KAI) });
+  assert.equal(prompt.status, 200, JSON.stringify(prompt.body));
+  const started = await t.setup("POST", "/runs/:run/art/paint", { target: standardLookTarget(KAI), ...prompt.body });
+  assert.deepEqual([started.status, started.body.paint.state], [200, "pending"], JSON.stringify(started.body));
+  await until(() => t.paid.length === 1, "the paid look");
+  const painting = await base(KAI);
+  assert.equal(painting.art?.state, "pending");
+  assert.ok(painting.url?.startsWith(t.look), "his old portrait stays while it paints");
+  assert.equal(standardRepaint(painting, true), null, "Painting…, with no second Repaint meanwhile");
+  assert.equal((await t.viewOf()).art.state, "pending", "Your cast says it paints too");
+  t.release();
+  await paintSettled(t.runId, `li:${KAI}`);
+  const portrait = (await t.kai()).portrait!;
+  const landed = await base(KAI);
+  assert.ok(portrait !== t.look && landed.url?.startsWith(portrait), "the new portrait is his base look");
+  assert.equal(standardRepaint(landed, true), "repaint");
+
+  // Me: once her portrait is there, the same Repaint paints the protagonist's look, unreviewed.
+  const mine = "/api/global-gallery/file/ines-look.png";
+  await t.store.updateDoc(runDocTarget("player", playerId(t.runId)), normalizePlayer, (player) => ({
+    ...player,
+    portrait: mine,
+    art: { state: "ready", at: "2026-10-28T09:00:00.000Z", url: mine },
+  }));
+  assert.equal(standardRepaint(await base("me"), true), "repaint");
+  const hers = await t.setup("POST", "/runs/:run/art/paint", { target: standardLookTarget("me") });
+  assert.deepEqual([hers.status, hers.body.paint.state], [200, "pending"], JSON.stringify(hers.body));
+  await paintSettled(t.runId, "player");
+  const me = await base("me");
+  assert.ok(me.art?.state === "ready" && !me.url?.startsWith(mine), "her new portrait is her base look");
+
+  // A repaint that does not finish keeps the portrait it had, and the card offers Repaint again with the reason.
+  t.failNext();
+  assert.equal((await t.setup("POST", "/runs/:run/art/paint", { target: standardLookTarget(KAI) })).status, 200);
+  await paintSettled(t.runId, `li:${KAI}`);
+  const failed = await base(KAI);
+  assert.deepEqual([failed.art?.state, standardRepaint(failed, true)], ["failed", "retry"]);
+  assert.ok(failed.url?.startsWith(portrait), "the portrait it had stays");
+});
+
 test("Repaint expressions answers pending and its faces paint on; the run view says painting, then failed or nothing", async (context) => {
   const t = await castWorld("r-bgpaint2-aaaaaa", 1);
   context.after(() => (t.release(), t.art.dispose()));
@@ -1686,4 +1676,69 @@ test("Repaint expressions the kit ends before it starts (the look cannot be read
   await paintSettled(t.runId, `faces:${KAI}`);
   const landed = await t.viewOf();
   assert.deepEqual([landed.facesPaint, t.paid.length], [undefined, FACES.length]);
+});
+
+/**
+ * A 7×6 RGBA PNG whose rows use all five PNG filters, with see-through, half-see-through and opaque pixels: pixel (x, y)
+ * is ((40x + 7) % 256, (30y + 11) % 256, (13xy + 5) % 256) at the alpha SEE_THROUGH_ALPHA gives.
+ */
+const SEE_THROUGH_PNG =
+  "iVBORw0KGgoAAAANSUhEUgAAAAcAAAAGCAYAAAAPDoR2AAAAj0lEQVR4nGNg52b9rw/E4dysDPXcrA3LgfR5IP87N6sCI7smK4MGAy8IO0CxBxCbg8SYGOQY/jPI8QKx1AEGOXUGBjkTCwY5RyDtp8jM4sTcKMIvBcSKDiL86goi/HodIvwmMiL81gUsYJ1AIxgYpBgZGNQdGBiAOhlMgGImiiBjGYHGArGUA9TYE1Bj7wMA8Jsa+y/tqpIAAAAASUVORK5CYII=";
+const SEE_THROUGH_ALPHA = (x: number, y: number) =>
+  y % 2 ? [0, 0, 64, 128, 200, 255, 255][x]! : [255, 255, 0, 128, 0, 255, 32][x]!;
+
+/** The pixels of an 8-bit RGB PNG whose rows are unfiltered, as on-matte.ts writes them; null for any other PNG. */
+function rgbPixels(dataUrl: string) {
+  const png = Buffer.from(dataUrl.replace(/^data:image\/png;base64,/, ""), "base64");
+  if (png[24] !== 8 || png[25] !== 2) return null;
+  const width = png.readUInt32BE(16);
+  const height = png.readUInt32BE(20);
+  const idat = png.indexOf("IDAT");
+  const raw = inflateSync(png.subarray(idat + 4, idat + 4 + png.readUInt32BE(idat - 4)));
+  const at = (x: number, y: number) => [...raw.subarray(y * (width * 3 + 1) + 1 + x * 3).subarray(0, 3)];
+  return { width, height, at, filters: Array.from({ length: height }, (_, y) => raw[y * (width * 3 + 1)]) };
+}
+
+test("#2669: a see-through look's faces are painted from it laid on its matte, so their cut-outs clear a flat backdrop", async (context) => {
+  // GPT Image 2.5 returned a Wardrobe look already cut out, the dark backdrop it painted kept under its clear pixels.
+  // Sent as it was, the edit painted each face on that backdrop and the cut-out took black for the matte.
+  const t = await castWorld("r-seethru1-aaaaaa", 0);
+  context.after(() => (t.release(), t.art.dispose()));
+  t.images.cardAvatarImage = async () => ({ mime: "image/png", base64: SEE_THROUGH_PNG });
+  assert.equal((await t.setup("POST", "/runs/:run/art/expressions", { li: KAI })).status, 200);
+  await paintSettled(t.runId, `faces:${KAI}`);
+  assert.equal(t.paid.length, FACES.length, "five faces");
+  const kai = await t.kai();
+  const matte = [0, 2, 4].map((at) => parseInt(lookMatteHex(kai.outfitLine, kai.identityLine).slice(at, at + 2), 16));
+  for (const call of t.paid) {
+    const sent = rgbPixels(String((call.request as { referenceImages?: string[] }).referenceImages?.[0]));
+    assert.ok(sent, "an opaque RGB reference");
+    assert.deepEqual([sent.width, sent.height], [7, 6]);
+    for (let y = 0; y < 6; y++) {
+      for (let x = 0; x < 7; x++) {
+        const alpha = SEE_THROUGH_ALPHA(x, y) / 255;
+        const colour = [(40 * x + 7) % 256, (30 * y + 11) % 256, (13 * x * y + 5) % 256];
+        const expected = colour.map((value, c) => Math.round(value * alpha + matte[c]! * (1 - alpha)));
+        assert.deepEqual(sent.at(x, y), expected, `pixel ${x},${y}: the look over its matte`);
+      }
+    }
+  }
+
+  // NovelAI V5 drawing real alpha (#2654) asks for a see-through face, and keeps its reference see-through.
+  t.paid.length = 0;
+  Object.assign(t.images, { novelAi: async () => true, transparencyTags: async () => true });
+  await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({
+    ...unit,
+    expressions: {},
+  }));
+  assert.equal((await t.setup("POST", "/runs/:run/art/expressions", { li: KAI })).status, 200);
+  await paintSettled(t.runId, `faces:${KAI}`);
+  assert.ok(t.paid.length > 0, "faces painted on NovelAI too");
+  for (const call of t.paid) {
+    assert.equal(
+      (call.request as { referenceImages?: string[] }).referenceImages?.[0],
+      `data:image/png;base64,${SEE_THROUGH_PNG}`,
+      "the see-through look as it is",
+    );
+  }
 });
