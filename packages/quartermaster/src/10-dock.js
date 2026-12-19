@@ -812,6 +812,8 @@ QM.dock = {
       QM.state.stopPolling();
     }
     this._syncToggles();
+    // Opened by another package on its own sheet: hand the views back to the chat.
+    if (QM.hostSheet) QM.releaseHostSheet();
   },
 
   _syncToggles() {
@@ -1073,6 +1075,7 @@ QM.dock = {
       flexShrink: "0",
     });
     const title = document.createElement("span");
+    title.id = "qm-dock-title";
     title.textContent = "Quartermaster";
     const closeButton = QM.button("×", { bg: QM_COLOR_DANGER, fg: QM_COLOR_DANGER_FG });
     closeButton.setAttribute("aria-label", "Close Quartermaster");

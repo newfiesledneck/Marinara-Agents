@@ -60,6 +60,18 @@ async function qmRequest(path, options) {
 QM.listItems = (chatId, ownerId) =>
   qmRequest(`/inventory/${encodeURIComponent(chatId)}/${encodeURIComponent(ownerId)}`, { method: "GET" });
 
+// For another package's sheet only: who it is about (see the README).
+QM.setSheetOwner = (scope, ownerId, owner) =>
+  qmRequest(`/inventory/${encodeURIComponent(scope)}/${encodeURIComponent(ownerId)}/owner`, {
+    method: "PATCH",
+    body: JSON.stringify(owner),
+  });
+
+// A chat using another package's sheet (server.mjs, "Linked chats").
+QM.linkChat = (chatId, scope, ownerId) =>
+  qmRequest(`/links/${encodeURIComponent(chatId)}`, { method: "POST", body: JSON.stringify({ scope, ownerId }) });
+QM.unlinkChat = (chatId) => qmRequest(`/links/${encodeURIComponent(chatId)}`, { method: "DELETE" });
+
 QM.addItem = (chatId, ownerId, item) =>
   qmRequest(`/inventory/${encodeURIComponent(chatId)}/${encodeURIComponent(ownerId)}/items`, {
     method: "POST",
