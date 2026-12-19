@@ -14,8 +14,8 @@
     ]
   },
   "3d-avatar-maker": {
-    "branch": "feat/3d-avatar-maker",
-    "commit": "936774652c822c8bcba30a8c51f4c7451c4e1662",
+    "branch": "3D-Avatar-Maker",
+    "commit": "a7082031b6cc1a008eb0089a3891d61e9fd8470b",
     "ids": [
       "3d-avatar-maker",
       "3d-avatar-maker-wardrobe-clothes",
