@@ -1176,6 +1176,24 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.86.0",
+          "date": "2026-12-19",
+          "notes": "- Choose No one to lead a main chapter yourself. Explore alone, meet someone new or run into a love interest the arc has plans for. A chapter like this can end with a riddle or an important choice. It skips Confrontations and Closers.\n- Each scene you finish in these chapters pays 50 Starlight instead of 30. You still earn 160 for finishing the chapter. Love interests' affection stays the same.",
+          "highlight": true
+        },
+        {
+          "version": "0.85.0",
+          "date": "2026-12-19",
+          "notes": "- Open Settings → Memories to see what each love interest remembers. Add a note, correct an entry or pin a memory to give it priority.\n- Hearth draws a recap of each finished arc from its chapter summaries. Another lead can recall public events. When a matching summary is too long, the story can use the relevant passage.\n- Memory size limits the combined story memory in each prompt. Pinned notes and scenes from the previous chapter count toward it. A smaller setting applies to the next scene, even while the story is being condensed.",
+          "highlight": true
+        },
+        {
+          "version": "0.84.0",
+          "date": "2026-12-19",
+          "notes": "- Each love interest waits at level 3, 5, 7, 8 or 10 until you finish their route chapter. You keep earning affection from games and chapters, even with a full meter. When you finish the last scene, those points count toward the next levels, up to the next unplayed route chapter.",
+          "highlight": true
+        },
+        {
           "version": "0.83.5",
           "date": "2026-12-19",
           "notes": "- Export Bibles saves the cast file again in Safari and Chrome. (#3017)",
@@ -1276,24 +1294,6 @@
           "date": "2026-12-15",
           "notes": "- Nothing changes in play. Otome Hearth's server now makes its random ids and picks with the web's standard random numbers instead of Node's own, a step toward running without Node. (#2854)",
           "highlight": false
-        },
-        {
-          "version": "0.76.5",
-          "date": "2026-12-15",
-          "notes": "- Nothing changes in play. Otome Hearth's code was tidied: it shares one value check with other packages, keeps one copy of each error it sends, and drops code nothing used. (#2842)",
-          "highlight": false
-        },
-        {
-          "version": "0.76.4",
-          "date": "2026-12-15",
-          "notes": "- Accepting a friend's invitation to hang out in Messages no longer reloads the page on an iPhone in a story that has been to many places. The invitation opens Plan a hangout with \"they choose\" already picked. That card's glow, together with the shadow under each of the story's place icons, made the iPhone give every one of the story's places its own graphics layer, and a card lifting under your finger did the same for a moment. The story's place icons no longer cast that shadow, and a card now lifts without the cost. Picking \"they choose\" yourself in Plan a hangout from the Album had the same problem and is fixed too.",
-          "highlight": true
-        },
-        {
-          "version": "0.76.3",
-          "date": "2026-12-14",
-          "notes": "- Plan a hangout no longer reloads the page on an iPhone in a story that has been to many places. Each of the story's own places in its Where list drew its icon on blurred glass, and every blur took graphics memory: a story with 400 places ran out. Those icons now sit on a solid circle. Photo Shoot's list of places gets the same fix.",
-          "highlight": true
         }
       ]
     },
@@ -1450,6 +1450,12 @@
     "relationship-tracker": {
       "versions": [
         {
+          "version": "0.9.1",
+          "date": "2026-12-19",
+          "notes": "- On phones, opening the keyboard could close it again before you could type. The tracker now keeps the field in focus and preserves your draft when the keyboard opens.",
+          "highlight": false
+        },
+        {
           "version": "0.9.0",
           "date": "2026-12-17",
           "notes": "- On Marinara 2.5.3 and later, the panel's dropdowns, its two lock checkboxes and its loading spinners are Marinara's own. A dropdown opens Marinara's picker, which is a sheet on phones.\n- On phones, the Relationship Tracker button opens the web in Marinara's own dialog on Marinara 2.5.1 and later. Close it with its close button, Escape or a tap outside. Marinara's pickers now work inside it.\n- Saved relationships, perceptions, locks and settings don't change. Older versions of Marinara keep the previous controls and sheet.",
@@ -1525,6 +1531,12 @@
     },
     "ruleset-2e-remaster-orc": {
       "versions": [
+        {
+          "version": "0.7.0",
+          "date": "2026-12-18",
+          "notes": "- Spells cast in fights: 59 cantrips, focus spells and spells of ranks 1 to 5, with spell attacks, saves, slots, Focus Points and heightening. The rest stay text.\n- Casting is 5e style: cantrips and spells ticked Prepared, from any slot of their rank or higher. A Prepared spells step ticks them; a bard's repertoire comes in ticked.\n- Invented opponents never cast spells. Healing brings a character at 0 Hit Points back.\n- A warden ranger's spells use Wisdom and rise in rank at 9th and 17th.\n- For the Game Master: give every opponent a creature type, and run what MODELING.md leaves out.\n- Sheets made before 0.7.0: focus spells come in ticked; tick the rest at Prepared spells. A bard's old picks drop when the builder reopens; pick them again at Spell repertoire. A warden ranger takes a warden spell off in the builder and picks it again before casting, which sets Wisdom and the spell rank.",
+          "highlight": true
+        },
         {
           "version": "0.6.0",
           "date": "2026-12-17",
@@ -1996,6 +2008,12 @@
     "wanderworld": {
       "versions": [
         {
+          "version": "0.7.65",
+          "date": "2026-12-18",
+          "notes": "- No change to the game: it's rebuilt on the current packages repository, and its code is now checked by the repository's newer lint rules.",
+          "highlight": false
+        },
+        {
           "version": "0.7.64",
           "date": "2026-11-28",
           "notes": "- No change to the game: two lines of the server part are wrapped to the repository's code style, so its format check passes again.",
@@ -2107,12 +2125,6 @@
           "version": "0.7.46",
           "date": "2026-11-20",
           "notes": "- Fights: creatures flee less (only when badly hurt, and undead, oozes and constructs never), a fleeing one can be chased and struck until it gets away, and one that comes back rejoins a turn-based fight once, with no more repeated \"joins the fight\".\n- Saving reaches the Engine while you play, worlds made on another device no longer vanish from Load world, and outfits chosen by hand are kept. Rules fixes: heavy armour ignores Dexterity, a critical hit doubles only the dice, Multiattack uses each attack's own numbers.\n- Settings → Display → Creature detail distance: creatures further off are drawn with fewer triangles from the same model.",
-          "highlight": false
-        },
-        {
-          "version": "0.7.45",
-          "date": "2026-11-20",
-          "notes": "- The built-in body gets MakeHuman's CC0 skins: young, middle-aged and old, each Caucasian, African or Asian, with an Age choice that also ages the face and body (adults only). Or keep a skin colour of your own.\n- Nine eye pictures besides the eye colour tint, and twelve eyebrow and four eyelash styles in the Look card. Townsfolk get varied ages, skins, brows and lashes, and lore words like \"old\" or \"middle-aged\" shape them.",
           "highlight": false
         }
       ]

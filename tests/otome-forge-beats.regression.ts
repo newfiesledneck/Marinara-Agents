@@ -1693,6 +1693,59 @@ test("#2458: a friend who speaks in a main chapter earns 50 friendship once it i
   assert.deepEqual(again.body.grants, [], "paid once");
 });
 
+test("a solo chapter remembers a guest's grievance without moving affection and can end on a riddle alone", async () => {
+  const t = await storyWorld({
+    runKey: "r-solo-aaaaaa",
+    lis: { [KAI]: { points: 90 } },
+    replies: router((i) =>
+      i === 0
+        ? twoChoices()
+        : beatReply({
+            segments: [{ speaker: "", text: "The last lamp goes dark." }],
+            riddle: { question: "Which light went out first?", answer: "North" },
+          }),
+    ),
+  });
+  const chapter: Chapter = {
+    key: "main-1",
+    kind: "main",
+    number: 1,
+    lead: "",
+    title: "The Lantern Trail",
+    tags: [],
+    summary: "",
+    nodes: [
+      // Even a stale side-with marker cannot force affection changes.
+      { i: 0, kind: "beat", guide: "Ask about the lamps.", cast: [KAI, MIR], sideWith: true },
+      { i: 1, kind: "beat", guide: "Trace the failing lights alone.", cast: [], riddle: true },
+    ],
+    ledger: { relationship: [], conflict: [], offscreen: [] },
+    plannedAt: "2026-12-19T12:00:00.000Z",
+    connectionId: "conn-text",
+  };
+  await t.store.mutateDoc(runDocTarget("chapter", chapterId(t.runId, chapter.key)), normalizeChapter, () => chapter);
+  const first = await t.call("POST", beatPath, {}, node(0));
+  assert.equal(first.status, 200, JSON.stringify(first.body));
+  const choose = (choice: string, option: string) => t.call("POST", `${beatPath}/choose`, { choice, option }, node(0));
+  const mocked = await choose("choice-2", "option-2");
+  assert.deepEqual(mocked.body.rememberedBy, [KAI]);
+  assert.deepEqual(mocked.body.affection, []);
+  assert.equal((await choose("choice-1", "option-1")).status, 200);
+  const read = (i: number) => t.call("POST", `${beatPath}/read`, { segment: 99 }, node(i));
+  assert.deepEqual((await read(0)).body.grants, [{ source: "beat", starlight: 50 }]);
+  const last = await t.call("POST", beatPath, {}, node(1));
+  assert.equal(last.status, 200, JSON.stringify(last.body));
+  assert.equal(last.body.beat.choices[0].id, RIDDLE_CHOICE);
+  const answer = { choice: RIDDLE_CHOICE, option: OWN_OPTION, own: { kind: "action", text: "North" } };
+  assert.equal((await t.call("POST", `${beatPath}/choose`, answer, node(1))).status, 200);
+  assert.deepEqual((await read(1)).body.grants, [
+    { source: "beat", starlight: 50 },
+    { source: "chapter", starlight: 160 },
+  ]);
+  const kai = (await t.state()).lis[KAI]!;
+  assert.deepEqual([kai.points, kai.trust, kai.grievances.length], [90, 1, 1]);
+});
+
 test("reading the last node completes the chapter once: Starlight, Lead and Foil affection, ledger, lastLead", async () => {
   const t = await plannedWorld("r-done-aaaaaa");
   const reads = await readThrough(t, 0, 6);
@@ -3380,7 +3433,7 @@ test("the previous chapter in full is the last of the storyline the prompt conti
     full("[Chapter 2] Night 2", "NIGHT-TWO: the bell rings."),
   ]);
 
-  // Every chapter goes in whole, however long: only the fit to the connection may leave one out.
+  // A chapter can still go in whole when the player has room for it.
   const long = Array.from({ length: 140 }, (_, n) =>
     Array.from({ length: 100 }, (_, w) => `lamp${(n + w) % 89}`).join(" "),
   );
@@ -3390,6 +3443,10 @@ test("the previous chapter in full is the last of the storyline the prompt conti
     ["LONG-WATCH-START", ...long, "LONG-WATCH-END"],
     "2026-10-28T13:00:00.000Z",
   );
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    memoryTokens: 30_000,
+  }));
   const after = await recall({ job: "structured", cast: [KAI], continues: "main" });
   assert.ok(estimateTextTokens(after.text) > 14_000, "a long chapter");
   assert.ok(after.text.includes("LONG-WATCH-START") && after.text.includes("LONG-WATCH-END"), "kept whole");
@@ -3465,26 +3522,18 @@ test("with memory ready, recent canon is GF's: only older chapter summaries may 
       "the timeline holds Night 1",
     );
     assert.ok(!overviewOf(context.text).includes("Night 2"), "and Night 1 alone");
-    for (const block of [
-      "# Recent canon summary: [Chapter 2] Night 2\nSUMMARY: NIGHT-TWO",
-      "# Recent canon summary: [Chapter 3] Night 3\nSUMMARY: NIGHT-THREE",
-      "# Recent canon summary: [Chapter 4] Night 4\nSUMMARY: NIGHT-FOUR",
-      "# Recent canon summary: [Chapter 5] Night 5\nSUMMARY: NIGHT-FIVE",
-      `# Recent canon summary: ${placed("Between chapters 5 and 6", KAI_DATE)}\nSUMMARY: KAI-DATE`,
-      "# Previous chapter in full: [Chapter 6] Night 6\n\nNIGHT-SIX: dawn.",
-    ]) {
-      assert.ok(context.text.includes(block), `${block}\n---\n${context.text}`);
-    }
-    assert.ok(!context.text.includes("# Recalled memory"), "his date is recent canon, so it is no recall too");
-    // Night 5 is the newest chapter summary though his date is newer, and the date is a Character Story: both stay.
-    assert.deepEqual(
-      context.optional.map((block) => block.split("\n")[0]),
-      [
-        "# Recent canon summary: [Chapter 2] Night 2",
-        "# Recent canon summary: [Chapter 3] Night 3",
-        "# Recent canon summary: [Chapter 4] Night 4",
-      ],
+    // Upkeep failing does not let the backlog push the prompt past the player's size.
+    assert.ok(estimateTextTokens(context.text) <= 20_000);
+    for (const n of [2, 3, 4]) assert.ok(!context.text.includes("Night " + n), "older summaries give way first");
+    assert.ok(context.text.includes("# Recent canon summary: [Chapter 5] Night 5\nSUMMARY: NIGHT-FIVE"));
+    assert.ok(
+      context.text.includes(
+        `# Recent canon summary: ${placed("Between chapters 5 and 6", KAI_DATE)}\nSUMMARY: KAI-DATE`,
+      ),
     );
+    assert.ok(context.text.includes("# Previous chapter in full: [Chapter 6] Night 6\n\nNIGHT-SIX: dawn."));
+    assert.ok(!context.text.includes("# Recalled memory"), "his date is recent canon, so it is no recall too");
+    assert.deepEqual(context.optional, [], "the fitter has already removed all three older summaries");
   } finally {
     memory.dispose();
   }
@@ -4698,6 +4747,10 @@ test("a cached story context is what every call of its chapter may know, whateve
   );
   const unrecalled = (cast: string[]) =>
     recallText({ store: t.store }, t.runId, { job: "narration", cast, continues: "main", cached: {} });
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    memoryTokens: 30_000,
+  }));
   const kaiStory = await unrecalled([KAI]);
   const mirStory = await unrecalled([MIR]);
   assert.equal(mirStory.text, kaiStory.text);
@@ -5467,11 +5520,13 @@ test("#2614: a size lowered mid-chapter reaches its next scene after the upkeep,
   withinSize(opened, 20_000);
   assert.ok(estimateTextTokens(opened.story) > 6_500 && estimateTextTokens(opened.pool) > 2_500, "past 10k's parts");
   const ids = (await t.chapter()).memories!;
-  // While the upkeep waits, the chapter keeps its own.
+  // Even while upkeep waits, the saved context and pool must fit on the very next call.
   t.hold();
   await t.resize(10_000);
-  assert.deepEqual(await t.scene(1), opened);
-  assert.deepEqual((await t.chapter()).memories, ids);
+  const pending = await t.scene(1);
+  assert.ok(estimateTextTokens(pending.story + "\n\n" + pending.pool) <= 10_000);
+  assert.ok(pending.pool.includes("CHAT-10"), "the latest private conversation still fits");
+  assert.deepEqual((await t.chapter()).memories, ids, "fitting the prompt does not erase the saved pool");
   t.release();
   assert.equal(await t.settled(), "ready");
   const lowered = await t.scene(2);
@@ -5550,7 +5605,7 @@ test("#2614: at an unchanged or a raised size, or saved before #2614, a chapter'
 });
 
 test("a chapter whose story context is longer than 200,000 characters keeps it too", async () => {
-  // recallText caps nothing (the fitter trims what is sent), so the stored context must not have a length the read
+  // A legacy save may have a very large context. The stored context must not have a length the read
   // rejects: a dropped one reads as never saved and every scene goes back to the live story (#2262).
   const t = await storyWorld({ runKey: "r-longctx-aaaaaa", replies: router() });
   const planned = await t.call("POST", "/runs/:run/chapters/next", { lead: KAI });
@@ -5601,6 +5656,10 @@ test("a scene that must shed some of the story sheds the chapter's own context, 
       Array.from({ length: 100 }, (__, w) => `${tag.toLowerCase()}${(n + w) % 89}`).join(" "),
     ),
   ];
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    memoryTokens: 30_000,
+  }));
   const titles = ["Night 1", "Night 2", "Night 3", "Night 4"];
   for (const [n, tag] of ["NIGHTONE", "NIGHTTWO", "NIGHTTHREE"].entries()) {
     await completeChapter(

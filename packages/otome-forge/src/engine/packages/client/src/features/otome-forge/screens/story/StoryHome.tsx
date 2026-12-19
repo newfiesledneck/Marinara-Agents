@@ -2,8 +2,8 @@
 // which plans or opens the repair chapter), the open stories (every story open to play, one under another,
 // each with Continue: the chapter being read, and what Wish, the Wardrobe, the Album and Messages opened, a date and a
 // friend's hangout too; an older server's one chapter being read), the next main chapter ("Who walks with
-// you this chapter?": the server offers two Leads, the one least recently with her and the one with the ripest
-// conflict; the planner adds a Foil), each love interest's route (his next free chapter, open from an affection level
+// you this chapter?": pick a love interest, or No one to lead it yourself), each love interest's route (his next
+// free chapter, open from an affection level
 // and shut while a rupture is open, with his side of a big moment waiting under it: #2155), each one's affection (past
 // level 10, prestige and the extra story it unlocks: #2025), and every chapter so far as a path of its scenes.
 // #2156: a rupture he holds is his grievance with her: the banner and his route say how much space he still needs
@@ -27,6 +27,7 @@ import {
   BookOpen,
   CalendarHeart,
   Check,
+  Compass,
   Eye,
   Feather,
   Heart,
@@ -37,6 +38,7 @@ import {
   Phone,
   Repeat,
   RotateCcw,
+  Sparkle,
   Sparkles,
   Star,
   Swords,
@@ -71,12 +73,21 @@ import type {
   StoryPlanView,
   StoryView,
 } from "../../shared/api-types";
-import { hisSideLiOf, stageRow, type HisSideEntry, type StageName } from "../../shared/arcs";
+import {
+  SOLO_PLAN_TARGET,
+  hisSideLiOf,
+  isSoloMain,
+  routeLevelCap,
+  stageRow,
+  type HisSideEntry,
+  type StageName,
+} from "../../shared/arcs";
 import {
   BOND_MAX_LEVEL,
   GRIEVANCE_CLEARED_AFFECTION,
   MAX_LEVEL,
   PRESTIGE_POINTS_PER_STORY,
+  STARLIGHT_EARNINGS,
 } from "../../shared/economy";
 import { BOND_RANKS, bondStepOf } from "../../shared/bond";
 import { QUIZ_SCALE } from "../../shared/quiz";
@@ -311,12 +322,7 @@ export function StoryHome({ runKey, view, onOpenChapter, onOpenDate }: StoryHome
             <>
               <div className="of-planning" role="status">
                 <Heart className="of-pulse" size={22} strokeWidth={1.6} fill="currentColor" aria-hidden="true" />
-                <p className="of-body">
-                  {t("ui.otomeForge.story.planning", {
-                    number: next.number,
-                    name: view.lis.find((li) => li.id === chapterPlan.planning)?.name ?? "",
-                  })}
-                </p>
+                <p className="of-body">{chapterPlanningText(t, view, next.number, chapterPlan.planning)}</p>
                 <p className="of-hint">{t("ui.otomeForge.story.planningLeave")}</p>
               </div>
               <button
@@ -559,6 +565,7 @@ function eyebrow(
     people,
   );
   const kind = source ?? t(key, values);
+  if (isSoloMain(entry)) return t("ui.otomeForge.story.youLead", { chapter: kind });
   return lead ? t("ui.otomeForge.story.withLead", { chapter: kind, name: lead.name }) : kind;
 }
 
@@ -650,6 +657,7 @@ function Affection({
           // read (rank 11 is the first inner heart), so the row shows both ladders at a glance.
           const level = Math.max(1, Math.min(BOND_MAX_LEVEL, li.level));
           const outer = Math.min(MAX_LEVEL, level);
+          const waitsForRoute = level === routeLevelCap(li.stage);
           const bond = li.bond;
           const inner = bond ? Math.max(0, Math.min(BOND_RANKS.length, bond.level - MAX_LEVEL)) : 0;
           return (
@@ -720,21 +728,15 @@ function Affection({
                   aria-valuemin={0}
                   aria-valuemax={li.affectionProgress.required}
                   aria-valuenow={li.affectionProgress.current}
-                  aria-valuetext={
-                    // The server reports a finished ladder as a full meter (600 of 600 at level 10 with the gate shut,
-                    // 1,100 of 1,100 at the last rank); level 10 with his finale read is 0 of 650 toward rank 11.
-                    // A full bar with bond ranks open is not the end: the rank is reached and its story waits, so nine
-                    // ranks can remain behind a meter that reads as finished (#2254).
-                    li.affectionProgress.current >= li.affectionProgress.required && !li.bond
-                      ? t("ui.otomeForge.story.affectionProgressMax")
-                      : t("ui.otomeForge.story.affectionProgressValue", li.affectionProgress)
-                  }
+                  aria-valuetext={t("ui.otomeForge.story.affectionProgressValue", li.affectionProgress)}
                 >
                   {t("ui.otomeForge.story.affectionProgressCount", li.affectionProgress)}
                 </span>
               ) : null}
               {held.has(li.id) ? (
                 <span className="of-affection-paused">{t("ui.otomeForge.story.affectionPaused")}</span>
+              ) : waitsForRoute ? (
+                <span className="of-affection-paused">{t("ui.otomeForge.story.affectionWaiting")}</span>
               ) : null}
               {li.bond && bondStories.some((entry) => entry.li === li.id) ? (
                 <button
@@ -899,6 +901,11 @@ function ChapterList({
   );
 }
 
+function chapterPlanningText(t: ReturnType<typeof useTranslation>["t"], view: RunView, number: number, target: string) {
+  if (target === SOLO_PLAN_TARGET) return t("ui.otomeForge.story.planningSolo", { number });
+  return t("ui.otomeForge.story.planning", { number, name: view.lis.find((li) => li.id === target)?.name ?? "" });
+}
+
 interface LeadDialogProps {
   runKey: string;
   view: RunView;
@@ -920,6 +927,7 @@ interface LeadDialogProps {
  */
 function LeadDialog({ runKey, view, held, next, opensArc, planned, onClose, onPlanned }: LeadDialogProps) {
   const { t } = useTranslation();
+  const soloId = useId();
   const actionRef = useRef<HTMLButtonElement>(null);
   const { planning, failed, stopped, cancel } = planned;
   useDialogFocus(actionRef, planning, failed);
@@ -935,12 +943,13 @@ function LeadDialog({ runKey, view, held, next, opensArc, planned, onClose, onPl
     return li ? [{ li, reason: candidate.reason }] : [];
   });
 
-  const plan = async (li: string) => {
-    const answer = await planned.plan<{ chapter: ChapterView }>(li, "/chapters/next", { lead: li });
+  const plan = async (target: string) => {
+    const answer = await planned.plan<{ chapter: ChapterView }>(target, "/chapters/next", {
+      lead: target === SOLO_PLAN_TARGET ? null : target,
+    });
     if (answer && open.current) onPlanned(answer.chapter.key);
   };
 
-  const planningLi = view.lis.find((li) => li.id === planning) ?? null;
   const costNote = opensArc ? "ui.otomeForge.story.planArcCostNote" : "ui.otomeForge.story.planCostNote";
   return (
     <Dialog
@@ -975,9 +984,7 @@ function LeadDialog({ runKey, view, held, next, opensArc, planned, onClose, onPl
         <>
           <div className="of-planning" role="status">
             <Heart className="of-pulse" size={28} strokeWidth={1.6} fill="currentColor" aria-hidden="true" />
-            <p className="of-body">
-              {t("ui.otomeForge.story.planning", { number: next.number, name: planningLi?.name ?? "" })}
-            </p>
+            <p className="of-body">{chapterPlanningText(t, view, next.number, planning)}</p>
             <p className="of-hint">{t("ui.otomeForge.story.planningHint")}</p>
             <p className="of-hint">{t("ui.otomeForge.story.planningLeave")}</p>
           </div>
@@ -1012,6 +1019,27 @@ function LeadDialog({ runKey, view, held, next, opensArc, planned, onClose, onPl
               );
             })}
           </ul>
+          <button
+            type="button"
+            className="of-choice of-glass of-panel--center"
+            aria-labelledby={soloId}
+            aria-describedby={`${soloId}-hint ${soloId}-reward`}
+            onClick={() => void plan(SOLO_PLAN_TARGET)}
+          >
+            <span className="of-choice-head">
+              <Compass size={18} strokeWidth={1.8} aria-hidden="true" />
+              <span className="of-choice-title" id={soloId}>
+                {t("ui.otomeForge.story.noLead")}
+              </span>
+            </span>
+            <span className="of-choice-text" id={`${soloId}-hint`}>
+              {t("ui.otomeForge.story.noLeadHint")}
+            </span>
+            <span className="of-cost" id={`${soloId}-reward`}>
+              <Sparkle size={14} strokeWidth={1.6} fill="currentColor" aria-hidden="true" />
+              {t("ui.otomeForge.story.noLeadReward", { starlight: STARLIGHT_EARNINGS.soloBeat })}
+            </span>
+          </button>
           {view.lis
             .filter((li) => held.has(li.id) && !candidates.some((candidate) => candidate.li.id === li.id))
             .map((li) => (

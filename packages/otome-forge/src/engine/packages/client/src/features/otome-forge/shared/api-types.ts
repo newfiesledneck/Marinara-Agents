@@ -1182,7 +1182,16 @@ export interface Ledgers {
    * (S/memory/memory.ts): `id` p1, p2, … given by code and never reused, `key` the chapter it was made in and
    * `chapter` the main chapter number "since chapter N" names, as a conflict's. A state saved before it reads [].
    */
-  promises: Array<{ id: string; li: LiId; line: string; key: string; chapter: number; status: PromiseStatus }>;
+  promises: Array<{
+    id: string;
+    li: LiId;
+    line: string;
+    key: string;
+    chapter: number;
+    status: PromiseStatus;
+    /** A private correction or pin in Memories, discarded once the promise closes. */
+    journal?: { text: string; pinned: boolean };
+  }>;
 }
 
 /** #2673: a recorded promise or plan, open until a later chapter's summary says it was kept or broken. */
@@ -1220,6 +1229,8 @@ export interface AlbumCg {
 
 /** `${R}:state`. Later milestones add fields with defaults. */
 export interface RunState {
+  /** Player memories and changes to inferred memories. Empty text hides the original entry. */
+  relationshipEdits?: RelationshipMemory[];
   version: 1;
   wallet: { starlight: number };
   lis: Record<LiId, LiState>;
@@ -1410,6 +1421,7 @@ export interface Chapter {
   stage?: number;
   /** A repair chapter: the rupture grievance its last node resolves (hidden from the client). */
   grievance?: string;
+  /** Empty for chapters without a love interest as lead, including a main chapter led by the protagonist. */
   lead: LiId;
   foil?: LiId;
   /** The story arc this main chapter belongs to (#1983); absent before arcs existed. */
@@ -1489,6 +1501,8 @@ export interface Chapter {
    * tenth of the memory size recalled by meaning.
    */
   recalled?: string[];
+  /** Public-only selections stay outside recalled. A piece index applies only to the same summary. */
+  recallPieces?: Array<{ key: string; index?: number; fingerprint?: string; excerpt?: boolean; publicOnly?: boolean }>;
   /**
    * The chapter's story context (S/prompts.ts storyContext's `memory`), saved by its plan or its first scene and
    * sent by every scene of the chapter (hidden from the client). Background memory upkeep can finish mid-chapter, and
@@ -1811,6 +1825,7 @@ export type ChapterView = Omit<
   | "gift"
   | "hisSide"
   | "recalled"
+  | "recallPieces"
   | "memories"
   | "cards"
   | "cardsNotebooks"
@@ -1944,8 +1959,8 @@ export interface StoryArc {
   /** The first and last main chapters it covers (absolute, never renumbered). */
   from: number;
   endsAt: number;
-  /** One short purpose per chapter, in play order. */
-  plan: Array<{ n: number; purpose: string }>;
+  /** One short purpose per chapter, with any love interests the arc requires on the page. */
+  plan: Array<{ n: number; purpose: string; appearances?: LiId[] }>;
   /** How it ends, the big event its last chapter carries. */
   endsWith: { n: number; what: string } | null;
   /** What of the mystery is revealed, and in which chapter. */
@@ -2036,7 +2051,7 @@ export interface StoryView {
 
 /**
  * #2982: an arc's or main chapter's plan (POST /arcs, POST /chapters/next): the way on (`target` of an arc) or the Lead
- * (of a chapter), the arc's or chapter's number, and once it failed, the route's answer.
+ * (of a chapter, SOLO_PLAN_TARGET for "No one"), the arc's or chapter's number and, on failure, the route's answer.
  */
 export type StoryPlanView = { kind: "arc" | "chapter"; target: string; number: number } & (
   { state: "planning" } | { state: "failed"; status: number; body: OtomeErrorBody }
@@ -2129,6 +2144,22 @@ export interface WhoSaidWhatView {
   lines: Array<{ li: LiId; text: string }>;
 }
 
+/** GET and POST /runs/:run/memory/relationships return these private memories for the story's love interests. */
+export interface RelationshipMemory {
+  id: string;
+  li: LiId;
+  text: string;
+  pinned: boolean;
+  kind?: "preference" | "promise";
+  /** The chapter key, if this memory came from a chapter. */
+  source?: string;
+  sourceTitle?: string;
+  sourceNumber?: number;
+}
+
+export type RelationshipMemoryEdit =
+  { li: LiId; id?: string; text: string; pinned: boolean } | { li: LiId; id: string; remove: true };
+
 /**
  * GET /runs/:run/memory/status and POST .../memory/retry → {status}: the kit's story memory status. `error` is a failed
  * summary, which waits for Retry (S/memory/memory.ts).
@@ -2217,7 +2248,7 @@ export interface RunLiView {
   cut?: string[];
   /** His bible has its intimacy block (#1936): only that it exists, never its text. */
   intimacy?: true;
-  /** 1–20: affection alone to 10, then the bond ranks after his finale. */
+  /** 1–20: route chapters gate levels through 10, then bond stories gate the higher ranks. */
   level: number;
   /** Current-level progress only; optional while a pre-update run view remains cached. */
   affectionProgress?: { current: number; required: number };
