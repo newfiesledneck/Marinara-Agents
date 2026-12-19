@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: costumes (#2583): the Shop's four costumes and everyone's Underwear as wardrobe items
-// ──────────────────────────────────────────────
 // A costume is a look item no banner writes (SH/costumes.ts: its ids, price and wire shapes), one per costume and
 // person: `costume-<costume>-<owner>`, the owner a love interest's id or `me`. Owning it is its id in
 // `state.owned.items` (with `owned.at` and `owned.unseen`, as a pull adds them), nothing else.
@@ -39,7 +37,7 @@ import { levelOf } from "../../../../../client/src/features/otome-forge/shared/e
 import type { Item, ItemLook } from "../../../../../client/src/features/otome-forge/shared/wish.js";
 import { updateIfChanged } from "../art/paint.js";
 import { generateJson, readOrGenerate, type GenerationDeps } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { notFound, locked } from "../http.js";
 import { itemId, runDocTarget, stateId } from "../ids.js";
 import { costumeMessages } from "../prompts.js";
 import { normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
@@ -54,7 +52,6 @@ export interface CostumeDeps extends GenerationDeps {
 const COSTUME_LOOK_TOKENS = 400;
 const CostumeLookSchema = z.object({ name: z.string(), outfitLine: z.string() });
 
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
 const itemTarget = (runId: string, id: string) => runDocTarget("item", itemId(runId, id));
 const tidy = (value: string, max: number) => value.replace(/\s+/g, " ").trim().slice(0, max);
 
@@ -141,7 +138,7 @@ export async function ensureCostumeLook(
     if (item?.id !== id) throw notFound("costume");
     const tastes = costume === "kink" ? tastesOf(run, owner) : null;
     if (costume === "kink" && (!intimacyOpen(run.world.content) || !tastes)) {
-      throw new OtomeForgeError(409, "A kink suit is made from tastes written under NSFW Heat.", "locked");
+      throw locked("A kink suit is made from tastes written under NSFW Heat.");
     }
     const { value } = await generateJson(deps, {
       runId,

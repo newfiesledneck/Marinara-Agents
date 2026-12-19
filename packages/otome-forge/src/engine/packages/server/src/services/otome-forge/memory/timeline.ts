@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the story's timeline (#2066), the one summary every story prompt carries
-// ──────────────────────────────────────────────
 // The kit keeps one record per chapter (its detail summary, written once) and asks Otome to fold each new record into
 // its overview (S/memory/memory.ts summarize). Otome's overview is this timeline: a condensed head plus the chapter
 // summaries added since, each kept whole and in story order. A new summary is only appended, which costs no model call;
@@ -10,12 +8,12 @@
 // (4,300 at the default), and appending goes on. A size lowered in Settings condenses a timeline already past it
 // without waiting for a new summary, or shortens its head alone when it has nothing to condense (S/memory/memory.ts
 // condenseSaved).
-// #2614 (the maintainer's, 2026-12-03, strict 65%): the story so far is measured as a prompt sends it (`Measure`,
+// #2614 (strict 65%): the story so far is measured as a prompt sends it (`Measure`,
 // S/story/canon.ts storyMeasure: the timeline under its tags, and the blocks the storyline chapters' prompts send beside
 // it, the last Character Story and the home scenes not covered yet), never as saved, and it never goes past its part:
 // a condensing keeps the three newest entries only while the head at its longest (headTokens) and they, with those
 // blocks, stay within it, else two, one or none (keptCount), the rest folded into the head.
-// 0.34.0, the maintainer's rule: the newest chapter goes to the next prompt in full (S/story/canon.ts recallText leaves
+// The newest chapter goes to the next prompt in full (S/story/canon.ts recallText leaves
 // its entry out of the timeline), and the two before it stay as their summaries where the size holds them, so the last
 // chapters are always remembered better than the head. A head that comes back longer than it may be is shortened, then
 // refused, unless its shortest reply is still shorter than the timeline it condenses: #2614 keeps that one
@@ -37,8 +35,16 @@
 // owed queues the upkeep and saves no chapter context as current), both with the same measure. A head a condensing at
 // this size kept though it came back over its length (`triedAt`, S/memory/memory.ts shortened) owes nothing more at
 // that size: only new canon or another size asks for it again.
+// #2675 ("allow the user to open the saved summaries and edit them. No pinning"): Settings
+// → Connections lists what the prompts may send by its summary (savedSummaries: the condensed head, then each chapter's
+// own summary, small memories left out) and saves the player's text for one (editedSummary): a chapter's summary is its
+// record's content, and its entry's text while the timeline holds it whole; one already condensed is part of the head,
+// which is edited as its own entry. Its triedAt stays: an edit is no condensing. Nothing else changes, so a chapter's
+// edit stays as written through the upkeep, while the head's lasts until the next condensing writes the head again
+// (S/memory/memory.ts `edit`, which also refuses one whose timeline the kit would not keep).
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
-import type { MemoryBudget } from "../../../../../client/src/features/otome-forge/shared/memory.js";
+import { SUMMARY_HEAD_KEY, type MemoryBudget } from "../../../../../client/src/features/otome-forge/shared/memory.js";
+import { isItemStoryKey } from "../ids.js";
 
 export interface TimelineEntry {
   /** The kit's source key, JSON [kind, id]. */
@@ -107,7 +113,7 @@ export const timelineParagraphs = ({ head, entries }: Timeline) =>
   [head, ...entries.map((entry) => entry.text)].map((text) => text.trim()).filter(Boolean);
 
 /**
- * 0.34.0: the most newest entries condensing leaves whole: the newest chapter and the two before it (see the header).
+ * The most newest entries condensing leaves whole: the newest chapter and the two before it (see the header).
  * #2614: fewer where the size cannot hold them (keptCount).
  */
 export const KEPT_ENTRIES = 3;
@@ -121,7 +127,7 @@ export type Measure = (timeline: Timeline) => number;
 export const savedMeasure: Measure = (timeline) => estimateTextTokens(renderTimeline(timeline));
 
 /**
- * 0.34.0: the longest condensed head kept, in estimated tokens: the run's `foldWords` (SH/memory.ts memoryBudget) at
+ * The longest condensed head kept, in estimated tokens: the run's `foldWords` (SH/memory.ts memoryBudget) at
  * the estimator's 1.35 tokens a word, with a quarter of leeway. A longer one is shortened (S/memory/memory.ts).
  */
 export const headTokens = (foldWords: number) => Math.round(foldWords * 1.35 * 1.25);
@@ -170,14 +176,14 @@ export function owedAt(
 }
 
 /**
- * The overview's form, kept on the memory document: 4 is #2066's timeline with Character Stories in it (0.7.3; 3 left
- * them out, 2 was 0.6.19's prose timeline, rewritten whole with every chapter). A document without it
+ * The overview's form, kept on the memory document: 4 is #2066's timeline with Character Stories in it (3 left
+ * them out, 2 was the prose timeline, rewritten whole with every chapter). A document without it
  * is read with no overview, so the kit's next maintenance folds a new one from the saved records, one at a time; with
  * no overview every source is owed, so recall reports the memory lagging and queues that (S/story/canon.ts recallText).
  * Records, detail summaries and status are read as saved. Every overview the kit writes after that was folded over the
  * empty one, so its write stamps the form, and the reads after it use the overview again: one rebuild, never a second.
  * Until then the earlier overview is kept beside it as `legacyOverview` (the kit carries fields it does not know), so
- * What happened so far… can still show it when a fold fails before the first new one lands. 5 (0.34.0) is the timeline
+ * What happened so far… can still show it when a fold fails before the first new one lands. 5 is the timeline
  * condensed by the newest three entries with its head's length checked: a rebuild that brings back what a long head lost.
  * Since 5 the earlier overview stays until the rebuild's status is ready (S/memory/memory.ts stampedForm), so
  * `rebuilding` says the whole of it, its later folds included.
@@ -193,7 +199,7 @@ export interface SavedStory {
   /** Each source's saved summary by its key: its first record, as the kit's keepFirstCanon keeps it. */
   summaries: ReadonlyMap<string, string>;
   /**
-   * 0.34.0: an overview of an earlier form waits for its rebuild, or the rebuild has not finished: a chapter's saved
+   * An overview of an earlier form waits for its rebuild, or the rebuild has not finished: a chapter's saved
    * story context is not replaced from what the story holds meanwhile (S/story/beats.ts).
    */
   rebuilding: boolean;
@@ -201,7 +207,7 @@ export interface SavedStory {
 
 /**
  * The saved memory document's data (the kit's v1 store, `${R}:memory`) as a SavedStory.
- * 0.34.2 (the maintainer's): while a rebuild runs, prompts read the earlier timeline and what it covered, never the
+ * While a rebuild runs, prompts read the earlier timeline and what it covered, never the
  * half-rebuilt one. A half-rebuilt timeline covers only its first chapters, so every later chapter went in as its own
  * summary: a 94-chapter story's chapter plan reached 168,875 tokens. The earlier one is `legacyOverview`, or the
  * overview itself before the rebuild's first fold; one with no text leaves the half-rebuilt one in use.
@@ -237,4 +243,92 @@ export function savedStory(data: unknown): SavedStory {
     }
   }
   return { timeline: typeof content === "string" ? content : "", covered, summaries, rebuilding };
+}
+
+/** A source key (JSON [kind, id]) as its kind and id, or null for anything else. */
+function sourceOfKey(key: string): { kind: string; id: string } | null {
+  try {
+    const [kind, id] = JSON.parse(key) as unknown[];
+    return typeof kind === "string" && typeof id === "string" ? { kind, id } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Whether a source key (JSON [kind, id]) is a timeline chapter's: a storyline chapter or his side, or a Character Story. */
+export function inTimeline(key: string): boolean {
+  const source = sourceOfKey(key);
+  return source?.kind === "chapter" || (source?.kind === "character-story" && isItemStoryKey(source.id));
+}
+
+/** The kit's saved records, as the memory document holds them. */
+type SavedRecord = { key?: unknown; content?: unknown; order?: unknown } & Record<string, unknown>;
+const recordsOf = (data: unknown): SavedRecord[] => {
+  const records = (data as { records?: unknown } | null)?.records;
+  return Array.isArray(records) ? (records as SavedRecord[]) : [];
+};
+
+/** #2675: one saved summary as Settings → Connections lists it (see the header). */
+export interface SavedSummary {
+  /** The kit's source key, or SUMMARY_HEAD_KEY for the condensed head. */
+  key: string;
+  /** The chapter key it summarizes; none for the head. */
+  id?: string;
+  text: string;
+  /** Its chapter is condensed into the head, whose text an edit of this summary leaves as it is. */
+  condensed?: true;
+}
+
+/**
+ * #2675: what the saved memory document's data holds by its summary, as every story prompt reads it (savedStory): the
+ * timeline's condensed head when it has one, then each chapter's and side story's summary (a date's too, which recall
+ * sends) in story order (the sources' order, as the kit sorts them), never a small memory (`chat`), which is kept as
+ * written and is no summary.
+ */
+export function savedSummaries(data: unknown): SavedSummary[] {
+  const { timeline, covered, summaries } = savedStory(data);
+  const { head, entries } = parseTimeline(timeline);
+  const whole = new Set(entries.map((entry) => entry.key));
+  const orders = new Map<string, number>();
+  for (const { key, order } of recordsOf(data)) {
+    if (typeof key === "string" && !orders.has(key)) orders.set(key, typeof order === "number" ? order : 0);
+  }
+  const chapters = [...summaries].flatMap(([key, text]): SavedSummary[] => {
+    const source = sourceOfKey(key);
+    if (!source || source.kind === "chat") return [];
+    const condensed = covered.has(key) && !whole.has(key) && inTimeline(key);
+    return [{ key, id: source.id, text, ...(condensed ? { condensed: true as const } : {}) }];
+  });
+  chapters.sort((a, b) => orders.get(a.key)! - orders.get(b.key)! || a.key.localeCompare(b.key));
+  return [...(head.trim() ? [{ key: SUMMARY_HEAD_KEY, text: head.trim() }] : []), ...chapters];
+}
+
+/**
+ * #2675: the saved memory document's `data` with the player's `text` for the summary `key` (see the header), or null
+ * when it holds no such summary: the head, while the timeline has one; a chapter's, each record of its key (the kit
+ * keeps one), with any vector the kit kept for its old text let go, and its timeline entry while that is whole. Read
+ * for an overview of the current form only (S/memory/memory.ts `edit` waits out a rebuild).
+ */
+export function editedSummary(data: unknown, key: string, text: string): Record<string, unknown> | null {
+  const saved = (data ?? {}) as { overview?: { content?: unknown } | null } & Record<string, unknown>;
+  const content = saved.overview?.content;
+  const timeline = typeof content === "string" ? parseTimeline(content) : null;
+  const withTimeline = (next: Timeline) => ({ overview: { ...saved.overview, content: serializeTimeline(next) } });
+  if (key === SUMMARY_HEAD_KEY) {
+    return timeline?.head.trim() ? { ...saved, ...withTimeline({ ...timeline, head: cleanSummary(text) }) } : null;
+  }
+  const source = sourceOfKey(key);
+  const records = recordsOf(data);
+  if (!source || source.kind === "chat" || !records.some((record) => record.key === key)) return null;
+  const edited = records.map((record) => {
+    if (record.key !== key) return record;
+    const { embedding: _vector, embeddingSpaceId: _space, ...rest } = record;
+    return { ...rest, content: text.trim() };
+  });
+  const at = timeline?.entries.findIndex((entry) => entry.key === key) ?? -1;
+  if (!timeline || at < 0) return { ...saved, records: edited };
+  const entries = timeline.entries.map((entry, index) =>
+    index === at ? { ...entry, text: cleanSummary(text) } : entry,
+  );
+  return { ...saved, records: edited, ...withTimeline({ ...timeline, entries }) };
 }

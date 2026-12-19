@@ -1,12 +1,12 @@
-// Otome Forge's phone (M3): private threads with one reply in flight each, history pages, a send that lands once (its
-// id sent again makes no second message or call), Retry after a failed reply, P17 written as a message from him alone
+// Otome Hearth's phone: private threads with one reply in flight each, history pages, a send that lands once (its id
+// sent again makes no second message or call), Retry after a failed reply, P17 written as a message from him alone
 // (the knowledge boundary, his chat contract, the comfort rule, his stage, a rupture, the quoted note, nothing hidden,
 // never the protagonist's words), Close and remember (one session, P18 on the summary contract, a verbatim quote, the
 // capped affection once, a replay earning nothing, the cap on the player's own day), a closed session as a `chat`
 // source recalled only by its own love interest, unread and seen, and a run deleted mid-reply leaving no thread; P17
 // keeps recalled memory whole beside the previous chapter in full; a card name of any length never costs a session; a
 // note's full length fits the Reply quote; Close and remember never waits behind the run's story queue, yet still holds
-// its thread, and P18 gets a thinking model's summary room (#2039). 0.47.1: a close answers before its summary, which
+// its thread, and P18 gets a thinking model's summary room (#2039). A close answers before its summary, which
 // runs once in the background lane while sends and first messages wait; a restart's mark resumes once from a read or
 // the heartbeat, a failure keeps the conversation open with Try again, and her next message lets it go; one landing on
 // a later day never turns the daily tally back.
@@ -108,7 +108,7 @@ import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/ser
 import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { runForeground } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/generation.ts";
-import { within, type FakeReply, type FakeRuntimeOptions } from "./fixtures/otome-forge-fakes.ts";
+import { AGE_WORDS, within, type FakeReply, type FakeRuntimeOptions } from "./fixtures/otome-forge-fakes.ts";
 import { fakeImages, setImages, until, type PaidCall } from "./fixtures/otome-forge-art.ts";
 import {
   HE,
@@ -208,7 +208,7 @@ async function phoneWorld(
     replies?: FakeReply[];
     withMemory?: boolean;
     model?: Pick<FakeRuntimeOptions, "maxContext" | "maxOutputTokens">;
-    /** 0.47.1: the background lane Close and remember runs in; off where a test builds its own (dailyWorld). */
+    /** The background lane Close and remember runs in; off where a test builds its own (dailyWorld). */
     lane?: boolean;
     /**
      * #2504: an image connection with these settings, painted by a fake image client that counts paid calls (`paid`);
@@ -249,7 +249,7 @@ async function phoneWorld(
   const thread = async (li: string): Promise<PhoneThread | null> =>
     t.store.readDoc(chatId(t.runId, li), normalizeThread);
   const phone = phoneRoutes(deps, runKey);
-  /** 0.47.1: lets thread `li`'s close job finish, and returns the thread as it left it. */
+  /** Lets thread `li`'s close job finish, and returns the thread as it left it. */
   const remembered = async (li: string = KAI) => {
     for (let round = 0; round < 400 && background?.has(closeJobKey(t.runId, li)); round += 1) await tick();
     return (await thread(li))!;
@@ -412,7 +412,7 @@ test("a reply written as the protagonist on a later line is refused, an ordinary
   assert.match(refused("He waits.\nInes: fine") as string, /^a message was written as Ines/);
   const kept = refused("Kai: Meet at 7:30\nBring the key.");
   assert.deepEqual(kept, { messages: [{ text: "Meet at 7:30\nBring the key." }] });
-  // 0.36.8 (#2394): an emoticon after a name is his message, kept whole; a speaker's colon still counts, space or not.
+  // #2394: an emoticon after a name is his message, kept whole; a speaker's colon still counts, space or not.
   for (const text of ["ines :(", "Ines :P", "INES :D", "Ines:3", "omg\nines :((", "Kai :)", "Ines :-P see you"]) {
     assert.deepEqual(refused(text), { messages: [{ text }] }, text);
   }
@@ -473,17 +473,17 @@ test("P17 is a message from him alone: boundary, chat contract, comfort rule, st
     "Your mask has started to crack",
     "A rupture stands between you",
     "anything about their life outside the story",
-    // 0.29.0: he never echoes her words, and texts like a person, not a novel.
+    // He never echoes her words, and texts like a person, not a novel.
     "Never parrot or echo what Ines wrote",
     "Text the way a real person texts: plain, everyday words",
-    // 0.36.8 (#2394): the thread reads like a chat (capitals to scream, emoji and so on), as far as fits who writes.
+    // #2394: the thread reads like a chat (capitals to scream, emoji and so on), as far as fits who writes.
     "- Whatever carries these messages, they read like a chat, as far as it fits the one writing",
     "CAPS to scream when excited, angry or flustered",
     "Someone stiff or formal still texts stiff and formal",
   ]) {
     assert.ok(head.includes(part), `system has: ${part.slice(0, 50)}`);
   }
-  // 0.20.2: the cached part (his card, the story, the conversations that are over), then the thread now.
+  // The cached part (his card, the story, the conversations that are over), then the thread now.
   const user = prompt
     .filter((message) => message.role === "user")
     .map((message) => message.content)
@@ -1170,7 +1170,7 @@ test("P17 keeps the overview and recalled details whole beside the previous chap
     connectionId: "conn-text",
   };
   await t.store.mutateDoc(runDocTarget("chapter", chapterId(t.runId, key)), normalizeChapter, () => chapter);
-  // Six beats of about 650 words (the narrator's cap): far past the 2000 tokens P17 read of it before 0.6.17.
+  // Six beats of about 650 words (the narrator's cap): far past the 2000 tokens P17 once read of it.
   const words = Array.from({ length: 65 }, () => "harbour").join(" ");
   for (let i = 0; i < 6; i += 1) {
     const segments = Array.from({ length: 10 }, (_, n) => ({
@@ -1439,7 +1439,7 @@ test("daily messages: off by default, armed a minute after the app opens, spread
 });
 
 test("daily messages: the limit is how many love interests write first a day, each once, spread over those met", async () => {
-  // The maintainer's setting of 2: two love interests a day, never one of them twice.
+  // A setting of 2: two love interests a day, never one of them twice.
   const t = await dailyWorld("r-daily6-aaaaaa", { limit: 2 });
   const status = async (now: number) => (await t.due(now, { random: () => 0 })).status;
   assert.equal(await status(T0), "scheduled");
@@ -2372,12 +2372,16 @@ function friendChatPrompt() {
 }
 
 /**
- * That prompt on staging before #2504 (2026-11-27): a friend's thread never offers his commands. Retaken the same day
- * for #2513, which rewords the writing rules it carries, and on 2026-11-28 for #2521, which replaces their voice line, and on 2026-11-29 for 0.49.4, which rewords it again.
- * Retaken on 2026-12-01 for 0.52.6, which rewords Explicit Heat's line in its content contract.
- * Retaken on 2026-12-05 for 0.58.3 (#2629), which rewords the writing rules' grievance line.
+ * That prompt on staging before #2504: a friend's thread never offers his commands. Retaken for #2513, which rewords
+ * the writing rules it carries, for #2521, which replaces their voice line, and once more when that line was reworded
+ * again.
+ * Retaken for the rewording of Explicit Heat's line in its content contract.
+ * Retaken for #2629, which rewords the writing rules' grievance line.
+ * Retaken for #2720, which adds a line on people's motives to the writing rules.
+ * Retaken for #2726, in which the affection line says it never caps a scene and the intimacy choice rule is reworded.
+ * Retaken for #2735, in which the content contract's school-role sentence allows a university student.
  */
-const FRIEND_CHAT_BEFORE = "3eadcda33338838b";
+const FRIEND_CHAT_BEFORE = "3d0efce5b593715e";
 
 test("#2504: a friend's P17 is byte for byte as it was before his commands", () => {
   const digest = createHash("sha256").update(JSON.stringify(friendChatPrompt())).digest("hex").slice(0, 16);
@@ -2507,7 +2511,16 @@ test("#2504: under Explicit Heat and the Explicit rating his [explicit selfie: â
     })[0]!,
     ...phoneModel({ messages: [{ text: "[selfie: on the pier]" }] }),
   ];
-  const t = await phoneWorld("r-selfie5-aaaaaa", { replies, art: { ask: true } });
+  let refuse = false;
+  const t = await phoneWorld("r-selfie5-aaaaaa", {
+    replies,
+    art: {
+      ask: true,
+      before: () => {
+        if (refuse) throw new Error("the image service refused it");
+      },
+    },
+  });
   const toggles = (heat: "explicit" | "fade", rating: "explicit" | "suggestive") =>
     t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
       ...world,
@@ -2529,17 +2542,39 @@ test("#2504: under Explicit Heat and the Explicit rating his [explicit selfie: â
     assert.equal(prompt.status, 200, JSON.stringify(prompt.body));
     return prompt.body.negativePrompt as string;
   };
-  // Painted as a story CG of an explicit scene: uncensored, and still only adults.
+  // Painted as a story CG of an explicit scene: uncensored, and its negative names no age (#2739).
   const explicitNegative = await negative(bold!.id);
   assert.doesNotMatch(explicitNegative, /explicit sexual activity/);
   assert.match(explicitNegative, /censored/);
-  assert.match(explicitNegative, /child, childlike, minor/);
+  assert.doesNotMatch(explicitNegative, AGE_WORDS);
   // A plain selfie stays at most Suggestive, and so does his explicit one once either toggle is lowered.
   assert.match(await negative(calm!.id), /nudity, explicit sexual activity/);
   await toggles("explicit", "suggestive");
   assert.match(await negative(bold!.id), /nudity, explicit sexual activity/);
   await toggles("fade", "explicit");
   assert.match(await negative(bold!.id), /nudity, explicit sexual activity/);
+  // #2923: painted explicit, it paints on the Explicit pictures connection while one is chosen; the plain one does not.
+  // A failure there is saved with the connection it went to, so it names it whatever the settings say later.
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    content: { ...world.content, heat: "explicit" },
+    images: { ...world.images, rating: "explicit", explicitConnectionId: "conn-explicit" },
+  }));
+  refuse = true;
+  const failed = await t.phone("POST", selfie, { li: KAI, id: bold!.id });
+  refuse = false;
+  assert.deepEqual([failed.body.art?.state, failed.body.art?.connection], ["failed", "explicit"]);
+  const kept = (await t.thread(KAI))!.messages.find((message) => message.id === bold!.id)!.selfie!.art!;
+  assert.deepEqual([kept.state, kept.connection], ["failed", "explicit"]);
+  // Retry paints it.
+  for (const message of [bold!, calm!]) {
+    const painted = await t.phone("POST", selfie, { li: KAI, id: message.id });
+    assert.deepEqual([painted.status, painted.body.art?.state], [200, "ready"], JSON.stringify(painted.body));
+  }
+  assert.deepEqual(
+    t.paid.map((paid) => paid.request.connectionId),
+    ["conn-explicit", "conn-explicit", "conn-image"],
+  );
   // P17 offered the explicit form, and his next reply reads it as he sent it.
   const [first, second] = t.calls.filter((call) => isReplyPrompt(call.messages));
   assert.match(first!.messages[0]!.content, /write \[explicit selfie: â€¦\] instead/);

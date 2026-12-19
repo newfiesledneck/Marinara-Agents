@@ -1,4 +1,4 @@
-// Otome Forge's Wish, Wardrobe and Album (M4) in the Engine's Home tab, with /api/otome-forge/** stubbed: a ten-wish
+// Otome Hearth's Wish, Wardrobe and Album in the Engine's Home tab, with /api/otome-forge/** stubbed: a ten-wish
 // arrives in a sealed letter, Skip goes straight to the results (NEW ribbons, a repeat's Starlight back), and a double
 // tap is one charged wish with one request id; a wish whose answer was lost is sent again with the same id; a single
 // wish opens by dragging the seal up into a 5★ reveal, whose first open is one request however often it is tapped; at
@@ -6,7 +6,7 @@
 // toggle moves between a love interest's looks and mine, wears a look at home (his line about it replaces the
 // "noticing" hint in one live region) and shows one of mine; the Album opens a CG large and saves it through the
 // Engine, and its Cards tab (#2151) lists Tarot night's drawn cards on their faces, opens a painted one large to save
-// and paints a waiting one, or says how to get cards. 0.36.0: the Album opens on Memories, its tabs start from Memories,
+// and paints a waiting one, or says how to get cards. The Album opens on Memories, its tabs start from Memories,
 // Dates and CGs, and its Kittens tab lists Kitty Cards' painted kittens, saves one and repaints one in place, or says
 // how kittens are painted, with images on and off. With the Engine's prompt review on, an open on the 5★ reveal
 // hands focus to Continue, and the review a wish's results open is the dialog on top, and it paints. The Shop tab
@@ -55,7 +55,7 @@ const PNG = Buffer.from(
   "base64",
 );
 const GALLERY_CG = "/api/gallery/file/otome-forge-cg-observation-room.png";
-/** The Album's tabs, from the left (0.36.0: Memories, Dates and CGs first; #2458: Hangouts after Dates). */
+/** The Album's tabs, from the left (Memories, Dates and CGs first; #2458: Hangouts after Dates). */
 const ALBUM_TABS = [
   "Memories",
   "Dates",
@@ -1337,11 +1337,20 @@ test("Otome Forge Wardrobe: the toggle moves between their looks and mine, wears
         return { status: 200, json: { wardrobe: wardrobeView(herWorn, true) }, delay: 120 };
       }
       if (path === `/runs/${RUN}/wardrobe/show`) {
+        const firstShow = posts(calls, "/wardrobe/show").length === 1;
         return {
           status: 200,
+          delay: firstShow ? 800 : 0,
           json: {
+            reactions: [
+              { li: ILVAR, line: "Blue suits you. Don't make me say it twice." },
+              { li: CASSIAN, line: "Starlight on silk — you meant to steal the room.", face: "tender" },
+            ],
             line: "Blue suits you. Don't make me say it twice.",
-            grants: [{ source: "show-him", li: ILVAR, affection: 5 }],
+            grants: [
+              { source: "show-him", li: ILVAR, affection: 5 },
+              { source: "show-him", li: CASSIAN, affection: 5 },
+            ],
           },
         };
       }
@@ -1380,15 +1389,29 @@ test("Otome Forge Wardrobe: the toggle moves between their looks and mine, wears
   await expect(status).toContainText(GOWN_NOTICED, { timeout: 15_000 });
   await expect(status.getByText("Ilvar Thorne noticed")).toBeVisible();
 
+  // Dismissing the Show dialog while its opening call is still in flight closes it cleanly and ignores the late reply.
   await root.getByRole("button", { name: "Show off: Starlit Gown" }).click();
-  const dialog = page.getByRole("dialog", { name: "Who should see Starlit Gown?" });
-  await dialog.getByRole("button", { name: "Show Ilvar Thorne" }).click();
+  await expect(page.getByRole("dialog", { name: "Showing off Starlit Gown" })).toBeVisible();
+  await expect(page.getByText("Everyone is taking it in…")).toBeVisible();
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("dialog", { name: "Showing off Starlit Gown" })).toHaveCount(0);
+  await expect(root.getByRole("button", { name: "Show off: Starlit Gown" })).toBeFocused();
+  await page.waitForTimeout(850);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await root.getByRole("button", { name: "Show off: Starlit Gown" }).click();
   await expect(page.getByRole("dialog", { name: "Ilvar Thorne sees Starlit Gown" })).toBeVisible();
   await expect(page.getByText("“Blue suits you. Don't make me say it twice.”")).toBeFocused();
   await expect(page.getByText("+5 affection with Ilvar Thorne")).toBeVisible();
   expect(posts(calls, "/wardrobe/show").map((call) => call.body)).toEqual([
-    expect.objectContaining({ li: ILVAR, look: "my-wardrobe-0-f" }),
+    expect.objectContaining({ look: "my-wardrobe-0-f" }),
+    expect.objectContaining({ look: "my-wardrobe-0-f" }),
   ]);
+  expect(posts(calls, "/wardrobe/show")[1]?.body).not.toHaveProperty("li");
+  await page.getByRole("button", { name: "Next reaction" }).click();
+  await expect(page.getByRole("dialog", { name: "Cassian sees Starlit Gown" })).toBeVisible();
+  await expect(page.getByText("“Starlight on silk — you meant to steal the room.”")).toBeVisible();
+  await expect(page.getByText("+5 affection with Cassian")).toBeVisible();
   await page.getByRole("button", { name: "Close" }).click();
   await expect(root.getByRole("button", { name: "Show off: Starlit Gown" })).toBeFocused();
 });
@@ -1496,7 +1519,7 @@ test("Otome Hearth 0.21.0: a house leads Home, and an item won from Wish has a d
       if (seen) {
         const id = decodeURIComponent(seen[1]!);
         unseen.delete(id);
-        // The look's answer, counted now, lands only after the Memory's (Dottore on #2204): it must not bring a dot back.
+        // The look's answer, counted now, lands only after the Memory's (#2204): it must not bring a dot back.
         if (id === LOOK) return { status: 200, json: { unseen: counts() }, wait: afterMemory, delay: 200 };
         memorySeen();
         return { status: 200, json: { unseen: counts() } };
@@ -1507,7 +1530,7 @@ test("Otome Hearth 0.21.0: a house leads Home, and an item won from Wish has a d
   );
   const root = await openOtome(page);
 
-  // 0.57.0: the Home button is a round button the size of Settings, only a house in the colour of whoever is on Home
+  // The Home button is a round button the size of Settings, only a house in the colour of whoever is on Home
   // (a step deeper on Pearl's pale glass): no name beside it, never their portrait. Its name and tooltip say who.
   const bar = root.locator(".of-topbar");
   const home = bar.getByRole("button", { name: "Home with Ilvar Thorne", exact: true });
@@ -1539,7 +1562,7 @@ test("Otome Hearth 0.21.0: a house leads Home, and an item won from Wish has a d
   await expect(dock.getByRole("button", { name: /^Album.*1 new item/u })).toBeVisible();
   await expect(dock.locator(".of-dock-dot")).toHaveCount(2);
   await page.screenshot({ path: testInfo.outputPath("01-house-and-dock.png") });
-  // On Pearl's pale glass the dock's dot, like every new dot, takes the deeper accent ink (Dottore on #2204).
+  // On Pearl's pale glass the dock's dot, like every new dot, takes the deeper accent ink (#2204).
   const pearl = await root.evaluate((element) => {
     const before = element.getAttribute("data-look");
     element.setAttribute("data-look", "pearl");
@@ -1728,7 +1751,7 @@ test("Otome Hearth Album: the Stickers tab shows hers and his cut out, saves one
   });
   const root = await openOtome(page);
   await openDock(root, "Album");
-  // By keyboard: the Stickers tab comes right after CGs (0.36.0: the Album opens on Memories, so CGs is picked first).
+  // By keyboard: the Stickers tab comes right after CGs (the Album opens on Memories, so CGs is picked first).
   const tabs = root.getByRole("tablist", { name: "Album" });
   await tabs.getByRole("tab", { name: "CGs" }).click();
   await page.keyboard.press("ArrowRight");
@@ -1912,7 +1935,7 @@ test("Otome Hearth Album: an empty Cards tab says how to get cards", async ({ pa
 test("Otome Hearth Album: the Kittens tab lists her kitten and theirs, saves one, and repaints one in place", async ({
   page,
 }, testInfo) => {
-  // 0.36.0: Kitty Cards' painted kittens, cut out, hers then the cast's. Ilvar's repaints: the server lists it painting
+  // Kitty Cards' painted kittens, cut out, hers then the cast's. Ilvar's repaints: the server lists it painting
   // over its old picture until the new one is cut out.
   const calls: Call[] = [];
   const view = runView(2000);
@@ -2065,7 +2088,7 @@ test("Otome Hearth Album: every tab is in reach with a mouse, and a phone keeps 
   await openDock(root, "Album");
   const tabs = root.getByRole("tablist", { name: "Album" });
   const names = ALBUM_TABS;
-  // 0.36.0: from the left, Memories, Dates and CGs (#2458: Hangouts after Dates), then the rest, and it opens on Memories.
+  // From the left, Memories, Dates and CGs (#2458: Hangouts after Dates), then the rest, and it opens on Memories.
   await expect(tabs.getByRole("tab")).toHaveText(names);
   await expect(tabs.getByRole("tab", { name: "Memories" })).toHaveAttribute("aria-selected", "true");
   await expect(root.getByRole("tabpanel").getByRole("group", { name: "Memory rarity" })).toBeVisible();

@@ -4,6 +4,7 @@ import { mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runRegressionToCompletion } from "./regression-helpers.ts";
+import { ltmTestRuntime } from "./long-term-memory-package-files.ts";
 
 async function main() {
   const source = "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory";
@@ -12,6 +13,8 @@ async function main() {
     diagnosticsRequireExtractionReview,
     evidenceUnitMessages,
     evidenceUnitResponseFormat,
+    SAVED_SECTIONS_CHARACTER_CHARS,
+    SAVED_SECTIONS_TOTAL_CHARS,
     parseEvidenceUnitPayload,
   } = await import(`${source}/extraction/evidence-unit-extraction.ts`);
   const { compileLtmEvidenceUnits } = await import(`${source}/extraction/evidence-unit-compiler.ts`);
@@ -647,6 +650,198 @@ async function main() {
   assert.ok(participantPrompt([{ id: listedCharacter, title: "Mira Vale" }]).includes(listedRule));
   assert.ok(!participantPrompt([]).includes(listedRule));
   assert.ok(participantPrompt([]).includes("with involves (target char_<that unit's subjectId>)"));
+  // Issue #2733: a listed character this piece names gets its saved section text, newest first and within the caps,
+  // with the rule to add only new or changed facts. A listed character the piece does not name gets none.
+  const savedCharacter = (id: string, title: string, text: string) => ({
+    id,
+    title,
+    sections: { identity: { text: `${title} is a courier.` }, backstory: { text } },
+  });
+  const savedPrompt = (sourceText: string, characters: any[]) =>
+    JSON.parse(
+      String(
+        evidenceUnitMessages({
+          sourceNote: chat,
+          sourceText,
+          scope: {},
+          modes: ["roleplay"],
+          sourceHash: sourceHashForLtmSourceNote(chat),
+          mode: "roleplay",
+          resolveSubjectNames: true,
+          previousPiece: { tail: "", events: [], threads: [], characters, relationships: [] },
+        } as any)[1]?.content,
+      ),
+    ).previousPiece;
+  const longText = "Grew up by the docks. ".repeat(200);
+  const savedCharacters = [
+    savedCharacter("char_mira_vale", "Mira Vale", "Mira Vale grew up in the archive."),
+    savedCharacter("char_ilse_dorn", "Ilse Dorn", longText),
+    ...["Aren", "Bram", "Cato", "Dara", "Edda"].map((name) =>
+      savedCharacter(`char_${name.toLowerCase()}`, name, longText),
+    ),
+    savedCharacter("char_tom_reed", "Tom Reed", "Tom Reed keeps the gate."),
+  ];
+  const saved = savedPrompt(
+    "Mira hands Ilse the ledger while Aren, Bram, Cato, Dara and Edda watch the gate.",
+    savedCharacters,
+  );
+  const savedOf = (id: string) => saved.characters.find((item: any) => item.id === id)?.savedSections;
+  assert.deepEqual(
+    savedOf("char_mira_vale"),
+    { identity: "Mira Vale is a courier.", backstory: "Mira Vale grew up in the archive." },
+    "a character named by first name shows its saved sections whole",
+  );
+  assert.equal(savedOf("char_tom_reed"), undefined, "a listed character the piece does not name shows none");
+  const shownLength = (sections: Record<string, string> = {}) =>
+    Object.values(sections).reduce((total, text) => total + text.length, 0);
+  const ilseShown = shownLength(savedOf("char_ilse_dorn"));
+  assert.ok(
+    ilseShown <= SAVED_SECTIONS_CHARACTER_CHARS && ilseShown > SAVED_SECTIONS_CHARACTER_CHARS - 10,
+    `a long memory is cut at the cap: ${ilseShown}`,
+  );
+  assert.ok(savedOf("char_ilse_dorn").backstory.endsWith("…"), "a cut section says it was cut");
+  const totalShown = saved.characters.reduce((total: number, item: any) => total + shownLength(item.savedSections), 0);
+  assert.ok(
+    totalShown <= SAVED_SECTIONS_TOTAL_CHARS,
+    `all shown section text stays within the total cap: ${totalShown}`,
+  );
+  assert.equal(savedOf("char_edda"), undefined, "a character past the total cap shows none");
+  const titled = [
+    savedCharacter("char_archivist", "The Archivist", "The Archivist keeps the keys."),
+    savedCharacter("char_dr_wren", "Dr. Wren", "Dr. Wren mends the lamps."),
+  ];
+  assert.deepEqual(
+    savedPrompt("The gate opens before Dr. Haskel.", titled).characters.map((item: any) => item.savedSections),
+    [undefined, undefined],
+    "an article or honorific in a title does not name the character",
+  );
+  assert.deepEqual(
+    savedPrompt("Wren waves.", titled).characters.map((item: any) => Boolean(item.savedSections)),
+    [false, true],
+    "a title with a regex character still matches its name",
+  );
+  assert.match(saved.savedSectionsRule, /Add only facts that are new or changed\. Do not re-introduce the character/);
+  assert.equal(
+    savedPrompt("Nobody listed speaks here.", savedCharacters).savedSectionsRule,
+    undefined,
+    "no rule when no saved sections are shown",
+  );
+
+  // Issue #2733: a character fact under a near-synonym key is saved under the standard key; an unknown key stays.
+  const characterUnit = (sectionKey: string, text: string) =>
+    unit(chat, {
+      bucket: "character_fact",
+      subjectId: "mara",
+      sectionKey,
+      text,
+      claimKind: "static",
+      subjectNames: ["Mara"],
+    });
+  const createdSections = (compiled: any) =>
+    Object.keys(
+      compiled.compiledResponse.mutations.find((mutation: any) => mutation.kind === "create_note")?.note.sections ?? {},
+    );
+  assert.deepEqual(createdSections(compile(chat, [characterUnit("trait", "Mara is guarded.")])), ["traits"]);
+  assert.deepEqual(createdSections(compile(chat, [characterUnit("home", "Mara lives above the observatory.")])), [
+    "home",
+  ]);
+  // A memory saved before the map keeps its `trait` section and that section's contributions when a new piece adds to
+  // `traits`. Nothing is moved, hidden or withdrawn; a new unit that repeats the old section's text is a duplicate.
+  const oldPiece = sourceNote(
+    "source_chat_trait_old",
+    { kind: "chat_summary", sourceId: "chat-a", entryId: "summary-old" },
+    "Mara is guarded with strangers.",
+  );
+  const oldCreate = compile(oldPiece, [
+    unit(oldPiece, {
+      bucket: "character_fact",
+      subjectId: "mara",
+      sectionKey: "home",
+      text: "Mara is guarded with strangers.",
+      claimKind: "static",
+      subjectNames: ["Mara"],
+    }),
+  ]).compiledResponse.mutations.find((mutation: any) => mutation.kind === "create_note");
+  const savedMara = projectLtmDraftMutationGroup({
+    existing: null,
+    mutations: [{ ...oldCreate, note: { ...oldCreate.note, sections: { trait: oldCreate.note.sections.home } } }],
+    context: {
+      source: { sourceNoteId: oldPiece.id, sourceHash: sourceHashForLtmSourceNote(oldPiece) },
+      scope: {},
+      modes: ["roleplay"],
+    },
+    timestamp,
+  }).after;
+  assert.deepEqual(Object.keys(savedMara.sections), ["trait"]);
+  const newPiece = compile(chat, [characterUnit("trait", "Mara trusts Alice.")], true, [savedMara]);
+  const maraMutations = newPiece.compiledResponse.mutations.filter(
+    (mutation: any) => (mutation.noteId ?? mutation.note?.id) === savedMara.id,
+  );
+  assert.ok(
+    maraMutations.some((mutation: any) => mutation.sectionKey === "traits"),
+    "the new piece writes to traits",
+  );
+  const merged = projectLtmDraftMutationGroup({
+    existing: savedMara,
+    mutations: maraMutations,
+    context: {
+      source: { sourceNoteId: chat.id, sourceHash: sourceHashForLtmSourceNote(chat) },
+      scope: {},
+      modes: ["roleplay"],
+    },
+    timestamp,
+  }).after;
+  assert.deepEqual(merged.sections.trait, savedMara.sections.trait, "the old trait section is unchanged");
+  assert.equal(merged.sections.traits.text, "- Mara trusts Alice.");
+  assert.deepEqual(
+    merged.sections.traits.contributions.map((item: any) => item.sourceNoteId),
+    [chat.id],
+    "traits holds only the new piece's contribution",
+  );
+  // The old piece itself, re-extracted after its text changed, also adds to traits and leaves its old trait line for
+  // "Tidy sections"; withdrawing the piece still removes both, since withdrawal covers every section.
+  const editedOldPiece = {
+    ...oldPiece,
+    sections: { source: { ...oldPiece.sections.source, text: "Mara trusts no one." } },
+  };
+  const reextracted = projectLtmDraftMutationGroup({
+    existing: savedMara,
+    mutations: compile(
+      editedOldPiece,
+      [
+        unit(editedOldPiece, {
+          bucket: "character_fact",
+          subjectId: "mara",
+          sectionKey: "trait",
+          text: "Mara trusts no one.",
+          claimKind: "static",
+          subjectNames: ["Mara"],
+        }),
+      ],
+      true,
+      [savedMara],
+    ).compiledResponse.mutations.filter((mutation: any) => (mutation.noteId ?? mutation.note?.id) === savedMara.id),
+    context: {
+      source: { sourceNoteId: oldPiece.id, sourceHash: sourceHashForLtmSourceNote(editedOldPiece) },
+      scope: {},
+      modes: ["roleplay"],
+    },
+    timestamp,
+  }).after;
+  assert.deepEqual(
+    reextracted.sections.trait,
+    savedMara.sections.trait,
+    "the re-extracted piece keeps its old trait line",
+  );
+  assert.equal(reextracted.sections.traits.text, "- Mara trusts no one.");
+  const repeated = compile(chat, [characterUnit("trait", "Mara is guarded with strangers.")], true, [savedMara]);
+  assert.equal(repeated.accounting.keptUnits, 0, "a unit repeating the old trait text is a duplicate");
+  assert.ok(
+    repeated.diagnostics.some(
+      (diagnostic: any) =>
+        diagnostic.code === "deduplicated_evidence_unit" && diagnostic.message.endsWith(`${savedMara.id}.trait.`),
+    ),
+  );
 
   const relationshipWithEvent = compile(chat, [
     unit(chat, {
@@ -1381,7 +1576,7 @@ async function main() {
       const releaseHost = configurePackageRuntime({
         isDebugAgentsEnabled: () => false,
         logger: { debug() {}, info() {}, warn() {}, error() {} },
-        dataDir,
+        ...ltmTestRuntime(dataDir),
         resources: {
           listCharacters: async () => roster.map(({ id, name }) => ({ id, data: { name }, comment: "" })),
           listPersonas: async () => [],
@@ -1678,7 +1873,7 @@ async function main() {
     const releaseHost = configurePackageRuntime({
       isDebugAgentsEnabled: () => false,
       logger: { debug() {}, info() {}, warn() {}, error() {} },
-      dataDir,
+      ...ltmTestRuntime(dataDir),
       resources: {
         listCharacters: async () => [{ id: "mara", data: { name: "Mara" }, comment: "" }],
         listPersonas: async () => [],
@@ -1801,7 +1996,7 @@ async function main() {
     const releaseHost = configurePackageRuntime({
       isDebugAgentsEnabled: () => false,
       logger: { debug() {}, info() {}, warn() {}, error() {} },
-      dataDir,
+      ...ltmTestRuntime(dataDir),
       resources: { listCharacters: async () => [], listPersonas: async () => [], listLorebooks: async () => [] },
       persistence: { getChat: async () => null, listChats: async () => [], updateChatMetadata: async () => {} },
     });
@@ -2236,7 +2431,7 @@ async function main() {
       const releaseHost = configurePackageRuntime({
         isDebugAgentsEnabled: () => false,
         logger: { debug() {}, info() {}, warn() {}, error() {} },
-        dataDir,
+        ...ltmTestRuntime(dataDir),
         resources: {
           listCharacters: async () => [
             { id: "mara", data: { name: "Mara" }, comment: "" },
@@ -2904,6 +3099,7 @@ async function main() {
     ).startsWith(DEFAULT_LTM_EXTRACTION_PROMPT_CONVERSATION),
   );
   const blankTemplateRoot = await mkdtemp(join(tmpdir(), "marinara-ltm-blank-template-"));
+  const releaseBlankTemplateHost = configurePackageRuntime(ltmTestRuntime(blankTemplateRoot));
   try {
     await updateLtmExtractionConfig(
       {
@@ -2916,6 +3112,7 @@ async function main() {
     assert.equal(blankConfig.systemPrompt, DEFAULT_LTM_EXTRACTION_PROMPT_CONVERSATION);
     assert.equal(blankConfig.activePromptTemplateId, null);
   } finally {
+    releaseBlankTemplateHost();
     await rm(blankTemplateRoot, { recursive: true, force: true });
   }
 
@@ -4918,7 +5115,7 @@ async function main() {
     const releaseHost = configurePackageRuntime({
       isDebugAgentsEnabled: () => false,
       logger: { debug() {}, info() {}, warn() {}, error() {} },
-      dataDir,
+      ...ltmTestRuntime(dataDir),
       resources: { listCharacters: async () => [], listPersonas: async () => [], listLorebooks: async () => [] },
       persistence: { getChat: async () => null, listChats: async () => [], updateChatMetadata: async () => {} },
     });
@@ -5123,7 +5320,7 @@ async function main() {
     const releaseLogHost = configurePackageRuntime({
       isDebugAgentsEnabled: () => false,
       logger: { debug() {}, info() {}, warn: (...args: unknown[]) => warnings.push(args), error() {} },
-      dataDir: tmpdir(),
+      ...ltmTestRuntime(tmpdir()),
       resources: { listCharacters: async () => [], listPersonas: async () => [], listLorebooks: async () => [] },
       persistence: { getChat: async () => null, listChats: async () => [], updateChatMetadata: async () => {} },
     });

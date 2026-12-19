@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the protagonist's own bible (#2570): its checks, and the one call that writes it
-// ──────────────────────────────────────────────
 // Until it exists, prompts carry the persona's text (S/prompts.ts aboutLine); once it does, it replaces that text and
 // no persona is read for the story any more (S/setup/cast.ts). It is written from the protagonist's persona, or from
 // the quiz and the sheet a new protagonist was made with (SH/mc-quiz.ts):
@@ -29,7 +27,7 @@ import {
   type PlayerBibleList,
 } from "../../../../../client/src/features/otome-forge/shared/player-bible.js";
 import { generateJson, type GenerationDeps } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, runNotFound, badRequest, conflict } from "../http.js";
 import { playerId, runDocTarget, worldId } from "../ids.js";
 import { playerBibleMessages } from "../prompts.js";
 import { PlayerBibleSchema, normalizePlayer } from "../schemas/player.js";
@@ -98,8 +96,6 @@ export interface PlayerBibleFrom {
   creation?: PlayerCreation;
 }
 
-const notFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-
 /**
  * Writes the protagonist's bible (1 call on the Planning connection) and saves it with the look it gives them; the
  * player document as saved. `from` is what the request gave; without it, what the story was set up with (`origin`,
@@ -115,8 +111,8 @@ export async function writePlayerBible(
     deps.store.readDoc(worldId(runId), normalizeWorld),
     deps.store.readDoc(playerId(runId), normalizePlayer),
   ]);
-  if (!world || !player) throw notFound();
-  if (player.bible) throw new OtomeForgeError(409, "The protagonist already has a bible.", "conflict");
+  if (!world || !player) throw runNotFound();
+  if (player.bible) throw conflict("The protagonist already has a bible.");
   const source = from?.source ?? player.origin ?? "persona";
   const given = (from ? from.creation : player.creation) ?? {};
   const open = intimacyOpen(world.content);
@@ -126,7 +122,7 @@ export async function writePlayerBible(
   const persona = source === "persona" ? ((await withPersonaStoryAbout(deps.runtime, player)).about?.trim() ?? "") : "";
   const name = source === "quiz" ? from?.name?.trim() : undefined;
   if (source === "persona" && !persona && !player.personaId) {
-    throw new OtomeForgeError(400, "This protagonist has no persona to write a bible from.", "bad-request");
+    throw badRequest("This protagonist has no persona to write a bible from.");
   }
   const { value } = await generateJson(deps, {
     runId,
@@ -160,6 +156,25 @@ export async function writePlayerBible(
       look: { ...value.look },
     };
   });
-  if (!saved) throw notFound();
+  if (!saved) throw runNotFound();
   return saved;
+}
+
+/**
+ * Saves the bible `write` makes of the one the protagonist has, and their look with it: the next paint and every image
+ * prompt read the look from the player document. `edited` marks the player's own edit (POST
+ * /runs/:run/player/bible/edit); the story's own change (#2689, S/story/growth.ts) leaves the mark as it was. The
+ * player document as saved, or null when there is none; 404 `not-found` while they have no bible.
+ */
+export function savePlayerBible(
+  store: Pick<OtomeStore, "updateDoc">,
+  runId: string,
+  write: (current: PlayerBible) => PlayerBible,
+  { edited }: { edited: boolean },
+): Promise<Player | null> {
+  return store.updateDoc(runDocTarget("player", playerId(runId)), normalizePlayer, (current) => {
+    if (!current.bible) throw new OtomeForgeError(404, "The protagonist has no bible yet.", "not-found");
+    const bible = write(current.bible);
+    return { ...current, bible, ...(edited ? { bibleEdited: true } : {}), look: { ...bible.look } };
+  });
 }

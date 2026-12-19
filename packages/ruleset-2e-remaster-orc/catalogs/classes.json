@@ -7,14 +7,20 @@
       "grants": {
         "abilities": { "add": { "cha": 1 } },
         "sets": {
+          "armor_rank": "trained",
+          "armor_trained": 1,
           "class": "bard",
           "class_dc_rank": "trained",
           "class_hp": 8,
           "focus_max": 1,
           "key_ability": "cha",
+          "martial_trained": 1,
           "slots_1_max": 2,
           "spellcasting_ability": "cha",
-          "spellcasting_rank": "trained"
+          "spellcasting_rank": "trained",
+          "weapon_rank_martial": "trained",
+          "weapon_rank_simple": "trained",
+          "weapon_rank_unarmed": "trained"
         },
         "trained": {
           "choose": [
@@ -107,14 +113,6 @@
         {
           "list": "features",
           "values": {
-            "name": "Muse",
-            "source": "class",
-            "text": "Choose enigma, maestro, polymath or warrior. Your muse grants a 1st-level bard feat and adds a spell to your repertoire."
-          }
-        },
-        {
-          "list": "features",
-          "values": {
             "name": "Composition spells",
             "source": "class",
             "text": "Compositions are focus spells and cantrips that usually work through Performance. You start with the counter performance focus spell and the courageous anthem composition cantrip, and 1 Focus Point."
@@ -128,6 +126,7 @@
       "grants": {
         "abilities": { "add": { "wis": 1 } },
         "sets": {
+          "armor_rank": "trained",
           "class": "cleric",
           "class_dc_rank": "trained",
           "class_hp": 8,
@@ -135,7 +134,9 @@
           "key_ability": "wis",
           "slots_1_max": 2,
           "spellcasting_ability": "wis",
-          "spellcasting_rank": "trained"
+          "spellcasting_rank": "trained",
+          "weapon_rank_simple": "trained",
+          "weapon_rank_unarmed": "trained"
         },
         "trained": {
           "choose": [
@@ -233,6 +234,8 @@
       "grants": {
         "abilities": { "add": { "wis": 1 } },
         "sets": {
+          "armor_rank": "trained",
+          "armor_trained": 2,
           "class": "druid",
           "class_dc_rank": "trained",
           "class_hp": 8,
@@ -240,7 +243,9 @@
           "key_ability": "wis",
           "slots_1_max": 2,
           "spellcasting_ability": "wis",
-          "spellcasting_rank": "trained"
+          "spellcasting_rank": "trained",
+          "weapon_rank_simple": "trained",
+          "weapon_rank_unarmed": "trained"
         },
         "trained": {
           "choose": [
@@ -311,7 +316,7 @@
           "values": {
             "name": "Druidic order",
             "source": "class",
-            "text": "Your order grants a trained skill, a druid feat and an order focus spell: animal (Athletics, an animal companion), leaf (Diplomacy, a leshy familiar), storm (Acrobatics, Storm Born) or untamed (Intimidation, Untamed Form). You start with 1 Focus Point."
+            "text": "Your order grants a trained skill, a druid feat and an order focus spell: animal (Athletics, an animal companion), leaf (Diplomacy, a leshy familiar), storm (Acrobatics, Storm Born) or untamed (Intimidation, Untamed Form). You start with 1 Focus Point (2 for the untamed order, whose Untamed Form feat adds a second focus spell)."
           }
         },
         {
@@ -337,13 +342,20 @@
       "filters": { "hp": 10, "key": ["Strength", "Dexterity"], "tradition": "none" },
       "grants": {
         "sets": {
+          "armor_rank": "trained",
+          "armor_trained": 3,
           "class": "fighter",
           "class_dc_rank": "trained",
           "class_hp": 10,
           "focus_max": 0,
+          "martial_trained": 1,
           "slots_1_max": 0,
           "spellcasting_ability": "none",
-          "spellcasting_rank": "untrained"
+          "spellcasting_rank": "untrained",
+          "weapon_rank_advanced": "trained",
+          "weapon_rank_martial": "expert",
+          "weapon_rank_simple": "expert",
+          "weapon_rank_unarmed": "expert"
         },
         "trained": {
           "choose": [
@@ -435,13 +447,19 @@
       "filters": { "hp": 10, "key": ["Strength", "Dexterity"], "tradition": "none" },
       "grants": {
         "sets": {
+          "armor_rank": "trained",
+          "armor_trained": 2,
           "class": "ranger",
           "class_dc_rank": "trained",
           "class_hp": 10,
           "focus_max": 0,
+          "martial_trained": 1,
           "slots_1_max": 0,
           "spellcasting_ability": "none",
-          "spellcasting_rank": "untrained"
+          "spellcasting_rank": "untrained",
+          "weapon_rank_martial": "trained",
+          "weapon_rank_simple": "trained",
+          "weapon_rank_unarmed": "trained"
         },
         "trained": {
           "choose": [
@@ -539,15 +557,7 @@
           "values": {
             "name": "Hunt Prey",
             "source": "class",
-            "text": "One action: name a creature you can see or hear as your prey. +2 circumstance bonus to Perception to Seek it and to Survival to Track it, and no penalty for your second range increment against it. One prey at a time."
-          }
-        },
-        {
-          "list": "features",
-          "values": {
-            "name": "Hunter's edge",
-            "source": "class",
-            "text": "Choose flurry (a smaller multiple attack penalty against your prey), precision (extra damage on your first hit each round against your prey) or outwit (bonuses to Deception, Intimidation, Stealth and Recall Knowledge against your prey, and to AC against its attacks)."
+            "text": "One action: name a creature you can see or hear, or are tracking while exploring, as your prey. +2 circumstance bonus to Perception to Seek it and to Survival to Track it, and no penalty for your second range increment against it. One prey at a time; the designation lasts until your next daily preparations."
           }
         }
       ],
@@ -557,13 +567,19 @@
       "filters": { "hp": 8, "key": ["Dexterity", "Strength", "Intelligence", "Charisma"], "tradition": "none" },
       "grants": {
         "sets": {
+          "armor_rank": "trained",
+          "armor_trained": 1,
           "class": "rogue",
           "class_dc_rank": "trained",
           "class_hp": 8,
           "focus_max": 0,
+          "martial_trained": 1,
           "slots_1_max": 0,
           "spellcasting_ability": "none",
-          "spellcasting_rank": "untrained"
+          "spellcasting_rank": "untrained",
+          "weapon_rank_martial": "trained",
+          "weapon_rank_simple": "trained",
+          "weapon_rank_unarmed": "trained"
         },
         "trained": {
           "choose": [
@@ -660,6 +676,7 @@
       "grants": {
         "abilities": { "add": { "int": 1 } },
         "sets": {
+          "armor_rank": "trained",
           "class": "witch",
           "class_dc_rank": "trained",
           "class_hp": 6,
@@ -667,7 +684,9 @@
           "key_ability": "int",
           "slots_1_max": 2,
           "spellcasting_ability": "int",
-          "spellcasting_rank": "trained"
+          "spellcasting_rank": "trained",
+          "weapon_rank_simple": "trained",
+          "weapon_rank_unarmed": "trained"
         },
         "trained": {
           "choose": [
@@ -729,6 +748,7 @@
       "grants": {
         "abilities": { "add": { "int": 1 } },
         "sets": {
+          "armor_rank": "trained",
           "class": "wizard",
           "class_dc_rank": "trained",
           "class_hp": 6,
@@ -736,7 +756,9 @@
           "key_ability": "int",
           "slots_1_max": 2,
           "spellcasting_ability": "int",
-          "spellcasting_rank": "trained"
+          "spellcasting_rank": "trained",
+          "weapon_rank_simple": "trained",
+          "weapon_rank_unarmed": "trained"
         },
         "trained": {
           "choose": [
@@ -802,17 +824,9 @@
         {
           "list": "features",
           "values": {
-            "name": "Arcane school",
+            "name": "Arcane bond",
             "source": "class",
-            "text": "Choose a school, which adds curriculum spells to your spellbook, an extra slot of each spell rank you can cast, each day, for them alone (the sheet's slot counts leave these out, so keep track of them yourself) and a school focus spell with 1 Focus Point, or unified magical theory, which gives up the curriculum and the extra slots for broader flexibility and has hand of the apprentice as its focus spell."
-          }
-        },
-        {
-          "list": "features",
-          "values": {
-            "name": "Arcane thesis and bond",
-            "source": "class",
-            "text": "Choose an arcane thesis, a research specialty with its own benefit. Once a day, Drain Bonded Item (free action) to cast a spell you prepared and already cast today without spending a slot."
+            "text": "Once a day, Drain Bonded Item (free action) to cast a spell you prepared and already cast today without spending a slot."
           }
         }
       ],

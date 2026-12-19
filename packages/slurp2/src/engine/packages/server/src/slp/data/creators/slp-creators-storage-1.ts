@@ -1,7 +1,7 @@
 import { setSlpGenerationHours } from "../../base/model/slp-generation-hours.js";
 import { deleteSlurpThreadMessageDeepDetails } from "../messages/slp-message-deep-details-storage.js";
 import { setSlurpPaused } from "../../base/model/slp-pause.js";
-import { and, eq, like, or } from "../../../db/file-query.js";
+import { eq, like } from "../../../db/file-query.js";
 import { PROFESSOR_MARI_ID } from "@marinara-engine/shared";
 import { SlpAccount } from "../../../../../shared/src/slp/slp-social.types.js";
 import {
@@ -64,33 +64,7 @@ import { countSlurpActiveCreators, slurpSizedPostsPerDay } from "../../base/mode
 
 import { slurpWorldNowMs, slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 export function createCreatorsStorage1(context: SlurpStorageContext) {
-  const {
-    db,
-    settingsStore,
-    characters,
-    readProjectEntries,
-    isProjectEntry,
-    loadProjects,
-    writeProjects,
-    readCreatorPrices,
-    economyFrom,
-    compensate,
-    writeWallet,
-    restoreSetting,
-    restoreWallet,
-    enqueueFinancial,
-    writeEarnings,
-    mutateCreatorStateNow,
-    creditEarningsNow,
-    getWalletNow,
-    pruneFinishedRefreshRuns,
-    reconcilePublicHandles,
-    insertInteraction,
-    normalizeLegacyNoodlerToggleInteraction,
-    upsertPollVote,
-    deleteInteractionChildren,
-    deleteStoredInteraction,
-  } = context;
+  const { db, settingsStore, characters, getWalletNow } = context;
   const storage = {
     async resolveSource(sourceKind: SlurpSourceKind, sourceEntityId: string): Promise<SlpAccount | null> {
       const source =
@@ -179,7 +153,7 @@ export function createCreatorsStorage1(context: SlurpStorageContext) {
       // Every read keeps "Pause all" in step for the model and image gates (`slp-pause.ts`).
       setSlurpPaused(settings.paused);
       setSlpGenerationHours(settings.generationHours);
-      // F: an untouched "Posts per day" grows with the active Creators; every reader sees the sized number.
+      // An untouched "Posts per day" grows with the active Creators; every reader sees the sized number.
       if (!settings.postsPerDayCustom) settings.postsPerDay = slurpSizedPostsPerDay(await countSlurpActiveCreators(db));
       return settings;
     },

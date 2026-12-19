@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the forge job that turns a new world's setup into a playable world (plan M1 "Forge job")
-// ──────────────────────────────────────────────
+// Otome Hearth: the forge job that turns a new world's setup into a playable world
 // Steps: `player-bible` (#2570: the protagonist's own bible, S/setup/player-bible.ts; a world begun before 0.54.0 has
 // no such step and forges as it always did), `world-plan`, then `bible:<li>` for each love interest, then (with an
 // image connection) `paint:<li>` and `paint:player`. A new world paints them by itself once the text steps are
@@ -17,7 +15,7 @@
 //   bibles are written knowing the protagonist.
 // - Paints run one at a time in their own queue per run, so a slow image never holds up the story, and only once
 //   their love interest's bible (or, for the protagonist, their own bible, else the world plan) is done
-//   (SH/forge.ts forgePrerequisite). 0.47.1: the art route's tap (startPaintWithStep) answers once its record is
+//   (SH/forge.ts forgePrerequisite). The art route's tap (startPaintWithStep) answers once its record is
 //   pending and paints on in the background.
 // - A step that reads `running` with no live owner in this process (the server restarted), or `pending` with no job
 //   left to run it, is shown and stored as `failed` (error "stopped"), with Retry.
@@ -27,6 +25,9 @@
 // connection refused (S/art/paint.ts paintClaimed), whose paint record keeps them too.
 // Once every bible is done, the personality quiz's love-interest answers are queued as one background call (#2174,
 // S/minigames/quiz.ts); the story never waits for it, and the quiz asks again for whatever is still missing.
+// #2680: a card love interest whose look fails to paint stands in his card's sprites from
+// the next read (S/art/engine-art.ts), which makes his paint step done (withEngineSteps); paintWithStep forgets the
+// owner's Engine look on a failure so that read looks at his card again.
 import type {
   Bible,
   ForgeStatus,
@@ -48,12 +49,13 @@ import {
   type LookOwner,
   type PaintClaimedOptions,
 } from "../art/paint.js";
+import { forgetEngineLook } from "../art/engine-art.js";
 import type { OtomeArt } from "../art/expressions.js";
 import type { BackgroundQueue } from "../background-queue.js";
 import { ensureQuiz } from "../minigames/quiz.js";
 import { bibleMessages, worldPlanMessages } from "../prompts.js";
 import { generateJson, runForeground } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, runNotFound, liNotFound, badRequest, conflict, noConnection } from "../http.js";
 import { ID_PREFIX, INDEX_ID, INDEX_TARGET, playerId, runDocTarget, unitId, worldId } from "../ids.js";
 import { normalizeIndex } from "../schemas/index.js";
 import { readRun } from "../schemas/state.js";
@@ -109,24 +111,32 @@ function paintSteps(liIds: readonly LiId[], auto = false): ForgeStep[] {
  * Ask before painting nor prompt review holds them), so the text job queues them once it is through. #2570:
  * `playerBible` puts the protagonist's bible first (POST /runs asks for it; without it the steps are an older world's),
  * and `playerPictured` settles the protagonist's paint for a picture the player uploaded, so nothing pays to paint
- * over it.
+ * over it. #2925: love interests from a Bibles file come with their bible (`written`: his bible step is done, and costs
+ * no call) and, when the file had one, their portrait (`pictured`: his paint step is done).
  */
 export function initialForge(
   liIds: readonly LiId[],
   withImages: boolean,
   auto = false,
-  { playerBible = false, playerPictured = false } = {},
+  {
+    playerBible = false,
+    playerPictured = false,
+    written = [],
+    pictured = [],
+  }: { playerBible?: boolean; playerPictured?: boolean; written?: readonly LiId[]; pictured?: readonly LiId[] } = {},
 ): ForgeStatus {
+  const painted = new Set([
+    ...(playerPictured ? [PLAYER_PAINT_STEP] : []),
+    ...pictured.map((li) => paintStepId(`li:${li}`)),
+  ]);
   return {
     phase: "forging",
     steps: [
       ...(playerBible ? [{ id: PLAYER_BIBLE_STEP, state: "pending" } satisfies ForgeStep] : []),
       { id: WORLD_PLAN_STEP, state: "pending" },
-      ...liIds.map((li): ForgeStep => ({ id: bibleStepId(li), state: "pending" })),
+      ...liIds.map((li): ForgeStep => ({ id: bibleStepId(li), state: written.includes(li) ? "done" : "pending" })),
       ...(withImages
-        ? paintSteps(liIds, auto).map((step): ForgeStep =>
-            playerPictured && step.id === PLAYER_PAINT_STEP ? { ...step, state: "done" } : step,
-          )
+        ? paintSteps(liIds, auto).map((step): ForgeStep => (painted.has(step.id) ? { ...step, state: "done" } : step))
         : []),
     ],
   };
@@ -147,7 +157,8 @@ export function withPaintSteps(forge: ForgeStatus): ForgeStatus {
  * #2147: the forge with each paint step done that waits for consent or failed while its owner already wears Engine art
  * (S/art/engine-art.ts), so nothing offers to pay for it. A failed Repaint keeps its Engine portrait but leaves no url
  * on the record, so it stays failed, with Retry. #2570: so is the protagonist's step that waits for consent while they
- * have a ready picture: one the player uploaded (S/art/player-avatar.ts) before the world had an image connection.
+ * have a ready picture: one the player uploaded (S/art/player-avatar.ts) before the world had an image connection;
+ * #2925: and a love interest's, whose portrait came with him from a Bibles file (S/setup/bible-file.ts).
  */
 export function withEngineSteps(
   forge: ForgeStatus,
@@ -158,11 +169,15 @@ export function withEngineSteps(
     ...units.filter((unit) => isEngineArt(unit.art?.url)).map((unit) => paintStepId(`li:${unit.id}`)),
   ]);
   // ponytail: an uploaded picture is told only by its ready record beside a step still waiting for consent (a painted
-  // look always leaves its step done); should a painted look ever wait there too, mark uploads on the player document.
-  const pictured = player.art?.state === "ready" && !!player.art.url;
+  // look always leaves its step done); should a painted look ever wait there too, mark uploads on their documents.
+  const ready = (art?: Paint) => art?.state === "ready" && !!art.url;
+  const pictured = new Set([
+    ...(ready(player.art) ? [PLAYER_PAINT_STEP] : []),
+    ...units.filter((unit) => ready(unit.art)).map((unit) => paintStepId(`li:${unit.id}`)),
+  ]);
   const settles = (step: ForgeStep) =>
     (engine.has(step.id) && (step.state === "waiting-consent" || step.state === "failed")) ||
-    (pictured && step.id === PLAYER_PAINT_STEP && step.state === "waiting-consent");
+    (pictured.has(step.id) && step.state === "waiting-consent");
   if (!forge.steps.some(settles)) return forge;
   return {
     ...forge,
@@ -174,7 +189,7 @@ export function withEngineSteps(
   };
 }
 
-// ── Jobs and owners alive in this process ──
+// Jobs and owners alive in this process
 
 const textJobs = new Map<string, number>();
 const paintJobs = new Map<string, number>();
@@ -222,7 +237,7 @@ export async function forgeSettled(runId: string): Promise<void> {
   await runForeground(paintLane(runId), async () => undefined);
 }
 
-// ── The world document ──
+// The world document
 
 const stepOf = (world: World, id: string) => world.forge.steps.find((step) => step.id === id);
 
@@ -253,8 +268,6 @@ function withStep(world: World, id: string, patch: Partial<ForgeStep>): World {
     },
   };
 }
-
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 
 /** Changes the run's world and recomputes the phase; a deleted world stays deleted (404). */
 async function updateWorld(deps: ForgeDeps, runId: string, change: (world: World) => World): Promise<World> {
@@ -309,7 +322,7 @@ export async function settleForge(deps: ForgeDeps, runId: string): Promise<World
   return updateWorld(deps, runId, (current) => settled(current, runId));
 }
 
-// ── Text steps ──
+// Text steps
 
 /** Runs one text step if it is still pending: running, then `write` (which marks it done), or failed. */
 async function runTextStep(deps: ForgeDeps, runId: string, stepId: string, write: () => Promise<void>) {
@@ -394,12 +407,13 @@ async function writeWorldPlan(deps: ForgeDeps, runId: string, debugMode: boolean
   }
 }
 
-const VOICE_GENDER = { man: "male", woman: "female", person: "" } as const;
+/** The voice a love interest's look gives him until one is chosen. */
+export const VOICE_GENDER = { man: "male", woman: "female", person: "" } as const;
 
 async function writeBible(deps: ForgeDeps, runId: string, li: LiId, debugMode: boolean): Promise<void> {
   const { world, player, units } = await readCast(deps, runId);
   const unit = units.find((candidate) => candidate.id === li);
-  if (!unit) throw new OtomeForgeError(404, "No such love interest.", "not-found");
+  if (!unit) throw liNotFound();
   const others = units.filter((candidate) => candidate.id !== li);
   const [member] = await castOf(deps.runtime, [unit], { includeExamples: true });
   const context = {
@@ -428,7 +442,7 @@ async function writeBible(deps: ForgeDeps, runId: string, li: LiId, debugMode: b
     outfitLine: bible.look.outfitLine,
     voiceGender: current.voiceGender || VOICE_GENDER[bible.look.presentation],
   }));
-  if (!saved) throw new OtomeForgeError(404, "No such love interest.", "not-found");
+  if (!saved) throw liNotFound();
   // #2646: AI-generated alternate forms start spoilered in the Wardrobe and paint once his portrait is ready.
   if (bible.alternateForm) {
     await syncAlternateFormItem(itemArtDeps(deps), runId, li, bible.alternateForm, {
@@ -496,7 +510,7 @@ export function startForge(deps: ForgeDeps, runId: string, { debugMode }: { debu
   scheduleText(deps, runId, debugMode);
 }
 
-// ── Paint steps ──
+// Paint steps
 
 /**
  * Paints the owner's look after an explicit tap, keeping its forge step (when the world has one) in step: running,
@@ -532,6 +546,8 @@ export async function paintWithStep(
           ? { state: "failed", error: "provider", provider: paint.provider }
           : { state: "failed", error: FAILED },
     );
+    // #2680: the next read offers a card love interest his card's sprites, even when it read that card before.
+    if (paint.state === "failed") forgetEngineLook(runId, owner);
     // #2646: once a love interest's portrait is ready, paint their alternate form if they have one.
     if (paint.state === "ready" && owner.startsWith("li:")) {
       void queueAlternateFormArt(itemArtDeps(deps), runId, owner.slice(3), {
@@ -552,7 +568,7 @@ export async function paintWithStep(
 }
 
 /**
- * 0.47.1: the art route's tap (Repaint, a reviewed Paint the cast): paintWithStep, answered with the record once it is
+ * The art route's tap (Repaint, a reviewed Paint the cast): paintWithStep, answered with the record once it is
  * pending, while the paid paint goes on in the background (answerOnceStarted). Another paint of that look (409 `busy`),
  * no image connection or no bible yet is still the answer.
  */
@@ -628,7 +644,7 @@ export async function settlePlayerPaint(deps: ForgeDeps, runId: string): Promise
   });
 }
 
-// ── Retry and consent (the forge routes) ──
+// Retry and consent (the forge routes)
 
 /** Sends a failed step back to its queue. 404 for an unknown step, 409 `conflict` unless it failed. */
 export async function retryForgeStep(
@@ -641,7 +657,7 @@ export async function retryForgeStep(
   if (!world) throw runNotFound();
   const step = stepOf(world, stepId);
   if (!step) throw new OtomeForgeError(404, `No forge step ${stepId.slice(0, 80)}.`, "not-found");
-  if (step.state !== "failed") throw new OtomeForgeError(409, "Only a failed step can be retried.", "conflict");
+  if (step.state !== "failed") throw conflict("Only a failed step can be retried.");
   const release = holdJob(isTextStep(stepId) ? textJobs : paintJobs, runId);
   try {
     const next = await updateWorld(deps, runId, (current) =>
@@ -666,12 +682,12 @@ export async function consentForge(
   { debugMode }: { debugMode: boolean },
 ): Promise<ForgeStatus> {
   if (stepIds.some((id) => !paintOwner(id))) {
-    throw new OtomeForgeError(400, "Only paint steps wait for consent.", "bad-request");
+    throw badRequest("Only paint steps wait for consent.");
   }
   const world = await settleForge(deps, runId);
   if (!world) throw runNotFound();
   if (!world.images.connectionId) {
-    throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+    throw noConnection();
   }
   const wanted = new Set(stepIds);
   const release = holdJob(paintJobs, runId);

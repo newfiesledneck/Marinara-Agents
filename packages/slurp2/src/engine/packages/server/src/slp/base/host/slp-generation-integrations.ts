@@ -4,7 +4,6 @@ import type {
   CapabilityIntegrationProvider,
   ChatMessage,
   ImageGenResult,
-  StagedGalleryImage,
 } from "@marinara-engine/shared";
 import { createLLMProvider } from "../../../services/llm/provider-registry.js";
 import { withConnectionFallbackProvider } from "../../../services/llm/connection-fallback-provider.js";
@@ -19,10 +18,6 @@ let host: CapabilityIntegrationHost | null = null;
 
 export function setSlurpGenerationIntegrations(next: CapabilityIntegrationHost | undefined): void {
   host = next ?? null;
-}
-
-export function slurpGenerationIntegrations(): CapabilityIntegrationHost | null {
-  return host;
 }
 
 export function createSlurpProvider(input: {
@@ -112,7 +107,7 @@ export function createSlurpPostProvider(input: {
     category: "main",
     admissionMode: input.admissionMode,
   });
-  // Posts get the same wait on a rate limit or a DNS hiccup as every other Slurp call (G8).
+  // Posts get the same wait on a rate limit or a DNS hiccup as every other Slurp call.
   if (hosted) return slpWithProviderRetry(hosted);
   return slpWithProviderRetry(
     withConnectionAdmissionProvider(
@@ -161,8 +156,4 @@ export function generateSlurpImageWithHost(input: {
 }): Promise<ImageGenResult> | null {
   assertSlpGenerationHours();
   return host?.images.generate(input.source, input.baseUrl, input.apiKey, input.serviceHint, input.request) ?? null;
-}
-
-export function stageSlurpImageWithHost(chatId: string, base64: string, ext: string): StagedGalleryImage | null {
-  return host?.images.stage(chatId, base64, ext) ?? null;
 }

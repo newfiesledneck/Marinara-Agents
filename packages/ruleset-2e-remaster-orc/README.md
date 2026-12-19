@@ -2,22 +2,22 @@
 
 A downloadable Game Mode **ruleset** (capability package, `ruleset` kind). It plays the 2e Remaster
 rules, written in this package's own words from material released under the ORC License. "The core
-book" below means the Remaster's Player Core. This first slice (version 0.1.0) covers checks, the character sheet, rests, the core book's ancestries,
-heritages, backgrounds and classes, and a guided builder. Combat by the 2e rules comes later: for now
-a fight uses the Engine's generic battle rules.
+book" below means the Remaster's Player Core. This version (0.6.0) covers checks, the character sheet, rests, the core book's ancestries,
+heritages, backgrounds and classes, its ancestry, general, skill and class feats, its spells, its weapons, armor, shields and gear, Armor Class, a guided builder, and fights by the 2e rules. Spells
+and the dying rule are not run in a fight yet.
 
 It is pure data: no server entrypoint, no client entrypoint and no Agent, so nothing here runs code
 and no restart is needed after install.
 
-**Requires** Marinara Engine 2.5.2 or newer with Capability API 1.788. Older Engines refuse the
-manifest and cannot install it. The package is listed for Engine `staging` users only while it is
+**Requires** an Engine with Capability API 1.864, which is Engine `staging` until the next release.
+Older Engines refuse the manifest and cannot install it. The package is listed for Engine `staging` users only while it is
 being tested.
 
 Not affiliated with or endorsed by Paizo Inc.
 
 This README is the guide to what the package holds and how it plays. [MODELING.md](MODELING.md)
 lists each rule as enforced by the Engine, written as Game Master text for now, or waiting on an
-Engine feature. [CHANGELOG.md](CHANGELOG.md) is the release history.
+Engine feature, and what a fight runs. [CHANGELOG.md](CHANGELOG.md) is the release history.
 
 ## Installing
 
@@ -44,22 +44,23 @@ failure or critical failure.
 - A character sheet: six attributes, Fortitude, Reflex and Will, Perception and the sixteen skills,
   Lore, class DC, spell attack and spell DC, hit points from ancestry, class and level, Speed and
   size, a cleric's patron and a witch's patron.
+- A **Spells** list: each spell the character knows or keeps in a spellbook, with its rank, kind and
+  rules text, grouped by rank.
 - Live play state: hit points, hero points, focus points, spell slots for ranks 1 to 10, and the
   dying, wounded and doomed tracks.
 - Two rests. **Rest for 8 hours** restores spell slots and focus points and lowers doomed by 1.
   **Refocus for 10 minutes** restores 1 focus point.
 - Game Master guidance on when to call for a check and how to pick a DC, with a DC-by-level table
   for creatures, hazards, spells and items.
-- A `battle` block: what a fight borrows from the sheet (hit points, focus points as the energy
-  bar, and spell slots of ranks 1 to 9).
-
-There is no `combat` block yet, so a fight is not played by the 2e rules. See
-[Enforced rules and gaps](#enforced-rules-and-gaps).
+- A `combat` block: how a fight is played. See [Fights](#fights).
+- A `battle` block, used only when a game is not fighting by the `combat` block: what a fight
+  borrows from the sheet (hit points, focus points as the energy bar, and spell slots of ranks 1 to
+  9).
 
 ## Catalogs
 
 A catalog is a collection of ready-made entries the sheet editor offers in a picker, so you do not
-type a class's features row by row. This package ships five:
+type a class's features row by row. This package ships ten:
 
 | Catalog           | Entries | Fills                               | Ships as                    |
 | ----------------- | ------- | ----------------------------------- | --------------------------- |
@@ -67,7 +68,12 @@ type a class's features row by row. This package ships five:
 | Heritages         | 49      | Features                            | `catalogs/heritages.json`   |
 | Backgrounds       | 40      | Features, Lore                      | `catalogs/backgrounds.json` |
 | Classes           | 8       | Features, Weapon and armor training | `catalogs/classes.json`     |
-| Class advancement | 211     | Features, Weapon and armor training | `catalogs/advancement.json` |
+| Class advancement | 233     | Features, Weapon and armor training | `catalogs/advancement.json` |
+| Feats             | 1031    | Features, Languages, skills         | `catalogs/feats.json`       |
+| Spells            | 491     | Spells                              | `catalogs/spells.json`      |
+| Weapons           | 85      | Inventory                           | `catalogs/weapons.json`     |
+| Armor and shields | 16      | Inventory                           | `catalogs/armor.json`       |
+| Gear and services | 141     | Inventory                           | `catalogs/gear.json`        |
 
 - **Ancestries**: the core book's eight, with their boosts and flaw, hit points, size, Speed,
   languages and senses.
@@ -81,21 +87,69 @@ type a class's features row by row. This package ships five:
 - **Class advancement**: what a class and level give, for the guided builder to take: ranks above
   trained at 1st level, every rank increase on the class table, attribute boosts, skill increases,
   spell slots, and the picks a class makes at 1st level (a fighter's or ranger's key attribute, a
-  rogue's racket, a witch's patron, a druid's order, a cleric's doctrine).
+  rogue's racket, a witch's patron, a druid's order, a cleric's doctrine, a bard's muse, a
+  ranger's hunter's edge, a wizard's school and thesis).
 
-There are no feats, spells, equipment or creatures yet.
+- **Feats**: the core book's ancestry, general, skill and class feats, plus the entries the builder
+  writes for a feat's later steps and for background picks. Counting options and numbered copies as
+  entries, that is 206 ancestry, 188 skill, 35 general and 585 class entries, and 17 entries for later
+  steps. The 585 class entries are 514 feats, 50 entries for the lessons of Basic, Greater and Major
+  Lesson and the schools of Advanced School Spell (Major Lesson's later picks included), and 21 numbered
+  copies of repeatable feats. The book's 518 class feats are 69 bard, 69 cleric, 63 druid, 92 fighter,
+  61 ranger, 81 rogue, 39 witch and 44 wizard.
+- **Spells**: the core book's 25 cantrips, 300 spells of ranks 1 to 10, 19 rituals and the 147 focus
+  spells of its classes (19 bard, 74 cleric, 9 druid, 11 ranger, 20 witch and 14 wizard). Each fills
+  one row of the Spells list.
+- **Weapons**: 81 simple, martial and advanced weapons and 4 kinds of ammunition, each with
+  its price, Bulk, hands, damage, range and traits. Every weapon but the heavy crossbow, shield boss
+  and shield spikes is a Strike in a fight.
+- **Armor and shields**: 12 armors and 4 shields, with Armor Class bonus, Dexterity cap, check
+  penalty, Speed penalty and Strength value, or a shield's bonus, Hardness and hit points.
+- **Gear and services**: 106 adventuring gear and tool entries, 8 assistive items and 27 services
+  such as lodging and passage. Services are paid for and never carried.
+
+Items fill the inventory, not a sheet list. Open it and use **From the ruleset** to add an item.
+There are no creatures yet: the Game Master invents opponents, and the Engine holds each to its
+level's numbers, saves excepted.
+
+## Gear and armor class
+
+- **The inventory.** It counts coins (copper, silver, gold and platinum, 1,000 coins to a Bulk) and
+  Bulk. A character is encumbered above 5 plus the Strength modifier in Bulk and can carry no more
+  than 10 plus it. Hands and the body are slots, so a worn armor and a held shield are separate.
+- **The Gear step.** The builder's **Gear** step offers one class kit, the book's own list for
+  the class (page 268 of the core book), or **15 gp, buy your own**, which gives the coins and no
+  items. A kit and the 15 gp are one choice. A kit with optional extras has one **Extras** pick,
+  and the change is worked out for it. The cleric's favored weapon is not in the kit: buy it with
+  the change.
+- **Armor Class** (**Armor Class** and **AC with a shield raised**, beside the saves) is 10 plus
+  the Dexterity modifier (capped by the worn armor), plus the armor's bonus, plus your proficiency
+  in it. Proficiency counts only for a kind of armor the class or a feat trains you in. The shield
+  value adds the held shield's bonus. Both numbers are in the sheet card and the Game Master's sheet
+  summary.
+- **Armor Class reads unarmored in the builder and the sheet editor.** Nobody holds items outside a
+  game, so it reads as unarmored there. Put the armor on in the game's inventory and
+  the number changes.
+- **Higher-level wealth.** The package gives first-level gear only. The Game Master Core's table of
+  starting wealth for a higher-level character is mostly magic items, so the Game Master settles it.
+
+Shield block and shield damage are text. MODELING.md lists what the gear enforces and what stays
+text.
 
 ## The guided builder
 
 The sheet editor opens on a **Guided** view (beside **All fields**) that makes a character at any
 level from 1 to 20. Its steps are **Ancestry**, **Heritage**, **Ancestry boosts**, **Background**,
-**Class**, **Level**, **Cleric patron** (clerics only), **Class advancement**, **Doctrine**,
-**Attribute boosts** and **Skills**. Each step says how many choices it still waits on, and none of
+**Class**, **Level**, **Cleric patron** (clerics only), **Class advancement**, **Subclass features**,
+**Attribute boosts**, the feat steps (including **Class feats**), **Spells**, **Witch hex** (witches
+only), **Domain spells** and **Advanced domain spells** (clerics only) and **Skills**. Each step says how many choices it still waits on, and none of
 them blocks the next.
 
 - **Ancestry boosts** offers the standard boosts and flaw, or two free boosts and no flaw.
-- **Class advancement** and **Doctrine** take every entry for the class up to the level you set:
-  Perception, save, class DC and spellcasting ranks, weapon and armor ranks, and spell slots.
+- **Class advancement** and **Subclass features** (a cleric's doctrine table, a ruffian rogue's armor training) take every entry for the class up to the level you set:
+  Perception, save, class DC and spellcasting ranks, weapon and armor ranks, and spell slots. It
+  also holds the class's subclass pick: a bard's muse, a druid's order, a ranger's hunter's edge,
+  a rogue's racket, a witch's patron, and a wizard's school and thesis.
 - **Attribute boosts** is where every boost is chosen: ancestry, background, class, the four free
   boosts at 1st level, and four more at 5th, 10th, 15th and 20th level. One set never raises the
   same attribute twice, and a boost to an attribute already at +4 or more is a partial boost.
@@ -104,6 +158,62 @@ them blocks the next.
   the builder asks you to pick another.
 - Skill increases appear at the levels the class gets them. Master is offered from 7th level and
   legendary from 15th. Perception is never offered as a skill.
+
+### Feat steps
+
+The feat steps are **Background feat**, **Ancestry feats**, **Class feats**, **Skill feats** and
+**General feats**, with a **by level** step for each of the others. You choose every feat, at any level, in the five feat steps. A
+**by level** step has nothing to pick: it applies the later benefits of your feats that the sheet
+can hold, such as Canny Acumen's master rank at 17th level. A later benefit it can't hold, such as
+Call of the Wild Spirits's stronger spell from 17th level, stays in the feat's text for you to track.
+
+- **Slot level.** Fill each slot with a feat of that slot's level or lower; the builder doesn't
+  check this.
+- **Prerequisites.** The builder checks only the prerequisites the sheet can read: a skill rank, an
+  ancestry or heritage, an attribute, another feat, a subclass (muse, order, doctrine, racket,
+  patron), a cleric's divine font or a cleric's sanctification. A feat can be offered while a
+  prerequisite the sheet cannot read is unmet, such as Accursed Claws's claw attack or a class
+  feature, so check the text before you pick.
+- **Class feats.** The step offers your class's feats, up to your level. A subclass can grant a
+  feat: a muse's or an order's 1st-level feat, a doctrine's feat, or the wizard's improved familiar
+  attunement thesis. The step then shows it as held. A feat that gives a Focus Point raises the
+  focus pool, up to 3. Five feats set the 10th-rank spell slots to 2: Perfect Encore, Maker of
+  Miracles, Hierophant's Power, Patron's Truth and Archwizard's Might. A feat you can take more
+  than once, such as Major Lesson, comes as numbered copies, and a later copy has its own minimum
+  level.
+- **Repeatable feats** appear as numbered copies, offered one after another.
+- **Background feat.** A background grants its skill feat. Where the book lets you pick, such as an
+  Artisan's craft, the **Background feat** step offers the choices. The guided builder adds the feat
+  for you. If you add a background from the catalog by hand instead, add its feat from the **Feats**
+  catalog too.
+- **Speed.** **Base Speed (feet)** is the field you set, from the ancestry or heritage. The Speed
+  shown in play is the derived total, which adds feats such as Fleet and takes off worn armor's
+  penalty (none for a dwarf with Unburdened Iron).
+
+### Spells
+
+The **Spells** step offers the cantrips and spells of the character's tradition, up to the highest
+rank the class casts at its level: rank 1 at 1st level, rank 2 at 3rd and one more every two levels.
+
+- **Who is offered what.** A wizard is offered arcane spells, a cleric divine, a bard occult and a
+  druid primal. A witch is offered the tradition of its patron. A fighter or rogue gets no Spells
+  step, and a ranger gets one only with Initiate Warden, for warden spells alone.
+- **How many.** The step does not count how many spells a class knows or prepares at a level. Pick
+  the repertoire or spellbook you want, and the spell slots count what you cast.
+- **Spells you already have.** A muse, patron, school, order or feat that gives a focus spell or an
+  innate spell writes it on the Spells list, and the step shows it as held.
+- **Focus spells you pick.** With Order Magic the step offers the other orders' spells, and the warden
+  feats offer their warden spells. Take one spell for each copy of the feat; the step doesn't check
+  this. A cleric picks domain spells at **Domain spells** (with Domain Initiate) and **Advanced domain
+  spells** (with Advanced Domain), one for each copy of the feat, from the patron's two domains.
+- **A witch's hex.** Every witch picks patron's puppet or phase familiar at **Witch hex**. The step
+  waits on that one pick.
+- **Rituals and other spells.** No step offers a ritual, or a spell of another tradition that a feat
+  or the Game Master allows. Add those from the Spells list's own picker. That picker lists every
+  spell and checks neither tradition nor rank, so check the spell before you add it.
+- **Sheet size.** The Engine keeps a sheet under 64 KB. A full spellbook of average spells fits, but
+  a sheet with many of the longest spells can reach the limit, and saving the change then fails with a
+  message from the Engine.
 
 ## Enforced rules and gaps
 
@@ -119,20 +229,84 @@ cannot hold them yet. The main ones:
 - Gaining dying when knocked out, damage while dying, and when doomed or wounded ends.
 - Hero point rerolls, and spending hero points to avoid death.
 - Lore checks, which the Game Master calls as the closest skill.
-- Focus pools that grow past the 1st-level size.
+- Focus pools past 3 points, and Inspirational Focus refilling the pool on Refocus.
 - A negative Intelligence modifier costing a trained skill.
+- What a spell does. Its row on the Spells list holds the text, and the Game Master applies it.
 
-**Fights use the Engine's generic battle rules.** A battle borrows hit points, focus points and
-spell slots from the sheet, but it does not play by the 2e combat rules. These are missing:
+## Fights
 
-- The multiple attack penalty on a second or third attack in a turn.
-- Critical hits and critical saves by a margin of 10 over or under the DC. The generic rules score
-  a critical hit on a natural 20 only.
-- Basic saves with four results (no damage, half, full or double).
-- Conditions with a value, such as frightened 2, that change numbers and count down.
-- Actions that cost one, two or three actions.
+A fight is played by the 2e rules. To try one, put a weapon in the character's hands from the
+inventory and start a fight in the game. The menu offers its Strikes, Move and the contests. Set the
+game's combat style to **Tactical** for movement, reach and ranges: a **Turn-Based** fight has no
+board, so it reads none of them and anyone can be aimed at anyone. Cover stays with the Game Master
+in either style.
 
-Each needs an Engine feature first. MODELING.md has the full list.
+- **The turn.** Three actions and one reaction. Walking up to your Speed costs one action, and
+  **Ready** costs two. Initiative is Perception.
+- **Strikes.** Each weapon in hand is a Strike against Armor Class: the d20, Strength (or Dexterity
+  for a ranged weapon, or the better of the two for a finesse weapon), and your proficiency in the
+  weapon's category. 10 or more over AC is a critical hit, which doubles the damage. The second
+  attack in a turn takes -5 and later ones -10, or -4 and -8 with an agile weapon. Weapon
+  specialization adds its damage.
+- **Weapon ranks.** The sheet has a rank for unarmed, simple, martial and advanced weapons, which the
+  class and its advancement set. The fighter's weapon group and a favored weapon are text, so their
+  Strikes read the category's rank. Weapon specialization reads that rank too, so the fighter's group
+  deals 1 damage less from 7th to 14th level and 2 less from 15th to 18th.
+- **Conditions.** Frightened, sickened, clumsy, prone, grabbed and the other common conditions change
+  the numbers, by their value where they have one. Of two status penalties only the worse counts,
+  and the same goes for circumstance penalties.
+- **Contests.** **Grapple**, **Shove**, **Trip**, **Escape** and **Demoralize** roll a skill against
+  the target's own DC, with four results.
+- **Opponents.** The Game Master invents them, and the Engine holds each to its level's numbers from
+  the creature-building tables (levels -1 to 24), except its saves. Write each of an opponent's
+  Strikes as its own one-action action, and give it saves near its level's: Grapple, Shove, Trip
+  and Demoralize roll against them. Give one that can grab or restrain an Athletics modifier too,
+  since Escape rolls against its Athletics DC.
+- **Casters** only Strike for now. The Game Master runs a spell from its text.
+- **At 0 Hit Points** a character is out for the rest of the fight: nothing in a fight heals yet, so
+  the Game Master restores Hit Points once it ends. There is no dying rule in a fight yet
+  (Engine issue Pasta-Devs/Marinara-Engine#11045).
+
+Fist attacks, cover, Hide, Disarm and Feint are among what the Game Master still runs.
+MODELING.md lists everything a fight runs and what it leaves out.
+
+## Sheets made before 0.6.0
+
+A chat moving to version 6 gains the four weapon ranks at their defaults: trained in simple weapons
+and unarmed attacks, untrained in martial and advanced weapons. To get the class's ranks, open the builder; if it says it
+is describing the character, choose **Done: let picks change the sheet**. Then remove the pick under
+**Class** and pick the same class again. Until then martial and advanced Strikes read untrained, and
+a fighter's simple Strikes read trained.
+
+## Sheets made before 0.5.0
+
+A chat moving to version 5 gains the **Gear** step and the armor rank Armor Class reads. A sheet
+built before it starts at the trained rank, so Armor Class counts trained until a class step raises
+it. To raise it, open the builder; if it says it is describing the character, choose **Done: let
+picks change the sheet**. Then remove the pick under **Class** and pick the same class again. Until
+then the Armor Class of an expert or master character reads low by 2 or 4. A character who took the
+heavy Armor Proficiency feat also lacks its new flag, so in heavy armor Armor Class drops its
+proficiency entirely until the feat is removed and picked again the same way.
+
+## Sheets made before 0.4.0
+
+A chat moving to version 4 keeps its built rows and gains the **Spells** step. Run the builder again:
+the focus spells and innate spells your muse, patron, school, order and feats give appear on the
+Spells list, and the step offers the rest.
+
+A witch or wizard built on 0.3.0 loses its lesson picks or its Advanced School Spell pick, because each
+lesson and each school is now its own entry. Pick them again once under **Class feats**.
+
+## Sheets made before 0.3.0
+
+A chat moving to version 3 keeps its built rows. Running the builder again asks for the new muse,
+hunter's edge, school or thesis pick under **Class advancement**. Until it is made, feats that need
+that pick are not offered.
+
+A cleric, druid or rogue built before 0.3.0 keeps its doctrine, order or racket row, so the builder
+asks for nothing, but the sheet's Cleric doctrine, Druid order or Rogue racket stays "Not chosen". Under
+**Class advancement**, remove the doctrine, order or racket and pick it again. That records it and
+grants its feat.
 
 ## When something goes wrong
 

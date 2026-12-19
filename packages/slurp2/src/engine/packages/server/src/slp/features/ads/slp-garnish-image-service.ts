@@ -9,7 +9,8 @@ import { slpIsGenerationHoursClosed } from "../../base/model/slp-generation-hour
 import type { DB } from "../../../db/connection.js";
 import { logger } from "../../../lib/logger.js";
 import { resolveConnectionImageDefaults } from "../../../services/image/image-generation-defaults.js";
-import { generateImage, stageImageToDisk } from "../../../services/image/image-generation.js";
+import { generateImage } from "../../../services/image/image-generation.js";
+import { stageSlurpMedia, type SlpStagedMedia } from "../../base/media/slp-media.js";
 import { createConnectionsStorage } from "../../../services/storage/connections.storage.js";
 import { createAppSettingsStorage } from "../../../services/storage/app-settings.storage.js";
 import { createSlurpStorage } from "../../data/slp-storage.js";
@@ -78,7 +79,7 @@ async function resolveGarnishImageConnection(db: DB, connectionIds: ReadonlyArra
   return connections.getDefaultForImageGeneration();
 }
 
-/** What a brand's logo or a product picture is drawn from (R): the brand's own words and the player's request. */
+/** What a brand's logo or a product picture is drawn from: the brand's own words and the player's request. */
 export function garnishBrandPicturePrompt(input: {
   kind: "logo" | "product";
   brand: { name: string; category: string; tone: string; logoPrompt: string };
@@ -110,7 +111,7 @@ export function garnishBrandPicturePrompt(input: {
 }
 
 /**
- * Draw one brand picture and hand it back as a data URL without keeping it (the 3c picture assist:
+ * Draw one brand picture and hand it back as a data URL without keeping it (the picture assist:
  * the player sees it, then Use stores it). Square for a logo, the 4:5 feed shape for a product.
  */
 export async function drawGarnishPicture(
@@ -159,11 +160,11 @@ export async function drawGarnishPicture(
  * Store a picture the player uploaded or kept from the assist (a data URL) for a brand logo or a
  * product. Returns the served URL; the caller writes it and removes the old file.
  */
-export function storeGarnishPicture(ownerId: string, dataUrl: string): string | null {
+export async function storeGarnishPicture(ownerId: string, dataUrl: string): Promise<string | null> {
   const match = /^data:image\/(png|jpeg|webp);base64,(.+)$/u.exec(dataUrl);
   if (!match) return null;
-  const file = stageImageToDisk(garnishAdMediaNamespace(ownerId), match[2]!, match[1] === "jpeg" ? "jpg" : match[1]!);
-  file.promote();
+  const file = stageSlurpMedia(garnishAdMediaNamespace(ownerId), match[2]!, match[1] === "jpeg" ? "jpg" : match[1]!);
+  await file.promote();
   return garnishAdImageUrl(ownerId, file.filePath);
 }
 
@@ -173,7 +174,7 @@ export async function generateGarnishAdImage(
   ad: GarnishAd,
   /** Preferred connections in order (the ad connection); the Creator picture default follows. */
   connectionIds: ReadonlyArray<string | null | undefined> = [],
-  /** Draw only this format (the one-time banner for an older ad, V); the other picture stays. */
+  /** Draw only this format (the one-time banner for an older ad); the other picture stays. */
   only?: GarnishAdImageField,
 ): Promise<GarnishAdImageOutcome> {
   const connection = await resolveGarnishImageConnection(db, connectionIds);
@@ -252,9 +253,9 @@ export async function generateGarnishAdImage(
           format.field,
         ),
     );
-    return stageImageToDisk(garnishAdMediaNamespace(ad.id), image.base64, image.ext);
+    return stageSlurpMedia(garnishAdMediaNamespace(ad.id), image.base64, image.ext);
   };
-  const files: { field: GarnishAdImageField; file: ReturnType<typeof stageImageToDisk> }[] = [];
+  const files: { field: GarnishAdImageField; file: SlpStagedMedia }[] = [];
   try {
     for (const format of GARNISH_AD_IMAGE_FORMATS) {
       if (only && format.field !== only) continue;
@@ -263,13 +264,13 @@ export async function generateGarnishAdImage(
       } catch (error) {
         // The feed picture is the ad's picture; a missing banner only means the wide slot crops it.
         if (format.field === "imageUrl") throw error;
-        // Drawing only the banner (V), its failure is the outcome.
+        // Drawing only the banner, its failure is the outcome.
         if (only) throw error;
         logger.warn(error, "[garnish-ads] Could not draw the wide banner for %s; the feed picture stands in", ad.brand);
       }
     }
     const previous = { imageUrl: ad.imageUrl, wideImageUrl: ad.wideImageUrl };
-    for (const { file } of files) file.promote();
+    for (const { file } of files) await file.promote();
     const urls = Object.fromEntries(files.map(({ field, file }) => [field, garnishAdImageUrl(ad.id, file.filePath)]));
     try {
       // Replace in place rather than via add(), which moves the ad to the end of the pool and
@@ -277,11 +278,11 @@ export async function generateGarnishAdImage(
       const stored = await pool.listAll();
       await pool.replaceAll(stored.map((row) => (row.id === ad.id ? { ...row, ...urls } : row)));
     } catch (error) {
-      for (const { file } of files) file.compensate();
+      for (const { file } of files) await file.compensate();
       throw error;
     }
     // Only once the replacement is committed, so a failed write never leaves the ad imageless.
-    for (const { field } of files) unlinkGarnishAdImage(ad.id, previous[field]);
+    for (const { field } of files) await unlinkGarnishAdImage(ad.id, previous[field]);
     return "generated";
   } catch (error) {
     if (slpIsGenerationHoursClosed(error)) return "deferred";
@@ -319,7 +320,7 @@ export async function redrawOldGarnishAdBanner(
   return outcome;
 }
 
-/** The `draw-brand-picture` action (R): a logo, or a product picture, drawn and handed back unsaved. */
+/** The `draw-brand-picture` action: a logo, or a product picture, drawn and handed back unsaved. */
 export async function drawSlurpBrandPicture(
   db: DB,
   input: { brandId: string; productId?: string; request: string },

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: private story memory (plan M2a "Memory", design: Private memory)
-// ──────────────────────────────────────────────
+// Otome Hearth: private story memory
 // The kit's createForgeStoryMemory, wired to Otome's documents and generation core:
 // - `${R}:memory` holds the kit's store (records, overview, checkpoints, status), revision-checked. A write for a run
 //   that no longer exists is refused, and one that lands just after the run's delete is removed again.
@@ -16,7 +14,7 @@
 //   (S/memory/timeline.ts savedStory), in every phase, and sends each chapter the timeline does not cover by its
 //   summary, or in full while it has none (S/story/canon.ts recallText). From recall it takes the recall pool, the
 //   phase and whether the memory lags, which queues the upkeep.
-// - No context-size gate (the maintainer's, 2026-11-04): whenever a connection can run the memory job, memory runs and
+// - No context-size gate: whenever a connection can run the memory job, memory runs and
 //   sends each request as it is, the summary prompt and the chapter. A model whose context is too small fails at its
 //   provider: that is a failed summary, status `error` with the provider's own `message`, and it waits for Retry. A
 //   model that reports a context too small for even the smallest piece of a summary (or of a condensing) fails the
@@ -31,9 +29,9 @@
 //   queue, which holds the compress connection's background admission slot for the whole job (generateJson with lane
 //   "background"); a second call while it waits or runs makes the job go round once more. Every summary prompt ends its
 //   system message with the `summary` content contract and SUMMARY_WORDING, an overview fold's with OVERVIEW_WORDING
-//   too: the overview is the story's timeline told as a recollection, which "What happened so far…" shows as written
-//   (0.6.19). An overview saved before that is read as none, so the next maintenance folds it again (OVERVIEW_STYLE).
-//   The knowledge boundary is left out: the summarizer writes no character's words (plan §1.7).
+//   too: the overview is the story's timeline told as a recollection, which "What happened so far…" shows as written.
+//   An overview saved in an earlier form is read as none, so the next maintenance folds it again (OVERVIEW_STYLE).
+//   The knowledge boundary is left out: the summarizer writes no character's words.
 // - The player's Retry (maintain's `retry`) is their own request, so its job runs under foreground admission
 //   (S/background-queue.ts): it runs at once even while they read, and status gives its outcome, done or failed again.
 //   Under background admission it waited for a connection idle for 30 s, which while the player reads may be never,
@@ -51,11 +49,11 @@
 //   time), else in one call: the timeline it condenses is bounded by its ceiling. Its size never follows the model's
 //   context: the kit is given a fixed context (MEMORY_CONTEXT) for every job a connection can run, so its budget only
 //   bounds a timeline that keeps failing to condense.
-// - #2571, the memory size (the maintainer's, 2026-12-01): the player chooses how many tokens of each story prompt
-//   memory may use (`World.memoryTokens`, Settings → Connections; SH/memory.ts memoryBudget splits it). #2614 (the
-//   maintainer's, 2026-12-03): 65% is the story so far (three quarters before): the timeline is condensed once it
+// - #2571, the memory size: the player chooses how many tokens of each story prompt
+//   memory may use (`World.memoryTokens`, Settings → Connections; SH/memory.ts memoryBudget splits it). #2614: 65% is
+//   the story so far (three quarters before): the timeline is condensed once it
 //   passes it, its head is asked for and checked at `foldWords`, the condensing call's reply room grows with a longer
-//   head (and so does the room each call must leave on a small context). Strict (the maintainer's, 2026-12-03): the
+//   head (and so does the room each call must leave on a small context). Strict: the
 //   story so far is measured as the storyline chapters' prompts send it, the last Character Story and the home scenes
 //   not covered yet beside the timeline and its tags (S/story/canon.ts storyMeasure, `measureOf`), and a condensing
 //   keeps no more of the newest summaries whole than fit there beside a head at its longest (S/memory/timeline.ts
@@ -83,7 +81,7 @@
 //   chapter's tag already. A date (the kit's `character-story`) never joins the
 //   timeline's text: it is its love interest's own, and until its summary is folded (the timeline covers it) it goes
 //   in as recent canon, by its summary or in full while it has none (S/story/canon.ts). The pool is the same in every
-//   phase. Long-term recall (0.19.0) embeds the saved summaries apart from this: each upkeep job hands its run to
+//   phase. Long-term recall embeds the saved summaries apart from this: each upkeep job hands its run to
 //   `afterUpkeep`, which indexes what is new (S/memory/recall-index.ts). #2430: it indexes the `chat` sources too, and
 //   when the pool leaves some of those this prompt may know out, the few closest in meaning to its query (`recall`'s
 //   choose, among all of them) go in first, then the newest as before, so an older small exchange with a love interest
@@ -91,21 +89,21 @@
 //   saved `ids` keep them, as they keep the rest. No index, no embedding model or none close enough: the pool as before.
 //   A prompt that caches the pool while its query changes from call to call (P17 and the group chat's, whose query is
 //   the newest messages) asks for them `apart`: the pool stays the newest alone, the same through a conversation, and
-//   the ones chosen it leaves out come back beside it (`pinned`), for the prompt to send after its cached part. #2615
-//   (the maintainer's, 2026-12-03): every one close enough, closest first with its score, for S/story/canon.ts to fit
+//   the ones chosen it leaves out come back beside it (`pinned`), for the prompt to send after its cached part. #2615:
+//   every one close enough, closest first with its score, for S/story/canon.ts to fit
 //   in the tenth of the size recalled by meaning (SH/memory.ts memoryBudget's `recall`), ranked with the earlier
 //   chapters chosen by the same messages; the pool keeps its whole quarter. The wait for the query's
 //   vectors is capped (S/memory/recall-index.ts queryDeadline), whatever the embedder does with its signal, and P17 and
 //   the group chat's earlier chapters chosen by meaning share it (`deadline`, S/story/canon.ts recallText).
-//   0.20.4, a chapter's small memories (`pool`): a story chapter's scenes recall the pool for everyone in the chapter
+//   A chapter's small memories (`pool`): a story chapter's scenes recall the pool for everyone in the chapter
 //   (`cast`), chosen once and then sent as those exact memories (`ids`), so it never changes from scene to scene
 //   (S/story/beats.ts saves them on the chapter). Each is titled with who knows it.
 //   #2572, `untitled`: the Home note, Read Him, Read Me and a letter's own prompt send the newest of the pool by its
 //   text alone, so each small memory's text names who did what. A letter left at her home is the one that does not
 //   (it is his own words to her, and only its title says so): such a prompt's pool leaves letters out.
 // - A Character Story, Moment or first-wear beat (also the kit's `character-story`, a `story-<itemId>` chapter) joins
-//   the timeline in story order, as a route chapter does, titled and summarized as private to its love interest (the
-//   maintainer's, 2026-11-03: love interests must know what happened in them; as recalls they were often left out).
+//   the timeline in story order, as a route chapter does, titled and summarized as private to its love interest (love
+//   interests must know what happened in them; as recalls they were often left out).
 //   The Home note, Read Him and Read Me carry no timeline, so they ask for them as recalls too (`ownStories`). The
 //   storyline chapters' plans and scenes also get the last one beside the timeline, whoever is in them, by its summary
 //   or in full while it has none, under a heading that says it is private between the protagonist and its love
@@ -117,9 +115,34 @@
 // - Every summary and condensing call gets at least 10240 tokens of reply room for thinking models (the connection's
 //   own cap when it is lower); a chapter too long for the context the memory model reports is summarized in pieces
 //   (fitsSummary), and one for a model that reports none goes whole.
+// - #2673, promises and plans: a chapter's summary, each piece of it, also reports right
+//   after the romantic firsts the promises and plans made in it between a love interest and the protagonist and which
+//   open ones it keeps or breaks (S/prompts.ts promisesAsk, measured by fitsSummary with the rest), in the same call.
+//   It is shown by id only the newest open ones it may close (closablePromises, at most RECENT_LEDGER): all of its own
+//   love interest's for his own source (its audience: a date, his route or repair chapter, his Character Story), only
+//   the shared ones (made in a main chapter) for any other, a friend's story included. Each piece's answer is saved
+//   before the next piece is asked (recordPromises) in `ledgers.promises` (S/schemas/state.ts); one made in his own
+//   chapter is his alone, as its ledger lines are (S/prompts.ts knownRows). A chat source has no summary call, so
+//   Messages never record one.
+// - #2675, the player's own words: Settings → Connections saves a summary the player
+//   edited (`edit`, S/memory/timeline.ts editedSummary), no pinning. A record is never summarized again and the kit's
+//   keepFirstCanon keeps its fingerprint, which the edit leaves alone, so a chapter's edit stands through every upkeep,
+//   Retry and rebuild of the timeline (a rebuild folds the records as saved); Otome never replaces a completed
+//   chapter's record. The condensed head is no record: the next condensing (or a rebuild) writes it again from what it
+//   holds, the edit included, so an edit of it lasts until then. An edit whose timeline the kit would not keep
+//   (`fitsKit`: past its overview budget, a tenth of MEMORY_CONTEXT, by its own measure) is refused (`too-long`) with
+//   nothing saved, since the kit would rebuild that timeline from the records and drop the edit. It is refused (`busy`)
+//   while the run's upkeep job runs or a rebuild is under way, since either writes back a timeline it read before the
+//   edit; a job that only waits in the queue has read nothing yet. The check comes after the edit reads the document,
+//   and its write is revision-checked: a job that starts in between writes its pending status before it reads what it
+//   folds, so either that write lands first and the edit's fails (read again, it finds the job running), or the edit
+//   lands first and the job reads it. A saved edit asks the recall index to index again (`afterUpkeep`), which
+//   re-embeds the summary whose text changed. A chapter in progress keeps the story context its plan saved, as for any
+//   memory change.
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
 import {
   createForgeStoryMemory,
+  forgeStoryMemoryText,
   type ForgeMemorySource,
   type ForgeMemoryStatus,
   type ForgeRecallOptions,
@@ -132,8 +155,10 @@ import { createBackgroundQueue, type BackgroundQueue } from "../background-queue
 import {
   ROMANTIC_FIRSTS,
   SUMMARY_WORDING,
+  closablePromises,
   notebookMemories,
   otomeContentContract,
+  promisesAsk,
   romanticFirstsAsk,
   timelineFoldMessages,
   timelineShortenMessages,
@@ -155,6 +180,7 @@ import {
   FIRST_SENTENCE_MAX,
   STATE_LIMITS,
   clipText,
+  keepPromises,
   keepTimeline,
   normalizeState,
   readCastUnits,
@@ -162,6 +188,7 @@ import {
 import { normalizeUnit } from "../schemas/unit.js";
 import { normalizeWorld } from "../schemas/world.js";
 import type { OtomeStore } from "../store.js";
+import { latestMain } from "../state/rewards.js";
 import { mayKnow, storyMeasureOf, storyOrderAt, tagText, whereOf, type StorySource } from "../story/canon.js";
 import {
   MEMORY_RECALL_MARGIN,
@@ -176,6 +203,7 @@ import { readMemorySources } from "./sources.js";
 import {
   OVERVIEW_STYLE,
   cleanSummary,
+  editedSummary,
   foldedPart,
   headTokens,
   keptCount,
@@ -192,7 +220,7 @@ import {
 } from "./timeline.js";
 
 /**
- * The reply room of every summary and condensing call (the maintainer's rule): thinking models reason before they
+ * The reply room of every summary and condensing call: thinking models reason before they
  * write, so this is never sized from the summary's word limit, which the prompt states.
  */
 const SUMMARY_OUTPUT_TOKENS = 10240;
@@ -218,8 +246,26 @@ export const timelineOutputTokens = (foldWords: number) =>
  */
 const MEMORY_CONTEXT = 400_000;
 
-// `firsts` comes only with a chapter summary that asked for it (romanticFirstsAsk); anything else in it is ignored.
-const SummarySchema = z.object({ summary: z.string().min(1), firsts: z.unknown().optional() });
+/**
+ * #2675: whether the kit keeps memory `data`'s timeline, by its own test (overviewFits in sources/forge-kit/
+ * story-memory.mjs: the overview under its heading within a tenth of the context it is told, MEMORY_CONTEXT). One it
+ * does not keep is rebuilt from the records (see the header).
+ */
+const fitsKit = (data: { overview?: unknown }) => {
+  const content = (data.overview as { content?: unknown } | null | undefined)?.content;
+  return (
+    typeof content !== "string" ||
+    estimateTextTokens(forgeStoryMemoryText({ overview: content })) <= Math.floor(MEMORY_CONTEXT * 0.1)
+  );
+};
+
+// `firsts` and #2673 `promises` come only with a chapter summary that asked for them (romanticFirstsAsk, promisesAsk);
+// anything else in them is ignored.
+const SummarySchema = z.object({
+  summary: z.string().min(1),
+  firsts: z.unknown().optional(),
+  promises: z.unknown().optional(),
+});
 
 /** The longest failed summary's message kept on the status: a proxy's error page can be long. */
 const FAILURE_CHARACTERS = 2000;
@@ -236,7 +282,7 @@ const tooSmall = (maxContext: number, task: "write a summary" | "condense the st
 /** About how many words a condensed head of `tokens` estimated tokens holds, as the shortening and the status say it. */
 const headWords = (tokens: number) => Math.round(tokens / 1.35);
 /**
- * 0.34.2: how many times a condensed head longer than S/memory/timeline.ts headTokens goes back to be shortened. Still
+ * How many times a condensed head longer than S/memory/timeline.ts headTokens goes back to be shortened. Still
  * over, the condensing fails as a summary does, with Otome's own words (timelineTooLong), and nothing of it is saved;
  * #2614: unless one of its replies is shorter than the timeline it condenses, which is kept (shortened).
  */
@@ -284,7 +330,7 @@ type SavedForm =
 const currentForm = (data: unknown) => {
   const saved = data as SavedForm;
   const earlier = !!saved?.overview && saved.overviewStyle !== OVERVIEW_STYLE;
-  // 0.34.0: a story whose memory waited for Retry when its form changed rebuilds by itself, as every other one does.
+  // A story whose memory waited for Retry when its form changed rebuilds by itself, as every other one does.
   const form: SavedForm = earlier
     ? {
         ...saved,
@@ -306,7 +352,7 @@ const currentForm = (data: unknown) => {
 };
 
 /**
- * The memory as the kit writes it: one with an overview carries its form. 0.34.0: the earlier overview is let go only
+ * The memory as the kit writes it: one with an overview carries its form. The earlier overview is let go only
  * once the rebuild's status is ready, so `legacyOverview` says a rebuild is under way through all of its folds
  * (S/memory/timeline.ts savedStory `rebuilding`); What happened so far… shows the new timeline as soon as it has one.
  */
@@ -337,7 +383,10 @@ export interface OtomeMemoryDeps {
   background?: BackgroundQueue;
   /** Every canonical source of a run; S/memory/sources.ts by default, kept until the store writes (tests pass their own). */
   readSources?: (runId: string) => Promise<ForgeMemorySource[]>;
-  /** Called once each upkeep job ends, so new summaries are indexed for long-term recall (S/memory/recall-index.ts). */
+  /**
+   * Called once each upkeep job ends, and #2675 after the player edits a summary, so new and changed summaries are
+   * indexed for long-term recall (S/memory/recall-index.ts).
+   */
   afterUpkeep?: (runId: string) => void;
   /** #2430: long-term recall's index, which chooses older small memories by meaning (see the header). */
   recall?: Pick<RecallIndex, "choose">;
@@ -387,6 +436,13 @@ export interface OtomeMemory {
    * whose upkeep only waits for background admission, which stays the failure (see the header).
    */
   status(runId: string): Promise<OtomeMemoryStatus>;
+  /**
+   * #2675: saves the player's `text` (trimmed, not empty) for the saved summary `key` (S/memory/timeline.ts
+   * editedSummary): "saved", then indexed again; "missing" when the memory holds no such summary; "busy" while the run's
+   * upkeep job runs or a rebuild is under way; "too-long", nothing saved, when the timeline it leaves is past what the
+   * kit keeps (see the header).
+   */
+  edit(runId: string, key: string, text: string): Promise<"saved" | "missing" | "busy" | "too-long">;
   /** Stops the run's maintenance and drops what it was doing (a deleted run). */
   invalidate(runId: string): void;
   dispose(): void;
@@ -463,7 +519,7 @@ export type OtomeRecallResult = Omit<ForgeRecallResult, "recent"> & {
 /**
  * readMemorySources, kept per run until the store writes anything. The kit reads every source before each paid summary
  * piece and twice per recall; on a 20-chapter world one read is ~300 documents and 2.5 MB, and a first summary pass
- * made ~300 of them (M7 probe). Sources come only from documents the store writes, so while its version has not moved
+ * made ~300 of them. Sources come only from documents the store writes, so while its version has not moved
  * since a read began, that read is still current.
  * ponytail: any write drops every run's sources, and a change made around the store (a profile restore) shows after
  * the next write. A source that already has a record keeps that first record (the kit's keepFirstCanon); only canon
@@ -502,7 +558,7 @@ export function createOtomeMemory({
   /** Why each run's summary failed this round (the call's own message, or tooSmall), for the kit's next error status. */
   const failures = new Map<string, { message: string; reason?: string }>();
   /**
-   * 0.34.3 (the maintainer's): a condensing's last reply, kept by run and by what it was condensed from, so a Retry
+   * A condensing's last reply, kept by run and by what it was condensed from, so a Retry
    * after a failed shortening goes on from that reply instead of condensing again. Kept only until the server restarts.
    */
   const condenseDrafts = new Map<string, { from: string; head: string }>();
@@ -538,11 +594,21 @@ export function createOtomeMemory({
     };
   }
 
-  /** The cast and what a chapter summary asks about their romantic firsts now ("" once every one is recorded). */
-  async function firstsOf(runId: string) {
+  /**
+   * What a chapter summary request also asks now: the cast's romantic firsts not recorded yet ("" once every one is),
+   * then #2673 the promises, with the newest open ones its source may close (closablePromises: all of its own love
+   * interest's, by the source's audience, else only the shared ones), whose ids are the only ones its reply may close.
+   */
+  async function asksOf(request: SummaryRequest) {
+    const { runId } = request;
     const state = await store.readDoc(stateId(runId), normalizeState);
     const units = state ? await readCastUnits(store, runId, state) : [];
-    return { units, ask: state ? romanticFirstsAsk(units, state) : "" };
+    const sourceId = sourceIdOf(request);
+    const source = sourceId ? (await readSources(runId)).find((candidate) => candidate.id === sourceId) : undefined;
+    const open = state ? closablePromises(state, units, source?.audience?.[0]) : [];
+    const firsts = state ? romanticFirstsAsk(units, state) : "";
+    const promises = state && sourceId ? promisesAsk(units, open) : "";
+    return { units, sourceId, open, firsts, promises, text: [firsts, promises].filter(Boolean).join("\n") };
   }
 
   /**
@@ -588,6 +654,56 @@ export function createOtomeMemory({
         lis[li] = next;
       }
       return { ...state, lis, timeline: keepTimeline(timeline) };
+    });
+  }
+
+  /**
+   * #2673: saves the promises a chapter summary reported, in one write of the state: each one `made` (a love interest
+   * matched by name, any case, one sentence) as open, with the next id, its chapter (`key`) and the main chapter it
+   * falls after; never twice (the same love interest, chapter and line: a Retry, or a later piece of the chapter); and
+   * each `kept` or `broken` id among the `open` ones the request listed and still open (kept, when it is in both).
+   * Anything else is ignored.
+   */
+  async function recordPromises(
+    runId: string,
+    units: ReadonlyArray<{ id: string; name: string }>,
+    raw: unknown,
+    key: string,
+    open: ReadonlyArray<{ id: string }>,
+  ) {
+    if (!raw || typeof raw !== "object") return;
+    const { made, kept, broken } = raw as Record<string, unknown>;
+    const listed = new Set(open.map((row) => row.id));
+    const ids = (value: unknown) =>
+      new Set(
+        (Array.isArray(value) ? value : []).filter((id): id is string => typeof id === "string" && listed.has(id)),
+      );
+    const closing = new Map<string, "kept" | "broken">([
+      ...[...ids(broken)].map((id) => [id, "broken"] as const),
+      ...[...ids(kept)].map((id) => [id, "kept"] as const),
+    ]);
+    const lines = (Array.isArray(made) ? made : []).flatMap((entry: unknown) => {
+      const { li: name, line } = (entry ?? {}) as Record<string, unknown>;
+      const unit =
+        typeof name === "string"
+          ? units.find((candidate) => candidate.name.trim().toLowerCase() === name.trim().toLowerCase())
+          : undefined;
+      const sentence = typeof line === "string" ? clipText(line.trim(), STATE_LIMITS.text) : "";
+      return unit && sentence ? [{ li: unit.id, line: sentence }] : [];
+    });
+    if (!lines.length && !closing.size) return;
+    await store.updateDoc(runDocTarget("state", stateId(runId)), normalizeState, (state) => {
+      const rows = state.ledgers.promises.map((row) =>
+        row.status === "open" && closing.has(row.id) ? { ...row, status: closing.get(row.id)! } : row,
+      );
+      let next = Math.max(0, ...rows.map((row) => Number(row.id.slice(1))));
+      const chapter = mainChapterNumber(key) ?? latestMain(state, state.chapters[key]?.completed ?? undefined);
+      for (const { li, line } of lines) {
+        if (rows.some((row) => row.li === li && row.key === key && row.line === line)) continue;
+        next += 1;
+        rows.push({ id: `p${next}`, li, line, key, chapter, status: "open" });
+      }
+      return { ...state, ledgers: { ...state.ledgers, promises: keepPromises(rows) } };
     });
   }
 
@@ -726,7 +842,7 @@ export function createOtomeMemory({
         throw new Error("summary-context-too-small");
       }
       const part = renderTimeline({ head, entries: pending.slice(0, take) });
-      // 0.34.3: a Retry goes on from the last reply for this same part (condenseDrafts), not from a new condensing.
+      // A Retry goes on from the last reply for this same part (condenseDrafts), not from a new condensing.
       const draft = condenseDrafts.get(runId);
       const next =
         draft?.from === part
@@ -751,11 +867,11 @@ export function createOtomeMemory({
   }
 
   /**
-   * `head`, a condensed head written from `from`, within the run's head length (headTokens of `foldWords`). 0.34.2 (the
-   * maintainer's): one over it goes back alone, told how many words to cut, up to SHORTEN_PASSES times, each from the
+   * `head`, a condensed head written from `from`, within the run's head length (headTokens of `foldWords`). One
+   * over it goes back alone, told how many words to cut, up to SHORTEN_PASSES times, each from the
    * last one's reply. Still over, it fails the condensing, so a copied-out timeline is never saved in place of a
-   * condensed one. The last reply is kept (condenseDrafts) until one fits, so a Retry goes on from it (0.34.3).
-   * #2614 (the maintainer's, 2026-12-03): a wordy Memory model's condensing no longer saves nothing when one of its
+   * condensed one. The last reply is kept (condenseDrafts) until one fits, so a Retry goes on from it.
+   * #2614: a wordy Memory model's condensing no longer saves nothing when one of its
    * replies (the first or a shortening) still makes the timeline shorter (`keeps`): the shortest is returned, logged,
    * and the timeline is saved with it, over its length (S/memory/timeline.ts `triedAt`). A copied-out timeline is
    * never shorter, so it still fails.
@@ -901,9 +1017,8 @@ export function createOtomeMemory({
       const job = running.get(request.runId) ?? (await summaryJob(request.runId));
       if (!job) return false;
       if (!job.maxContext) return true;
-      const firsts = request.kind === "detail" ? (await firstsOf(request.runId)).ask : "";
-      if (promptRoom(job.maxContext, withRules(request, job, firsts)) >= summaryReserve(job.maxOutputTokens))
-        return true;
+      const asks = request.kind === "detail" ? (await asksOf(request)).text : "";
+      if (promptRoom(job.maxContext, withRules(request, job, asks)) >= summaryReserve(job.maxOutputTokens)) return true;
       if (pieceLength(request) <= 1) failures.set(request.runId, tooSmall(job.maxContext, "write a summary"));
       return false;
     },
@@ -913,9 +1028,12 @@ export function createOtomeMemory({
       if (!job) throw new Error("memory-unavailable");
       if (request.kind === "detail") {
         // A chapter's summary also reports the romantic firsts not recorded yet; each is saved once, never overwritten.
-        const firsts = await firstsOf(request.runId);
-        const reply = await call(request, job, request.kind, withRules(request, job, firsts.ask));
-        if (firsts.ask) await recordFirsts(request.runId, firsts.units, reply.firsts, sourceIdOf(request));
+        // #2673: and the promises made, kept or broken in this piece, saved before the next piece is asked.
+        const asks = await asksOf(request);
+        const reply = await call(request, job, request.kind, withRules(request, job, asks.text));
+        if (asks.firsts) await recordFirsts(request.runId, asks.units, reply.firsts, asks.sourceId);
+        if (asks.promises && asks.sourceId)
+          await recordPromises(request.runId, asks.units, reply.promises, asks.sourceId, asks.open);
         return reply.summary.trim();
       }
       if (request.kind !== "overview") {
@@ -1070,7 +1188,7 @@ export function createOtomeMemory({
           signal: deadline.signal,
         }),
       );
-      // #2615 (the maintainer's, 2026-12-03): apart, every one chosen the pool left out comes back, closest first with
+      // #2615: apart, every one chosen the pool left out comes back, closest first with
       // its score, for the caller to fit in the room of what is recalled by meaning (a tenth of the memory size, ranked
       // with its earlier chapters, S/story/canon.ts), and the pool keeps its whole quarter. Otherwise they share the
       // pool's room, as before.
@@ -1197,12 +1315,14 @@ export function createOtomeMemory({
         readSources(runId).catch(() => null),
         documents.getById(OTOME_FORGE_PACKAGE_ID, memoryId(runId)),
       ]);
-      const noConnection = !resolveConnectionId(world, "compress");
       const { summaries } = savedStory(document?.data);
       const unsummarized = sources?.filter(
         (source) => source.kind !== "chat" && !summaries.has(JSON.stringify([source.kind, source.id])),
       ).length;
-      const counts = { noConnection, ...(unsummarized === undefined ? {} : { unsummarized }) };
+      const counts = {
+        noConnection: !resolveConnectionId(world, "compress"),
+        ...(unsummarized === undefined ? {} : { unsummarized }),
+      };
       // The queue's own key: pending while a job waits, runs or backs off after an admission refusal, with no earlier
       // failure's message. A job that failed before starting for any other reason, or a call in the queue's release
       // gap, shows the kit's real phase; so does a failure whose upkeep is background work not admitted yet, so its
@@ -1211,6 +1331,22 @@ export function createOtomeMemory({
       if (!queue.has(key) || (status.phase === "error" && queue.waiting(key))) return { ...status, ...counts };
       const { message: _earlier, ...rest } = status as OtomeMemoryStatus;
       return { ...rest, phase: "pending", retryable: false, ...counts };
+    },
+
+    async edit(runId, key, text) {
+      // A write that lost to another (a job that started meanwhile) reads again, and finds that job running.
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        const document = await documents.getById(OTOME_FORGE_PACKAGE_ID, memoryId(runId));
+        if (running.has(runId) || savedStory(document?.data).rebuilding) return "busy";
+        const data = document ? editedSummary(document.data, key, text) : null;
+        if (!document || !data) return "missing";
+        if (!fitsKit(data)) return "too-long";
+        if (await saveMemory(runId, { expectedRevision: document.revision, data })) {
+          afterUpkeep?.(runId);
+          return "saved";
+        }
+      }
+      return "busy";
     },
 
     invalidate(runId) {

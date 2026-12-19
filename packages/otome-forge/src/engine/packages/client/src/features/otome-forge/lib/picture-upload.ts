@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: a picture the player uploads for the protagonist (#2570), made small in the browser before it is sent
-// ──────────────────────────────────────────────
 // The picture is drawn on a canvas at no more than LONG_SIDE pixels on its long side and encoded again (WebP, or JPEG
 // where the browser cannot write WebP), so what leaves the device is a data URL of at most about 1.5 MB (usually a few
 // hundred kilobytes) whatever the camera made. The server checks the type by the picture's own bytes and its size
@@ -52,5 +50,29 @@ export async function downsizePicture(file: Blob): Promise<{ dataUrl: string } |
     return { problem: "unreadable" };
   } finally {
     URL.revokeObjectURL(url);
+  }
+}
+
+/**
+ * #2925: the picture at `url` as a data URL an upload could be: as it is when it already is a PNG, JPEG or WebP small
+ * enough, else made small. Null when it cannot be read.
+ */
+export async function pictureDataUrl(url: string): Promise<string | null> {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) return null;
+    const blob = await response.blob();
+    if ((PICTURE_TYPES as readonly string[]).includes(blob.type) && blob.size <= PLAYER_AVATAR_MAX_BYTES) {
+      return await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+      });
+    }
+    const small = await downsizePicture(blob);
+    return "dataUrl" in small ? small.dataUrl : null;
+  } catch {
+    return null;
   }
 }

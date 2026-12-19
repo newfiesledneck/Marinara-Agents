@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the letters guests leave at her home, and their drawings (#2542)
-// ──────────────────────────────────────────────
 // At most one letter a local day waits at home (S/hearth/hearth.ts waitingLetter: who left it, and when none does). It
 // is not written until she opens it:
 // - openLetter (POST .../hearth/letters/open) writes today's waiting letter with ONE model call on the chat job
@@ -58,7 +56,7 @@ import {
 } from "../art/paint.js";
 import { generateJson, readOrGenerate } from "../generation.js";
 import { type NoteDeps, noteDay, recalledLine } from "../home/note.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, runNotFound, liNotFound, notFound, conflict, noConnection } from "../http.js";
 import { runDocTarget, stateId, worldId } from "../ids.js";
 import { orderOf } from "../minigames/claw.js";
 import { type ImagePrompt, LOOK_SIZE, hearthDrawingPrompt, letterMessages, ownView } from "../prompts.js";
@@ -75,15 +73,13 @@ export const LETTER_WORDS_KEPT = 200;
 /** Names a drawing's prompt override and its gallery file. */
 const DRAWING_NAME = "Drawing";
 
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-const letterNotFound = () => new OtomeForgeError(404, "No such letter.", "not-found");
 const stateTarget = (runId: string) => runDocTarget("state", stateId(runId));
 const activeOf = (deps: ItemArtDeps) => () => !deps.art || deps.art.active();
 /** A kept letter's memory source id (letterMemorySources), and whether a memory source is one. */
 const LETTER_SOURCE = "letter:";
 export const isLetterSource = (id: string) => id.startsWith(LETTER_SOURCE);
 
-// ── The reply ──
+// The reply
 
 export interface LetterReply {
   text: string;
@@ -132,7 +128,7 @@ export function checkLetter(recent: readonly string[], images: boolean) {
   };
 }
 
-// ── Opening today's letter ──
+// Opening today's letter
 
 /** POST /runs/:run/hearth/letters/open: today's letter, written by the day's first call and read back after. */
 export async function openLetter(
@@ -153,8 +149,8 @@ export async function openLetter(
     const waiting = waitingLetter(run.state, dayKey);
     if (!waiting) throw new OtomeForgeError(404, "No letter is waiting today.", "not-found");
     const unit = run.units.find((entry) => entry.id === waiting.li);
-    if (!unit) throw new OtomeForgeError(404, "No such love interest.", "not-found");
-    if (!unit.bible) throw new OtomeForgeError(409, `${unit.name}'s bible is not written yet.`, "conflict");
+    if (!unit) throw liNotFound();
+    if (!unit.bible) throw conflict(`${unit.name}'s bible is not written yet.`);
     const { liState, offscreen, bondPlayed } = ownView(run.state, unit.id);
     const recent = hearthOf(run.state)
       .letters.filter((letter) => letter.li === unit.id && !!letter.text)
@@ -210,7 +206,7 @@ export async function openLetter(
   });
 }
 
-// ── A letter's drawing ──
+// A letter's drawing
 
 /** The live-paint owner of a letter's drawing. */
 export const drawingOwner = (id: string): PaintOwner => `hearth:${id}`;
@@ -231,7 +227,7 @@ async function readDrawn(deps: Pick<ItemArtDeps, "store">, runId: string, id: st
   const state = await deps.store.readDoc(stateId(runId), normalizeState);
   if (!state) throw runNotFound();
   const letter = letterIn(state, id);
-  if (!letter?.drawing) throw letterNotFound();
+  if (!letter?.drawing) throw notFound("letter");
   return { state, letter, drawing: letter.drawing };
 }
 
@@ -352,7 +348,7 @@ export async function paintDrawingNow(
       const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
       if (!world) throw runNotFound();
       const connectionId = world.images.connectionId;
-      if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+      if (!connectionId) throw noConnection();
       const at = new Date().toISOString();
       const claim = await updateIfChanged(deps.store, stateTarget(runId), normalizeState, (current) =>
         withDrawingArt(current, id, (now) => (now?.state === "ready" ? undefined : { state: "pending", at })),
@@ -364,7 +360,7 @@ export async function paintDrawingNow(
   );
 }
 
-// ── His private memory of each letter ──
+// His private memory of each letter
 
 /**
  * Each opened letter of a love interest the run still has, as a `chat` memory source only he recalls (see the header),

@@ -94,42 +94,6 @@ try {
     feature: missing.feature,
   });
 
-  // Privileged routes answer it as HTTP 501; other errors reach the Engine's handler unchanged.
-  const routes = [];
-  const collector = { get: (path, handler) => routes.push([path, handler]), db: "kept" };
-  const wrapped = host.withHostFeatureErrors(collector);
-  wrapped.get("/missing", async () => {
-    throw new host.HostFeatureUnavailableError("Local Whisper in calls");
-  });
-  wrapped.get("/broken", async () => {
-    throw new Error("broken");
-  });
-  wrapped.get("/fine", async () => ({ ok: true }));
-  assert.equal(wrapped.db, "kept", "the router is otherwise unchanged");
-  const reply = () => {
-    const sent = {};
-    return {
-      sent,
-      status(code) {
-        sent.status = code;
-        return { send: (body) => Object.assign(sent, { body }) };
-      },
-    };
-  };
-  const missingReply = reply();
-  await routes[0][1]({}, missingReply);
-  assert.deepEqual(missingReply.sent, {
-    status: 501,
-    body: {
-      error: "Local Whisper in calls needs a newer Marinara Engine.",
-      code: "host_feature_unavailable",
-      feature: "Local Whisper in calls",
-    },
-  });
-  await assert.rejects(routes[1][1]({}, reply()), /broken/u);
-  assert.deepEqual(await routes[2][1]({}, reply()), { ok: true });
-  assert.throws(() => host.hostFeatureErrorHandler(new Error("other"), {}, reply()), /other/u);
-
   // --- Delegation to the Engine's members ----------------------------------------------------------------------
   const calls = [];
   const facade = { chatComplete: async () => ({ content: "ok" }) };
@@ -384,8 +348,8 @@ try {
   }
   unbindCharacters();
 
-  // From Pasta-Devs/Marinara-Engine#10015's D2 on, a persona's `data` is a character card with the record fields beside
-  // it (Pasta-Devs/Marinara-Agents#2554). The overlay turns it back into the flat row. The expected rows come from the
+  // From Pasta-Devs/Marinara-Engine#10015 on, a persona's `data` is a character card with the record fields beside it
+  // (Pasta-Devs/Marinara-Agents#2554). The overlay turns it back into the flat row. The expected rows come from the
   // Engine's own personaRowFromStored (tests/fixtures/persona-card-rows.json), so this checks the Engine's mapping,
   // not a copy of the overlay's.
   const { cases: cardCases } = JSON.parse(await readFile(join(root, "tests/fixtures/persona-card-rows.json"), "utf8"));

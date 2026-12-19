@@ -28,6 +28,8 @@ import {
   Smile,
   Keyboard,
   MessageCircle,
+  Captions,
+  CaptionsOff,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -36,7 +38,9 @@ import type {
   ConversationCallCharacterVideoCustomClip,
   ConversationCallCharacterVideoClipKind,
   ConversationCallCharacterVideoManifest,
+  ConversationCallIdleResponse,
   ConversationCallMessage,
+  ConversationCallMessageResponse,
   ConversationCallSession,
   ConversationCallSound,
   ConversationCallTurn,
@@ -52,6 +56,15 @@ import {
   createCallMicSegmenter,
 } from "../../lib/call-mic-segmenter";
 import { createCallSpeechQueue } from "../../lib/call-speech-queue";
+import {
+  createCallCaptions,
+  createCallReplyFeed,
+  createCallReplyPlayer,
+  readCallReplyEvents,
+  type CallCaption,
+  type CallReplyFeed,
+  type CallSpeechStep,
+} from "../../lib/call-reply-stream";
 import type { CharacterMap, PersonaInfo } from "./chat-area.types";
 import {
   conversationCallKeys,
@@ -61,9 +74,6 @@ import {
   useDeleteConversationCallSound,
   useEndConversationCall,
   useGenerateConversationCallCharacterVideos,
-  useSendConversationCallMedia,
-  useSendConversationCallIdle,
-  useSendConversationCallMessage,
   useRecordConversationCallInterruption,
   useUpdateConversationCallMessageExtra,
   useUploadConversationCallSound,
@@ -97,7 +107,7 @@ import { PackageChatScope } from "../../stores/chat.store";
 import { ReactionAddButton } from "./ReactionAddButton";
 import { MessageReactions } from "./MessageReactions";
 import { toggleReaction, USER_REACTOR } from "../../lib/reactions";
-import { api } from "../../lib/api-client";
+import { api, ApiError, getApiErrorMessage } from "../../lib/api-client";
 
 interface ConversationCallSurfaceProps {
   chatId: string;
@@ -265,6 +275,32 @@ function wait(ms: number) {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
+function readCallMusicPlayerState() {
+  const state = useUIStore.getState();
+  return { musicPlayerEnabled: state.musicPlayerEnabled, musicPlayerSource: state.musicPlayerSource };
+}
+
+// Your captions (#2941) are on until turned off on the call screen. This browser keeps the choice, as it keeps the
+// character volume.
+const MY_CAPTIONS_KEY = "marinara:conversation-calls:my-captions";
+
+function readMyCaptionsOn() {
+  try {
+    return globalThis.localStorage?.getItem(MY_CAPTIONS_KEY) !== "off";
+  } catch {
+    // Blocked storage: captions stay on.
+    return true;
+  }
+}
+
+function saveMyCaptionsOn(on: boolean) {
+  try {
+    globalThis.localStorage?.setItem(MY_CAPTIONS_KEY, on ? "on" : "off");
+  } catch {
+    // Blocked storage: the choice lasts while the call screen is open.
+  }
+}
+
 function detectCallVideoCueKind(value: string | null | undefined): CallVideoReactionKind | null {
   const searchable = value?.toLowerCase().replace(/[_-]+/g, " ") ?? "";
   if (!searchable.trim()) return null;
@@ -331,9 +367,10 @@ function pushCallTtsVideoChunk(
   participants?: Participant[],
 ) {
   const trimmed = text.trim();
-  const audioText = participants
-    ? applyCallTtsPhoneticNames(stripCallTtsCueText(trimmed), participants)
-    : stripCallTtsCueText(trimmed);
+  // The Engine's speech cleanup, with the user's TTS filters (capability API 1.858), once the video cues are read;
+  // an older Engine gets the call's own cue strip. Nothing left to say means no clip.
+  const spoken = ttsService.cleanSpeechText ? ttsService.cleanSpeechText(trimmed) : stripCallTtsCueText(trimmed);
+  const audioText = participants && spoken ? applyCallTtsPhoneticNames(spoken, participants) : spoken;
   if (!trimmed || !audioText) return;
   const chunk = { text: trimmed, audioText, videoKind, followKind };
   chunks.push(...splitCallTtsVideoChunkByLimit(chunk));
@@ -656,9 +693,14 @@ function isSamePersistedCallMessage(
 }
 
 function findParticipantForTurn(turn: ConversationCallTurn, participants: Participant[]) {
+  const speaker = turn.speakerName.trim().toLowerCase();
   return (
     participants.find((participant) => participant.characterId && participant.characterId === turn.characterId) ??
     participants.find((participant) => participant.name === turn.speakerName) ??
+    // The server finds a turn's character by its name this way (resolveTurnCharacterId), so a streamed turn does too.
+    participants.find(
+      (participant) => participant.kind === "character" && participant.name.trim().toLowerCase() === speaker,
+    ) ??
     null
   );
 }
@@ -1154,10 +1196,7 @@ export function ConversationCallSurface({
   const queryClient = useQueryClient();
   const { data: persistedMessages = [] } = useConversationCallMessages(session.id);
   const { data: ttsConfig } = useTTSConfig();
-  const sendMessage = useSendConversationCallMessage(session.id);
-  const sendIdleCheck = useSendConversationCallIdle(session.id);
   const endCall = useEndConversationCall(chatId);
-  const sendMedia = useSendConversationCallMedia(session.id);
   const recordInterruption = useRecordConversationCallInterruption(session.id);
   const updateMessageExtra = useUpdateConversationCallMessageExtra(session.id);
   const { data: sounds = [] } = useConversationCallSoundboard();
@@ -1199,6 +1238,9 @@ export function ConversationCallSurface({
   const userSpeakingRef = useRef(false);
   const callInteractionQueueRef = useRef<Promise<void>>(Promise.resolve());
   const [callSpeechQueue] = useState(() => createCallSpeechQueue());
+  const [myCaption, setMyCaption] = useState<CallCaption | null>(null);
+  const [myCaptions] = useState(() => createCallCaptions(setMyCaption));
+  const [myCaptionsOn, setMyCaptionsOn] = useState(readMyCaptionsOn);
   const callSpeechDropNoticeAtRef = useRef(0);
   const speechRecognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -1225,6 +1267,8 @@ export function ConversationCallSurface({
   const voicePlaybackInterruptedRef = useRef(false);
   const callCancelledRef = useRef(session.status !== "active");
   const callPlaybackAbortRef = useRef<AbortController | null>(null);
+  // The reply being streamed and played; an interruption stops it.
+  const callReplyAbortRef = useRef<AbortController | null>(null);
   const participantIdsRef = useRef<Set<string>>(new Set());
   const playedStartSoundForRef = useRef<string | null>(null);
   const playedEndSoundForRef = useRef<string | null>(null);
@@ -1261,6 +1305,8 @@ export function ConversationCallSurface({
   const nativeInputMode = audioInputMode === "auto";
   const localWhisperInputMode = audioInputMode === "local_whisper";
   const browserSpeechInputMode = audioInputMode === "transcribe";
+  // Only these modes write down what you say; provider-native audio and system dictation leave nothing to caption.
+  const myCaptionsAvailable = localWhisperInputMode || browserSpeechInputMode;
   const videoControlsEnabled = ttsConfig?.callVideoInputEnabled === true && nativeInputMode;
   const characterVideoEnabled = ttsConfig?.callCharacterVideoEnabled === true;
   const automaticVideoClipGenerationEnabled = ttsConfig?.callAutomaticVideoClipsEnabled === true;
@@ -1396,18 +1442,9 @@ export function ConversationCallSurface({
     }
     if (userSpeaking) return "Speaking";
     if (recording) return "Listening";
-    if (queuedCallInteractions > 0 || sendMessage.isPending || sendMedia.isPending || playingTurnsRef.current) {
-      return "Responding";
-    }
+    if (queuedCallInteractions > 0 || playingTurnsRef.current) return "Responding";
     return "Live";
-  }, [
-    pendingParticipants,
-    queuedCallInteractions,
-    recording,
-    sendMedia.isPending,
-    sendMessage.isPending,
-    userSpeaking,
-  ]);
+  }, [pendingParticipants, queuedCallInteractions, recording, userSpeaking]);
 
   const setUserSpeakingState = useCallback((speaking: boolean) => {
     if (userSpeakingRef.current === speaking) return;
@@ -1549,6 +1586,7 @@ export function ConversationCallSurface({
     setDepartedParticipantIds(new Set());
     setOptimisticCallMessages([]);
     setCharacterVideoPlayback({});
+    setMyCaption(null);
   }, [session.id]);
 
   useEffect(() => {
@@ -1839,6 +1877,7 @@ export function ConversationCallSurface({
     if (!activeVoice || interruptedVoiceKeyRef.current === activeVoice.key) return;
     interruptedVoiceKeyRef.current = activeVoice.key;
     voicePlaybackInterruptedRef.current = true;
+    callReplyAbortRef.current?.abort();
     ttsService.stop();
     recordInterruption.mutate(
       {
@@ -1878,184 +1917,192 @@ export function ConversationCallSurface({
     [recordCurrentVoiceInterruption],
   );
 
-  const playTurns = useCallback(
-    async (turns: ConversationCallTurn[]) => {
+  /**
+   * Plays one call reply: `load` feeds it, from a saved list of turns or from the server's stream. Voice is heard
+   * sentence by sentence, each sentence synthesized while the one before it plays; text and command turns run in
+   * their place. Interrupting, hanging up or leaving the call stops the stream, the synthesis and the playback.
+   */
+  const playCallReply = useCallback(
+    async (load: (feed: CallReplyFeed<ConversationCallTurn>, signal: AbortSignal) => Promise<void>) => {
       if (callCancelledRef.current) return;
       const playbackSignal = callPlaybackAbortRef.current?.signal;
+      const controller = new AbortController();
+      const stopReply = () => controller.abort();
+      if (playbackSignal?.aborted) controller.abort();
+      else playbackSignal?.addEventListener("abort", stopReply, { once: true });
+      callReplyAbortRef.current = controller;
+      const replyKey = `conversation-call:${session.id}:${generateClientId()}`;
+      const cacheKeys = new Set<string>();
+      let video: { participantId: string; voiceKey: string; kind: ConversationCallCharacterVideoClipKind } | null =
+        null;
+      let videoCueCount = 0;
+      let shouldEndCallAfterPlayback = false;
+      const endVideo = () => {
+        if (video) clearParticipantVideoTalking(video.participantId, video.voiceKey);
+        video = null;
+      };
+      /** Who speaks a voice turn and in which voice, or null when the call does not voice it. */
+      const voiceFor = (turn: ConversationCallTurn) => {
+        if (!ttsConfig?.enabled || characterVoicesMuted || turn.mode !== "voice") return null;
+        const participant = findParticipantForTurn(turn, participants);
+        // A streamed speaker who is not on the call is dropped when the reply is saved, so it is not heard either.
+        if (!participant && !turn.characterId) return null;
+        const voice = resolveTTSVoiceForSpeaker(
+          ttsConfig,
+          turn.speakerName,
+          turn.characterId ?? participant?.characterId,
+        );
+        return voice ? { participant, voice } : null;
+      };
+      const speechFor = (step: CallSpeechStep<ConversationCallTurn>) => {
+        const { turn } = step;
+        const speaker = voiceFor(turn);
+        if (!speaker) return null;
+        const { participant, voice } = speaker;
+        const tone = turn.tone?.trim() ?? "";
+        const chunks = buildCallTtsVideoChunks([step.text], step.segmentIndex === 0 ? tone : "", participants);
+        const requests = chunks.map((chunk, chunkIndex) => ({
+          text: chunk.audioText.trim(),
+          speaker: turn.speakerName,
+          tone: tone || undefined,
+          voice,
+          activeId: participant?.id ?? null,
+          cacheKey: `${replyKey}:${step.turnKey}:${step.segmentIndex}:${chunkIndex}`,
+        }));
+        for (const request of requests) cacheKeys.add(request.cacheKey);
+        return {
+          participant,
+          chunks,
+          requests,
+          voiceKey: `${replyKey}:${participant?.id ?? turn.speakerName}:${step.turnKey}`,
+        };
+      };
+      // What the character has said of the turn being spoken, up to the sentence playing; the rest is not heard yet.
+      let spoken = { turnKey: "", text: "" };
+      const player = createCallReplyPlayer<ConversationCallTurn>({
+        signal: controller.signal,
+        // A sentence that ends before the next one is written leaves the tile still, not talking in silence.
+        waiting: endVideo,
+        // The next sentence is synthesized while this one plays (capability API 1.835; older Engines skip it).
+        prepare: (step) => {
+          const speech = speechFor(step);
+          if (!speech || !ttsService.prepareAudio) return;
+          for (const { text, ...request } of speech.requests) {
+            void ttsService
+              .prepareAudio(text, { ...request, signal: controller.signal, abortCacheGenerationOnAbort: true })
+              .catch(() => undefined);
+          }
+        },
+        speak: async (step) => {
+          const speech = speechFor(step);
+          if (!speech || speech.requests.length === 0) return;
+          const participantId = speech.participant?.id ?? null;
+          spoken = {
+            turnKey: step.turnKey,
+            text: spoken.turnKey === step.turnKey ? `${spoken.text} ${step.text}` : step.text,
+          };
+          const activeVoice: ActiveCallVoice = {
+            key: speech.voiceKey,
+            characterId: speech.participant?.characterId ?? step.turn.characterId ?? null,
+            speakerName: step.turn.speakerName,
+            spokenText: spoken.text,
+          };
+          // The sentences of one voice turn share its interruption count; another turn starts it over. The reply's
+          // end clears the active voice.
+          if (activeCallVoiceRef.current?.key !== speech.voiceKey) {
+            activeCallVoiceRef.current = null;
+            userInterruptionVoicedMsRef.current = 0;
+          }
+          if (video && video.voiceKey !== speech.voiceKey) endVideo();
+          await ttsService.speakSequence(speech.requests, participantId ?? `${session.id}:${step.turnKey}`, {
+            signal: controller.signal,
+            progressive: ttsConfig?.progressivePlayback,
+            volume: characterVoicePlaybackVolume,
+            muted: characterVoicesMuted,
+            onChunkStart: (_request, chunkIndex) => {
+              const chunk = speech.chunks[chunkIndex];
+              if (!chunk) return;
+              activeCallVoiceRef.current = activeVoice;
+              if (!characterVideoEnabled || !participantId) return;
+              // A plain sentence keeps the talking clip running instead of restarting it.
+              if (video?.kind === "talking" && chunk.videoKind === "talking" && !chunk.followKind) return;
+              video = { participantId, voiceKey: speech.voiceKey, kind: chunk.videoKind };
+              setParticipantVideoTalking(
+                participantId,
+                makeCallVideoCueKey(speech.voiceKey, videoCueCount++),
+                chunk.videoKind,
+                chunk.followKind,
+              );
+            },
+          });
+          if (voicePlaybackInterruptedRef.current) return "stop";
+        },
+        runTurn: async ({ turn, next }) => {
+          endVideo();
+          if (turn.mode === "text") {
+            if (next?.mode === "voice") await wait(DEFAULT_TEXT_TO_VOICE_PAUSE_MS);
+            return;
+          }
+          if (turn.mode !== "command") return;
+          const commandName = getBracketCommandName(turn.content);
+          if (commandName === "soundboard") {
+            await playSoundByName(getSoundboardCommandName(turn.content));
+          } else if (commandName === "play_clip") {
+            await playCustomClipByName(turn);
+          } else if (commandName === "youtube") {
+            const searchQuery = getCommandStringParam(turn.content, "query");
+            if (searchQuery && !hostAgentStoreAvailable) {
+              // The song plays in the Engine's own music player; an Engine without it cannot take one.
+              toast.error("YouTube playback needs a newer Marinara Engine.");
+            } else if (searchQuery) {
+              setYoutubePlay({ searchQuery, mood: "Conversation call music command" });
+              toast(`Playing YouTube: ${searchQuery}`);
+            }
+          } else if (commandName === "spotify") {
+            const title = getCommandStringParam(turn.content, "title");
+            const artist = getCommandStringParam(turn.content, "artist");
+            toast(title ? `Playing ${title}${artist ? ` - ${artist}` : ""}` : "Playing Spotify track");
+          } else if (commandName === "selfie") {
+            toast("Selfie generated.");
+          } else if (commandName === "custom_clip") {
+            const label = getCommandStringParam(turn.content, "label") || "Custom clip";
+            toast(`Generating custom clip: ${label}`);
+            if (turn.characterId) {
+              queryClient.invalidateQueries({ queryKey: conversationCallKeys.characterVideos(turn.characterId) });
+            }
+          } else if (commandName === "leave_call") {
+            handleCharacterLeftCall(turn);
+          } else if (commandName === "end_call") {
+            shouldEndCallAfterPlayback = true;
+            return "stop";
+          }
+        },
+      });
+      const feed = createCallReplyFeed<ConversationCallTurn>(player, (turn) => voiceFor(turn) !== null);
       playingTurnsRef.current = true;
       voicePlaybackInterruptedRef.current = false;
-      let shouldEndCallAfterPlayback = false;
       try {
-        for (let index = 0; index < turns.length; index += 1) {
-          if (callCancelledRef.current || playbackSignal?.aborted) break;
-          const turn = turns[index]!;
-          let pauseSourceTurn = turn;
-          if (turn.mode === "command") {
-            const commandName = getBracketCommandName(turn.content);
-            if (commandName === "soundboard") {
-              await playSoundByName(getSoundboardCommandName(turn.content));
-            } else if (commandName === "play_clip") {
-              await playCustomClipByName(turn);
-            } else if (commandName === "youtube") {
-              const searchQuery = getCommandStringParam(turn.content, "query");
-              if (searchQuery && !hostAgentStoreAvailable) {
-                // The song plays in the Engine's own music player; an Engine without it cannot take one.
-                toast.error("YouTube playback needs a newer Marinara Engine.");
-              } else if (searchQuery) {
-                setYoutubePlay({ searchQuery, mood: "Conversation call music command" });
-                toast(`Playing YouTube: ${searchQuery}`);
-              }
-            } else if (commandName === "spotify") {
-              const title = getCommandStringParam(turn.content, "title");
-              const artist = getCommandStringParam(turn.content, "artist");
-              toast(title ? `Playing ${title}${artist ? ` - ${artist}` : ""}` : "Playing Spotify track");
-            } else if (commandName === "selfie") {
-              toast("Selfie generated.");
-            } else if (commandName === "custom_clip") {
-              const label = getCommandStringParam(turn.content, "label") || "Custom clip";
-              toast(`Generating custom clip: ${label}`);
-              if (turn.characterId) {
-                queryClient.invalidateQueries({ queryKey: conversationCallKeys.characterVideos(turn.characterId) });
-              }
-            } else if (commandName === "leave_call") {
-              handleCharacterLeftCall(turn);
-            } else if (commandName === "end_call") {
-              shouldEndCallAfterPlayback = true;
-              break;
-            }
-          } else if (turn.mode === "voice" && ttsConfig?.enabled && turn.content.trim()) {
-            const participant = findParticipantForTurn(turn, participants);
-            const voice = resolveTTSVoiceForSpeaker(
-              ttsConfig,
-              turn.speakerName,
-              turn.characterId ?? participant?.characterId,
-            );
-            if (voice && !characterVoicesMuted) {
-              const voiceBatch = [{ turn, participant, voice }];
-              let batchEndIndex = index;
-              while (true) {
-                const candidate = turns[batchEndIndex + 1];
-                if (!candidate || candidate.mode !== "voice" || !candidate.content.trim()) break;
-                const candidateParticipant = findParticipantForTurn(candidate, participants);
-                const candidateVoice = resolveTTSVoiceForSpeaker(
-                  ttsConfig,
-                  candidate.speakerName,
-                  candidate.characterId ?? candidateParticipant?.characterId,
-                );
-                if (!candidateVoice) break;
-                voiceBatch.push({ turn: candidate, participant: candidateParticipant, voice: candidateVoice });
-                batchEndIndex += 1;
-              }
-
-              const sequenceItems = voiceBatch.flatMap((item) => {
-                const tone = item.turn.tone?.trim() ?? "";
-                const chunks = buildCallTtsVideoChunks([item.turn.content], tone, participants);
-                const participantId = item.participant?.id ?? null;
-                const voiceKey = [
-                  session.id,
-                  participantId ?? item.turn.speakerName,
-                  item.turn.id ?? item.turn.content.slice(0, 24),
-                ].join(":");
-                return chunks
-                  .map((chunk) => ({
-                    item,
-                    chunk,
-                    text: chunk.audioText.trim(),
-                    participantId,
-                    voiceKey,
-                    tone,
-                    spokenText: item.turn.content.trim(),
-                  }))
-                  .filter((chunk) => chunk.text.length > 0);
-              });
-              if (sequenceItems.length === 0) {
-                index = batchEndIndex;
-                continue;
-              }
-              const speakerKeys = new Set(
-                sequenceItems.map((item) => item.participantId ?? item.item.turn.speakerName),
-              );
-              let activeVideoParticipantId: string | null = null;
-              let activeVideoVoiceKey: string | null = null;
-              try {
-                await ttsService.speakSequence(
-                  sequenceItems.map(({ item, text, tone, participantId }) => ({
-                    text,
-                    speaker: item.turn.speakerName,
-                    tone: tone || undefined,
-                    voice: item.voice,
-                    activeId: participantId,
-                  })),
-                  participant?.id ?? `${session.id}:${turn.id ?? turn.content.slice(0, 12)}`,
-                  {
-                    signal: playbackSignal,
-                    progressive: speakerKeys.size > 1 ? false : ttsConfig.progressivePlayback,
-                    volume: characterVoicePlaybackVolume,
-                    muted: characterVoicesMuted,
-                    onChunkStart: (_request, chunkIndex) => {
-                      const meta = sequenceItems[chunkIndex];
-                      if (!meta) return;
-                      activeCallVoiceRef.current = {
-                        key: meta.voiceKey,
-                        characterId: meta.item.participant?.characterId ?? meta.item.turn.characterId ?? null,
-                        speakerName: meta.item.turn.speakerName,
-                        spokenText: meta.spokenText,
-                      };
-                      userInterruptionVoicedMsRef.current = 0;
-                      if (!characterVideoEnabled || !meta.participantId) return;
-                      if (
-                        activeVideoParticipantId &&
-                        activeVideoVoiceKey &&
-                        (activeVideoParticipantId !== meta.participantId || activeVideoVoiceKey !== meta.voiceKey)
-                      ) {
-                        clearParticipantVideoTalking(activeVideoParticipantId, activeVideoVoiceKey);
-                      }
-                      activeVideoParticipantId = meta.participantId;
-                      activeVideoVoiceKey = meta.voiceKey;
-                      setParticipantVideoTalking(
-                        meta.participantId,
-                        makeCallVideoCueKey(meta.voiceKey, chunkIndex),
-                        meta.chunk.videoKind,
-                        meta.chunk.followKind,
-                      );
-                    },
-                    onChunkEnd: (_request, chunkIndex) => {
-                      const meta = sequenceItems[chunkIndex];
-                      if (!meta) return;
-                      if (activeCallVoiceRef.current?.key === meta.voiceKey) {
-                        activeCallVoiceRef.current = null;
-                        userInterruptionVoicedMsRef.current = 0;
-                      }
-                    },
-                  },
-                );
-              } finally {
-                activeCallVoiceRef.current = null;
-                userInterruptionVoicedMsRef.current = 0;
-                const clearedVideoKeys = new Set<string>();
-                for (const meta of sequenceItems) {
-                  if (!meta.participantId) continue;
-                  const key = `${meta.participantId}:${meta.voiceKey}`;
-                  if (clearedVideoKeys.has(key)) continue;
-                  clearedVideoKeys.add(key);
-                  clearParticipantVideoTalking(meta.participantId, meta.voiceKey);
-                }
-              }
-              pauseSourceTurn = turns[batchEndIndex] ?? turn;
-              index = batchEndIndex;
-              if (voicePlaybackInterruptedRef.current) break;
-            }
-          }
-          if (callCancelledRef.current || playbackSignal?.aborted) break;
-          const nextTurn = turns[index + 1];
-          const pauseMs =
-            pauseSourceTurn.mode === "text" && nextTurn?.mode === "voice" ? DEFAULT_TEXT_TO_VOICE_PAUSE_MS : 0;
-          if (nextTurn && pauseMs > 0 && !callCancelledRef.current && !playbackSignal?.aborted) await wait(pauseMs);
-        }
+        // Once playback ends (or stops), a stream that is still open is closed, which stops the model too.
+        const played = player.done.finally(stopReply);
+        await Promise.all([
+          load(feed, controller.signal).catch((error) => {
+            if (controller.signal.aborted) return;
+            controller.abort();
+            throw error;
+          }),
+          played,
+        ]);
       } finally {
+        playbackSignal?.removeEventListener("abort", stopReply);
+        if (callReplyAbortRef.current === controller) callReplyAbortRef.current = null;
+        endVideo();
         activeCallVoiceRef.current = null;
         userInterruptionVoicedMsRef.current = 0;
         playingTurnsRef.current = false;
+        // Call sentences are heard once; they do not stay in the read-aloud audio cache.
+        if (cacheKeys.size > 0) {
+          void ttsService.clearCachedAudio?.([...cacheKeys].map((cacheKey) => ({ cacheKey }))).catch(() => undefined);
+        }
       }
       if (shouldEndCallAfterPlayback && !callCancelledRef.current && !playbackSignal?.aborted) {
         await handleCallEndedByCharacter();
@@ -2077,6 +2124,79 @@ export function ConversationCallSurface({
       setYoutubePlay,
       ttsConfig,
     ],
+  );
+
+  const playTurns = useCallback(
+    (turns: ConversationCallTurn[]) => playCallReply(async (feed) => feed.finish(turns)),
+    [playCallReply],
+  );
+
+  const saveCallReplyMessages = useCallback(
+    (messages: ConversationCallMessage[]) => {
+      if (messages.length === 0) return;
+      queryClient.setQueryData<ConversationCallMessage[]>(
+        conversationCallKeys.messages(session.id),
+        (existing = []) => {
+          const byId = new Map(existing.map((message) => [message.id, message]));
+          for (const message of messages) byId.set(message.id, message);
+          return [...byId.values()].sort((left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt));
+        },
+      );
+    },
+    [queryClient, session.id],
+  );
+
+  /**
+   * Sends to a reply route (messages, idle or media) and plays the reply while the model writes it. The route streams
+   * when asked; a JSON answer (a provider-native media reply) plays the same way once it arrives. `answered` runs
+   * when the server starts answering, after any transcription. Your line, sent before the reply is written, becomes
+   * `captionTurn`'s caption when it is speech, and clears it when it was typed.
+   */
+  const streamCallReply = useCallback(
+    (
+      route: "messages" | "idle" | "media",
+      body: Record<string, unknown> | FormData,
+      answered?: () => void,
+      captionTurn?: number,
+    ) =>
+      playCallReply(async (feed, signal) => {
+        const response = await api.raw(`/conversation-calls/${session.id}/${route}`, {
+          method: "POST",
+          body: body instanceof FormData ? body : JSON.stringify(body),
+          headers: { Accept: "text/event-stream" },
+          signal,
+        });
+        if (!response.ok) {
+          const payload = (await response.json().catch(() => ({}))) as { error?: unknown };
+          throw new ApiError(response.status, getApiErrorMessage(payload.error, response.statusText), payload);
+        }
+        answered?.();
+        let result: ConversationCallMessageResponse | ConversationCallIdleResponse | null = null;
+        if (!response.headers.get("Content-Type")?.includes("text/event-stream")) {
+          result = (await response.json()) as ConversationCallMessageResponse;
+        } else {
+          for await (const event of readCallReplyEvents<ConversationCallMessageResponse>(response)) {
+            if (event.type === "error") throw new Error(event.message);
+            if (event.type === "done") result = event.response;
+            else if (event.type === "user") {
+              const message = event.message as ConversationCallMessage;
+              saveCallReplyMessages([message]);
+              if (captionTurn !== undefined) {
+                myCaptions.show(captionTurn, message.kind === "speech" ? message.content : null);
+              }
+            } else feed.event(event);
+          }
+        }
+        if (!result) throw new Error("The call reply broke off. Try again.");
+        saveCallReplyMessages([
+          ...("userMessage" in result && result.userMessage ? [result.userMessage] : []),
+          ...result.assistantMessages,
+        ]);
+        queryClient.invalidateQueries({ queryKey: conversationCallKeys.messages(session.id) });
+        queryClient.invalidateQueries({ queryKey: conversationCallKeys.status(result.session.chatId) });
+        feed.finish(result.turns);
+      }),
+    [myCaptions, playCallReply, queryClient, saveCallReplyMessages, session.id],
   );
 
   useEffect(() => {
@@ -2136,7 +2256,7 @@ export function ConversationCallSurface({
   }, []);
 
   const submitText = useCallback(
-    async (content: string, inputMode: "typed" | "speech" = "typed") => {
+    async (content: string, inputMode: "typed" | "speech" = "typed", captionTurn = myCaptions.begin()) => {
       const text = content.trim();
       if (!text) return;
       markUserActivity();
@@ -2161,17 +2281,33 @@ export function ConversationCallSurface({
       }
       await enqueueCallInteraction(
         async () => {
+          // The server answers once it has saved the line: a reply that fails after that leaves it in the call chat.
+          let saved = false;
           try {
-            const response = await sendMessage.mutateAsync({ content: text, inputMode });
+            // The saved line replaces the optimistic one on screen as soon as it arrives.
+            await streamCallReply(
+              "messages",
+              {
+                content: text,
+                inputMode,
+                debugMode: useUIStore.getState().debugMode,
+                ...readCallMusicPlayerState(),
+              },
+              () => {
+                saved = true;
+              },
+              captionTurn,
+            );
             if (optimisticMessageId) {
               setOptimisticCallMessages((current) => current.filter((message) => message.id !== optimisticMessageId));
             }
-            await playTurns(response.turns);
           } catch (error) {
             if (optimisticMessageId) {
               setOptimisticCallMessages((current) => current.filter((message) => message.id !== optimisticMessageId));
-              setDraft((current) => (current.trim() ? current : text));
-              window.requestAnimationFrame(resizeDraftTextarea);
+              if (!saved) {
+                setDraft((current) => (current.trim() ? current : text));
+                window.requestAnimationFrame(resizeDraftTextarea);
+              }
             }
             throw error;
           }
@@ -2179,7 +2315,7 @@ export function ConversationCallSurface({
         inputMode === "speech" ? "Call speech transcription failed." : "Call message failed.",
       );
     },
-    [chatId, enqueueCallInteraction, markUserActivity, playTurns, resizeDraftTextarea, sendMessage, session.id],
+    [chatId, enqueueCallInteraction, markUserActivity, myCaptions, resizeDraftTextarea, session.id, streamCallReply],
   );
 
   const handleDraftChange = useCallback(
@@ -2268,15 +2404,7 @@ export function ConversationCallSurface({
     const interval = window.setInterval(() => {
       if (userStatus !== "active") return;
       if (document.visibilityState === "hidden") return;
-      if (
-        queuedCallInteractions > 0 ||
-        sendMessage.isPending ||
-        sendMedia.isPending ||
-        sendIdleCheck.isPending ||
-        playingTurnsRef.current
-      ) {
-        return;
-      }
+      if (queuedCallInteractions > 0 || playingTurnsRef.current) return;
       const now = Date.now();
       const quietMs = now - lastUserActivityAtRef.current;
       if (quietMs < CALL_SILENCE_CHECK_MS) return;
@@ -2284,24 +2412,18 @@ export function ConversationCallSurface({
       lastIdleCheckAtRef.current = now;
       void enqueueCallInteraction(
         async () => {
-          const response = await sendIdleCheck.mutateAsync({ quietMs });
-          await playTurns(response.turns);
+          await streamCallReply("idle", {
+            quietMs,
+            debugMode: useUIStore.getState().debugMode,
+            ...readCallMusicPlayerState(),
+          });
         },
         "Call idle check failed.",
         { quiet: true },
       );
     }, CALL_SILENCE_POLL_MS);
     return () => window.clearInterval(interval);
-  }, [
-    enqueueCallInteraction,
-    playTurns,
-    queuedCallInteractions,
-    sendIdleCheck,
-    sendMedia.isPending,
-    sendMessage.isPending,
-    session.status,
-    userStatus,
-  ]);
+  }, [enqueueCallInteraction, queuedCallInteractions, session.status, streamCallReply, userStatus]);
 
   const toggleCamera = useCallback(async () => {
     if (!videoControlsEnabled) {
@@ -2363,18 +2485,24 @@ export function ConversationCallSurface({
     }
     markUserActivity();
     const recognition = new Recognition();
+    const captionTurn = myCaptions.begin();
     let finalTranscript = "";
     recognition.continuous = false;
     recognition.interimResults = true;
     recognition.lang = navigator.language || "en-US";
     recognition.onresult = (event) => {
+      let interim = "";
       for (let index = event.resultIndex; index < event.results.length; index += 1) {
         const result = event.results[index] ?? event.results.item(index);
         const transcript = readBrowserSpeechRecognitionTranscript(result);
-        if (result?.isFinal && transcript.trim()) {
-          finalTranscript = `${finalTranscript} ${transcript}`.trim();
+        if (result?.isFinal) {
+          if (transcript.trim()) finalTranscript = `${finalTranscript} ${transcript}`.trim();
+        } else {
+          interim += transcript;
         }
       }
+      // The words so far, while you are still speaking.
+      myCaptions.show(captionTurn, `${finalTranscript} ${interim}`, true);
     };
     recognition.onerror = (event) => {
       const error = event.error ?? "unknown";
@@ -2387,8 +2515,11 @@ export function ConversationCallSurface({
     recognition.onend = () => {
       speechRecognitionRef.current = null;
       setRecording(false);
-      if (finalTranscript.trim()) {
-        void submitText(finalTranscript.trim(), "speech");
+      const text = finalTranscript.trim();
+      // The caption becomes the line the model is sent, at once, or goes when nothing is sent.
+      myCaptions.show(captionTurn, text || null);
+      if (text) {
+        void submitText(text, "speech", captionTurn);
       } else {
         toast.warning("No speech transcript was returned. You can type in the call chat instead.");
       }
@@ -2402,39 +2533,31 @@ export function ConversationCallSurface({
       setRecording(false);
       toast.error(error instanceof Error ? error.message : "Could not start browser speech recognition.");
     }
-  }, [callAudioEnabled, markUserActivity, recording, submitText]);
+  }, [callAudioEnabled, markUserActivity, myCaptions, recording, submitText]);
 
   const submitRecordedCallMedia = useCallback(
-    async (blob: Blob, includeVideo: boolean, transcribed: () => void) => {
+    async (blob: Blob, includeVideo: boolean, transcribed: () => void, captionTurn: number) => {
       const shouldUseLocalWhisper = !includeVideo && (localWhisperInputMode || recordingWillUseLocalWhisperFallback);
-      if (shouldUseLocalWhisper) {
-        const file = await convertRecordedAudioToWavFile(blob);
-        const result = await sendMedia.mutateAsync({
-          file,
-          kind: "audio",
-          nativePreferred: false,
-          transcriptionMode: "local_whisper",
-        });
-        transcribed();
-        await playTurns(result.turns);
-        return;
-      }
-
       const file =
-        !includeVideo && nativeInputMode
+        shouldUseLocalWhisper || (!includeVideo && nativeInputMode)
           ? await convertRecordedAudioToWavFile(blob)
           : new File([blob], recorderFileName(includeVideo, blob.type), {
               type: blob.type || (includeVideo ? "video/webm" : "audio/webm"),
             });
-      const result = await sendMedia.mutateAsync({
-        file,
-        kind: includeVideo ? "video" : "audio",
-        nativePreferred: nativeInputMode,
-      });
-      transcribed();
-      await playTurns(result.turns);
+      const formData = new FormData();
+      formData.set("file", file);
+      formData.set("kind", includeVideo ? "video" : "audio");
+      formData.set("nativePreferred", !shouldUseLocalWhisper && nativeInputMode ? "true" : "false");
+      formData.set("debugMode", useUIStore.getState().debugMode ? "true" : "false");
+      const musicState = readCallMusicPlayerState();
+      formData.set("musicPlayerEnabled", musicState.musicPlayerEnabled ? "true" : "false");
+      formData.set("musicPlayerSource", musicState.musicPlayerSource);
+      if (shouldUseLocalWhisper) formData.set("transcriptionMode", "local_whisper");
+      // The place this clip held is freed once the server has transcribed it and starts answering. The transcript
+      // comes first, before the reply is written, and becomes the clip's caption.
+      await streamCallReply("media", formData, transcribed, captionTurn);
     },
-    [localWhisperInputMode, nativeInputMode, playTurns, recordingWillUseLocalWhisperFallback, sendMedia],
+    [localWhisperInputMode, nativeInputMode, recordingWillUseLocalWhisperFallback, streamCallReply],
   );
 
   const enqueueRecordedCallMedia = useCallback(
@@ -2450,12 +2573,13 @@ export function ConversationCallSurface({
         return;
       }
 
+      const captionTurn = myCaptions.begin();
       void enqueueCallInteraction(
-        () => submitRecordedCallMedia(blob, includeVideo, release),
+        () => submitRecordedCallMedia(blob, includeVideo, release, captionTurn),
         "Call speech transcription failed.",
       ).finally(release);
     },
-    [callSpeechQueue, enqueueCallInteraction, submitRecordedCallMedia],
+    [callSpeechQueue, enqueueCallInteraction, myCaptions, submitRecordedCallMedia],
   );
 
   const startRecording = useCallback(async () => {
@@ -2784,7 +2908,7 @@ export function ConversationCallSurface({
     );
 
   // The call belongs to its chat, so the connection switcher and the sticker and emoji settings in the composer change
-  // that chat, never the one open behind the call (D5, Pasta-Devs/Marinara-Agents#1487).
+  // that chat, never the one open behind the call (Pasta-Devs/Marinara-Agents#1487).
   const renderCallComposer = () => (
     <PackageChatScope chatId={session.chatId}>
       <form
@@ -2958,6 +3082,39 @@ export function ConversationCallSurface({
             </div>
           )}
 
+          {/* Your caption sits above the call controls (and the joining notice), never over them, and shows its last
+              three lines. The live region stays mounted so the first line is read out too; it waits while the words
+              are partial. Calls draws with the Engine's stylesheet, so sizes it may lack are inline styles. */}
+          {myCaptionsAvailable && myCaptionsOn ? (
+            <div
+              role="status"
+              aria-busy={myCaption?.partial === true}
+              className="pointer-events-none absolute inset-x-0 z-10 flex justify-center px-3"
+              style={{ bottom: pendingParticipants.length > 0 ? "8rem" : "6rem" }}
+            >
+              {myCaption ? (
+                <div className="max-w-2xl rounded-xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] px-3 py-1.5 text-sm shadow-xl shadow-black/20">
+                  <div
+                    className="flex flex-col justify-end overflow-hidden"
+                    style={{ maxHeight: "4.5rem", lineHeight: "1.5rem" }}
+                  >
+                    <p
+                      className={cn(
+                        "whitespace-pre-wrap break-words",
+                        myCaption.partial
+                          ? "text-[var(--marinara-chat-chrome-panel-muted)]"
+                          : "text-[var(--marinara-chat-chrome-panel-title)]",
+                      )}
+                    >
+                      <span className="font-semibold">{participants[0]?.name}: </span>
+                      {myCaption.text}
+                    </p>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
           {mutedReminderVisible && !recording ? (
             <div
               className="absolute inset-x-3 bottom-24 z-30 mx-auto rounded-xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] px-3 py-2.5 pr-8 text-left text-xs leading-relaxed text-[var(--marinara-chat-chrome-panel-title)] shadow-xl shadow-black/25 sm:hidden"
@@ -3069,7 +3226,7 @@ export function ConversationCallSurface({
                 style={
                   mobileCallLayout
                     ? {
-                        gridTemplateColumns: "repeat(7, minmax(0, 1fr))",
+                        gridTemplateColumns: `repeat(${myCaptionsAvailable ? 8 : 7}, minmax(0, 1fr))`,
                         width: "calc(100vw - 1.5rem)",
                       }
                     : undefined
@@ -3127,6 +3284,24 @@ export function ConversationCallSurface({
                     )}
                   </button>
                 </div>
+                {myCaptionsAvailable ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      saveMyCaptionsOn(!myCaptionsOn);
+                      setMyCaptionsOn(!myCaptionsOn);
+                    }}
+                    aria-pressed={myCaptionsOn}
+                    className={callControlButtonClass}
+                    title="Show your captions"
+                  >
+                    {myCaptionsOn ? (
+                      <Captions className={callControlIconClass} />
+                    ) : (
+                      <CaptionsOff className={callControlIconClass} />
+                    )}
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   onClick={toggleCamera}

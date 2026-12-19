@@ -1,13 +1,12 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the cast and the protagonist as setup reads them from the Engine, and the shapes P1's and P2's replies
-// take (plan M1 "Prompts")
-// ──────────────────────────────────────────────
+// Otome Hearth: the cast and the protagonist as setup reads them from the Engine, and the shapes P1's and P2's replies
+// take
 // Cards and personas are read through api.runtime.resources; a card love interest's canon is read for each request
 // (castOf, the kit's forgeHydrateStoryCharacters) and never saved. The setup prompts P1 (premise), P2 (world plan)
 // and P3 (bible) are in S/prompts.ts; their checks are here (P1, P2) and in S/setup/bible.ts (P3).
 import { forgeHydrateStoryCharacters, type ForgeCardCanon } from "@forge-kit/character-card-context.mjs";
 import type { CapabilityRuntimeHost } from "@marinara-engine/shared";
 import { z, type ZodType } from "zod";
+import { isRecord } from "@helper-kit/readers";
 import type {
   LiId,
   Player,
@@ -20,7 +19,7 @@ import { text } from "../schemas/common.js";
 
 const PREMISE_MAX = 2000;
 
-// ── Engine cards and personas, read through api.runtime.resources ──
+// Engine cards and personas, read through api.runtime.resources
 
 const EXAMPLE_DIALOGUE_MAX = 1500;
 
@@ -36,8 +35,6 @@ export interface CardFields {
 }
 
 const str = (value: unknown) => (typeof value === "string" ? value.trim() : "");
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === "object" && !Array.isArray(value);
 
 function parsed(value: unknown): unknown {
   if (typeof value !== "string") return value;
@@ -76,7 +73,7 @@ function cardFields(stored: unknown): CardFields | null {
   };
 }
 
-/** Every character card the player has, with its name (0.20.0: S/story/side-cast.ts matches side characters to them). */
+/** Every character card the player has, with its name (S/story/side-cast.ts matches side characters to them). */
 export async function listCardNames(
   runtime: Pick<CapabilityRuntimeHost, "resources">,
 ): Promise<Array<{ id: string; name: string }>> {
@@ -105,7 +102,7 @@ export async function readPersona(
   const [record] = await runtime.resources.listPersonas([personaId]);
   const data = parsed(record?.data);
   if (!isRecord(data)) return null;
-  // The flat persona row, or from Engine #10015's D2 on the character card, whose persona values are under extensions.
+  // The flat persona row, or from Engine #10015 on the character card, whose persona values are under extensions.
   const own = isRecord(data.extensions) ? data.extensions : data;
   const imageAppearance = str(own.imageAppearance);
   const imageFirst = own.imageAppearanceEnabled === true || own.imageAppearanceEnabled === "true";
@@ -168,7 +165,7 @@ export async function withPersonaImageAppearance(
   }
 }
 
-// ── The cast as the prompts see it (S/prompts.ts castEntry introduces each one) ──
+// The cast as the prompts see it (S/prompts.ts castEntry introduces each one)
 
 /** A love interest and, for a card LI, the card's canon read for this request only. */
 export interface CastMember {
@@ -206,7 +203,7 @@ export async function castOf(
   });
 }
 
-// ── P1's reply: a premise suggestion (the prompt: S/prompts.ts premiseMessages) ──
+// P1's reply: a premise suggestion (the prompt: S/prompts.ts premiseMessages)
 
 export interface PremiseReply {
   premise: string;
@@ -220,7 +217,7 @@ export function normalizePremise(reply: PremiseReply): PremiseReply | string {
   return { premise };
 }
 
-// ── P2's reply: the world plan (the prompt: S/prompts.ts worldPlanMessages) ──
+// P2's reply: the world plan (the prompt: S/prompts.ts worldPlanMessages)
 
 export interface WorldPlanReply {
   title: string;

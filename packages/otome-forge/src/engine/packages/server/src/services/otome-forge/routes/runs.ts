@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the 18+ gate, runs and their settings, bibles and accents
-// ──────────────────────────────────────────────
+// Otome Hearth: the 18+ gate, runs and their settings, bibles and accents
 // POST /age-gate {confirm:true}            → {ageGate}
 // POST /age-gate/revoke                    → {ageGate:null}; every world drops to SFW Heat, Angst at most, SFW images,
 //                                             and (#2570) lets go of the kinks a bible not written yet was waiting for
@@ -12,14 +10,18 @@
 //                                             an image connection, the cast's looks paint by themselves unless Ask
 //                                             before painting or prompt review holds them); #2424: `setup` may set
 //                                             Settings → Connections' dailyMessages, groupSquabbles and dateInvites,
-//                                             and #2448 Settings → Audio's voices and music (`audio`); 0.51.0: the
+//                                             and #2448 Settings → Audio's voices and music (`audio`); the
 //                                             state is written `gated`, so the view's `locked` keeps Wish and Games
 //                                             locked in the menu until they open (S/schemas/state.ts runLocks);
-//                                             #2637: `setup.lorebookIds` are the Engine lorebooks the story uses
+//                                             #2637: `setup.lorebookIds` are the Engine lorebooks the story uses;
+//                                             #2925: love interests and a protagonist with `source: "bible"` come from
+//                                             `setup.bibles`, a Bibles file read again whole (S/setup/bible-file.ts):
+//                                             their bibles are written already (no call) and their portraits are
+//                                             their looks (no paint)
 // GET  /runs/:run                          → {view: RunView}; with the stickers the player has (#2044), whose owed
 //                                             sets and paints it queues in the background, as it queues the love
 //                                             interests' missing personality quiz answers (#2174), long-term recall's
-//                                             indexing of chapter summaries not indexed yet (0.19.0), records the side
+//                                             indexing of chapter summaries not indexed yet, records the side
 //                                             characters of scenes read before 0.20.0 (once) and, with Side
 //                                             character sprites on, tends their looks and sprites (S/story/side-cast.ts);
 //                                             someone new mid-story gets his forge steps (setup/forge.ts forgeCast);
@@ -31,7 +33,7 @@
 // POST /runs/:run/activate                 → {index}
 // POST /runs/:run/delete {confirmTitle}    → {index}; removes every `${R}:*` document and the run's gallery images
 // POST /runs/:run/settings {content?, images?, connections?, language?, lorebookIds?, dailyMessages?, groupSquabbles?,
-//      dateInvites?, memoryTokens?}
+//      dateInvites?, memoryTokens?, sexScenes?}
 //      → {world: WorldView}; with an image connection, each paint step the world lacks is added, waiting for the tap.
 //      #2637: lorebookIds replaces the Engine lorebooks the story uses ([] for none; past 100, the first 100), from the
 //      next prompt on.
@@ -43,7 +45,8 @@
 //      `connections.embeddings` (Memory recall embeddings) must name a connection with an embedding model (400
 //      `no-embeddings`), and rebuilds long-term recall's index with it (S/memory/recall-index.ts). Turning
 //      images.sideSprites on starts the qualifying side characters' looks and sprites in the background. #2570: a save
-//      that leaves Heat SFW lets go of the kinks a bible not written yet was waiting for.
+//      that leaves Heat SFW lets go of the kinks a bible not written yet was waiting for. #2728: sexScenes hands the
+//      scenes that reach sex to `connections.sex`, under NSFW Heat only (SH/content.ts sexHandoff).
 // GET  /runs/:run/lis/:li/bible?spoilers=1 → {bible}
 // POST /runs/:run/lis/:li/bible {bible}    → {bible}
 // POST /runs/:run/lis/:li/intimacy          → {intimacy: true}; writes his missing intimacy block only (1 call;
@@ -65,6 +68,7 @@ import type {
   RunView,
   Unit,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import { bibleFileKey } from "../../../../../client/src/features/otome-forge/shared/bible-file.js";
 import { LIS_MAX, LIS_MIN } from "../../../../../client/src/features/otome-forge/shared/cast.js";
 import {
   MC_NAME_MAX,
@@ -76,6 +80,7 @@ import { OWN_BANNED_PHRASES_MAX } from "../../../../../client/src/features/otome
 import { DAILY_MESSAGES_MAX, DATE_INVITES_MAX } from "../../../../../client/src/features/otome-forge/shared/home.js";
 import { MEMORY_TOKENS_DEFAULT, isMemoryTokens } from "../../../../../client/src/features/otome-forge/shared/memory.js";
 import { normalizeOtomeAudio } from "../../../../../client/src/features/otome-forge/shared/audio.js";
+import { isEngineArt } from "../../../../../client/src/features/otome-forge/shared/engine-art.js";
 import {
   DEFAULT_IMAGE_RATING,
   IMAGE_RATINGS,
@@ -102,6 +107,10 @@ import {
   reviewModeOf,
   runParam,
   type RegisterRoutes,
+  runNotFound,
+  liNotFound,
+  badRequest,
+  conflict,
 } from "../http.js";
 import {
   PROLOGUE_KEY,
@@ -133,7 +142,6 @@ import {
   normalizeState,
   readCastUnits,
   readRun,
-  remapLearnedTells,
   runLocks,
   toRunView,
   type RunDocuments,
@@ -151,8 +159,18 @@ import {
   normalizeWorld,
   toWorldView,
 } from "../schemas/world.js";
-import { checkBible } from "../setup/bible.js";
-import { forgeCast, initialForge, settleForge, startForge, withEngineSteps, withPaintSteps } from "../setup/forge.js";
+import { checkBible, saveBible } from "../setup/bible.js";
+import { filePortrait, readBibleFile, saveLiPortrait } from "../setup/bible-file.js";
+import {
+  VOICE_GENDER,
+  forgeCast,
+  initialForge,
+  settleForge,
+  startForge,
+  withEngineSteps,
+  withPaintSteps,
+} from "../setup/forge.js";
+import { checkPlayerBible } from "../setup/player-bible.js";
 import { personaStoryAbout, readCard, readPersona, withPersonaStoryAbout } from "../setup/cast.js";
 import type { OtomeStore } from "../store.js";
 import { cutoutsPending, queueCutouts } from "../art/cutout.js";
@@ -177,6 +195,16 @@ const SetupLiSchema = z.union([
     name: z.string().min(1).max(80),
     pronouns: PronounsSchema,
     notes: z.string().max(LI_NOTES_MAX).optional(),
+  }),
+  // #2925: the love interest at `index` of `setup.bibles`.
+  z.object({
+    source: z.literal("bible"),
+    index: z
+      .number()
+      .int()
+      .min(0)
+      .max(LIS_MAX - 1),
+    pronouns: PronounsSchema,
   }),
 ]);
 const ImageStyleSchema = z
@@ -206,6 +234,8 @@ const SetupProtagonistSchema = z.union([
     avatar: z.string().max(PLAYER_AVATAR_URL_MAX).optional(),
     ...ProtagonistFields,
   }),
+  // #2925: the protagonist of `setup.bibles`, their bible written already.
+  z.object({ source: z.literal("bible"), ...ProtagonistFields }),
 ]);
 const SetupBody = z.object({
   setup: z.object({
@@ -235,6 +265,8 @@ const SetupBody = z.object({
     dateInvites: z.number().int().min(0).max(DATE_INVITES_MAX).optional(),
     // #2448: Settings → Audio's voices and music; the kit bounds and defaults each field, as POST /runs/:run/audio/settings.
     audio: z.record(z.string(), z.unknown()).optional(),
+    // #2925: a Bibles file, read whole by readBibleFile.
+    bibles: z.unknown().optional(),
   }),
 });
 const AgeGateBody = z.object({ confirm: z.literal(true) });
@@ -244,9 +276,11 @@ const SettingsBody = z.object({
   images: z
     .object({
       connectionId: z.string().min(1).max(200).nullable().optional(),
-      // The backgrounds' and scene art's own connections; "" goes back to the image connection.
+      // The backgrounds' and scene art's own connections; "" goes back to the image connection. #2923: explicit
+      // pictures' own; "" goes back to scene art's.
       backgroundConnectionId: z.string().max(200).optional(),
       sceneConnectionId: z.string().max(200).optional(),
+      explicitConnectionId: z.string().max(200).optional(),
       rating: z.enum(IMAGE_RATINGS).optional(),
       ask: z.boolean().optional(),
       expressions: z.boolean().optional(),
@@ -254,6 +288,7 @@ const SettingsBody = z.object({
       style: ImageStyleSchema.optional(),
       sideSprites: z.boolean().optional(),
       nameKnownCharacters: z.boolean().optional(),
+      library: z.boolean().optional(),
     })
     .optional(),
   connections: ConnectionsSchema.optional(),
@@ -268,6 +303,7 @@ const SettingsBody = z.object({
   friendInvites: z.number().int().min(0).max(DATE_INVITES_MAX).optional(),
   // #2571: the memory size, one of SH/memory.ts's five.
   memoryTokens: z.number().refine(isMemoryTokens, "must be 10000, 15000, 20000, 25000 or 30000").optional(),
+  sexScenes: z.boolean().optional(),
 });
 const BibleBody = z.object({ bible: BibleSchema });
 const AppearanceBody = z.object({ identityLine: z.string() });
@@ -278,19 +314,16 @@ const AccentBody = z.object({
 });
 const CardLinkBody = z.object({ cardId: z.string().trim().min(1).max(ID_MAX).nullable() });
 
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not-found");
 /** A love interest or (#2475) one of her friends: who Your cast's card link and appearance take. */
 const castMember = (run: RunDocuments, id: string) =>
   [...run.units, ...(run.friends ?? [])].find((unit) => unit.id === id);
-const badRequest = (message: string) => new OtomeForgeError(400, message, "bad-request");
 const ageGateNeeded = () => new OtomeForgeError(403, "Confirm the 18+ gate before raising this setting.", "age-gate");
 
 const readIndex = async (store: Pick<OtomeStore, "readDoc">) =>
   (await store.readDoc(INDEX_ID, normalizeIndex)) ?? normalizeIndex(undefined);
 
 /**
- * 0.47.1: each love interest's and friend's Repaint expressions as facesView says it now, for `run`'s faces; `before`
+ * Each love interest's and friend's Repaint expressions as facesView says it now, for `run`'s faces; `before`
  * holds the paints that were live when they began to be read (livePaints).
  */
 const castFaces = (
@@ -300,15 +333,15 @@ const castFaces = (
 ) => new Map([...units, ...friends].map((unit) => [unit.id, facesView(runId, unit, before.has(`faces:${unit.id}`))]));
 
 /**
- * The run as the client sees it: a look's or a place's paint left pending by a restart reads as `stopped`. 0.47.1: each
+ * The run as the client sees it: a look's or a place's paint left pending by a restart reads as `stopped`. Each
  * love interest and friend whose Repaint expressions paints, stopped or failed says so (`facesPaint`, facesView), as
- * `faces` says it at the read the run's faces came from. 0.51.0: `locked` is what the menu keeps locked (runLocks).
+ * `faces` says it at the read the run's faces came from. `locks` is what the menu keeps locked (runLocks).
  */
 function runView(
   runKey: string,
   runId: string,
   run: RunDocuments,
-  locked: RunView["locked"],
+  locks: RunView["locked"],
   faces = castFaces(runId, run),
 ) {
   const { world, player, units, state, friends = [] } = run;
@@ -323,7 +356,7 @@ function runView(
     ...view,
     lis: view.lis.map(withFaces),
     ...(view.friends ? { friends: view.friends.map(withFaces) } : {}),
-    ...(locked ? { locked } : {}),
+    ...(locks ? { locked: locks } : {}),
   };
 }
 
@@ -384,6 +417,21 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       friends: everyone.units.slice(castCount),
     };
     const run = world === looks.world ? looks : { ...looks, world };
+    // #2680: a love interest who took his card's sprites after a failed paint gets his alternate form (#2646) painted, as
+    // a painted look does (setup/forge.ts paintWithStep); his art is no longer failed on the next read. #2459: not in an
+    // ended story.
+    if (!read.state.ended) {
+      for (const [index, unit] of looks.units.entries()) {
+        if (read.units[index]!.art?.state !== "failed" || !isEngineArt(unit.art?.url)) continue;
+        void queueAlternateFormArt(deps, runId, unit.id, mode).catch((error: unknown) =>
+          runtime.logger.warn(
+            "[otome-forge] alternate form paint for %s stopped: %s",
+            unit.id,
+            error instanceof Error ? error.message : String(error),
+          ),
+        );
+      }
+    }
     if (withEngineSteps(run.world.forge, everyone) === run.world.forge) return run;
     const saved = await updateIfChanged(store, runDocTarget("world", worldId(runId)), normalizeWorld, (current) => {
       const forge = withEngineSteps(current.forge, everyone);
@@ -405,17 +453,32 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       if (!ageGate && (contentNeedsAgeGate(setup.content) || imageRatingNeedsAgeGate(setup.images.rating))) {
         throw ageGateNeeded();
       }
-      // #2570: a protagonist made new has no persona: their name is the player's, and their picture may be uploaded.
+      const content = enforceContent(setup.content, ageGate);
+      // #2925: the Bibles file the `bible` picks come from, checked whole again; each of its love interests is one
+      // love interest at most.
       const { protagonist } = setup;
+      const bibles = setup.bibles === undefined ? null : readBibleFile(setup.bibles);
+      const filed = setup.lis.flatMap((li) => (li.source === "bible" ? [li.index] : []));
+      if ((filed.length || protagonist.source === "bible") && !bibles) throw badRequest("No Bibles file was sent.");
+      if (new Set(filed).size !== filed.length) throw badRequest("Each Bibles file love interest is one at most.");
+      if (bibles && filed.some((index) => !bibles.lis[index])) throw badRequest("No such Bibles file love interest.");
+      if (protagonist.source === "bible" && !bibles?.player) throw badRequest("The Bibles file has no protagonist.");
+      const fromFile = protagonist.source === "bible" ? bibles!.player! : null;
+      // #2570: a protagonist made new has no persona: their name is the player's, and their picture may be uploaded.
       const made = protagonist.source === "quiz" ? protagonist : null;
-      const persona = protagonist.source === "quiz" ? null : await readPersona(runtime, protagonist.personaId);
-      if (!made && !persona?.name) throw badRequest("That persona is not available.");
-      const playerName = made ? made.name.trim() : (persona?.name ?? "");
+      const personaId = protagonist.source === "quiz" || protagonist.source === "bible" ? "" : protagonist.personaId;
+      const persona = personaId ? await readPersona(runtime, personaId) : null;
+      if (!made && !fromFile && !persona?.name) throw badRequest("That persona is not available.");
+      const playerName = fromFile ? fromFile.name : made ? made.name.trim() : (persona?.name ?? "");
       if (!playerName) throw badRequest("The protagonist needs a name.");
-      const picture = made?.avatar ? readPlayerAvatar(made.avatar) : null;
+      const picture = made?.avatar ? readPlayerAvatar(made.avatar) : fromFile ? filePortrait(fromFile) : null;
       const names = await Promise.all(
         setup.lis.map(async (li) =>
-          li.source === "card" ? ((await readCard(runtime, li.cardId))?.name ?? "") : li.name.trim(),
+          li.source === "card"
+            ? ((await readCard(runtime, li.cardId))?.name ?? "")
+            : li.source === "bible"
+              ? bibles!.lis[li.index]!.name
+              : li.name.trim(),
         ),
       );
       if (names.some((name) => !name)) throw badRequest("A love interest's card is not available or has no name.");
@@ -425,28 +488,77 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       const at = new Date().toISOString();
       const liIds: string[] = [];
       for (const name of names) liIds.push(newLiId(name, liIds));
+      // #2925: each filed love interest's bible as this story keeps it, with the pronouns picked for him, his ties to
+      // the others moved to their ids (by their place in the file, or by name), and his intimacy block only under NSFW
+      // Heat; and the picture he brings. All read before anything is written.
+      const filedBibles = setup.lis.map((li, index) => {
+        if (li.source !== "bible") return null;
+        const others = liIds.flatMap((id, other) => {
+          if (other === index) return [];
+          const pick = setup.lis[other]!;
+          return [{ id, name: names[other]!, ...(pick.source === "bible" ? { key: bibleFileKey(pick.index) } : {}) }];
+        });
+        const bible = checkBible(bibles!.lis[li.index]!.bible, {
+          pronouns: li.pronouns,
+          others,
+          intimacy: intimacyOpen(content),
+        });
+        if (typeof bible === "string") throw badRequest(`${names[index]}'s bible: ${bible}`);
+        return { bible, picture: filePortrait(bibles!.lis[li.index]!) };
+      });
+      const playerBible = fromFile ? checkPlayerBible(fromFile.bible, { intimacy: intimacyOpen(content) }) : null;
+      if (typeof playerBible === "string") throw badRequest(`${playerName}'s bible: ${playerBible}`);
       // The world goes last: GET /runs/:run finds the run only once every other document exists.
       const units: Unit[] = [];
       for (const [index, li] of setup.lis.entries()) {
         const id = liIds[index]!;
+        const bible = filedBibles[index]?.bible;
         const created = await store.mutateDoc(runDocTarget("unit", unitId(runId, id)), normalizeUnit, (unit) => ({
           ...unit,
           id,
           name: names[index]!,
           pronouns: li.pronouns,
-          source: li.source,
+          // #2925: a filed love interest has no card here, so he reads as an original one with no archetype.
+          source: li.source === "card" ? ("card" as const) : ("archetype" as const),
           ...(li.source === "card"
             ? { cardId: li.cardId }
-            : { archetype: li.archetype, ...(li.notes?.trim() ? { notes: li.notes.trim() } : {}) }),
+            : li.source === "archetype"
+              ? { archetype: li.archetype, ...(li.notes?.trim() ? { notes: li.notes.trim() } : {}) }
+              : {}),
+          ...(bible
+            ? {
+                bible,
+                bibleEdited: false,
+                identityLine: bible.look.identityLine,
+                outfitLine: bible.look.outfitLine,
+                voiceGender: VOICE_GENDER[bible.look.presentation],
+              }
+            : {}),
           createdAt: at,
         }));
         units.push(created);
       }
+      // #2925: a filed portrait is his look, as an uploaded picture is the protagonist's; one the gallery would not keep
+      // never stops the story from being made (his look is then painted, or waits for the tap, as anyone's).
+      const picturedLis: string[] = [];
+      for (const [index, filed] of filedBibles.entries()) {
+        if (!filed?.picture) continue;
+        try {
+          units[index] = await saveLiPortrait(deps, runId, liIds[index]!, filed.picture);
+          picturedLis.push(liIds[index]!);
+        } catch (error) {
+          runtime.logger.warn(
+            "[otome-forge] %s's portrait from the Bibles file was not kept: %s",
+            liIds[index],
+            error instanceof Error ? error.message : String(error),
+          );
+        }
+      }
       const presentation: Presentation =
         protagonist.pronouns.subject === "he" ? "man" : protagonist.pronouns.subject === "she" ? "woman" : "person";
-      const content = enforceContent(setup.content, ageGate);
-      // #2570: what the forge's `player-bible` step writes the bible from. The kinks field is NSFW Heat's alone.
-      const kinks = intimacyOpen(content) ? (protagonist.kinks?.trim() ?? "") : "";
+      // #2570: what the forge's `player-bible` step writes the bible from. The kinks field is NSFW Heat's alone, and a
+      // protagonist from a Bibles file has their bible already.
+      const kinks = intimacyOpen(content) && !playerBible ? (protagonist.kinks?.trim() ?? "") : "";
       const creation: PlayerCreation = {
         ...(made
           ? {
@@ -459,14 +571,16 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       };
       let player = await store.mutateDoc(runDocTarget("player", playerId(runId)), normalizePlayer, (player) => ({
         ...player,
-        personaId: protagonist.source === "quiz" ? "" : protagonist.personaId,
+        personaId,
         name: playerName,
         ...(persona ? { about: personaStoryAbout(persona) } : {}),
         pronouns: protagonist.pronouns,
         traits: protagonist.traits.map((trait) => trait.trim()).filter(Boolean),
         goal: protagonist.goal.trim(),
-        look: { ...player.look, presentation },
-        ...(made ? { origin: "quiz" as const } : {}),
+        // #2925: a protagonist from a Bibles file has no persona, as one made new has none, and their bible's look.
+        look: playerBible ? { ...playerBible.look } : { ...player.look, presentation },
+        ...(made || playerBible ? { origin: "quiz" as const } : {}),
+        ...(playerBible ? { bible: playerBible, bibleEdited: false } : {}),
         ...(Object.keys(creation).length ? { creation } : {}),
       }));
       // An uploaded picture is their look. One the gallery would not keep never stops the story from being made: it
@@ -491,7 +605,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       await store.mutateDoc(runDocTarget("state", stateId(runId)), normalizeState, (state) => ({
         ...state,
         lis: Object.fromEntries(liIds.map((id) => [id, defaultLiState()])),
-        // 0.51.0: a story begun from here on opens with Wish and Games locked in the menu (runLocks).
+        // A story begun from here on opens with Wish and Games locked in the menu (runLocks).
         gated: true as const,
       }));
       const world = await store.mutateDoc(runDocTarget("world", worldId(runId)), normalizeWorld, (current) => ({
@@ -510,6 +624,8 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
         forge: initialForge(liIds, paints, paints && !setup.images.ask && !reviewModeOf(request), {
           playerBible: true,
           playerPictured: pictured,
+          written: liIds.filter((_, index) => !!filedBibles[index]),
+          pictured: picturedLis,
         }),
         // Absent or 0 stays off, as a story set up before #2424 has them.
         ...(setup.dailyMessages ? { dailyMessages: setup.dailyMessages } : {}),
@@ -523,6 +639,25 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
         runs: [...index.runs, { runKey, title: world.title, createdAt: at, lastPlayedAt: at }],
         activeRun: runKey,
       }));
+      // #2925: a filed bible's alternate form joins the Wardrobe hidden, as a forged one does, and paints at once when
+      // his portrait came with him. It exists before the forge starts, so a portrait painted there finds it and queues
+      // its paint once ready (S/setup/forge.ts).
+      for (const [index, filed] of filedBibles.entries()) {
+        const form = filed?.bible.alternateForm;
+        if (!form) continue;
+        await syncAlternateFormItem(deps, runId, liIds[index]!, form, {
+          revealed: false,
+          paint: paints && picturedLis.includes(liIds[index]!),
+          debugMode: debugModeOf(request),
+          review: reviewModeOf(request),
+        }).catch((error: unknown) =>
+          runtime.logger.warn(
+            "[otome-forge] %s's alternate form was not kept: %s",
+            liIds[index],
+            error instanceof Error ? error.message : String(error),
+          ),
+        );
+      }
       startForge(deps, runId, { debugMode: debugModeOf(request) });
       const run = await readRun(store, runId);
       if (!run) throw runNotFound();
@@ -606,7 +741,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
               error instanceof Error ? error.message : String(error),
             ),
           );
-      // 0.20.0: the side characters of scenes read before they were recorded, once; then, with Side character
+      // The side characters of scenes read before they were recorded, once; then, with Side character
       // sprites on, what the recurring ones are owed. Neither is waited for.
       const sideMode = { debugMode: debugModeOf(request), review: reviewModeOf(request) };
       if (!ended) void backfillSideCast(deps, runId).then(() => tendSideCast(deps, runId, sideMode));
@@ -687,7 +822,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       if (!entry && !world) throw runNotFound();
       // The picker lists the index's title, so that is the one the player types.
       if (confirmTitle.trim() !== (entry?.title ?? world?.title ?? "").trim()) {
-        throw new OtomeForgeError(400, "The title typed to confirm the delete does not match.", "bad-request");
+        throw badRequest("The title typed to confirm the delete does not match.");
       }
       // Its story writes and memory upkeep stop; anything they still save is refused or removed with the rest.
       deps.cancellation?.cancel(runId);
@@ -769,6 +904,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
         const images = { ...current.images, ...body.images };
         if (!images.backgroundConnectionId) delete images.backgroundConnectionId;
         if (!images.sceneConnectionId) delete images.sceneConnectionId;
+        if (!images.explicitConnectionId) delete images.explicitConnectionId;
         // Turning faces on again allows one more attempt at a set that failed or stopped before (the kit's rule).
         if (images.expressions && !current.images.expressions) images.expressionsSince = at;
         sideSpritesOn = !!images.sideSprites && !current.images.sideSprites;
@@ -798,6 +934,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
           ...(body.friendMessages !== undefined ? { friendMessages: body.friendMessages } : {}),
           ...(body.friendInvites !== undefined ? { friendInvites: body.friendInvites } : {}),
           ...(body.memoryTokens !== undefined ? { memoryTokens: body.memoryTokens } : {}),
+          ...(body.sexScenes !== undefined ? { sexScenes: body.sexScenes } : {}),
           connections: body.connections ? normalizeConnections(body.connections) : current.connections,
           content: enforceContent(content, ageGate),
           images: { ...images, rating: ageGate ? images.rating : DEFAULT_IMAGE_RATING },
@@ -809,7 +946,8 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       if (!intimacyOpen(world.content)) await dropKinks(runId);
       // #2459: an ended story's settings are kept, but start no painting nor indexing.
       const ended = await runEnded(store, runId);
-      // #2646: when enabling images settles an Engine-art love interest's portrait step as done, queue their alternate form.
+      // #2646: when enabling images settles an Engine-art love interest's portrait step as done (#2925: or one whose
+      // portrait came from a Bibles file), queue their alternate form.
       if (!ended && settledEngineLis.length) {
         const mode = { debugMode: debugModeOf(request), review: reviewModeOf(request) };
         for (const li of settledEngineLis) {
@@ -876,7 +1014,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
             throw badRequest("That character card is not available.");
           }
           if ([...run.units, ...(run.friends ?? [])].some((unit) => unit.id !== li && unit.cardId === cardId)) {
-            throw new OtomeForgeError(409, "That card is linked to another love interest or friend.", "conflict");
+            throw conflict("That card is linked to another love interest or friend.");
           }
         }
         const unit = await store.updateDoc(runDocTarget("unit", unitId(runId, li)), normalizeUnit, (current) => {
@@ -921,7 +1059,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       // The bible is the hidden story: the client asks for it only behind its "Show spoilers" gate.
       const spoilers = field(request.query, "spoilers");
       if (spoilers !== "1" && spoilers !== "true") {
-        throw new OtomeForgeError(400, "A bible is a spoiler: ask for it with spoilers=1.", "bad-request");
+        throw badRequest("A bible is a spoiler: ask for it with spoilers=1.");
       }
       const unit = await store.readDoc(unitId(runId, li), normalizeUnit);
       if (!unit) throw liNotFound();
@@ -954,59 +1092,22 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       const world = await store.readDoc(worldId(runId), normalizeWorld);
       const open = !!world && intimacyOpen(world.content);
       const bible = checkBible(body.bible, { others, intimacy: open });
-      if (typeof bible === "string") throw new OtomeForgeError(400, `Invalid bible: ${bible}`, "bad-request");
+      if (typeof bible === "string") throw badRequest(`Invalid bible: ${bible}`);
       // In an NSFW story, an edit that sends the block with nothing left in it clears it (checkBible drops an empty
       // one, which alone would read as an edit that never carried it).
       const cleared = open && body.bible.intimacy !== undefined && !bible.intimacy;
-      let tellsBefore: readonly string[] = [];
-      let altBefore: NonNullable<Unit["bible"]>["alternateForm"];
-      const unit = await store.updateDoc(runDocTarget("unit", unitId(runId, li)), normalizeUnit, (current) => {
-        if (!current.bible) throw new OtomeForgeError(409, "This bible is still being written.", "conflict");
-        tellsBefore = current.bible.mask.tells;
-        altBefore = current.bible.alternateForm;
-        // His pronouns and look live on the unit too (the run view and scene cards read the pronouns there, and the
-        // next paint reads the look), so an edit to either steers what comes next.
-        return {
-          ...current,
-          pronouns: bible.pronouns,
-          identityLine:
-            bible.look.identityLine === current.bible.look.identityLine
-              ? current.identityLine
-              : bible.look.identityLine,
-          outfitLine: bible.look.outfitLine,
-          // An edit that does not carry his intimacy block (#1936), or any edit in an SFW story, keeps the one he has.
-          bible:
-            bible.intimacy || cleared || !current.bible.intimacy
-              ? bible
-              : { ...bible, intimacy: current.bible.intimacy },
-          bibleEdited: true,
-        };
-      });
+      // His pronouns and look live on the unit too, the tells he has learned follow the edit, and his alternate form's
+      // item is synced, and its sprite queued or repainted when the edit enabled or changed it (#2646): S/setup/bible.ts.
+      const unit = await saveBible(
+        deps,
+        runId,
+        li,
+        // An edit that does not carry his intimacy block (#1936), or any edit in an SFW story, keeps the one he has.
+        (current) =>
+          bible.intimacy || cleared || !current.intimacy ? bible : { ...bible, intimacy: current.intimacy },
+        { debugMode: debugModeOf(request), review: reviewModeOf(request) },
+      );
       if (!unit) throw liNotFound();
-      // The tells he has learned are indexes into `mask.tells`: follow them to where an edit left those tells, so none
-      // names a tell the protagonist did not read.
-      // ponytail: the unit and the state are two writes, so a scene card built between them reads the old indexes
-      // against the new tells; the upgrade path is to store each learned tell's text beside its index.
-      const tellsAfter = unit.bible?.mask.tells;
-      if (tellsAfter && tellsBefore.join("\n") !== tellsAfter.join("\n")) {
-        await updateIfChanged(store, runDocTarget("state", stateId(runId)), normalizeState, (state) => {
-          const learned = state.lis[li]?.tellsLearned ?? [];
-          const remapped = remapLearnedTells(learned, tellsBefore, tellsAfter);
-          if (remapped.length === learned.length && remapped.every((index, at) => index === learned[at])) {
-            return undefined;
-          }
-          return { ...state, lis: { ...state.lis, [li]: { ...state.lis[li]!, tellsLearned: remapped } } };
-        });
-      }
-      // #2646: sync the love interest's alternate form item and queue/repaint its sprite if enabled or edited.
-      // Only reveal an existing spoilered form when the save actually enabled or changed its alternateForm fields.
-      const altChanged = JSON.stringify(altBefore ?? null) !== JSON.stringify(unit.bible?.alternateForm ?? null);
-      await syncAlternateFormItem(deps, runId, li, unit.bible?.alternateForm, {
-        revealed: altChanged,
-        paint: true,
-        debugMode: debugModeOf(request),
-        review: reviewModeOf(request),
-      });
       return { bible: unit.bible };
     }),
   );

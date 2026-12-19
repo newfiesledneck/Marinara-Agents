@@ -1,18 +1,16 @@
-// ──────────────────────────────────────────────
-// Otome Forge: paid paints and their records (plan §1.8, "Paint records")
-// ──────────────────────────────────────────────
+// Otome Hearth: paid paints and their records
 // A look is painted only after an explicit tap (the forge's consent or the art route). Its record follows GF's rules
 // for paid work: `pending` is saved before the paid call, a failure is saved as `failed` and is never repainted
 // without another tap, and a `pending` record with no live owner in this process (the server restarted mid-paint) is
 // shown as `stopped` (paintView, which every view of the run, its world, a beat and its scene applies). The previous
 // portrait stays until a new one is saved, then its gallery image is deleted.
 //
-// M2b paints places, story CGs and expressions the same way, through one lane per image connection (paintSlot): one
+// Places, story CGs and expressions are painted the same way, through one lane per image connection (paintSlot): one
 // paid image at a time, taps and scene art ahead of background faces. paintRecord is the shared lifecycle of a scene
 // paint: right before the paid call it checks the record is still the one this paint marked pending, and it saves the
 // result only onto that record, so a rewritten beat, a deleted run or a setting turned off never receives (or pays for)
 // an image meant for something else; an image nothing keeps is deleted from the gallery again.
-// 0.47.1: Your cast's taps (Repaint, Repaint expressions, a reviewed Paint the cast) answer once their record is pending
+// Your cast's taps (Repaint, Repaint expressions, a reviewed Paint the cast) answer once their record is pending
 // (answerOnceStarted), and the paint goes on in the background, whether the player stays or leaves.
 import type { CapabilityRuntimeHost } from "@marinara-engine/shared";
 import type {
@@ -23,7 +21,7 @@ import type {
   World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { providerReason } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { runNotFound, liNotFound, conflict, busy, noConnection } from "../http.js";
 import { isLiId, playerId, runDocTarget, unitId, worldId } from "../ids.js";
 import { normalizePlayer } from "../schemas/player.js";
 import { normalizeUnit } from "../schemas/unit.js";
@@ -64,19 +62,18 @@ export function parseLookOwner(value: unknown): LookOwner | null {
   return typeof value === "string" && value.startsWith("li:") && isLiId(value.slice(3)) ? (value as LookOwner) : null;
 }
 
-const notFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-
-// ── Live paints in this process ──
+// Live paints in this process
 
 /**
- * Whose paint: a look (`player`, `li:<id>`), a place (`place:<key>`), a story CG (`cg:<key>/<i>@<written at>`), (M4,
- * S/art/outfits.ts) an item's art (`item:<item id>`) or a couple set's pair portrait (`item:<her look's id>/pair`),
+ * Whose paint: a look (`player`, `li:<id>`), a place (`place:<key>`), a story CG (`cg:<key>/<i>@<written at>`),
+ * (S/art/outfits.ts) an item's art (`item:<item id>`) or a couple set's pair portrait (`item:<her look's id>/pair`),
  * (#2044, S/art/stickers.ts) a chat sticker (`sticker:<sticker id>`), (#2087, S/minigames/photo-shoot.ts) a Photo
  * Shoot photo (`photo:<photo id>`), (#2138, S/art/figurine.ts) a love interest's Shop figurine (`figurine:<li id>`),
- * (#2151, S/art/tarot-deck.ts) a card of the Tarot deck (`tarot:<deckKey>`), (0.20.0, S/art/side-sprites.ts) a
- * recurring side character's sprite (`side:<record key>`), (0.35.0, S/art/kittens.ts) a Kitty Cards kitten
- * (`kitten:<player or li id>`), (0.47.1, S/art/expressions.ts) the faces Repaint expressions paints (`faces:<li id>`),
- * or (#2542, S/hearth) her painted room (`hearth:room`) or a letter's drawing (`hearth:<letter id>`).
+ * (#2151, S/art/tarot-deck.ts) a card of the Tarot deck (`tarot:<deckKey>`), (S/art/side-sprites.ts) a
+ * recurring side character's sprite (`side:<record key>`), (S/art/kittens.ts) a Kitty Cards kitten
+ * (`kitten:<player or li id>`), (S/art/expressions.ts) the faces Repaint expressions paints (`faces:<li id>`),
+ * (#2542, S/hearth) her painted room (`hearth:room`) or a letter's drawing (`hearth:<letter id>`), or
+ * (S/minigames/pinball-table.ts) Pinball's painted table (`pinball:table`).
  */
 export type PaintOwner =
   | LookOwner
@@ -90,7 +87,8 @@ export type PaintOwner =
   | `side:${string}`
   | `kitten:${string}`
   | `faces:${string}`
-  | `hearth:${string}`;
+  | `hearth:${string}`
+  | `pinball:${string}`;
 
 /** A live paint; `threw` once a tap's paint ended in a throw (a refusal), for the taps that waited on it. */
 const live = new Map<string, { settled: Promise<void>; settle: () => void; threw?: boolean }>();
@@ -100,7 +98,7 @@ export function paintIsLive(runId: string, owner: PaintOwner): boolean {
   return live.has(liveKey(runId, owner));
 }
 
-/** 0.47.1: the owners whose paint is live in run `runId` now, so a read can tell what was painting when it began. */
+/** The owners whose paint is live in run `runId` now, so a read can tell what was painting when it began. */
 export function livePaints(runId: string): Set<string> {
   const prefix = `${runId}|`;
   return new Set([...live.keys()].filter((key) => key.startsWith(prefix)).map((key) => key.slice(prefix.length)));
@@ -161,7 +159,7 @@ export async function tapPaint<T>(
 }
 
 /**
- * 0.47.1: a tap's paint, answered once it has started: `paint` calls `started` with its record once that is pending,
+ * A tap's paint, answered once it has started: `paint` calls `started` with its record once that is pending,
  * and the answer is that record while the paint goes on. What `paint` throws before then is the answer, as it was; what
  * it throws after is logged.
  */
@@ -189,7 +187,7 @@ export function answerOnceStarted(
 /** Claims the owner's look for one paint (a 409 `busy` while another runs) and returns the release. */
 export function claimPaint(runId: string, owner: PaintOwner): () => void {
   const release = startPaint(runId, owner);
-  if (!release) throw new OtomeForgeError(409, "This look is already being painted.", "busy");
+  if (!release) throw busy("This look is already being painted.");
   return release;
 }
 
@@ -198,7 +196,7 @@ export function paintView(runId: string, owner: PaintOwner, paint: Paint | undef
   return paint?.state === "pending" && !paintIsLive(runId, owner) ? { ...paint, state: "stopped" } : paint;
 }
 
-// ── One paid image at a time per image connection ──
+// One paid image at a time per image connection
 
 /** `high`: taps and scene art (places, CGs); `low`: background faces, which wait for every `high` paint. */
 export type PaintLane = "high" | "low";
@@ -247,19 +245,19 @@ export function paintSlot<T>(connectionId: string, task: () => Promise<T>, lane:
   });
 }
 
-// ── Repainting a picture that is already there ──
+// Repainting a picture that is already there
 
 /** A paint record's picture, or an Album entry's (a couple set's pair portrait is kept as one). */
 type Picture = Pick<Paint, "url" | "ref">;
 
 /**
- * The record an explicit repaint starts on (0.24.0): pending, keeping the picture it showed, so it is still on screen
+ * The record an explicit repaint starts on: pending, keeping the picture it showed, so it is still on screen
  * while the new one paints and still there if it fails, as a base look's portrait stays until its new one is saved.
  * Only a tap starts one: every automatic paint leaves a ready record alone (places.ts automatic, cg.ts startBeatCg,
  * outfits.ts queueItemArt, tarot-deck.ts claimDeckCards).
  */
 export function repainting(art: Paint | null | undefined, at: string): Paint {
-  return { ...art, state: "pending", at, error: undefined };
+  return { ...art, state: "pending", at, error: undefined, connection: undefined };
 }
 
 /** The record a paint settles on: its new picture, or the one it replaced kept beside a failure. */
@@ -289,7 +287,7 @@ export async function releaseReplacedImage(
     .catch(() => false);
 }
 
-// ── Writes that may change nothing ──
+// Writes that may change nothing
 
 const UNCHANGED = Symbol("unchanged");
 
@@ -318,7 +316,7 @@ export async function updateIfChanged<T>(
   }
 }
 
-// ── A scene paint's record ──
+// A scene paint's record
 
 /** What the record says right before the paid call: paint now, or stop (and how to leave the record). */
 export type PaintCheck = "paint" | "stopped" | "waiting-consent" | "gone";
@@ -330,13 +328,16 @@ export interface PaintRecordJob {
   /** Re-reads the record: still the one this paint marked pending, the run and connection unchanged, consent still given. */
   check: () => Promise<PaintCheck>;
   /**
-   * 0.50.0: unpaid work the paid call needs that takes a while (a key image's prompt writer, S/art/cg.ts), done once
+   * Unpaid work the paid call needs that takes a while (a key image's prompt writer, S/art/cg.ts), done once
    * `check` passes; `check` then runs again, so the paid call still follows the check right before it. A failure is
    * saved as a failed paint.
    */
   prepare?: () => Promise<void>;
-  /** The paid call; it uploads to the gallery too. */
-  paint: () => Promise<PaintedImage>;
+  /**
+   * The paid call; it uploads to the gallery too. "stopped" instead pays for nothing: what it read right before paying
+   * no longer matches what `check` passed (S/art/cg.ts: the connection a key image's prompt was built for).
+   */
+  paint: () => Promise<PaintedImage | "stopped">;
   /** Writes `art` onto the record only while it is still the one this paint marked pending; true when it did. */
   save: (art: Paint) => Promise<boolean>;
   /** False once the art service is torn down: nothing more is paid for. */
@@ -415,14 +416,15 @@ export function paintRecord(deps: ArtDeps, job: PaintRecordJob): Promise<Paint |
       check = await checked();
       if (check !== "paint") return leave(check);
     }
-    let image: PaintedImage;
+    let image: PaintedImage | "stopped";
     try {
       image = await withDeadline(job.paint, PAINT_DEADLINE_MS, "The image service", (late) =>
-        late.id ? images.deleteGalleryImage(late.id) : undefined,
+        late !== "stopped" && late.id ? images.deleteGalleryImage(late.id) : undefined,
       );
     } catch (error) {
       return fail(error);
     }
+    if (image === "stopped") return leave(image);
     const ref = image.id ? galleryRef(image.id) : undefined;
     const ready: Paint = { state: "ready", at: new Date().toISOString(), url: image.url, ...(ref ? { ref } : {}) };
     let kept = false;
@@ -437,7 +439,7 @@ export function paintRecord(deps: ArtDeps, job: PaintRecordJob): Promise<Paint |
   return paintSlot(job.connectionId, paint, job.lane);
 }
 
-// ── Whose look, and how it reads ──
+// Whose look, and how it reads
 
 export interface LookSubject {
   name: string;
@@ -479,7 +481,7 @@ export async function readSubject(
 ): Promise<LookSubject> {
   if (owner === "player") {
     const player = await deps.store.readDoc(playerId(runId), normalizePlayer);
-    if (!player) throw notFound();
+    if (!player) throw runNotFound();
     const look = await ensurePlayerLook(deps, runId, player);
     return {
       name: player.name || "Protagonist",
@@ -493,10 +495,10 @@ export async function readSubject(
   }
   const li = owner.slice(3);
   const unit = await deps.store.readDoc(unitId(runId, li), normalizeUnit);
-  if (!unit) throw new OtomeForgeError(404, "No such love interest.", "not-found");
+  if (!unit) throw liNotFound();
   // #2458: a friend's look is in their friend bible.
   const look = unit.bible?.look ?? unit.friend?.look;
-  if (!look) throw new OtomeForgeError(409, `${unit.name}'s bible is not written yet.`, "conflict");
+  if (!look) throw conflict(`${unit.name}'s bible is not written yet.`);
   return {
     name: unit.name,
     identityLine: unit.identityLine || look.identityLine,
@@ -520,13 +522,13 @@ export async function lookPromptFor(
   debugMode: boolean,
 ): Promise<ImagePrompt & { world: World; subject: LookSubject }> {
   const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
-  if (!world) throw notFound();
+  if (!world) throw runNotFound();
   const subject = await readSubject(deps, runId, world, owner, debugMode);
   const style = await worldStyle(imagesOf(deps), world.images);
   return { ...lookPrompt({ ...subject, world, style, matte: true }, edited), world, subject };
 }
 
-// ── The record ──
+// The record
 
 /** Saves the owner's paint record (and, on success, the portrait); returns the portrait ref it replaced. */
 async function savePaint(
@@ -553,13 +555,13 @@ async function savePaint(
       ? await deps.store.updateDoc(runDocTarget("player", playerId(runId)), normalizePlayer, apply)
       : await deps.store.updateDoc(runDocTarget("unit", unitId(runId, owner.slice(3))), normalizeUnit, apply);
   // The run was deleted meanwhile: nothing is brought back.
-  if (!saved) throw notFound();
+  if (!saved) throw runNotFound();
   return replaced;
 }
 
 export type PaintClaimedOptions = Partial<ImagePrompt> & {
   debugMode: boolean;
-  /** 0.47.1: told the record once it is saved pending, right before the paid call (answerOnceStarted). */
+  /** Told the record once it is saved pending, right before the paid call (answerOnceStarted). */
   started?: (record: Paint) => void;
 };
 
@@ -577,7 +579,7 @@ export async function paintClaimed(
 ): Promise<Paint> {
   const built = await lookPromptFor(deps, runId, owner, { prompt, negativePrompt }, debugMode);
   const connectionId = built.world.images.connectionId;
-  if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+  if (!connectionId) throw noConnection();
   const pending: Paint = { state: "pending", at: new Date().toISOString() };
   await savePaint(deps, runId, owner, pending);
   started?.(pending);

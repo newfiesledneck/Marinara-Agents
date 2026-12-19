@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the generation core. Every model call that expects JSON goes through generateJson, and so does a call
+// Otome Hearth: the generation core. Every model call that expects JSON goes through generateJson, and so does a call
 // that asks for its own plain-text shape (`parse`, the personality quiz's lines, S/minigames/quiz.ts).
-// ──────────────────────────────────────────────
 // 1. Connection: the request's own, else world.connections[job], else world.connections.narration; none is a 503.
 // 2. Model: runtime.languageModels.resolveForRequest({connectionId}).
 // 2b. Lore (#2637): with world.lorebookIds, a prompt with a WORLD block gets their entries as readStoryLore reads them
@@ -15,7 +13,7 @@
 //    chapter's earliest scenes. The timeline, the previous chapter's last scene and the newest summary always stay,
 //    and nothing outside the memory is ever cut. A cached prompt's own canon
 //    (S/story/canon.ts `cached`) is a context of its own, beside the recalls, and its summaries give way before the
-//    cached part's, each part keeping its newest (#2091); a chapter's small memories (0.20.4, the context's `pool`) are
+//    cached part's, each part keeping its newest (#2091); a chapter's small memories (the context's `pool`) are
 //    one more, after the recalls, whose memories give way all together or not at all. A message's `cacheBreakpoint`
 //    (#2066) is sent as it is. A
 //    prompt that still leaves the reply less than the floor (or the connection's own smaller cap) is a 413 `capacity`
@@ -25,7 +23,7 @@
 // 4. Log: logOtomePrompt (debugOverride in debug mode, `redact` strings replaced). In debug mode the reply's prompt
 //    cache use is logged too, when the provider reports it. `redact` covers Otome's own prompt log only: with
 //    DEBUG_AGENTS on, or a debug log level, the Engine's providers log the request in full, the care line included.
-// 5. Call: chatComplete with the reply's output size alone (the maintainer's rule): no temperature, no JSON mode, no
+// 5. Call: chatComplete with the reply's output size alone: no temperature, no JSON mode, no
 //    other sampling or reasoning setting, so what the connection saves (its temperature, its reasoning effort) is what
 //    the Engine sends, and nothing of Otome's stands in for what it leaves unset. Whether anything is cached is the
 //    connection's call too (Engine #10159): with its Enable prompt caching off nothing is cached and the marks are
@@ -41,7 +39,7 @@
 //    Engine's timeout) is a 502 `provider` that names the Settings connection that failed and carries the provider's
 //    own reason, its first line cut short; a Cancel stays a Cancel.
 // 6. Parse: parseJsonish (or the request's own `parse` for a plain-text shape), then the schema, then `normalize`. On
-//    failure exactly one repair turn (fitted the same way);
+//    failure one repair turn (fitted the same way) unless the job promises a single call;
 //    if that fails too, two declines are a 422 `declined` and anything else a 502 `bad-format`. A decline is an empty
 //    reply, a content filter, or refusal wording in a reply that is not a JSON object (inside one it is a character's
 //    own words). A reply cut off at the token limit is never parsed and never a decline. Text is never retried in any
@@ -50,7 +48,8 @@
 // The foreground lane is serial per run: runForeground queues a task behind the run's earlier ones, and readOrGenerate
 // re-reads the stored result inside the queue, so a request that lands behind the lookahead returns what it wrote
 // instead of writing it twice. generateJson itself never queues: queue the task that calls it, or it would wait on
-// itself.
+// itself. #2982: the next arc's and main chapter's plans queue in the run's plan lane (planLane), serial on its own,
+// so Messages, the games and the scenes go on while one is written.
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
 import {
   fitForgeMemoryPrompt,
@@ -64,12 +63,9 @@ import type {
   SelectiveLogic,
 } from "@marinara-engine/shared";
 import type { ZodType } from "zod";
-import type {
-  GenerationJob,
-  OtomeErrorCode,
-  World,
-} from "../../../../client/src/features/otome-forge/shared/api-types.js";
-import { OtomeForgeError } from "./http.js";
+import { isRecord } from "@helper-kit/readers";
+import type { GenerationJob, World } from "../../../../client/src/features/otome-forge/shared/api-types.js";
+import { OtomeForgeError, noJobConnection } from "./http.js";
 import { playerId, worldId } from "./ids.js";
 import { logOtomePrompt, type PromptMessage } from "./prompt-log.js";
 import { loreAt, withLore, type LoreEntry } from "./prompts.js";
@@ -79,14 +75,6 @@ import type { OtomeStore } from "./store.js";
 
 export type OtomeMessage = PromptMessage;
 export type GenerationLane = "foreground" | "background";
-/**
- * The codes generateJson fails with: 503 `no-connection`, 413 `capacity`, 422 `declined`, 502 `bad-format`, 502
- * `provider`.
- */
-export type GenerationFailureCode = Extract<
-  OtomeErrorCode,
-  "no-connection" | "capacity" | "declined" | "bad-format" | "provider"
->;
 
 export interface GenerationDeps {
   runtime: Pick<CapabilityRuntimeHost, "languageModels" | "json" | "logger" | "isDebugAgentsEnabled" | "resources">;
@@ -121,9 +109,14 @@ export interface GenerateJsonRequest<T extends object> {
   replyShape?: string;
   /**
    * What the schema cannot check (an adult age, no school role…): return the value, possibly fixed, or a string naming
-   * the problem, or null. A string or null sends the one repair turn.
+   * the problem, or null. A string or null sends the one repair turn. `repair` is true for that turn's own reply,
+   * the last one there is, whatever the first reply failed on.
    */
-  normalize?: (value: T) => T | string | null;
+  normalize?: (value: T, repair: boolean) => T | string | null;
+  /** A fixed-cost action such as Wish leaves a retry to the player. */
+  allowRepair?: boolean;
+  /** Recheck a queued job's admission after recall, provider resolution and lore loading. */
+  beforeSend?: () => Promise<void>;
   /** What the reply itself needs; the call asks for outputBudget(maxTokens) so reasoning models have room to think. */
   maxTokens: number;
   debugMode: boolean;
@@ -206,6 +199,7 @@ function check<T extends object>(
   parseJsonish: (raw: string) => unknown,
   content: string,
   finishReason: string,
+  repair: boolean,
 ): Attempt<T> {
   // Cut off: never parsed (the tolerant parser would close the JSON and keep half a field), never a decline, and not
   // shown back to the model in the repair turn.
@@ -237,14 +231,12 @@ function check<T extends object>(
         .join("; "),
     );
   }
-  const normalized = request.normalize ? request.normalize(parsed.data) : parsed.data;
+  const normalized = request.normalize ? request.normalize(parsed.data, repair) : parsed.data;
   if (normalized === null) return fail("the reply did not pass the content checks");
   if (typeof normalized === "string") return fail(normalized);
   return { ok: true, value: normalized };
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === "object" && !Array.isArray(value);
 /** An Engine flag, which a record may carry as a boolean or as "true"/"false". */
 const flag = (value: unknown) => value === true || value === "true";
 const off = (value: unknown) => value === false || value === "false";
@@ -423,7 +415,7 @@ export async function generateJson<T extends object>(
   const world = request.runId ? await deps.store.readDoc(worldId(request.runId), normalizeWorld) : null;
   const connectionId = request.connectionId || resolveConnectionId(world, request.job);
   if (!connectionId) {
-    throw new OtomeForgeError(503, `No connection is set for the ${request.job} job.`, "no-connection");
+    throw noJobConnection(request.job);
   }
   const model = await resolveModel(deps, connectionId);
   const { runtime } = deps;
@@ -457,7 +449,8 @@ export async function generateJson<T extends object>(
     const slot = connectionSlot(world, request.job);
     throw providerFailure(error, slot && world?.connections[slot] === connectionId ? slot : request.job, connectionId);
   };
-  const complete = async (prompt: OtomeMessage[], label: string) => {
+  const complete = async (prompt: OtomeMessage[], label: string, repair = false) => {
+    if (request.beforeSend) await request.beforeSend();
     request.signal?.throwIfAborted();
     const fitted = fitPrompt(model, prompt, budget, label, request.memory?.maxContext);
     const sent = fitted.messages;
@@ -474,7 +467,12 @@ export async function generateJson<T extends object>(
     };
     const reply = await model.chatComplete(sent, options).catch(failed);
     logCacheUse(runtime, label, request.debugMode, reply.usage);
-    return check(request, runtime.json.parseJsonish, reply.content ?? "", reply.finishReason);
+    if (request.allowRepair === false && CUT_OFF.has(reply.finishReason)) {
+      const error = new OtomeForgeError(413, `The reply for ${request.label} reached its output limit.`, "capacity");
+      error.job = request.job;
+      throw error;
+    }
+    return check(request, runtime.json.parseJsonish, reply.content ?? "", reply.finishReason, repair);
   };
 
   const first = await complete(messages, request.label);
@@ -487,23 +485,29 @@ export async function generateJson<T extends object>(
     : [...messages, { role: "user", content: note }];
   // A repair turn that cannot fit (the prompt plus that long, malformed reply) reports what went wrong, the reply,
   // rather than a `capacity` the first call already passed.
-  const second = await complete(repair, `${request.label}/repair`).catch((error: unknown) => {
-    if (error instanceof OtomeForgeError && error.code === "capacity") return null;
-    throw error;
-  });
+  const second =
+    request.allowRepair === false
+      ? null
+      : await complete(repair, `${request.label}/repair`, true).catch((error: unknown) => {
+          if (error instanceof OtomeForgeError && error.code === "capacity") return null;
+          throw error;
+        });
   if (second?.ok) return { value: second.value, connectionId, model: model.model };
 
-  if (first.declined && (!second || second.declined)) {
-    throw new OtomeForgeError(422, `The model declined ${request.label}.`, "declined");
-  }
-  throw new OtomeForgeError(
-    502,
-    `The model's reply for ${request.label} did not match: ${second?.issues ?? first.issues}`,
-    "bad-format",
-  );
+  // #2728: the job goes along, so Switch connection changes the connection that wrote it.
+  const failure =
+    first.declined && (!second || second.declined)
+      ? new OtomeForgeError(422, `The model declined ${request.label}.`, "declined")
+      : new OtomeForgeError(
+          502,
+          `The model's reply for ${request.label} did not match: ${second?.issues ?? first.issues}`,
+          "bad-format",
+        );
+  failure.job = request.job;
+  throw failure;
 }
 
-// ── Foreground lane: one serial queue per run ──
+// Foreground lane: one serial queue per run
 
 const queues = new Map<string, Promise<unknown>>();
 
@@ -520,6 +524,12 @@ export function runForeground<T>(runId: string, task: () => Promise<T>): Promise
   });
   return result;
 }
+
+/**
+ * #2982: the run's plan lane, a queue of its own beside the foreground lane for the next arc's and main chapter's
+ * plans (S/story/chapters.ts), each minutes long: a second plan waits behind the first, nothing else does.
+ */
+export const planLane = (runId: string) => `${runId}#plan`;
 
 /**
  * GF's readOrGenerate: the stored result when there is one, otherwise `generate` in the run's queue, which first reads

@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
-// Otome Forge: music, voices and sound cues, through the Engine's own player (`services.audio.createPlayer()`) and voice
-// service (`services.tts.ttsService`), as Gacha Forge's audio client does it.
-// ──────────────────────────────────────────────
+// Otome Hearth: music, voices and sound cues, through the Engine's own player (`services.audio.createPlayer()`) and
+// voice service (`services.tts.ttsService`), as Gacha Forge's audio client does it.
 // - Music: the cue's generated track when this story has one, otherwise a stock track from the Engine's library (#2636:
 //   lib/audio.ts stockMusic goes through every track that fits the cue, and changes track when the cue does). With
 //   "Generate music" on, a cue without a track is made once on the audio connection: Otome's brief (POST
@@ -14,14 +12,14 @@
 //   generated while generation is off, muted or silent as saved: Settings → Audio's unsaved preview of Mute and the
 //   volumes changes only what is heard. A chapter's theme is held with its chapter: its saved track plays wherever it is
 //   held (the reader, the Album's Soundtrack), never a chosen music folder in its place, and a new one is made only
-//   while chapter themes are on. 0.44.0: Home's music is the Album → Soundtrack row the player chose for it (a mood, or
+//   while chapter themes are on. Home's music is the Album → Soundtrack row the player chose for it (a mood, or
 //   a chapter's saved theme), Home's own otherwise.
 // - Voices: the kit's voice picking over the Engine's TTS settings (explicit assignments win, and anyone outside the
 //   cast takes the voice assigned to their name, lib/audio.ts lineVoice; the protagonist uses her persona's voice or
 //   stays silent; love interests and, with "voice everyone else", anyone else get the Engine's pool voice for their
 //   gender). Narration and thoughts are never voiced. Each line has a cache key, so a replay from the
-//   backlog plays the saved clip; a comfort line (M3's Rough day) is voiced with none, so it never lands in the
-//   Engine's audio cache (plan §1.9). A scene's lines after the one on screen are made ahead, one at a time (prepare,
+//   backlog plays the saved clip; a comfort line (the Rough day's) is voiced with none, so it never lands in the
+//   Engine's audio cache. A scene's lines after the one on screen are made ahead, one at a time (prepare,
 //   on an Engine with capability API 1.835's prepareAudio), so each plays as its text starts; on an older Engine a
 //   line is voiced as it appears, and after one fails the lines after it wait for the next line (lib/audio.ts
 //   VoicePrep). Tarot Night, Read Him and Read Me make the lines still to come ahead the same way.
@@ -56,6 +54,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { forgeSoundtrackContextKey } from "@forge-kit/audio-settings.mjs";
 import { chapterMusicCue, musicAssetsInFolder, normalizeOtomeAudio } from "../shared/audio";
 import { host } from "marinara:host";
+import { isRecord } from "@helper-kit/readers";
 import { api } from "../../../lib/api-client";
 import { ttsService, ttsUnavailableReason } from "../../../lib/tts-service";
 import { useOtomeApi } from "../api";
@@ -91,7 +90,7 @@ import type {
 import { MUSIC_MOODS, type MusicMood } from "../shared/faces";
 import { patchRun } from "./use-run";
 
-// ── The Engine's audio service, as Otome reads it (lib/audio-service.ts, capability API 1.381) ──
+// The Engine's audio service, as Otome reads it (lib/audio-service.ts, capability API 1.381)
 
 type AssetMap = Record<string, { path: string }>;
 interface AssetManifest {
@@ -115,9 +114,6 @@ interface HostAudio {
     options?: { currentTag?: string | null },
   ): string | null;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === "object" && !Array.isArray(value);
 
 type PrepareAudio = (text: string, options: object) => Promise<void>;
 /** Capability API 1.835: the Engine makes a voice clip ahead without playing it; older Engines leave it out. */
@@ -293,7 +289,7 @@ export class OtomeAudioController {
       : Promise.resolve(null);
   }
 
-  // ── State for React ──
+  // State for React
 
   readonly subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -311,7 +307,7 @@ export class OtomeAudioController {
     if (!this.disposed) this.update({ notice: { id: (this.noticeId += 1), kind } });
   }
 
-  // ── Settings ──
+  // Settings
 
   setDeps(deps: ControllerDeps) {
     if (
@@ -396,7 +392,7 @@ export class OtomeAudioController {
     if (added) void this.applyCue(true);
   }
 
-  // ── Music ──
+  // Music
 
   setBaseCue(cue: MusicMood | null) {
     this.baseCue = cue;
@@ -428,13 +424,13 @@ export class OtomeAudioController {
       if (held !== undefined) return held;
     }
     if (this.baseCue !== "home") return this.baseCue;
-    // 0.44.0: the Album → Soundtrack row chosen for Home, as the Album plays it.
+    // The Album → Soundtrack row chosen for Home, as the Album plays it.
     const { homeCue, homeTrack } = this.saved;
     if (homeTrack) return { chapterKey: homeCue.slice(chapterMusicCue("").length), mood: "home", track: homeTrack };
     return (MUSIC_MOODS as readonly string[]).includes(homeCue) ? (homeCue as MusicMood) : "home";
   }
 
-  /** A stock sound from the Engine's library (`sfx:ui:<name>`) at the effects volume; silent while muted (M4). */
+  /** A stock sound from the Engine's library (`sfx:ui:<name>`) at the effects volume; silent while muted. */
   playSfx(tag: string) {
     if (!this.player || this.disposed || this.settings.muted || this.settings.sfxVolume <= 0) return;
     void this.manifest.then((manifest) => {
@@ -792,7 +788,7 @@ export class OtomeAudioController {
     this.retries.clear();
   }
 
-  // ── Sound cues (#2585) ──
+  // Sound cues (#2585)
 
   /** True when this line's sound cue would play with the current settings (its clip may still not come). */
   wouldSound(segment: Segment): boolean {
@@ -908,7 +904,7 @@ export class OtomeAudioController {
     }
   }
 
-  // ── Voices ──
+  // Voices
 
   private get voicePrefix() {
     return `otome-forge:${this.runKey}:`;
@@ -1050,7 +1046,7 @@ export class OtomeAudioController {
   }
 }
 
-// ── React ──
+// React
 
 const OtomeAudioContext = createContext<OtomeAudioController | null>(null);
 

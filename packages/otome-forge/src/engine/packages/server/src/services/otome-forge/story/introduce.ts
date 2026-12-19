@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: a love interest who arrives mid-story (#1983 M3).
-// ──────────────────────────────────────────────
+// Otome Hearth: a love interest who arrives mid-story (#1983).
 // The end-of-arc "meet someone new" choice writes one love interest: their unit, their bible and their ties into the
 // world's web, then adds them to the cast LAST (cast order is Object.keys(state.lis), and a newcomer appended last is
 // safe everywhere). Nothing here adds to world.forge.steps: the forge phase turns "forging" the moment a text step is
@@ -24,7 +22,7 @@ import { intimacyOpen } from "../../../../../client/src/features/otome-forge/sha
 import { LIS_MAX } from "../../../../../client/src/features/otome-forge/shared/cast.js";
 import type { CapabilityRuntimeHost } from "@marinara-engine/shared";
 import { generateJson, type GenerationDeps } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { runNotFound, badRequest, conflict } from "../http.js";
 import { newLiId, runDocTarget, stateId, unitId, worldId } from "../ids.js";
 import { checkBible } from "../setup/bible.js";
 import { bibleMessages } from "../prompts.js";
@@ -63,33 +61,32 @@ export async function introduceLoveInterest(
   { debugMode, signal }: { debugMode?: boolean; signal?: AbortSignal } = {},
 ): Promise<{ id: string; name: string }> {
   const run = await readRun(deps.store, runId);
-  if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-  if (run.world.forge.phase !== "ready") throw new OtomeForgeError(409, "The world is still being forged.", "conflict");
+  if (!run) throw runNotFound();
+  if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
   const taken = Object.keys(run.state.lis);
   if (taken.length >= LIS_MAX) {
-    throw new OtomeForgeError(400, "The cast is full: five love interests is the most a story holds.", "bad-request");
+    throw badRequest("The cast is full: five love interests is the most a story holds.");
   }
 
   let name = "";
   if (arrival.source === "card") {
     // #2475: a card is one person's likeness, and a friend's or a relinked love interest's card can carry another name.
     if ([...run.units, ...(run.friends ?? [])].some((unit) => unit.cardId === arrival.cardId))
-      throw new OtomeForgeError(400, "That card is already someone in your story's cast.", "bad-request");
+      throw badRequest("That card is already someone in your story's cast.");
     const card = await readCard(deps.runtime, arrival.cardId);
     name = card?.name.trim() ?? "";
-    if (!name) throw new OtomeForgeError(400, "That card could not be read.", "bad-request");
+    if (!name) throw badRequest("That card could not be read.");
   } else {
     name = arrival.name.trim();
-    if (!name) throw new OtomeForgeError(400, "Say who arrives.", "bad-request");
+    if (!name) throw badRequest("Say who arrives.");
     if (!ARCHETYPE_IDS.includes(arrival.archetype as ArchetypeId)) {
-      throw new OtomeForgeError(400, "Unknown archetype.", "bad-request");
+      throw badRequest("Unknown archetype.");
     }
   }
-  if (CONTROL.test(name) || name.includes(".."))
-    throw new OtomeForgeError(400, "That name cannot be used.", "bad-request");
+  if (CONTROL.test(name) || name.includes("..")) throw badRequest("That name cannot be used.");
   // #2458: a friend stays a friend; the same person never also arrives as a love interest.
   if ((run.friends ?? []).some((friend) => namesClash(name, friend.name)))
-    throw new OtomeForgeError(400, `${name} is already your friend.`, "bad-request");
+    throw badRequest(`${name} is already your friend.`);
 
   // A unit out of the cast for the same arrival (the same card, or archetype, name and notes, with the same pronouns) is
   // taken back with its bible, when it has one, instead of writing another.
@@ -201,7 +198,7 @@ export async function introduceLoveInterest(
 }
 
 /**
- * Takes back a newcomer whose arc never got planned (#1985 review): their ties in the world's web and their cast entry
+ * Takes back a newcomer whose arc never got planned (#1985): their ties in the world's web and their cast entry
  * go, so a failed or cancelled plan leaves no one in the cast that the story never introduces. Their unit stays, with
  * the bible paid for on it, out of the cast (whoever means the love interests reads readCastUnits, never every stored
  * unit), and the same arrival again takes it back (introduceLoveInterest). Best effort: a rollback never throws over the original failure.

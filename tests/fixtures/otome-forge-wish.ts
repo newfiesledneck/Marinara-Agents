@@ -1,4 +1,4 @@
-// A forged Otome Forge world with Wish (M4): the art fixture's world (three love interests, an image connection and an
+// A forged Otome Forge world with Wish: the art fixture's world (three love interests, an image connection and an
 // image client that counts paid calls), the Wish routes on a fake router, P20 replies for each banner kind, and a
 // seeded Math.random as in Gacha Forge's summon-rates regression.
 import {
@@ -222,9 +222,17 @@ export async function ageWorld(t: { store: OtomeStore; runId: string }, days: nu
   }));
 }
 
-/**
- * The P20 replies one open makes for a fresh rotation, one per kind in ROTATION_KINDS order (#2303: the Dates banner
- * last), featuring `featured` (and His Wardrobe's LI for hers).
- */
-export const rotationReplies = (featured = KAI, tag = "") =>
-  ROTATION_KINDS.map((kind) => JSON.stringify(bannerReply(kind, { featured, tag })));
+/** One P20 reply holds all the requested plans, keyed by banner kind. */
+export const rotationPlan = (featured = KAI, tag = "") =>
+  Object.fromEntries(ROTATION_KINDS.map((kind) => [kind, bannerReply(kind, { featured, tag })]));
+
+export const rotationReplies = (featured = KAI, tag = "") => [JSON.stringify(rotationPlan(featured, tag))];
+
+/** Read one kind's regular or seasonal history from the rotation's combined user message. */
+export function bannerHistory(user: string, kind: RotationKind, month?: string) {
+  const section = user.split(/\n(?="[^"\n]+": )/).find((part) => part.startsWith(`"${kind}": `));
+  const prefix = `EARLIER ${month ? month + " " : ""}BANNERS OF THIS KIND (do not repeat): `;
+  const line = section?.split("\n").find((text) => text.startsWith(prefix));
+  assert.ok(line, `Missing ${month ?? "regular"} history for ${kind}`);
+  return line.slice(prefix.length).split("; ");
+}

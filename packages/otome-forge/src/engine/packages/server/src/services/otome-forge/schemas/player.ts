@@ -1,10 +1,9 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the `${R}:player` document (the protagonist, from an Engine persona or made new, with their bible)
-// ──────────────────────────────────────────────
+// Otome Hearth: the `${R}:player` document (the protagonist, from an Engine persona or made new, with their bible)
 // #2570: PlayerBibleSchema is the structural check for a bible the model wrote or the player edited (age 18 or over);
 // S/setup/player-bible.ts's checkPlayerBible adds the rules counted on the whole bible (SH/player-bible.ts). A stored
 // bible that fails either reads as none, so the story sends the persona's text again and offers to write a new one.
 import { z, type ZodType } from "zod";
+import { isRecord } from "@helper-kit/readers";
 import type {
   Player,
   PlayerBible,
@@ -35,7 +34,6 @@ import {
   PronounsSchema,
   defaultPronouns,
   field,
-  isRecord,
   normalizeCutouts,
   normalizePaints,
   readFields,
@@ -53,7 +51,7 @@ const line = () => text(PLAYER_BIBLE_LINE_MAX);
 // Up to four times what a list holds, so a reply that overshoots is trimmed by checkPlayerBible rather than refused.
 const lines = () => textList(32, PLAYER_BIBLE_LINE_MAX);
 
-export const PlayerBibleSchema: ZodType<PlayerBible> = z.object({
+const PLAYER_BIBLE_FIELDS: { [K in keyof PlayerBible]-?: ZodType<PlayerBible[K]> } = {
   age: z.number().int().min(MIN_AGE).max(PLAYER_AGE_MAX),
   description: text(PLAYER_BIBLE_TEXT_MAX),
   appearance: text(PLAYER_BIBLE_TEXT_MAX),
@@ -71,7 +69,11 @@ export const PlayerBibleSchema: ZodType<PlayerBible> = z.object({
   voice: z.object({ register: line(), tics: lines() }),
   look: z.object({ identityLine: line(), outfitLine: line(), presentation: z.enum(["man", "woman", "person"]) }),
   intimacy: IntimacySchema.optional(),
-});
+};
+
+export const PlayerBibleSchema: ZodType<PlayerBible> = z.object(PLAYER_BIBLE_FIELDS);
+/** Every top-level field the protagonist's bible may hold (#2689: what the story's own change to it may name). */
+export const PLAYER_BIBLE_KEYS: readonly string[] = Object.keys(PLAYER_BIBLE_FIELDS);
 
 /** A stored bible, whole and within its rules, or undefined: a damaged one reads as none. */
 function normalizePlayerBible(data: unknown): PlayerBible | undefined {
@@ -79,7 +81,7 @@ function normalizePlayerBible(data: unknown): PlayerBible | undefined {
   return parsed.success && !playerBibleProblem(parsed.data) ? parsed.data : undefined;
 }
 
-// ── What the player gives for the bible call, as POST /runs and POST /runs/:run/player/bible take it ──
+// What the player gives for the bible call, as POST /runs and POST /runs/:run/player/bible take it
 
 /** A new protagonist's age, when the player sets one: a whole number, 18 or more. */
 export const PlayerAgeSchema = z.number().int().min(MIN_AGE).max(PLAYER_AGE_MAX);
@@ -183,7 +185,7 @@ export function normalizePlayer(data: unknown): Player {
       noticed: NoticedSchema.nullable(),
       // #2044: absent until the phone first opens with images on (S/art/stickers.ts).
       stickers: (value) => (isRecord(value) ? normalizePaints(value, isPlayerSticker) : undefined),
-      // 0.35.0: absent until GET /play is read with images on (S/art/kittens.ts).
+      // Absent until GET /play is read with images on (S/art/kittens.ts).
       kitten: PaintSchema.optional(),
       // #2570: absent until the protagonist's bible is written; `creation` only until then.
       bible: normalizePlayerBible,

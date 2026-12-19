@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
-// Otome Forge: what P20, the banner plan, sends back, and how a banner is written from it (plan M4 "P20 banner-plan")
-// ──────────────────────────────────────────────
-// One structured call per banner, when the banner is created (Wish open); the prompt is in
+// Otome Hearth: what P20, the banner plan, sends back, and how a banner is written from it
+// One Planning call for a rotation's missing banners and one for a welcome banner; the prompt is in
 // S/prompts.ts. normalizeBannerPlan reads the reply as the banner (love interests named by id or by name, every text
-// clipped to its document's limit) or names what is wrong for the repair turn. Pulls never call a model.
+// clipped to its document's limit) or names what is wrong. Pulls never call a model.
 // #2542: the plan also writes one piece for her home (`home`, SH/hearth.ts): a wallpaper on the Memories banner, a
 // furniture piece on any other. It is read apart from the rest (cleanHome): a reply without one that reads still makes
 // its banner, with no piece, and never costs a repair turn.
@@ -11,6 +9,7 @@
 // a look (its two 5★s), a Moment and a look (its 4★s), two everyday looks and two Snapshots, every one the newcomer's
 // whatever the reply names, and no piece for her home.
 import { z } from "zod";
+import { isRecord } from "@helper-kit/readers";
 import type { Unit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { sameName } from "../../../../../client/src/features/otome-forge/shared/faces.js";
 import {
@@ -33,12 +32,11 @@ import {
   type ItemLook,
   type RotationKind,
 } from "../../../../../client/src/features/otome-forge/shared/wish.js";
-import { isRecord } from "../schemas/common.js";
 import { ITEM_LIMITS } from "../schemas/wish.js";
 
 export const BANNER_PLAN_TOKENS = 3000;
 
-// ── The reply ──
+// The reply
 
 const Look = z.object({ name: z.string().min(1), outfitLine: z.string().min(1) });
 /** #2303: a pulled date's place (its name in the world's language, English picture tags) and its number of scenes. */
@@ -54,6 +52,9 @@ const Snapshot = z.object({
   cgBrief: z.string().optional(),
   cgCast: z.array(z.string()).optional(),
 });
+
+// Read each requested kind separately so one malformed plan cannot discard the others.
+export const RotationPlanSchema = z.record(z.string(), z.unknown());
 
 export const BannerPlanSchema = z.object({
   featured: z.object({
@@ -284,7 +285,7 @@ export function cleanHome(raw: unknown, kind: RotationKind): PlannedHome | undef
 }
 
 /**
- * The reply as a BannerPlan, or a string naming what is wrong (the generation core's one repair turn). `units` is the
+ * The reply as a BannerPlan, or a string naming what is wrong. `units` is the
  * cast; a love interest may be named by id or by name.
  */
 export function normalizeBannerPlan(
@@ -392,7 +393,7 @@ export function normalizeBannerPlan(
 }
 
 /**
- * #2584: the reply as a WelcomePlan, or a string naming what is wrong (the one repair turn). Everything on a welcome
+ * #2584: the reply as a WelcomePlan, or a string naming what is wrong. Everything on a welcome
  * banner is `featured`'s, the newcomer: the Memory's key image holds them first, and every Snapshot is theirs whatever
  * `li` the reply gave.
  */
@@ -407,7 +408,7 @@ export function normalizeWelcomePlan(
   if (typeof memory === "string") return memory;
   if (!reply.moment.premise?.trim()) return "moment.premise is missing";
   // The schema's required texts pass as whitespace, which clips to nothing (a look with no outfit, a Snapshot with no
-  // vignette): the first such one is named for the repair turn.
+  // vignette): the first such one is reported.
   const looks: Array<[string, z.infer<typeof TitledLook>]> = [
     ["look5", reply.look5],
     ["look4", reply.look4],
