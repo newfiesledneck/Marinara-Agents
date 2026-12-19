@@ -768,6 +768,32 @@ function outfitMatchesCurrent(outfit, items) {
   );
 }
 
+// The one outfit that counts as worn. Several can match at once (one saved
+// with a coat and one without, or two saved from the same items), and only
+// one of them is "equipped": the match that covers the most slots, then the
+// one last equipped or saved by name (`chosen`, see chooseOutfit), then the
+// first. `candidates` narrows which outfits may be picked.
+function activeOutfit(state, candidates = state.outfits) {
+  let best = null;
+  let bestSize = 0;
+  for (const outfit of candidates) {
+    if (!outfitMatchesCurrent(outfit, state.items)) continue;
+    const size = Object.keys(outfit.slots ?? {}).length;
+    if (!best || size > bestSize || (size === bestSize && outfit.chosen === true && best.chosen !== true)) {
+      best = outfit;
+      bestSize = size;
+    }
+  }
+  return best;
+}
+
+// Remembers which outfit the user or the agent last asked for, for
+// activeOutfit's tie-break between outfits made of the same items.
+function chooseOutfit(state, outfit) {
+  for (const candidate of state.outfits) delete candidate.chosen;
+  outfit.chosen = true;
+}
+
 // Names of currently equipped items in a slot the given (already-matching)
 // outfit doesn't itself reference — gear worn alongside the outfit rather
 // than part of it. Stable EQUIP_SLOTS order, matching equippedItemNamesText.
@@ -793,6 +819,7 @@ function extraEquippedNames(outfit, items) {
 // which is also why item deletion no longer prunes outfit slot data (see the
 // two call sites this replaced). Mutates `state` in place; no return value.
 function applyOutfitEquip(state, outfit) {
+  chooseOutfit(state, outfit);
   for (const item of state.items) {
     if (item.location.startsWith("equipped:")) item.location = "bag";
   }
@@ -1258,8 +1285,9 @@ function computeAppearanceText(state) {
   const style = FEED_ITEM_STYLE[mode];
   if (!style) return "";
   if (mode.startsWith("outfit")) {
-    const matching = state.outfits.find(
-      (outfit) => outfit.hidden !== true && outfitMatchesCurrent(outfit, state.items),
+    const matching = activeOutfit(
+      state,
+      state.outfits.filter((outfit) => outfit.hidden !== true),
     );
     const text = matching ? outfitFeedText(matching, mode) : "";
     if (text) {
@@ -2122,7 +2150,7 @@ async function resolvePersonaAvatarUrl(persistence, resources, chatId, hostOwner
 }
 
 // The opt-in real-avatar-replace sync. `outfit` is the outfit now considered
-// "active" (currently equipped, per outfitMatchesCurrent) — pass null when
+// "active" (currently equipped, per activeOutfit) — pass null when
 // nothing matches any saved outfit at all (unequip-all). Whether that outfit
 // actually has a portrait decides swap vs. revert; a portrait-less active
 // outfit is treated the same as "nothing active" (revert), so the avatar
@@ -2489,8 +2517,9 @@ export async function activate({ api }) {
         // From the URL, not the route context: its `query` is Capability API 1.868.
         const asked = new URL(request.url).searchParams.get("mode");
         const mode = APPEARANCE_FEED_MODES.has(asked) ? asked : state.appearanceFeedMode;
-        const outfit = state.outfits.find(
-          (candidate) => candidate.hidden !== true && outfitMatchesCurrent(candidate, state.items),
+        const outfit = activeOutfit(
+          state,
+          state.outfits.filter((candidate) => candidate.hidden !== true),
         );
         return json({
           mode,
@@ -2783,7 +2812,7 @@ export async function activate({ api }) {
         state.outfits = state.previousSnapshot.outfits;
         state.previousSnapshot = null;
 
-        const active = state.outfits.find((candidate) => outfitMatchesCurrent(candidate, state.items));
+        const active = activeOutfit(state);
         await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, active ?? null);
 
         await persistState(chatId, ownerId, state);
@@ -2868,7 +2897,7 @@ export async function activate({ api }) {
         }
 
         state.lastTrackerChange = change;
-        const active = state.outfits.find((candidate) => outfitMatchesCurrent(candidate, state.items));
+        const active = activeOutfit(state);
         await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, active ?? null);
 
         await persistState(chatId, ownerId, state);
@@ -2959,7 +2988,7 @@ export async function activate({ api }) {
         if (item && body.show === true && state.items.includes(item)) item.hidden = false;
         state.pendingHiddenChanges = state.pendingHiddenChanges.filter((candidate) => candidate.id !== pendingId);
 
-        const active = state.outfits.find((candidate) => outfitMatchesCurrent(candidate, state.items));
+        const active = activeOutfit(state);
         await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, active ?? null);
         await persistState(chatId, ownerId, state);
         return json({
@@ -3168,6 +3197,7 @@ export async function activate({ api }) {
           portraitFile: null,
         };
         state.outfits.push(outfit);
+        chooseOutfit(state, outfit); // saved from what is worn, so it is the one worn
         await persistState(chatId, ownerId, state);
         return json({ items: state.items, outfits: state.outfits });
       });
@@ -3189,7 +3219,10 @@ export async function activate({ api }) {
         }
         // "Update" in the extension's sense — resave the currently-equipped
         // items into this outfit without changing its name/description.
-        if (body.resnapshot === true) outfit.slots = currentEquippedSlots(state.items);
+        if (body.resnapshot === true) {
+          outfit.slots = currentEquippedSlots(state.items);
+          chooseOutfit(state, outfit);
+        }
         // A hidden outfit is never offered to the agent (agentVisibleOutfits)
         // or used by the outfit appearance feeds; the user can still equip it.
         if (body.hidden !== undefined) {
@@ -3319,13 +3352,14 @@ export async function activate({ api }) {
         const state = await loadInventoryState(documents, chatId, ownerId);
         const outfit = state.outfits.find((candidate) => candidate.id === outfitId);
         if (!outfit) return json({ error: "Outfit not found" }, 404);
-        const wasActive = outfitMatchesCurrent(outfit, state.items);
+        const wasActive = activeOutfit(state) === outfit;
         state.outfits = state.outfits.filter((candidate) => candidate.id !== outfitId);
 
         if (outfit.portraitFile) {
           await removeStoredFile(files, portraitPath(chatId, outfit.portraitFile));
         }
-        if (wasActive) await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, null);
+        // Another saved outfit may still match what is worn; the avatar follows the dock's choice.
+        if (wasActive) await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, activeOutfit(state));
 
         await persistState(chatId, ownerId, state);
         return json({ items: state.items, outfits: state.outfits });
@@ -3355,7 +3389,7 @@ export async function activate({ api }) {
         outfit.portraitFile = filename;
         if (previousFile) await removeStoredFile(files, portraitPath(chatId, previousFile));
 
-        if (outfitMatchesCurrent(outfit, state.items)) {
+        if (activeOutfit(state) === outfit) {
           await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, outfit);
         }
 
@@ -3468,7 +3502,7 @@ export async function activate({ api }) {
           outfit.portraitFile = null;
         }
 
-        if (outfitMatchesCurrent(outfit, state.items)) {
+        if (activeOutfit(state) === outfit) {
           await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, outfit);
         }
 
@@ -3735,7 +3769,7 @@ export async function activate({ api }) {
           if (!wasOn && nowOn) {
             // Reflect the currently-equipped outfit's portrait immediately,
             // rather than waiting for the next explicit equip action.
-            const active = state.outfits.find((candidate) => outfitMatchesCurrent(candidate, state.items));
+            const active = activeOutfit(state);
             await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, active ?? null);
           }
         }

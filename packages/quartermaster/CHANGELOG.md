@@ -1,6 +1,9 @@
 # Quartermaster changelog
 
 ## 0.3.1 — 2026-12-18
+- Build Wardrobe keeps its result if you close the dock while it works; the review opens by itself.
+- Only one outfit shows as equipped when several share the same items.
+- Item and outfit names sit on their own row, so long names are readable.
 - Other packages can keep their own Quartermaster sheets (say one per game world), open the dock
   on them, read what is worn, run the tracker, and link a chat they start to a world's sheet. A
   chat nobody links works exactly as before.

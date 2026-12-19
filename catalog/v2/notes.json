@@ -1006,7 +1006,7 @@
         {
           "version": "0.3.1",
           "date": "2026-12-18",
-          "notes": "- Other packages can keep their own Quartermaster sheets (say one per game world), open the dock\n  on them, read what is worn, run the tracker, and link a chat they start to a world's sheet. A\n  chat nobody links works exactly as before.\n- Safer handling of the ids in Quartermaster's addresses.",
+          "notes": "- Build Wardrobe keeps its result if you close the dock while it works; the review opens by itself.\n- Only one outfit shows as equipped when several share the same items.\n- Item and outfit names sit on their own row, so long names are readable.\n- Other packages can keep their own Quartermaster sheets (say one per game world), open the dock\n  on them, read what is worn, run the tracker, and link a chat they start to a world's sheet. A\n  chat nobody links works exactly as before.\n- Safer handling of the ids in Quartermaster's addresses.",
           "highlight": false
         },
         {
