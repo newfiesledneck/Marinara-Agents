@@ -152,13 +152,6 @@ Give any item — or any saved outfit — its own picture, three ways:
    then go. Uses whichever image connection you've picked in Settings → Image Generation, and both
    prompt templates (item images, outfit portraits) are fully editable there too — pre-filled with
    sensible defaults so you're editing, not writing from scratch.
-   - **Image style** (Settings → Image Generation): pick one of your Engine's own image style
-     presets and its words are added to every item and outfit prompt.
-     "None" leaves prompts as they are.
-   - **Rewrite with AI**, on the prompt review step: **Prose** rewords the prompt as one
-     descriptive paragraph, for image models that read sentences. **Tags** turns it into short
-     comma-separated tags, for tag-trained models. You can edit the result, or undo it. It uses one
-     call to the same language model Build Wardrobe uses.
 
 An image you upload or generate is **saved to the item**: it keeps that picture even if you rename
 it. Everything else is matched by name, as before: image-pack files, images uploaded before
@@ -253,10 +246,6 @@ take a moment to visually catch up — a Marinara caching quirk outside Quarterm
 dock's own portrait display always updates instantly either way; this setting only affects the
 persona's *real* avatar elsewhere in Marinara.
 
-## For other packages
-
-Another package, such as a game with its own world, can keep its own Quartermaster sheets, open the dock on them and link the chats it starts to them. A chat nobody links works exactly as before. The routes and the `window.Quartermaster` client API are described in [Quartermaster for other packages](docs/development/for-other-packages.md).
-
 ## Planned
 
 - **Party / multi-character support** — persona-only today; the storage layer's already built to
@@ -299,36 +288,19 @@ overwrite an already-released version's artifact file if you forget to bump `VER
 
 ## Changelog
 
-### 0.5.0
-- **Image style.** Settings → Image Generation has a new **Image style** picker listing Marinara's
-  image style presets. The chosen style's words are added to item and outfit prompts, and its
-  avoid-tags are sent with the picture request. It starts on "None", so prompts are unchanged until
-  you pick one.
-- **Rewrite with AI.** The prompt review step has **Prose** and **Tags** buttons that reword the
-  prompt for the kind of image model you use, and **Undo rewrite** to go back.
-- **For other packages:** `GET /image-styles` lists the presets, the picture routes take a
-  `styleId` per call, and `POST …/image-prompt/rewrite` rewrites a prompt. See
-  [Quartermaster for other packages](docs/development/for-other-packages.md).
-
-### 0.4.0
-- **Other packages can keep their own sheets.** A package can use a scope (`<package id>:<key>`) in
-  place of a chat id on every inventory route, name the sheet's owner itself, list a scope's owners
-  and delete a scope. A scope's outfit portraits are kept in
-  `data/package-data/quartermaster/portraits/@scopes`.
-- **Other packages can open the dock** on a sheet of their own (`window.Quartermaster`), with
-  their own title, colors and font, and are told when it changes.
-- **A chat can be linked to another package's sheet.** A scene started from a game's world can use
-  that world's inventory directly, and gets its own sheet back when unlinked. A chat nobody links
-  works exactly as before.
-- **New routes for other packages:** what is worn, the narrator's summary, the settings with their
-  defaults, the tracker in two steps (`tracker/context`, `tracker/apply`), and several items in
-  one save. Picture and Build Wardrobe prompts take the package's own wording per call.
-  `GET /api/quartermaster/status` reports the installed version, what it can do, the equip slots,
-  Feed modes and size limits.
-- **Chat, scope and owner ids are checked** before any route uses them. An id with characters a
-  real id never has (like `/` or `..`) is refused, so it can no longer reach a folder path.
-- The routes and the client API are described in
-  [Quartermaster for other packages](docs/development/for-other-packages.md).
+### 0.3.2
+- **Build Wardrobe keeps each chat's result apart.** Opening Build Wardrobe in another chat no
+  longer throws away a result still waiting in the first one, and the hidden items' Show boxes start
+  from the setting of the chat that asked. A review left open while the chat changed is added only
+  to its own chat.
+- **The equipped outfit stays the most recent choice.** Between outfits made of the same items,
+  the one equipped or saved most recently is marked, even after a smaller outfit was worn in
+  between.
+- **The persona avatar follows every change of outfit** when "replace persona's real avatar on
+  equip" is on. Saving or updating an outfit from what is worn, and the agent equipping an outfit
+  during a turn, now change the avatar too.
+- **An outfit portrait that can't be read brings back the persona's own avatar.** Before, the old
+  copy was removed first and the persona could be left pointing at it.
 
 ### 0.3.1
 - **Build Wardrobe keeps its result when you close the dock.** Closing the window or the dock while
@@ -337,7 +309,7 @@ overwrite an already-released version's artifact file if you forget to bump `VER
 - **Only one outfit shows as equipped.** Outfits that share items (one saved with a coat and one
   without, or two saved from the same items) could all show as equipped at once. The one that
   covers the most of what is worn is marked, and between outfits made of the same items, the one
-  you or the agent equipped by name. The appearance feed and the real-avatar swap use the same
+  you or the agent equipped or saved most recently. The appearance feed and the real-avatar swap use the same
   outfit, and deleting the worn outfit hands the avatar to one that still matches.
 - **Item and outfit names get their own row** under the card's buttons, up to two lines. Hover to
   see the full name, or click, tap, or press Enter or Space on it to unfold it.
