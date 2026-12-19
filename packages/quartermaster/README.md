@@ -152,6 +152,13 @@ Give any item — or any saved outfit — its own picture, three ways:
    then go. Uses whichever image connection you've picked in Settings → Image Generation, and both
    prompt templates (item images, outfit portraits) are fully editable there too — pre-filled with
    sensible defaults so you're editing, not writing from scratch.
+   - **Image style** (Settings → Image Generation): pick one of your Engine's own image style
+     presets and its words are added to every item and outfit prompt. Needs Engine 2.5.2 or later.
+     "None" leaves prompts as they are.
+   - **Rewrite with AI**, on the prompt review step: **Prose** rewords the prompt as one
+     descriptive paragraph, for image models that read sentences. **Tags** turns it into short
+     comma-separated tags, for tag-trained models. You can edit the result, or undo it. It uses one
+     call to the same language model Build Wardrobe uses.
 
 An image you upload or generate is **saved to the item**: it keeps that picture even if you rename
 it. Everything else is matched by name, as before: image-pack files, images uploaded before
@@ -255,8 +262,8 @@ do.
 
 - **Check first.** `GET /api/quartermaster/status` answers `{ packageId, version, features,
   equipSlots, appearanceFeedModes, limits }`. `features` only grows: `scopes`, `owners`,
-  `appearance`, `summary`, `settings`, `tracker-routes`, `links`, `prompt-overrides` and
-  `batch-items` today. `limits` has the longest
+  `appearance`, `summary`, `settings`, `tracker-routes`, `links`, `prompt-overrides`,
+  `batch-items`, `image-styles` and `prompt-rewrite` today. `limits` has the longest
   item and outfit names and descriptions, the portrait size, and how many changes one tracker answer
   may hold.
 - **A scope instead of a chat id.** Wherever a route takes `:chatId`, pass `<your package id>:<key>`,
@@ -302,6 +309,13 @@ do.
   `generate` routes take the finished `{ prompt }` as it is, and an optional `connectionId`, and
   answer `{ imageDataUrl }` without saving it; save it with `POST …/items/:itemId/image` or
   `POST …/outfits/:outfitId/portrait`.
+- **Image styles and rewrites.** `GET /image-styles` answers `{ styles: [{ id, name, promptMode }] }`,
+  the Engine's own style presets. The sheet's choice is the `imageStyleId` setting; send `styleId`
+  in a preview or generate body to use another for that call (`""` for none). A preview puts the
+  style's words in front of the prompt and names it in `pieces.style`; generate sends the style's
+  avoid-tags with the picture request. `POST /inventory/:scope/:ownerId/image-prompt/rewrite` with
+  `{ prompt, variant, connectionId? }` (`variant` is `prose` or `tags`) answers `{ prompt }`
+  reworded by a language model, and saves nothing.
 - **Showing pictures.** `GET …/items/:itemId/image` and `GET …/outfits/:outfitId/portrait` serve
   the files. They need the same headers as every route, so fetch them and show the result (an
   `<img>` pointed straight at them only works where no Admin Secret is needed).
@@ -400,6 +414,12 @@ overwrite an already-released version's artifact file if you forget to bump `VER
 ## Changelog
 
 ### 0.3.1
+- **Image style.** Settings → Image Generation has a new **Image style** picker listing your
+  Engine's image style presets. The chosen style's words are added to item and outfit prompts, and
+  its avoid-tags are sent with the picture request. It starts on "None", so prompts are unchanged
+  until you pick one.
+- **Rewrite with AI.** The prompt review step has **Prose** and **Tags** buttons that reword the
+  prompt for the kind of image model you use, and **Undo rewrite** to go back.
 - **Build Wardrobe keeps its result when you close the dock.** Closing the window or the dock while
   the model was still working threw the reply away. It is now kept, and the review opens by itself:
   at once if the dock is open, otherwise the next time you open it in that chat.
@@ -420,10 +440,10 @@ overwrite an already-released version's artifact file if you forget to bump `VER
   that world's inventory directly, and gets its own sheet back when unlinked. See "Linking a chat
   to your sheet". A chat nobody links works exactly as before.
 - **New routes for other packages:** what is worn, the narrator's summary, the settings with their
-  defaults, the tracker in two steps (`tracker/context`, `tracker/apply`), and several items in
-  one save. Picture and Build Wardrobe prompts take the package's own wording per call.
-  `GET /api/quartermaster/status` reports the installed version, what it can do, the equip slots,
-  Feed modes and size limits.
+  defaults, the tracker in two steps (`tracker/context`, `tracker/apply`), several items in one
+  save, `GET /image-styles`, and `POST …/image-prompt/rewrite`. Picture and Build Wardrobe
+  prompts take the package's own wording and `styleId` per call. `GET /api/quartermaster/status`
+  reports the installed version, what it can do, the equip slots, Feed modes and size limits.
 - **Chat, scope and owner ids are checked** before any route uses them. An id with characters a
   real id never has (like `/` or `..`) is refused, so it can no longer reach a folder path.
 

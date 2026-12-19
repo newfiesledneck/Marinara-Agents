@@ -1,6 +1,9 @@
 # Quartermaster changelog
 
 ## 0.3.1 — 2026-12-18
+- New **Image style** picker in Settings → Image Generation: your Engine's image style presets,
+  applied to item and outfit pictures.
+- New **Rewrite with AI** buttons on a picture prompt: Prose or Tags, with undo.
 - Build Wardrobe keeps its result if you close the dock while it works; the review opens by itself.
 - Only one outfit shows as equipped when several share the same items.
 - Item and outfit names sit on their own row, so long names are readable.
