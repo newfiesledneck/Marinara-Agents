@@ -159,8 +159,7 @@ const LEGACY_DATA_FOLDER = "gallery/quartermaster";
 const ITEMS_FOLDER = "items";
 
 // A scope's portraits sit under "@scopes" ("@" can't appear in a chat id, and
-// ":" can't appear in an api.files path), one folder per package. Before 0.2.0
-// they sat at the same place under gallery/quartermaster, so the copy keeps them.
+// ":" can't appear in an api.files path), one folder per package.
 function portraitFolder(chatId) {
   if (!isScopeKey(chatId)) return `portraits/${chatId}`;
   const [packageId, key] = chatId.split(":");
@@ -475,6 +474,19 @@ function isValidSheetKey(chatId) {
   return typeof chatId === "string" && (QM_CHAT_ID_RE.test(chatId) || QM_SCOPE_RE.test(chatId));
 }
 
+// A path on the Engine's own site, or null. Parsed rather than prefix-matched:
+// a browser reads "/\host", or "/" then a tab or newline then "/host", as another
+// site, just like "//host". Keeps the path and query only.
+function sameSitePath(raw) {
+  if (!raw || !raw.startsWith("/") || /[\\\x00-\x1f]/.test(raw)) return null;
+  try {
+    const url = new URL(raw, "http://qm.invalid");
+    return url.origin === "http://qm.invalid" ? url.pathname + url.search : null;
+  } catch {
+    return null;
+  }
+}
+
 // Who a scope's sheet is about, given by the host since there's no chat to ask:
 // a persona to look up, and/or a name, appearance and portrait given outright
 // (for someone who only exists in the host). Null clears it.
@@ -485,8 +497,7 @@ function normalizeHostOwner(value) {
   const personaId = typeof value.personaId === "string" && QM_CHAT_ID_RE.test(value.personaId) ? value.personaId : null;
   // ponytail: same-origin paths only, so a sheet can't make the dock load an
   // outside address. Allow data: URLs here if a host needs generated portraits.
-  const rawAvatar = text(value.avatarUrl, 500);
-  const avatarUrl = rawAvatar && rawAvatar.startsWith("/") && !rawAvatar.startsWith("//") ? rawAvatar : null;
+  const avatarUrl = sameSitePath(text(value.avatarUrl, 500));
   const owner = {
     personaId,
     name: text(value.name, 200),
@@ -538,6 +549,8 @@ function guardSheetRoutes(route, resolveLink) {
       if (path.startsWith("/inventory/:chatId/")) {
         const link = await resolveLink(params.chatId);
         if (link) {
+          // The chat itself, for its persona and connection when the host named no owner.
+          params.linkedChatId = params.chatId;
           params.chatId = link.scope;
           params.ownerId = link.ownerId;
         }
@@ -2195,11 +2208,12 @@ async function loadInventoryState(documents, chatId, ownerId) {
 // Engine's own client reads (persona.avatarPath, persona.name) for the
 // identical purpose. One lookup shared by both resolvers below, rather than
 // two copies of the same chat→persona round trip.
-async function resolveChatPersonaData(persistence, resources, chatId, hostOwner = null) {
+async function resolveChatPersonaData(persistence, resources, chatId, hostOwner = null, linkedChatId = null) {
   // A scope has no chat: its owner is whoever the host said (state.hostOwner),
-  // shaped like a persona record so every reader below works unchanged.
+  // shaped like a persona record so every reader below works unchanged. A chat
+  // linked to the scope keeps its own persona until the host names one.
   if (isScopeKey(chatId)) {
-    if (!hostOwner) return null;
+    if (!hostOwner) return linkedChatId ? resolveChatPersonaData(persistence, resources, linkedChatId) : null;
     let data = {};
     if (hostOwner.personaId) {
       const [persona] = await resources.listPersonas([hostOwner.personaId]);
@@ -2218,8 +2232,8 @@ async function resolveChatPersonaData(persistence, resources, chatId, hostOwner 
   return persona?.data ?? null;
 }
 
-async function resolvePersonaAvatarUrl(persistence, resources, chatId, hostOwner) {
-  const data = await resolveChatPersonaData(persistence, resources, chatId, hostOwner);
+async function resolvePersonaAvatarUrl(persistence, resources, chatId, hostOwner, linkedChatId) {
+  const data = await resolveChatPersonaData(persistence, resources, chatId, hostOwner, linkedChatId);
   const avatarPath = data && typeof data.avatarPath === "string" ? data.avatarPath : null;
   return avatarPath || null;
 }
@@ -2272,8 +2286,8 @@ async function syncRealAvatarForOutfit(persistence, resources, storage, chatId, 
 
 // Falls back to a generic label rather than failing the whole prompt-context
 // contribution when there's no active persona to name.
-async function resolvePersonaName(persistence, resources, chatId, hostOwner) {
-  const data = await resolveChatPersonaData(persistence, resources, chatId, hostOwner);
+async function resolvePersonaName(persistence, resources, chatId, hostOwner, linkedChatId) {
+  const data = await resolveChatPersonaData(persistence, resources, chatId, hostOwner, linkedChatId);
   const name = data && typeof data.name === "string" ? data.name.trim() : "";
   return name || "The persona";
 }
@@ -2286,8 +2300,8 @@ async function resolvePersonaName(persistence, resources, chatId, hostOwner) {
 // isn't otherwise size-bounded here) and omitted entirely when blank, so a persona with nothing
 // filled in still returns a valid (empty) context rather than failing.
 const MAX_WARDROBE_CONTEXT_FIELD_LENGTH = 2000;
-async function resolvePersonaWardrobeContext(persistence, resources, chatId, hostOwner) {
-  const data = await resolveChatPersonaData(persistence, resources, chatId, hostOwner);
+async function resolvePersonaWardrobeContext(persistence, resources, chatId, hostOwner, linkedChatId) {
+  const data = await resolveChatPersonaData(persistence, resources, chatId, hostOwner, linkedChatId);
   if (!data || typeof data !== "object") return null;
   const extensions = data.extensions && typeof data.extensions === "object" ? data.extensions : {};
   const context = {};
@@ -2488,7 +2502,7 @@ export async function activate({ api }) {
       // this runs on every generation, not just once.
       if (items.length === 0) return null;
       const personaName = sheet.link
-        ? await resolvePersonaName(persistence, resources, sheet.chatId, state.hostOwner)
+        ? await resolvePersonaName(persistence, resources, sheet.chatId, state.hostOwner, chatId)
         : await resolvePersonaName(persistence, resources, chatId);
       const text = inventorySummaryText(personaName, items);
       if (!text) return null;
@@ -2614,7 +2628,7 @@ export async function activate({ api }) {
       route("GET", "/inventory/:chatId/:ownerId/summary", async (request, { params }) => {
         const { chatId, ownerId } = params;
         const state = await loadInventoryState(documents, chatId, ownerId);
-        const name = await resolvePersonaName(persistence, resources, chatId, state.hostOwner);
+        const name = await resolvePersonaName(persistence, resources, chatId, state.hostOwner, params.linkedChatId);
         return json({ ownerName: name, text: inventorySummaryText(name, state.items.filter(visibleToModel)) ?? "" });
       });
 
@@ -2695,6 +2709,8 @@ export async function activate({ api }) {
         for (const link of await scopeLinks(scope)) {
           const linkDoc = await documents.getById(PACKAGE_ID, linkDocId(link.chatId));
           if (linkDoc) await documents.remove(PACKAGE_ID, linkDoc.id, linkDoc.revision);
+          const own = await loadInventoryState(documents, link.chatId, QM_TRACKER_OWNER_ID);
+          await syncAppearanceMacro(persistence, link.chatId, QM_TRACKER_OWNER_ID, own);
         }
         await removeStoredFile(files, portraitFolder(scope));
         return json({ deleted: docs.length });
@@ -2724,7 +2740,13 @@ export async function activate({ api }) {
       route("GET", "/inventory/:chatId/:ownerId", async (request, { params }) => {
         const { chatId, ownerId } = params;
         const state = await loadInventoryState(documents, chatId, ownerId);
-        const personaAvatarUrl = await resolvePersonaAvatarUrl(persistence, resources, chatId, state.hostOwner);
+        const personaAvatarUrl = await resolvePersonaAvatarUrl(
+          persistence,
+          resources,
+          chatId,
+          state.hostOwner,
+          params.linkedChatId,
+        );
         if (isScopeKey(chatId)) {
           const revision = (await loadInventoryDoc(documents, chatId, ownerId))?.revision ?? 0;
           return json({ ...state, equipSlots: EQUIP_SLOTS, personaAvatarUrl, revision });
@@ -3343,8 +3365,8 @@ export async function activate({ api }) {
           ? null
           : hostContext && Object.keys(hostContext).length > 0
             ? hostContext
-            : await resolvePersonaWardrobeContext(persistence, resources, chatId, state.hostOwner);
-        const chat = await persistence.getChat(chatId);
+            : await resolvePersonaWardrobeContext(persistence, resources, chatId, state.hostOwner, params.linkedChatId);
+        const chat = await persistence.getChat(params.linkedChatId ?? chatId);
         // The tracker agent's own configured connection (editable in the
         // Agents menu) takes priority, so switching it there also moves
         // wardrobe generation -- falls back to the chat's default connection
@@ -3429,7 +3451,8 @@ export async function activate({ api }) {
         if (outfit.portraitFile) {
           await removeStoredFile(files, portraitPath(chatId, outfit.portraitFile));
         }
-        if (wasActive) await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, null);
+        // Another saved outfit may still match what is worn; the avatar follows the dock's choice.
+        if (wasActive) await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, activeOutfit(state));
 
         await persistState(chatId, ownerId, state);
         return json({ items: state.items, outfits: state.outfits });
@@ -3479,7 +3502,13 @@ export async function activate({ api }) {
         const outfit = state.outfits.find((candidate) => candidate.id === outfitId);
         if (!outfit) return json({ error: "Outfit not found" }, 404);
 
-        const personaData = await resolveChatPersonaData(persistence, resources, chatId, state.hostOwner);
+        const personaData = await resolveChatPersonaData(
+          persistence,
+          resources,
+          chatId,
+          state.hostOwner,
+          params.linkedChatId,
+        );
         const personaName = (personaData && typeof personaData.name === "string" && personaData.name.trim()) || "the character";
         const rawPersonaAppearance =
           typeof personaData?.appearance === "string"
@@ -3620,7 +3649,7 @@ export async function activate({ api }) {
         // here so the client can put a real name on the downloaded file
         // instead of just a date, for a user juggling exports from several
         // personas.
-        const personaName = await resolvePersonaName(persistence, resources, chatId, state.hostOwner);
+        const personaName = await resolvePersonaName(persistence, resources, chatId, state.hostOwner, params.linkedChatId);
         // portraitFile is a filename in THIS chat's own portraits folder — meaningless
         // (and a dead reference) once exported, so it's replaced with the actual image
         // bytes (base64) instead, which travel with the file and get re-saved as a real
@@ -3897,7 +3926,8 @@ export async function activate({ api }) {
           return json({ error: 'variant must be "prose" or "tags"' }, 400);
         }
         const debugMode = body.debugMode === true || (api.runtime.isDebugAgentsEnabled?.() ?? false);
-        const chat = isScopeKey(chatId) ? null : await persistence.getChat(chatId);
+        const chatForConnection = params.linkedChatId ?? chatId;
+        const chat = isScopeKey(chatForConnection) ? null : await persistence.getChat(chatForConnection);
         const agentConfig = await api.runtime.getAgentConfig();
         let resolved;
         try {

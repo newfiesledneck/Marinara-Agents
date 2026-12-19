@@ -345,10 +345,21 @@ function qmBuildCardName(text) {
   name.title = text;
   const folded = { display: "-webkit-box", webkitLineClamp: "2", webkitBoxOrient: "vertical", overflow: "hidden" };
   Object.assign(name.style, { fontWeight: "600", wordBreak: "break-word", cursor: "pointer", ...folded });
+  // A toggle for the keyboard too: focusable, says whether it's unfolded, Enter or Space unfolds it.
+  name.setAttribute("role", "button");
+  name.tabIndex = 0;
+  name.setAttribute("aria-expanded", "false");
   let open = false;
-  name.addEventListener("click", () => {
+  const toggle = () => {
     open = !open;
+    name.setAttribute("aria-expanded", String(open));
     Object.assign(name.style, open ? { display: "block", overflow: "visible" } : folded);
+  };
+  name.addEventListener("click", toggle);
+  name.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    toggle();
   });
   return name;
 }
