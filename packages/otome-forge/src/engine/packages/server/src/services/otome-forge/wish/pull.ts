@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
-// Otome Forge: a pull, and the Memory Selector (plan M4 "Pull", "Memory Selector")
-// ──────────────────────────────────────────────
+// Otome Hearth: a pull, and the Memory Selector
 // applyPull is the whole state change of one pull of 1 or 10, applied inside ONE revision-checked write of
 // `${R}:state`: the Starlight check (409 `insufficient`, and nothing is rolled), the charge, the rolls with GF's
 // interpolated pity on that banner kind's counter (SH/wish.ts rollRarity), the featured 5★ and the uniform 4★ and 3★,
 // a refund for each duplicate (also one won earlier in the same ten), the new items appended to `owned` with when each
-// was won (the Album and Home date a Memory's CG by it) and as unseen (0.21.0: the Wardrobe's and the Album's dots),
+// was won (the Album and Home date a Memory's CG by it) and as unseen (the Wardrobe's and the Album's dots),
 // each new Snapshot on the Love Timeline (and a couple set the
 // pull completes), and the pull kept by its request id. Another writer that got there first (a read paying
 // Starlight, a second pull) makes the store re-read and apply it again on top, rolling again from the new counter, so
@@ -30,7 +28,7 @@ import {
   type SelectorResult,
   type WishPullResponse,
 } from "../../../../../client/src/features/otome-forge/shared/wish.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, runNotFound, liNotFound, notFound, badRequest, conflict, locked } from "../http.js";
 import { runDocTarget, stateId, worldId } from "../ids.js";
 import { updateIfChanged } from "../art/paint.js";
 import { withCoupleTimeline } from "../items/open.js";
@@ -86,7 +84,7 @@ export function applyPull(
   const earlier = requestId ? state.pulls.find((entry) => entry.id === requestId) : undefined;
   if (earlier) {
     if (earlier.banner !== banner.key) {
-      throw new OtomeForgeError(400, "That request id belongs to another banner's pull.", "bad-request");
+      throw badRequest("That request id belongs to another banner's pull.");
     }
     return { state, results: earlier.results, replayed: true };
   }
@@ -130,7 +128,7 @@ export function applyPull(
         ...state.owned,
         items: [...state.owned.items, ...won],
         at: { ...state.owned.at, ...Object.fromEntries(won.map((id) => [id, at])) },
-        // 0.21.0: each one waits with a dot in the Wardrobe or the Album until it is looked at.
+        // Each one waits with a dot in the Wardrobe or the Album until it is looked at.
         unseen: [...state.owned.unseen, ...won],
       },
       timeline: keepTimeline([...state.timeline, ...timeline]),
@@ -142,8 +140,6 @@ export function applyPull(
     replayed: false,
   };
 }
-
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 
 /** A wardrobe banner's other half of its couple set: His Wardrobe's 5★ and My Wardrobe's of the same rotation. */
 async function couplePartner(store: OtomeStore, runId: string, banner: Banner, items: ReadonlyMap<string, Item>) {
@@ -164,10 +160,10 @@ export async function pullWish(
 ): Promise<WishPullResponse> {
   const { store } = deps;
   const banner = await readBanner(store, runId, request.banner);
-  if (!banner) throw new OtomeForgeError(404, "No such banner.", "not-found");
+  if (!banner) throw notFound("banner");
   const items = await readItems(store, runId, bannerItemIds(banner));
   if (bannerItemIds(banner).some((id) => !items.has(id))) {
-    throw new OtomeForgeError(409, "This banner is still being written. Try again.", "conflict");
+    throw conflict("This banner is still being written. Try again.");
   }
   const couple = [...items.values(), ...(await couplePartner(store, runId, banner, items))];
   const at = new Date().toISOString();
@@ -215,24 +211,23 @@ export async function claimSelector(
   const isEcho = echoCheck(world, banners);
   const banner =
     memory?.kind === "memory5" && memory.li === li ? banners.find((entry) => entry.key === memory.banner) : undefined;
-  const notEcho = () => new OtomeForgeError(404, "No such Echo Memory of theirs.", "not-found");
-  if (!memory || !banner) throw notEcho();
+  if (!memory || !banner) throw notFound("Echo Memory of theirs");
   const saved = await updateIfChanged(store, runDocTarget("state", stateId(runId)), normalizeState, (current) => {
     const liState = current.lis[li];
-    if (!liState) throw new OtomeForgeError(404, "No such love interest.", "not-found");
+    if (!liState) throw liNotFound();
     if (current.selector[li]) {
       // A retry of the claim that landed changes nothing, even from a time zone where its banner is still live; any
       // other is refused.
       if (current.selector[li] === item) return undefined;
-      throw new OtomeForgeError(409, "Their Memory Selector has been used.", "conflict");
+      throw conflict("Their Memory Selector has been used.");
     }
     // A new claim takes only an Echo's Memory: a live one is pulled with pity.
-    if (!isEcho(banner)) throw notEcho();
+    if (!isEcho(banner)) throw notFound("Echo Memory of theirs");
     if (levelOf(liState.points) < MAX_LEVEL) {
-      throw new OtomeForgeError(409, "The Memory Selector opens at affection 10.", "locked");
+      throw locked("The Memory Selector opens at affection 10.");
     }
     if (current.owned.items.includes(item)) {
-      throw new OtomeForgeError(409, "That Memory is already yours.", "conflict");
+      throw conflict("That Memory is already yours.");
     }
     return {
       ...current,

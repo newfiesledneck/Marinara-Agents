@@ -1,5 +1,23 @@
 # 2e Remaster (ORC)
 
+## 0.6.0 - 2026-12-17
+
+- Fights follow the 2e rules: three actions and a reaction a turn, walking costs an action, and Initiative is Perception.
+- Weapons are Strikes against Armor Class, with the multiple attack penalty, criticals at 10 over and weapon specialization. The sheet gains weapon ranks.
+- Sixteen conditions change the numbers, by value where they have one. Grapple, Shove, Trip, Escape and Demoralize roll against the target's own DC.
+- Invented opponents are held to their level's creature-building numbers, saves excepted.
+- Casters only Strike until the spells release.
+- No dying yet (Pasta-Devs/Marinara-Engine#11045): at 0 Hit Points a character is out for the rest of the fight, and the Game Master restores Hit Points once it ends.
+- A chat moving to version 6 starts at the default weapon ranks, trained in simple weapons and unarmed attacks. For the class's ranks, open the builder, end describing if it asks, then remove the class and pick it again.
+
+## 0.5.0 - 2026-12-10
+
+- Three item catalogs: 81 weapons and 4 kinds of ammunition, 16 armors and shields, and 141 gear entries and services, each with price and Bulk. Armor also carries its bonus, Dexterity cap, Strength value, and Speed and check penalties.
+- A Gear step offers each class's kit, with its extras and change in coins, or 15 gp to buy your own.
+- The sheet shows Armor Class and AC with a shield raised. They read unarmored in the builder and sheet editor, where nobody holds items. Worn armor also changes Speed and skill checks.
+- Weapons have no attacks until a combat block exists.
+- A chat moving to version 5 starts at the trained armor rank. Run the builder again at the character's level. Until then an expert or master character's Armor Class reads 2 or 4 low, and one with heavy Armor Proficiency loses proficiency in heavy armor.
+
 ## 0.4.0 - 2026-12-09
 
 - A Spells list and catalog: the core book's 25 cantrips, 300 spells, 19 rituals and the 147 focus spells of six of its eight classes.

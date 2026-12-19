@@ -121,8 +121,7 @@ async function pendingSources({ root, chatId, mode }: Job, sourceScope: LtmScope
       // A parent's piece listed under this branch must not pass for the open piece or be imported here.
       { ownPiecesOnly: true },
     );
-    // Pieces of messages the user hid by hand are offered in Sources, never taken here, nor the open piece.
-    samples.push(...page.samples.filter((sample) => !sample.hiddenFromAI));
+    samples.push(...page.samples);
     cursor = page.nextCursor;
   } while (cursor);
   const unread = (sample: (typeof samples)[number]) =>
@@ -189,12 +188,15 @@ async function runLtmAutoImport(job: Job, key: string, signal: AbortSignal) {
         extract: true,
         // This chat's choice decides whether safe changes are saved or wait for review.
         applyLowRisk: memories.autoAccept,
+        // "Save new memories to": without a stored choice the import writes to the chat's own destination.
+        ...(memories.destinationScope ? { destinationScope: memories.destinationScope } : {}),
         limit: BATCH,
       },
       root,
       signal,
-      // A reply must not replace memories still waiting in Review with a second reading of the same text.
-      { keepPendingDrafts: true },
+      // A reply must not replace memories still waiting in Review with a second reading of the same text. A piece
+      // imported before the destination changed keeps the destination its source note stores.
+      { keepPendingDrafts: true, keepStoredDestination: true },
     );
     // Deactivation returns the batch as cancelled instead of throwing; that is neither a failure nor a block.
     signal.throwIfAborted();

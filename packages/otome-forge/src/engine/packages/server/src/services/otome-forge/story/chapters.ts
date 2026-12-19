@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
-// Otome Forge: main chapters. Who may lead the next one, its plan (P5), and the story's chapter list
-// ──────────────────────────────────────────────
-// The server offers two Lead candidates (design: Lead and Foil): the love interest featured least recently (lowest
+// Otome Hearth: main chapters. Who may lead the next one, its plan (P5), and the story's chapter list
+// The server offers two Lead candidates: the love interest featured least recently (lowest
 // lastLead; never led counts lowest; ties by cast order), and the one with the ripest open conflict (highest
 // ripeness above 0: tension + 2 × unresolved grievances + 3 for a rupture; ties by cast order). When nobody's conflict
 // is ripe, or the ripest is also the least recent, the second candidate is the next least recent. The player picks
@@ -9,9 +7,9 @@
 // as the Lead (he may still be in the chapter); in a story where every one of them holds one (only from before #2156)
 // the usual pair is offered.
 // A plan is checked before it is saved (normalizeChapterPlan): 6–9 nodes, 1–2 moments, at most one climax node (a
-// Confrontation, or a Closer with the Lead in it: #1938; 0.19.1: none when the chapter does not build to one, except a
+// Confrontation, or a Closer with the Lead in it: #1938; none when the chapter does not build to one, except a
 // story arc's last, which carries its big event) as the second-to-last or last node, the other kind after the last two
-// climaxes were alike (requiredClimax; 0.51.0: counted over main and route chapters together, in the order planned), at
+// climaxes were alike (requiredClimax; counted over main and route chapters together, in the order planned), at
 // most two CG nodes, the Lead and the Foil each in at least one node (#2627: a cast of one has no Foil), every love
 // interest in chapter 1,
 // an off-screen line for each absent one, no tag for a Line, and conflict seeds that never repeat that love interest's
@@ -23,17 +21,18 @@
 // cached part, and copied onto the chapter for its scenes (S/story/beats.ts); the write that registers the chapter lets
 // them go, unless newer ones were sent meanwhile. A plan that fails, is cancelled or refused saves nothing and keeps
 // them.
-// Long-term recall (0.19.0, S/story/canon.ts recallText): the plan chooses the earlier chapters its story context
+// Long-term recall (S/story/canon.ts recallText): the plan chooses the earlier chapters its story context
 // recalls in detail, by its arc's purpose for it, its Lead and cast, those thoughts and how the previous chapter ended,
 // after its arc is known, among the chapters its Lead led (#2304: main chapters they led, their route and repair), and
 // saves them on the chapter (`recalled`), so each of its scenes sends exactly those; #2614: but for a memory size
-// lowered since, to which its first scene after the upkeep fits them once (S/story/beats.ts). #2676 (the maintainer's,
-// 2026-12-08): once the plan names its places, they are chosen again with those the story has been to, and that list
+// lowered since, to which its first scene after the upkeep fits them once (S/story/beats.ts). #2676: once the plan
+// names its places, they are chosen again with those the story has been to, and that list
 // and its story context are saved when it differs; the plan read the first (S/story/canon.ts recallAtPlaces).
-// #2503: the plan asks the player 1 to QUESTIONS_MAX questions about the protagonist (required since 0.71.1), each for
+// #2503: the plan asks the player 1 to QUESTIONS_MAX questions about the protagonist (required), each for
 // the node that first needs the answer; one that names no node of the plan or asks nothing is dropped, never repaired,
 // and a plan that asks none still goes ahead. They are saved on
-// the chapter, and its scenes wait for the answers (S/story/beats.ts, S/routes/story.ts).
+// the chapter, and its scenes wait for the answers (S/story/beats.ts, S/routes/story.ts). #2932: the plan reads the
+// questions the earlier main chapters asked, with their answers, so it asks something new (S/prompts.ts).
 import type { CapabilityRuntimeHost } from "@marinara-engine/shared";
 import type {
   ArcJudgment,
@@ -48,6 +47,7 @@ import type {
   OpenStoryEntry,
   RunState,
   StoryChapterEntry,
+  StoryPlanView,
   StoryView,
   Unit,
   World,
@@ -71,7 +71,12 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { bondStoriesPlayed, bondStoryKey } from "../../../../../client/src/features/otome-forge/shared/bond.js";
 import { LIS_MAX } from "../../../../../client/src/features/otome-forge/shared/cast.js";
-import { LIMIT_IDS, type LimitId } from "../../../../../client/src/features/otome-forge/shared/content.js";
+import {
+  LIMIT_IDS,
+  effectiveContent,
+  sexHandoff,
+  type LimitId,
+} from "../../../../../client/src/features/otome-forge/shared/content.js";
 import type { ArcSurvey } from "../../../../../client/src/features/otome-forge/shared/survey.js";
 import { heldAgainst } from "../../../../../client/src/features/otome-forge/shared/dates.js";
 import {
@@ -81,15 +86,15 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import {
   generateJson,
+  planLane,
   readOrGenerate,
   resolveConnectionId,
   runForeground,
   type GenerationDeps,
 } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { notFound, badRequest, conflict, errorReply, locked } from "../http.js";
 import {
   PROLOGUE_KEY,
-  arcId,
   beatId,
   chapterId,
   isItemStoryKey,
@@ -101,7 +106,7 @@ import {
   stateId,
 } from "../ids.js";
 import { readItems } from "../items/open.js";
-import { normalizeArc, revealAt, toArcView, type StoryArc } from "../schemas/story-arc.js";
+import { revealAt, toArcView, type StoryArc } from "../schemas/story-arc.js";
 import { arcCovering, arcRead, listArcs, planArc, revealedSoFar } from "./arc.js";
 import { defaultLiState, normalizeState, readRun } from "../schemas/state.js";
 import { normalizeBeat, normalizeChapter, toChapterView } from "../schemas/story.js";
@@ -143,9 +148,7 @@ export interface ChapterDeps extends GenerationDeps {
   recall?: Pick<RecallIndex, "choose">;
 }
 
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
-
-// ── Lead candidates ──
+// Lead candidates
 
 /** His grievances still owed: open, or left to fester. */
 const unresolved = (liState: LiState) =>
@@ -186,7 +189,7 @@ export function leadCandidates(state: RunState, all: readonly LiId[]): Array<{ l
   ];
 }
 
-// ── P5 normalization ──
+// P5 normalization
 
 export interface PlanContext {
   /** Every love interest, in cast order. */
@@ -208,16 +211,18 @@ export interface PlanContext {
   judgment?: ArcJudgment;
   /** This chapter's last node ends on the arc's riddle (riddleChapter), in place of the judgment. */
   riddle?: boolean;
+  /** #2728: whether the player selected a separate writer for these scenes at plan time (sexHandoff). */
+  sex?: boolean;
 }
 
 /**
- * The maintainer's (2026-11-23): once an arc, of any kind, a chapter ends on a riddle the player answers in one word.
+ * Once an arc, of any kind, a chapter ends on a riddle the player answers in one word.
  * It is the arc's middle chapter, so a story in progress gets one in its next arc whose middle is still to come.
  */
 export const riddleChapter = (arc: Pick<StoryArc, "from" | "plan">, number: number) =>
   number === arc.from + Math.floor(arc.plan.length / 2);
 
-/** How many climaxes in a row may be the same kind (the maintainer's 2, so the two alternate often). */
+/** How many climaxes in a row may be the same kind (2, so the two alternate often). */
 export const CLIMAX_STREAK = 2;
 
 /** A chapter's climax: the kind of its confrontation or closer node, or null when it has none. */
@@ -273,12 +278,15 @@ export type PlannedChapter = Pick<Chapter, "title" | "tags" | "foil" | "summary"
 /**
  * The reply's nodes in the chapter's shape: casts resolved to ids, and `resolves` kept only for grievances still owed,
  * never his grievance with her (#2156: only his repair clears it, and normalizeRepairPlan gives its last node that).
+ * Only the hand-off mark can switch writers or add a key image. A cue for Story stays with Story even if the
+ * player turns on the hand-off later.
  */
 export function planNodes(
   reply: Pick<ChapterPlanReply, "nodes">,
-  context: Pick<PlanContext, "units" | "state">,
+  context: Pick<PlanContext, "units" | "state" | "world" | "sex">,
 ): ChapterNode[] {
   const { units, state } = context;
+  const storyOnly = !context.sex && context.world.content.heat === "explicit";
   const grievanceIds = new Set(
     units.flatMap((unit) => {
       const liState = state.lis[unit.id] ?? defaultLiState();
@@ -299,20 +307,26 @@ export function planNodes(
       ...(place ? { place } : {}),
       ...(raw.cg ? { cg: true } : {}),
       ...(resolves.length ? { resolves } : {}),
+      ...(context.sex && raw.sex === true ? { sex: true as const } : {}),
+      ...(storyOnly && raw.sex === true ? { intimate: true as const } : {}),
     };
   });
 }
 
 /** The reply's content tags that exist, or the problem when one reaches for a Line. */
-export function planTags(reply: Pick<ChapterPlanReply, "tags">, world: PlanContext["world"]): string[] | string {
+export function planTags(
+  reply: Pick<ChapterPlanReply, "tags">,
+  world: PlanContext["world"],
+  subject: "chapter" | "date" = "chapter",
+): string[] | string {
   const tags = [
     ...new Set(reply.tags.map((tag) => tag.trim().toLowerCase()).filter((tag) => CHAPTER_TAGS.includes(tag))),
   ];
+  const { limits } = effectiveContent(world.content);
   const lines = tags.filter(
-    (tag): tag is LimitId =>
-      (LIMIT_IDS as readonly string[]).includes(tag) && world.content.limits[tag as LimitId] === "line",
+    (tag): tag is LimitId => (LIMIT_IDS as readonly string[]).includes(tag) && limits[tag as LimitId] === "line",
   );
-  return lines.length ? `the chapter reaches for a Line (${lines.join(", ")}); plan around it instead` : tags;
+  return lines.length ? `the ${subject} reaches for a Line (${lines.join(", ")}); plan around it instead` : tags;
 }
 
 /**
@@ -405,7 +419,7 @@ export function normalizeChapterPlan(reply: ChapterPlanReply, context: PlanConte
   const nodes = planNodes(reply, context);
   const moments = nodes.filter((node) => node.kind === "moment").length;
   if (moments < 1 || moments > 2) return `the chapter needs 1 or 2 moment nodes, not ${moments}`;
-  // 0.19.1: a chapter that does not build to a climax has none.
+  // A chapter that does not build to a climax has none.
   const climaxes = nodes.filter((node) => node.kind === "confrontation" || node.kind === "closer");
   if (climaxes.length > 1) {
     return `the chapter has at most one climax node (a confrontation or a closer), not ${climaxes.length}`;
@@ -425,7 +439,7 @@ export function normalizeChapterPlan(reply: ChapterPlanReply, context: PlanConte
   if (foil && !nodes.some((node) => node.cast.includes(foil))) return "the Foil must appear in at least one node";
   const present = new Set(nodes.flatMap((node) => node.cast));
   const arc = context.arc ?? null;
-  // #1983 M3: an arc that brings someone in introduces them on the page beside another love interest.
+  // #1983: an arc that brings someone in introduces them on the page beside another love interest.
   const debut = arc?.newcomer?.li ?? null;
   if (debut && arc && number === arc.from && ids.includes(debut)) {
     const withThem = nodes.some((node) => node.cast.includes(debut) && node.cast.some((li) => li !== debut));
@@ -496,7 +510,35 @@ export function normalizeChapterPlan(reply: ChapterPlanReply, context: PlanConte
   };
 }
 
-// ── Planning ──
+// Planning
+
+/** #2982: each run's next arc or main chapter plan: the one running, else the last that failed, until the next starts. */
+const plans = new Map<string, StoryPlanView>();
+
+/**
+ * #2982: `work`, an arc's or main chapter's plan past its gates, kept in the run's plan status for GET /story, which a
+ * Story screen whose request was lost (a locked phone, a closed app) reads: `planning` while it runs, the route's
+ * answer once it fails (a Cancel's stop is forgotten), and nothing once it is saved. In memory only: a restart, which
+ * stops the plan, forgets it too.
+ */
+async function tracked<T>(
+  runId: string,
+  plan: Pick<StoryPlanView, "kind" | "target" | "number">,
+  cancelled: () => boolean,
+  work: () => Promise<T>,
+): Promise<T> {
+  const running: StoryPlanView = { ...plan, state: "planning" };
+  plans.set(runId, running);
+  try {
+    return await work();
+  } catch (error) {
+    if (plans.get(runId) === running && !cancelled())
+      plans.set(runId, { ...plan, state: "failed", ...errorReply(error) });
+    throw error;
+  } finally {
+    if (plans.get(runId) === running) plans.delete(runId);
+  }
+}
 
 /** The main chapters planned so far, by number. */
 export async function mainChapters(store: OtomeStore, runId: string): Promise<Chapter[]> {
@@ -507,7 +549,7 @@ export async function mainChapters(store: OtomeStore, runId: string): Promise<Ch
 }
 
 /**
- * 0.51.0: the chapters whose climaxes the streak counts (requiredClimax): main and route chapters together, in the
+ * The chapters whose climaxes the streak counts (requiredClimax): main and route chapters together, in the
  * order they were planned. Counting main chapters alone let every route chapter between them hold a confrontation.
  */
 export async function climaxChapters(store: Pick<OtomeStore, "listRun">, runId: string): Promise<Chapter[]> {
@@ -556,7 +598,9 @@ function nextMain(chapters: readonly Chapter[], state: RunState): { number: numb
 /**
  * Plans the next main chapter with `lead` (POST /chapters/next). Idempotent: the chapter that number already has is
  * returned as it is. 409 `conflict` while the latest chapter is unfinished, 404 for a love interest not in the run,
- * and 409 `locked` for one leaders() refuses (#2156).
+ * and 409 `locked` for one leaders() refuses (#2156). #2982: written in the run's plan lane, so nothing but another
+ * plan waits for it, and kept in the plan status (tracked) but for the finale, which the Story screen plans as an
+ * arc's chapters are.
  */
 export async function planNextChapter(
   deps: ChapterDeps,
@@ -575,38 +619,38 @@ export async function planNextChapter(
 ): Promise<Chapter> {
   const run = await readRun(deps.store, runId);
   if (!run) throw notFound("Otome Hearth story");
-  if (run.world.forge.phase !== "ready") throw new OtomeForgeError(409, "The world is still being forged.", "conflict");
+  if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
   const cast = Object.keys(run.state.lis).filter((li) => run.units.some((unit) => unit.id === li && unit.bible));
   if (!cast.includes(lead)) throw notFound("love interest");
   if (!leaders(run.state, cast).includes(lead)) {
-    throw new OtomeForgeError(409, "They need space, and can't lead a chapter until you make it right.", "locked");
+    throw locked("They need space, and can't lead a chapter until you make it right.");
   }
   const mains = await mainChapters(deps.store, runId);
   // #2459: after the finale, the story goes on only to its epilogue.
   if (!finale && (run.state.ended || mains.some((chapter) => chapter.ending === "finale"))) {
-    throw new OtomeForgeError(409, "The story is ending: no more chapters come.", "locked");
+    throw locked("The story is ending: no more chapters come.");
   }
   const { number, open } = nextMain(mains, run.state);
   const key = mainChapterKey(number);
   if (!open) {
-    throw new OtomeForgeError(409, "Finish the current chapter before starting the next one.", "conflict");
+    throw conflict("Finish the current chapter before starting the next one.");
   }
   const read = () => deps.store.readDoc(chapterId(runId, key), normalizeChapter);
-  return readOrGenerate(runId, read, async () => {
+  const write = async (): Promise<Chapter> => {
     signal?.throwIfAborted();
     const units = cast.map((li) => run.units.find((unit) => unit.id === li)!);
     const climax = requiredClimax(await climaxChapters(deps.store, runId));
     const sideWith = sideWithOpen(mains, number);
     // #1980: the arc this chapter belongs to, planned right here when the run has none covering it (the first arc, or
     // the one after a finished one). Planned inline, never through a nested readOrGenerate: that would queue behind
-    // this task on the run's serial lane and hang.
+    // this task on the run's plan lane and hang.
     const arcs = await listArcs(deps.store, runId);
     const covering = arcCovering(arcs, number);
-    // #1983 M2: an arc that has ended waits for the player's choice before the next chapter is planned. The first arc
+    // #1983: an arc that has ended waits for the player's choice before the next chapter is planned. The first arc
     // of a run, and an arc still being played, plan here as they do; a finished one does not.
     const latest = arcs.at(-1);
     if (!finale && !covering && latest && nextMain(mains, run.state).number > latest.endsAt) {
-      throw new OtomeForgeError(409, "Choose how the story goes on.", "conflict");
+      throw conflict("Choose how the story goes on.");
     }
     // #2459: the finale ends the arc in progress, or follows the last one; it never plans an arc of its own.
     const finaleArc = finale ? (covering ?? latest ?? null) : null;
@@ -652,7 +696,7 @@ export async function planNextChapter(
         (!!covering && revealAt(covering, number)?.kind === "truth"));
     // #2127: the thoughts waiting now, after the arc's plan: `run.state` was read before this task was queued.
     const thoughts = (await deps.store.readDoc(stateId(runId), normalizeState))?.thoughts ?? null;
-    // ponytail: recalls for the Lead only, since the planner picks the Foil (plan M2a "Recall": cast [lead, foil]).
+    // ponytail: recalls for the Lead only, since the planner picks the Foil (cast [lead, foil]).
     // The Lead's own route and repair chapters reach the plan; the Foil's and everyone else's never do, in recall
     // (S/story/canon.ts mayKnow) or in the ledgers (S/prompts.ts knownTo), but for the last Character Story, whoever's
     // it is, titled private between the protagonist and its love interest (#2126, `lastStory`). Upgrade path: a
@@ -689,6 +733,7 @@ export async function planNextChapter(
       lead,
       arc,
       sideWith,
+      sex: sexHandoff(run.world),
       ...(climax ? { climax } : {}),
       ...(judgment ? { judgment } : {}),
       ...(riddle ? { riddle } : {}),
@@ -714,6 +759,8 @@ export async function planNextChapter(
         judgment: !!judgment,
         riddle,
         thoughts: thoughts?.text ?? "",
+        // #2932: every main chapter before this one, which is not written yet.
+        earlier: mains,
         // It picks up from the last Character Story when that is the newest thing that happened (S/story/canon.ts).
         handOff: memory.handOff ?? "",
         // The scenes read the story context it caches only on the same connection (#2091).
@@ -765,7 +812,7 @@ export async function planNextChapter(
       connectionId,
       ...(thoughts ? { thoughts: thoughts.text } : {}),
       ...(placed.recalled ? { recalled: placed.recalled } : {}),
-      // 0.24.2: the story context the plan read, which every scene of the chapter sends (S/story/beats.ts). #2614:
+      // The story context the plan read, which every scene of the chapter sends (S/story/beats.ts). #2614:
       // marked with the memory size it was read at; one read while the timeline is owed the upkeep is not current.
       // #2676: or the one chosen again at its places.
       ...(placed.text ? { context: chapterContextOf(placed) } : {}),
@@ -787,15 +834,19 @@ export async function planNextChapter(
       return chapters === state.chapters && !used ? state : { ...state, chapters, ...(used ? { thoughts: null } : {}) };
     });
     return saved ?? chapter;
-  });
+  };
+  const plan = { kind: "chapter" as const, target: lead, number };
+  return readOrGenerate(planLane(runId), read, () =>
+    finale ? write() : tracked(runId, plan, () => !!signal?.aborted, write),
+  );
 }
 
 /**
- * POST /runs/:run/arcs {choice} (#1983 M2): plan the arc that follows a finished one, as the player asked. One document
+ * POST /runs/:run/arcs {choice} (#1983): plan the arc that follows a finished one, as the player asked. One document
  * is written and nothing else, so a lost request cannot half-apply. The gates, the newcomer's arrival and the plan are
- * one task in the run's queue: a repeat call made while the first plans (another tab, a tap after coming back to Story)
- * waits, then gets the 409 without a model call or a second newcomer. 409 while the current arc is unfinished or a next
- * arc already exists. 0.51.0: `survey`, the player's survey of the arc just finished, goes to the arc's plan and nowhere
+ * one task in the run's plan lane (#2982: nothing but another plan waits for it, and a lost request does not stop it):
+ * a repeat call made while the first plans (another tab, a tap after coming back to Story) waits, then gets the 409
+ * without a model call or a second newcomer. 409 while the current arc is unfinished or a next arc already exists. `survey`, the player's survey of the arc just finished, goes to the arc's plan and nowhere
  * else.
  * #2689: before the plan, one more call writes what the arc just finished changed in the cast into their bibles
  * (S/story/growth.ts), so the arc is planned from who they are now. It is made once for that arc: after a plan that
@@ -807,106 +858,115 @@ export async function startArc(
   choice: StoryArc["choice"]["kind"],
   {
     debugMode,
-    signal,
     newcomer,
     arrive,
     survey,
   }: {
     debugMode: boolean;
-    signal?: AbortSignal;
     newcomer?: { id: LiId; name: string };
-    /** Writes the newcomer, called only once every gate above has passed (#1983 M3): a refused choice writes no one. */
+    /** Writes the newcomer, called only once every gate above has passed (#1983): a refused choice writes no one. */
     arrive?: () => Promise<{ id: LiId; name: string }>;
-    /** 0.51.0: the player's survey of the arc just finished (SH/survey.ts), for the arc's plan alone. */
+    /** The player's survey of the arc just finished (SH/survey.ts), for the arc's plan alone. */
     survey?: ArcSurvey;
   },
 ): Promise<StoryArc> {
-  return runForeground(runId, async () => {
+  return runForeground(planLane(runId), async () => {
     const run = await readRun(deps.store, runId);
     if (!run) throw notFound("Otome Hearth story");
-    if (run.world.forge.phase !== "ready")
-      throw new OtomeForgeError(409, "The world is still being forged.", "conflict");
+    if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
     const arcs = await listArcs(deps.store, runId);
     const latest = arcs.at(-1);
-    if (!latest) throw new OtomeForgeError(409, "This story has no arc yet: plan a chapter first.", "conflict");
+    if (!latest) throw conflict("This story has no arc yet: plan a chapter first.");
     const mains = await mainChapters(deps.store, runId);
     // #2459: after the finale, no arc comes.
     if (run.state.ended || mains.some((chapter) => chapter.ending === "finale")) {
-      throw new OtomeForgeError(409, "The story is ending: no more arcs come.", "locked");
+      throw locked("The story is ending: no more arcs come.");
     }
     if (arcRead(latest, mains, run.state) < latest.plan.length) {
-      throw new OtomeForgeError(409, "Finish the current arc before choosing the next one.", "conflict");
+      throw conflict("Finish the current arc before choosing the next one.");
     }
     if (arcs.some((arc) => arc.number === latest.number + 1)) {
-      throw new OtomeForgeError(409, "The next arc is already planned.", "conflict");
+      throw conflict("The next arc is already planned.");
     }
     if (choice === "newcomer" && !newcomer && !arrive) {
-      throw new OtomeForgeError(400, "Say who arrives, or choose another way on.", "bad-request");
+      throw badRequest("Say who arrives, or choose another way on.");
     }
-    const arriving = newcomer ?? (arrive ? await arrive() : undefined);
-    // The newcomer is written before the arc, so a plan that fails, is declined or is cancelled takes them back: nobody
-    // stays in the cast that no arc introduces (#1985 review). Their paid bible is kept for the same arrival's next
-    // attempt. A rollback never hides the original failure.
-    const rollback = async () => {
-      if (!arriving || newcomer) return;
-      await removeLoveInterest(deps, runId, arriving.id).catch(() => undefined);
-    };
-    const cast = Object.keys(run.state.lis).filter((li) => run.units.some((unit) => unit.id === li && unit.bible));
-    const units = cast.map((li) => run.units.find((unit) => unit.id === li)!);
-    const from = mains.at(-1) ? (mains.at(-1)!.number ?? mains.length) + 1 : 1;
-    try {
-      return await cancellable(deps, runId, async (stop) => {
-        const memory = await recallText(deps, runId, {
-          job: "structured",
-          cast: [],
-          continues: "main",
-          query: { plan: run.player.goal ?? "", speakers: units.map((unit) => unit.name) },
-          signal: stop,
-          debugMode,
-        });
-        // #2689: someone who arrived on this tap is the next arc's newcomer; the arc that ended is not theirs.
-        await growBibles(
-          deps,
-          runId,
-          { world: run.world, arc: latest, units, state: run.state, player: run.player, memory: memory.text },
-          { debugMode, signal: stop, memory },
-        );
-        // The story as it stands now, for the same cast: the bibles that call changed, and the world's settings (its
-        // Heat) as they are after the wait, which a change in Settings meanwhile may have moved.
-        const now = (await readRun(deps.store, runId)) ?? run;
-        return planArc(
-          deps,
-          runId,
-          {
-            world: now.world,
-            player: await withPersonaStoryAbout(deps.runtime, now.player),
-            units: cast.flatMap((li) => now.units.filter((unit) => unit.id === li && unit.bible)),
-            state: now.state,
-            memory: memory.text,
-            previous: arcs,
-            chapters: mains,
-            number: latest.number + 1,
-            from,
-            choice,
-            ...(arriving && choice === "newcomer" ? { newcomer: arriving } : {}),
-            ...(survey ? { survey } : {}),
-          },
-          { debugMode, signal: stop, memory },
-        );
-      });
-    } catch (error) {
-      await rollback();
-      throw error;
-    }
+    // #2982: past the gates the plan is kept in the plan status (tracked), the newcomer's arrival included.
+    let signal: AbortSignal | undefined;
+    const plan = { kind: "arc" as const, target: choice, number: latest.number + 1 };
+    return tracked(
+      runId,
+      plan,
+      () => !!signal?.aborted,
+      async () => {
+        const arriving = newcomer ?? (arrive ? await arrive() : undefined);
+        // The newcomer is written before the arc, so a plan that fails, is declined or is cancelled takes them back:
+        // nobody stays in the cast that no arc introduces (#1985). Their paid bible is kept for the same arrival's next
+        // attempt. A rollback never hides the original failure.
+        const rollback = async () => {
+          if (!arriving || newcomer) return;
+          await removeLoveInterest(deps, runId, arriving.id).catch(() => undefined);
+        };
+        const cast = Object.keys(run.state.lis).filter((li) => run.units.some((unit) => unit.id === li && unit.bible));
+        const units = cast.map((li) => run.units.find((unit) => unit.id === li)!);
+        const from = mains.at(-1) ? (mains.at(-1)!.number ?? mains.length) + 1 : 1;
+        try {
+          return await cancellable(deps, planLane(runId), async (stop) => {
+            signal = stop;
+            const memory = await recallText(deps, runId, {
+              job: "structured",
+              cast: [],
+              continues: "main",
+              query: { plan: run.player.goal ?? "", speakers: units.map((unit) => unit.name) },
+              signal: stop,
+              debugMode,
+            });
+            // #2689: someone who arrived on this tap is the next arc's newcomer; the arc that ended is not theirs.
+            await growBibles(
+              deps,
+              runId,
+              { world: run.world, arc: latest, units, state: run.state, player: run.player, memory: memory.text },
+              { debugMode, signal: stop, memory },
+            );
+            // The story as it stands now, for the same cast: the bibles that call changed, and the world's settings
+            // (its Heat) as they are after the wait, which a change in Settings meanwhile may have moved.
+            const now = (await readRun(deps.store, runId)) ?? run;
+            return planArc(
+              deps,
+              runId,
+              {
+                world: now.world,
+                player: await withPersonaStoryAbout(deps.runtime, now.player),
+                units: cast.flatMap((li) => now.units.filter((unit) => unit.id === li && unit.bible)),
+                state: now.state,
+                memory: memory.text,
+                previous: arcs,
+                chapters: mains,
+                number: latest.number + 1,
+                from,
+                choice,
+                ...(arriving && choice === "newcomer" ? { newcomer: arriving } : {}),
+                ...(survey ? { survey } : {}),
+              },
+              { debugMode, signal: stop, memory },
+            );
+          });
+        } catch (error) {
+          await rollback();
+          throw error;
+        }
+      },
+    );
   });
 }
 
-// ── The story view ──
+// The story view
 
 /**
  * GET /runs/:run/story: every chapter planned so far but dates, the next main chapter's candidates when it may start,
  * each love interest's stage and next route chapter, a repair for each rupture, and each side waiting (#2155).
- * 0.51.0: and `open`, every story open to play, the dates and hangouts `chapters` leaves out too.
+ * And `open`, every story open to play, the dates and hangouts `chapters` leaves out too, and `plan`, the next arc's or
+ * main chapter's plan running or failed (#2982, tracked).
  */
 /** The prologue first, then main chapters by number, then every other chapter. */
 const storyOrder = (key: string) => (key === PROLOGUE_KEY ? 0 : (mainChapterNumber(key) ?? Infinity));
@@ -920,7 +980,7 @@ export async function storyView(deps: { store: OtomeStore }, runId: string): Pro
   const all = (await deps.store.listRun("chapter", runId))
     .map((record) => normalizeChapter(record.data))
     .filter((chapter): chapter is Chapter => !!chapter);
-  // Dates (M5) are played from Dates, not listed with the story.
+  // Dates are played from Dates, not listed with the story.
   const chapters = all
     // #2458: hangouts are played from the Album's Hangouts tab, as dates are from theirs.
     .filter((chapter) => chapter.kind !== "date" && chapter.friendStory?.kind !== "hangout")
@@ -954,7 +1014,7 @@ export async function storyView(deps: { store: OtomeStore }, runId: string): Pro
     };
   };
   const entries = chapters.map(entryOf);
-  // 0.51.0: every story open to play: each chapter not read to its end that its screen opens by key (the reader, or
+  // Every story open to play: each chapter not read to its end that its screen opens by key (the reader, or
   // the date screen for a date), a main chapter first, then the oldest first. Left out: a date without its plan (the
   // date screen lists none), a route chapter while his rupture stands (S/story/beats.ts refuses its scenes), and every
   // chapter once the story has ended (it is then read again but never counted, so it could never leave the list).
@@ -982,7 +1042,7 @@ export async function storyView(deps: { store: OtomeStore }, runId: string): Pro
   const current = arcs.at(-1);
   const arcReading = current ? arcRead(current, chapters, run.state) : 0;
   const arc = current ? toArcView(current, arcReading) : null;
-  // #1983 M2: once an arc ends, the next one waits for the player's choice; until it is made there is no next chapter.
+  // #1983: once an arc ends, the next one waits for the player's choice; until it is made there is no next chapter.
   const ended = !!arc?.done && !arcs.some((entry) => entry.number === current!.number + 1);
   // #2459: once the finale is planned, no other main chapter or arc comes.
   const ending = endingView(
@@ -1015,7 +1075,7 @@ export async function storyView(deps: { store: OtomeStore }, runId: string): Pro
       ? cast.flatMap((li) => {
           const liState = run.state.lis[li];
           const played = bondStoriesPlayed(run.state.chapters, li);
-          // 0.23.0: the extra stories open at the last bond rank, not merely past the finale.
+          // The extra stories open at the last bond rank, not merely past the finale.
           const n =
             bondRankOf(liState?.points ?? 0, (liState?.stage ?? 0) >= LAST_STAGE, played) === BOND_MAX_LEVEL
               ? nextPrestige(
@@ -1027,7 +1087,7 @@ export async function storyView(deps: { store: OtomeStore }, runId: string): Pro
           return n ? [{ li, key: prestigeKey(li, n) }] : [];
         })
       : [],
-    // 0.23.0: each love interest's bond rank whose story is waiting, once his finale is read (S/story/bond.ts).
+    // Each love interest's bond rank whose story is waiting, once his finale is read (S/story/bond.ts).
     bond: playable
       ? cast.flatMap((li) => {
           const liState = run.state.lis[li];
@@ -1049,6 +1109,7 @@ export async function storyView(deps: { store: OtomeStore }, runId: string): Pro
         : friendBlock(cast.length, Object.values(run.state.friends), current?.number ?? 0),
     ending,
     friendStories: playable ? friendStoryEntries(run.state, chapters, current?.number ?? 0) : [],
+    plan: plans.get(runId) ?? null,
   };
 }
 

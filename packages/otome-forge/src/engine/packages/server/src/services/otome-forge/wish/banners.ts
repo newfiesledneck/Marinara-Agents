@@ -1,15 +1,13 @@
-// ──────────────────────────────────────────────
-// Otome Forge: banners (plan M4 "Wish server"): the 14-day rotation, Echoes, banner creation and banner art
-// ──────────────────────────────────────────────
-// Rotation = floor(days(world created → today) / 14), both days in the request's time zone. A rotation's three banners
-// (Memories, His Wardrobe, My Wardrobe) are created only on POST .../wish/open, never by a read: GET .../wish lists
+// Otome Hearth: banners: the 14-day rotation, Echoes, banner creation and banner art
+// Rotation = floor(days(world created → today) / 14), both days in the request's time zone. A rotation's four banners
+// (Memories, His Wardrobe, My Wardrobe, Dates) are created only on POST .../wish/open, never by a read: GET .../wish lists
 // what exists and which kinds are missing. Past banners stay as Echoes, pullable with the same pity, and nothing
 // expires. A rotation nobody opened is never created.
-// A month's first rotation (its start day the 1st to the 14th, SH/wish.ts rotationSeason) is seasonal: its three banners
+// A month's first rotation (its start day the 1st to the 14th, SH/wish.ts rotationSeason) is seasonal: its four banners
 // are planned on that month's theme and keep it as `season`, which their views (Echoes too) carry for the badge. Any
 // later rotation that month is the planner's free choice, as before; a banner written before 0.6.5 has no season.
-// Creating a banner is one P20 call (S/prompts.ts bannerPlanMessages) in the run's foreground queue (readOrGenerate), so two opens at
-// once write it once: the second finds it stored. Its items are written first and the banner last, so a banner that
+// One P20 call plans all missing banners in the run's foreground queue. Concurrent opens share it.
+// A banner's items are written first and the banner last, so a banner that
 // exists always has its items; ids follow the banner (`memories-3-f`), so a retry after a failed write rewrites the
 // same documents. A run deleted meanwhile gets nothing back: what was written is removed again.
 // The featured love interest is the one featured least recently in that kind (never featured first, then cast order);
@@ -43,7 +41,6 @@ import type { ForgeMemorySource } from "@forge-kit/story-memory.mjs";
 import { forgeDayKey } from "@forge-kit/time-zone-server.mjs";
 import type {
   LiId,
-  OtomeErrorCode,
   Paint,
   RunState,
   Unit,
@@ -108,10 +105,11 @@ import {
   memoryArtBrief,
   momentBriefs,
   placePrompt,
+  withCaptionLines,
 } from "../prompts.js";
-import { generateJson, readOrGenerate, resolveConnectionId, runForeground } from "../generation.js";
+import { generateJson, resolveConnectionId, runForeground } from "../generation.js";
 import { itemView } from "../items/open.js";
-import { OtomeForgeError, type RouteDeps } from "../http.js";
+import { OtomeForgeError, type RouteDeps, runNotFound, notFound, conflict, noConnection } from "../http.js";
 import {
   bannerId,
   chapterId,
@@ -138,6 +136,7 @@ import { recallText } from "../story/canon.js";
 import {
   BANNER_PLAN_TOKENS,
   BannerPlanSchema,
+  RotationPlanSchema,
   WelcomePlanSchema,
   normalizeBannerPlan,
   normalizeWelcomePlan,
@@ -152,10 +151,7 @@ export type WishDeps = Pick<
 
 export { bannerArtOwner };
 
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-const bannerNotFound = () => new OtomeForgeError(404, "No such banner.", "not-found");
-
-// ── Reading ──
+// Reading
 
 /**
  * Every banner of the run, oldest first: by first day, then kinds in BANNER_KINDS order. #2584: never by `rotation`
@@ -240,7 +236,7 @@ export function echoCheck(
   return (banner: Pick<Banner, "kind" | "rotation" | "endsDay">) => bannerIsEcho(banner, number, today, newest);
 }
 
-// ── Views ──
+// Views
 
 /** An item as the client sees it (S/items/open.ts itemView: no key image brief, a Snapshot's text only once owned). */
 export const toItemView = (runId: string, item: Item, owned: ReadonlySet<string>): ItemView =>
@@ -324,22 +320,19 @@ export function selectorViews(
   });
 }
 
-/** Runs whose banners are being created in this process, with how many opens are creating them. */
-const creating = new Map<string, number>();
-/** #2584: runs whose welcome banner is being written right now in this process, by itself or by an open. */
+/** Concurrent opens share the result, including a partial failure. Only a new tap can ask for a retry. */
+type Opening = {
+  readers: number;
+  progress: { rotation: boolean; welcome: string | null };
+  result: Promise<WishOpenResult["failed"]>;
+};
+const creating = new Map<string, { world: Promise<World | null>; rotations: Map<number, Opening> }>();
+/** Runs whose welcome banner is being written by a background job or an open. */
 const welcoming = new Set<string>();
-
-/** Counts `runId` in `marks` while `task` runs. */
-async function marked<T>(marks: Map<string, number>, runId: string, task: () => Promise<T>): Promise<T> {
-  marks.set(runId, (marks.get(runId) ?? 0) + 1);
-  try {
-    return await task();
-  } finally {
-    const left = (marks.get(runId) ?? 1) - 1;
-    if (left > 0) marks.set(runId, left);
-    else marks.delete(runId);
-  }
-}
+// A tap can take over a welcome job before its admission slot opens. The queued job then stands down even
+// if the player's attempt failed or was cancelled. The queue owns these marks so teardown releases them.
+const claimedWelcomes = new WeakMap<NonNullable<WishDeps["background"]>, Set<string>>();
+const welcomeJobKey = (runId: string, arc: number) => `${runId}:banner:${welcomeBannerKey(arc)}`;
 
 /**
  * GET /runs/:run/wish. Never creates anything.
@@ -404,7 +397,7 @@ export async function wishView(
     // Newest first.
     echoes: views.filter((view) => view.echo).reverse(),
     pity: pityViews(state),
-    creating: (creating.get(runId) ?? 0) > 0,
+    creating: creating.get(runId)?.rotations.get(rotation.number)?.progress.rotation ?? false,
     missing: ROTATION_KINDS.filter((kind) => !current.some((view) => view.kind === kind)),
     rotation: { number: rotation.number, startsDay: rotation.startsDay, endsDay: rotation.endsDay },
     selectors: selectorViews(
@@ -418,7 +411,7 @@ export async function wishView(
   };
 }
 
-// ── Creating a rotation's banners ──
+// Creating a rotation's banners
 
 /**
  * The love interest featured least recently in `kind` (never featured first), ties in cast order. A welcome banner
@@ -571,9 +564,9 @@ async function saveBanner(deps: WishDeps, runId: string, banner: Banner, items: 
 async function planRun(store: OtomeStore, runId: string) {
   const run = await readRun(store, runId);
   if (!run) throw runNotFound();
-  if (run.world.forge.phase !== "ready") throw new OtomeForgeError(409, "The world is still being forged.", "conflict");
+  if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
   const cast = castOf(run);
-  if (!cast.length) throw new OtomeForgeError(409, "This story has no love interests yet.", "conflict");
+  if (!cast.length) throw conflict("This story has no love interests yet.");
   return { run, cast };
 }
 
@@ -584,7 +577,7 @@ async function planRun(store: OtomeStore, runId: string) {
  */
 const planRecall = (deps: WishDeps, runId: string, cast: readonly Unit[], featured: Unit, options: CreateOptions) =>
   recallText(deps, runId, {
-    job: "narration",
+    job: "structured",
     cast: [],
     continues: "main",
     query: { plan: featured.bible?.want ?? "", speakers: cast.map((unit) => unit.name) },
@@ -649,106 +642,145 @@ async function writeBanner(
   return saved;
 }
 
-/** P20 for one banner, then its documents; the art is painted in the background (or left waiting for the tap). */
-async function createBanner(
+/** Only a recoverable, coded error belongs to an individual banner. */
+function failureCode(error: unknown, signal?: AbortSignal) {
+  signal?.throwIfAborted();
+  if (
+    !(error instanceof OtomeForgeError) ||
+    !error.code ||
+    error.code === "not-found" ||
+    error.code === "capacity" ||
+    error.provider
+  )
+    throw error;
+  return error.code;
+}
+
+/** One Planning call, then independent checks and saves in rotation order. */
+async function createRotation(
   deps: WishDeps,
   runId: string,
-  kind: RotationKind,
   rotation: number,
+  banners: Banner[],
+  missing: RotationKind[],
   options: CreateOptions,
-): Promise<Banner> {
+  failed: WishOpenResult["failed"],
+) {
   const { store } = deps;
-  const key = bannerKey(kind, rotation);
   const { run, cast } = await planRun(store, runId);
-  const banners = await readBanners(store, runId);
-
-  let featured = leastRecentlyFeatured(cast, banners, kind);
-  let partner: Item | null = null;
-  if (kind === "my-wardrobe") {
-    const his = banners.find((banner) => banner.key === bannerKey("his-wardrobe", rotation));
-    partner = his ? await readItem(store, runId, his.items.five[0]!) : null;
-    const wearer = partner && cast.find((unit) => unit.id === partner!.li);
-    if (!partner?.look || !wearer) {
-      throw new OtomeForgeError(409, "His Wardrobe's banner for this rotation is not ready yet.", "conflict");
-    }
-    featured = wearer;
-  }
-
-  const memory = await planRecall(deps, runId, cast, featured, options);
   const window = rotationWindow(currentRotation(run.world).createdDay, rotation);
   const season = rotationSeason(window.startsDay);
-  const earlierTitles: string[] = [];
-  const seasonTitles: string[] = [];
-  const earlier = banners.filter((banner) => banner.kind === kind);
-  const earlierItems = await readItems(
+  const earlier = banners.filter((banner) => banner.kind !== "welcome" && missing.includes(banner.kind));
+  const items = await readItems(
     store,
     runId,
     earlier.map((banner) => banner.items.five[0]!),
   );
-  for (const banner of earlier) {
-    const title = earlierItems.get(banner.items.five[0]!)?.title;
-    if (title) earlierTitles.push(title);
-    if (title && season && banner.season === season) seasonTitles.push(title);
-  }
-  const context = {
-    kind,
-    units: cast,
-    featured,
-    playerName: run.player.name,
-    moments: momentBriefs(kind, run.world),
-  };
+  const titles = (kind: RotationKind, seasonal = false) =>
+    earlier
+      .filter((banner) => banner.kind === kind && (!seasonal || banner.season === season))
+      .flatMap((banner) => items.get(banner.items.five[0]!)?.title || []);
+
+  // When only her look needs a retry, pair it with the actual saved look, never a new choice of wearer.
+  const his = banners.find((banner) => banner.key === bannerKey("his-wardrobe", rotation));
+  const partner = his && missing.includes("my-wardrobe") ? await readItem(store, runId, his.items.five[0]!) : null;
+  let partnerId = partner?.id;
+  const tasks = missing.flatMap((kind) => {
+    const featured =
+      kind === "my-wardrobe" && his
+        ? partner?.look && cast.find((unit) => unit.id === partner.li)
+        : leastRecentlyFeatured(cast, banners, kind === "my-wardrobe" ? "his-wardrobe" : kind);
+    if (!featured) {
+      failed.push({ kind, code: "conflict" });
+      return [];
+    }
+    return {
+      kind,
+      featured,
+      earlierTitles: titles(kind),
+      ...(kind === "my-wardrobe" && partner?.look ? { partnerLook: { ...partner.look, title: partner.title } } : {}),
+      ...(season ? { season: { id: season, earlierTitles: titles(kind, true) } } : {}),
+    };
+  });
+
+  if (!tasks.length) return;
+  const memory = await planRecall(deps, runId, cast, tasks[0]!.featured, options);
   const { value, connectionId, model } = await generateJson(deps, {
     runId,
-    job: "narration",
-    label: `banner-plan/${key}`,
+    job: "structured",
+    label: `banner-plan/rotation-${rotation}`,
     messages: bannerPlanMessages({
-      kind,
+      banners: tasks,
       world: run.world,
       player: run.player,
       units: cast,
       state: run.state,
-      featured,
-      ...(partner?.look ? { partnerLook: { ...partner.look, title: partner.title } } : {}),
-      earlierTitles,
       memory: memory.text,
-      ...(season ? { season: { id: season, earlierTitles: seasonTitles } } : {}),
     }),
     memory,
-    schema: BannerPlanSchema,
-    normalize: (reply) => {
-      const plan = normalizeBannerPlan(reply, context);
-      return typeof plan === "string" ? plan : reply;
-    },
-    maxTokens: BANNER_PLAN_TOKENS,
+    schema: RotationPlanSchema,
+    allowRepair: false,
+    maxTokens: BANNER_PLAN_TOKENS * tasks.length,
     debugMode: options.debugMode,
     lane: "foreground",
     signal: options.signal,
   });
-  options.signal?.throwIfAborted();
-  const plan = normalizeBannerPlan(value, context) as BannerPlan;
-  const at = new Date().toISOString();
-  return writeBanner(
-    deps,
-    runId,
-    run.world,
-    {
-      key,
-      kind,
-      rotation,
-      ...window,
-      ...(season ? { season } : {}),
-      featuredLi: featured.id,
-      ...(plan.home ? { home: { ...plan.home, id: hearthPieceId(key), banner: key } } : {}),
-      createdAt: at,
-      connectionId,
-      model,
-    },
-    itemsOf(key, kind, plan, featured, partner?.id, at),
-    options,
-  );
+
+  // Let the new wardrobe art enter the paint queue before the Memory that uses it.
+  const deferred: Array<() => void> = [];
+  try {
+    for (const { kind, featured } of tasks) {
+      options.signal?.throwIfAborted();
+      if (kind === "dates") deferred.shift()?.();
+      const parsed = BannerPlanSchema.safeParse(value[kind]);
+      const plan = parsed.success
+        ? normalizeBannerPlan(parsed.data, {
+            kind,
+            units: cast,
+            featured,
+            playerName: run.player.name,
+            moments: momentBriefs(kind, run.world),
+          })
+        : null;
+      if (!plan || typeof plan === "string" || (kind === "my-wardrobe" && !partnerId)) {
+        const partnerFailure =
+          kind === "my-wardrobe" && !partnerId ? failed.find((entry) => entry.kind === "his-wardrobe") : undefined;
+        failed.push({ kind, code: partnerFailure?.code ?? "bad-format" });
+        continue;
+      }
+      const key = bannerKey(kind, rotation);
+      const at = new Date().toISOString();
+      try {
+        const banner = await writeBanner(
+          deps,
+          runId,
+          run.world,
+          {
+            key,
+            kind,
+            rotation,
+            ...window,
+            ...(season ? { season } : {}),
+            featuredLi: featured.id,
+            ...(plan.home ? { home: { ...plan.home, id: hearthPieceId(key), banner: key } } : {}),
+            createdAt: at,
+            connectionId,
+            model,
+          },
+          itemsOf(key, kind, plan, featured, kind === "my-wardrobe" ? partnerId : undefined, at),
+          kind === "memories" ? { ...options, deferPaint: (start) => deferred.push(start) } : options,
+        );
+        if (kind === "his-wardrobe") partnerId = banner.items.five[0];
+      } catch (error) {
+        failed.push({ kind, code: failureCode(error, options.signal) });
+      }
+    }
+  } finally {
+    deferred.shift()?.();
+  }
 }
 
-// ── #2584: a newcomer's welcome banner ──
+// #2584: a newcomer's welcome banner
 
 /**
  * The newcomer whose welcome banner is still to be written, or null: the newest story arc's, once the chapter that
@@ -780,16 +812,18 @@ async function createWelcomeBanner(
   runId: string,
   { li, arc }: { li: LiId; arc: number },
   options: WelcomeOptions,
-): Promise<Banner> {
+): Promise<Banner | null> {
   const key = welcomeBannerKey(arc);
   const { run, cast } = await planRun(deps.store, runId);
+  // Admission may have waited while the player changed or cleared their Planning connection.
+  if (options.connectionId && options.connectionId !== resolveConnectionId(run.world, "structured")) return null;
   const featured = cast.find((unit) => unit.id === li);
-  if (!featured) throw new OtomeForgeError(409, "They are not in this story's cast yet.", "conflict");
+  if (!featured) throw conflict("They are not in this story's cast yet.");
   const memory = await planRecall(deps, runId, cast, featured, options);
   const context = { featured, playerName: run.player.name };
   const { value, connectionId, model } = await generateJson(deps, {
     runId,
-    job: "narration",
+    job: "structured",
     label: `banner-plan/${key}`,
     messages: bannerPlanMessages({
       kind: "welcome",
@@ -803,6 +837,7 @@ async function createWelcomeBanner(
     }),
     memory,
     schema: WelcomePlanSchema,
+    allowRepair: false,
     normalize: (reply) => {
       const plan = normalizeWelcomePlan(reply, context);
       return typeof plan === "string" ? plan : reply;
@@ -810,7 +845,23 @@ async function createWelcomeBanner(
     maxTokens: BANNER_PLAN_TOKENS,
     debugMode: options.debugMode,
     ...(options.connectionId
-      ? { lane: "background" as const, connectionId: options.connectionId }
+      ? {
+          lane: "background" as const,
+          connectionId: options.connectionId,
+          beforeSend: async () => {
+            const [current, world] = await Promise.all([
+              owedWelcome(deps.store, runId),
+              deps.store.readDoc(worldId(runId), normalizeWorld),
+            ]);
+            if (
+              current?.arc !== arc ||
+              current.li !== li ||
+              resolveConnectionId(world, "structured") !== options.connectionId
+            ) {
+              throw conflict("The welcome banner or its Planning connection changed.");
+            }
+          },
+        }
       : { lane: "foreground" as const }),
     signal: options.signal,
   });
@@ -843,12 +894,27 @@ async function createWelcomeBanner(
  * leaves it to the first, and what is owed is read only once the mark is held, so a banner just written is not written
  * again. Resolves the banner, or null when none is owed or it is being written already.
  */
-async function writeOwedWelcome(deps: WishDeps, runId: string, options: WelcomeOptions): Promise<Banner | null> {
+async function writeOwedWelcome(
+  deps: WishDeps,
+  runId: string,
+  arc: number,
+  options: WelcomeOptions,
+): Promise<Banner | null> {
   if (welcoming.has(runId)) return null;
   welcoming.add(runId);
   try {
     const owed = await owedWelcome(deps.store, runId);
-    return owed ? await createWelcomeBanner(deps, runId, owed, options) : null;
+    if (owed?.arc !== arc) return null;
+    // Leave the queued job alone until this writer actually takes over its banner.
+    if (!options.connectionId && deps.background) {
+      const key = welcomeJobKey(runId, arc);
+      if (deps.background.waiting(key)) {
+        const claimed = claimedWelcomes.get(deps.background) ?? new Set<string>();
+        claimed.add(key);
+        claimedWelcomes.set(deps.background, claimed);
+      }
+    }
+    return await createWelcomeBanner(deps, runId, owed, options);
   } finally {
     welcoming.delete(runId);
   }
@@ -857,11 +923,11 @@ async function writeOwedWelcome(deps: WishDeps, runId: string, options: WelcomeO
 /**
  * After main chapter `planned` was planned (S/routes/story.ts): when it is the one that brings the newest arc's
  * newcomer in, their welcome banner is written by itself, with no tap: a job of the background lane
- * (S/background-queue.ts) on the narration connection, queued here and never waited for. It yields to the player's own
+ * (S/background-queue.ts) on the Planning connection, queued here and never waited for. It yields to the player's own
  * calls and stands outside the run's foreground queue, so the chapter's first scene never waits behind it, and
  * teardown drops it while it waits. Never throws. Until the job has written it the banner stays owed and Wish offers
  * to write it (POST .../wish/open): while the job waits for an idle connection, and after its call failed, which the
- * lane logs. Without a background lane or a narration connection nothing is queued.
+ * lane logs. Without a background lane or a Planning connection nothing is queued.
  */
 export async function startWelcomeBanner(
   deps: WishDeps,
@@ -872,13 +938,16 @@ export async function startWelcomeBanner(
   try {
     const owed = await owedWelcome(deps.store, runId);
     if (!deps.background || owed?.from !== planned) return;
-    const connectionId = resolveConnectionId(await deps.store.readDoc(worldId(runId), normalizeWorld), "narration");
+    const connectionId = resolveConnectionId(await deps.store.readDoc(worldId(runId), normalizeWorld), "structured");
     if (!connectionId) return;
-    deps.background.ensure({
-      key: `${runId}:banner:${welcomeBannerKey(owed.arc)}`,
+    const key = welcomeJobKey(runId, owed.arc);
+    const queue = deps.background;
+    queue.ensure({
+      key,
       connectionId,
       run: async () => {
-        await writeOwedWelcome(deps, runId, { ...options, connectionId });
+        if (claimedWelcomes.get(queue)?.delete(key)) return;
+        await writeOwedWelcome(deps, runId, owed.arc, { ...options, connectionId });
       },
     });
   } catch (error) {
@@ -890,88 +959,92 @@ export async function startWelcomeBanner(
   }
 }
 
-/**
- * POST /runs/:run/wish/open: creates the current rotation's missing banners, one P20 call each, in ROTATION_KINDS order
- * (My Wardrobe pairs with His Wardrobe's 5★, so it waits for that banner), then (#2584) the welcome banner when one is
- * owed, unless its own job is writing it right now (the view then says `welcome.creating`). A kind that fails is
- * reported by its code and created on the next open; the rest are kept. A provider's failure (#2594) is the answer
- * instead, so the player reads its reason; the banners written before it are kept. Opening again once every banner
- * exists calls no model.
- */
+/** A rotation and an owed welcome banner have separate cost lines in Wish. Neither retries automatically. */
 export async function openWish(
   deps: WishDeps,
   runId: string,
   options: Omit<CreateOptions, "signal">,
 ): Promise<WishOpenResult> {
-  const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
-  if (!world) throw runNotFound();
-  const rotation = currentRotation(world).number;
-  const existing = new Set((await readBanners(deps.store, runId)).map((banner) => banner.key));
-  const missing = ROTATION_KINDS.filter((kind) => !existing.has(bannerKey(kind, rotation)));
-  const owed = await owedWelcome(deps.store, runId);
-  const failed: WishOpenResult["failed"] = [];
-  /** Writes the banner of `kind`; a failure with a code is reported, and the open goes on. */
-  const attempt = async (kind: BannerKind, write: () => Promise<unknown>) => {
-    try {
-      await write();
-    } catch (error) {
-      if (!(error instanceof OtomeForgeError) || !error.code || error.code === "not-found" || error.provider) {
-        throw error;
-      }
-      failed.push({ kind, code: error.code as OtomeErrorCode });
+  const now = Date.now();
+  const welcomeInFlight = welcoming.has(runId);
+  // Share the first read too. A slow read must never turn an overlapping tap into a paid retry.
+  let run = creating.get(runId);
+  if (!run) {
+    run = { world: deps.store.readDoc(worldId(runId), normalizeWorld), rotations: new Map() };
+    creating.set(runId, run);
+  }
+  const { rotations } = run;
+  try {
+    const world = await run.world;
+    if (!world) throw runNotFound();
+    const rotation = currentRotation(world, now).number;
+    let pending = rotations.get(rotation);
+    if (!pending) {
+      const progress: Opening["progress"] = { rotation: false, welcome: null };
+      pending = { readers: 0, progress, result: planMissing(rotation, progress) };
+      rotations.set(rotation, pending);
     }
-  };
-  // In the run's Cancel scope, as story writes are: a Cancel is a 409 and nothing after it is written.
-  const write = () =>
-    cancellable(deps, runId, async (signal) => {
-      // Queue Memories' background paint after this rotation's wardrobe banners are created and queued to paint, so the
-      // 5★ Memory wears the rotation's freshly painted 5★ outfits rather than whatever LI/MC currently wear at home.
-      const deferMemories =
-        missing.includes("memories") && (missing.includes("his-wardrobe") || missing.includes("my-wardrobe"));
-      const deferred: Array<() => void> = [];
-      const flushDeferred = () => {
-        while (deferred.length) deferred.shift()!();
-      };
-      try {
-        for (const kind of missing) {
-          signal?.throwIfAborted();
-          const his = failed.find((entry) => entry.kind === "his-wardrobe");
-          if (kind === "my-wardrobe" && his) {
-            failed.push({ kind, code: his.code });
-            continue;
-          }
-          const key = bannerKey(kind, rotation);
-          await attempt(kind, () =>
-            readOrGenerate(
-              runId,
-              () => readBanner(deps.store, runId, key),
-              () =>
-                createBanner(deps, runId, kind, rotation, {
-                  ...options,
-                  signal,
-                  ...(deferMemories && kind === "memories" ? { deferPaint: (start) => deferred.push(start) } : {}),
-                }),
-            ),
-          );
-          if (kind === "my-wardrobe" || (kind === "his-wardrobe" && !missing.includes("my-wardrobe"))) {
-            flushDeferred();
+    // Read each view in its own time zone. Share the generation until the last open has its view.
+    pending.readers++;
+    try {
+      const failed = await pending.result;
+      pending.progress.rotation = false;
+      return { wish: await wishView(deps, runId), failed };
+    } finally {
+      if (--pending.readers === 0) rotations.delete(rotation);
+    }
+  } finally {
+    if (!rotations.size && creating.get(runId) === run) creating.delete(runId);
+  }
+
+  async function planMissing(rotation: number, progress: Opening["progress"]) {
+    const missingFrom = (banners: Banner[]) =>
+      ROTATION_KINDS.filter((kind) => !banners.some((banner) => banner.key === bannerKey(kind, rotation)));
+    const missing = missingFrom(await readBanners(deps.store, runId));
+    // The screen quotes no welcome cost while its own generation is in flight.
+    const owed = welcomeInFlight ? null : await owedWelcome(deps.store, runId);
+
+    if (!missing.length && !owed) return [];
+    // A second rotation can open across midnight. Its banners are new, but the welcome is still the same job.
+    const welcome = owed ? welcomeJobKey(runId, owed.arc) : null;
+    const takeWelcome = welcome && ![...rotations.values()].some((entry) => entry.progress.welcome === welcome);
+    progress.rotation = missing.length > 0;
+    progress.welcome = welcome;
+    const queued = welcome && deps.background?.waiting(welcome);
+    return cancellable(deps, runId, (signal) =>
+      runForeground(runId, async () => {
+        const failed: WishOpenResult["failed"] = [];
+        signal?.throwIfAborted();
+        if (missing.length) {
+          const banners = await readBanners(deps.store, runId);
+          const kinds = missingFrom(banners);
+          if (kinds.length) {
+            try {
+              await createRotation(deps, runId, rotation, banners, kinds, { ...options, signal }, failed);
+            } catch (error) {
+              const code = failureCode(error, signal);
+              for (const kind of kinds) {
+                if (!failed.some((entry) => entry.kind === kind)) failed.push({ kind, code });
+              }
+            }
           }
         }
-      } finally {
-        flushDeferred();
-      }
-      if (!owed) return;
-      signal?.throwIfAborted();
-      // In the run's foreground queue, as every write the player waits for.
-      await attempt("welcome", () => runForeground(runId, () => writeOwedWelcome(deps, runId, { ...options, signal })));
-    });
-  // `creating` says the rotation's banners are being created; the welcome banner has its own mark.
-  if (missing.length) await marked(creating, runId, write);
-  else if (owed) await write();
-  return { wish: await wishView(deps, runId), failed };
+        // A welcome job admitted during rotation planning already took its turn, even if it failed.
+        if (takeWelcome && owed && (!queued || deps.background?.waiting(welcome))) {
+          signal?.throwIfAborted();
+          try {
+            await writeOwedWelcome(deps, runId, owed.arc, { ...options, signal });
+          } catch (error) {
+            failed.push({ kind: "welcome", code: failureCode(error, signal) });
+          }
+        }
+        return failed;
+      }),
+    );
+  }
 }
 
-// ── The banner's art ──
+// The banner's art
 
 /** The prompt and the paid call for a banner's art, built from the documents as they stand now. */
 async function buildBannerArt(deps: WishDeps, runId: string, banner: Banner, edited: Partial<ImagePrompt> = {}) {
@@ -979,12 +1052,12 @@ async function buildBannerArt(deps: WishDeps, runId: string, banner: Banner, edi
   if (!run) throw runNotFound();
   run.player = await withPersonaImageAppearance(deps.runtime, run.player);
   const five = await readItem(deps.store, runId, banner.items.five[0] ?? "");
-  if (!five) throw bannerNotFound();
+  if (!five) throw notFound("banner");
   const images = imagesOf(deps);
   const style = await worldStyle(images, run.world.images);
   // #2303: a Dates banner shows its 5★ date's place with nobody in it, painted as a scene's place is (S/art/places.ts).
   if (banner.kind === "dates") {
-    if (!five.place) throw bannerNotFound();
+    if (!five.place) throw notFound("banner");
     const place = five.place;
     const prompt = placePrompt({ name: place.name, tags: place.tags, world: run.world, style }, edited);
     return {
@@ -1006,7 +1079,7 @@ async function buildBannerArt(deps: WishDeps, runId: string, banner: Banner, edi
   if (five.kind === "memory5") {
     // Dress LI and protagonist in the banner's 5★ outfits rather than whatever they currently wear at home.
     const dressed = await dressForMemoryBanner(deps.store, runId, five, run);
-    // 0.36.5: each person's outfit goes cut out first (free, art/cg.ts), for the paint and its prompt review alike.
+    // Each person's outfit goes cut out first (free, art/cg.ts), for the paint and its prompt review alike.
     const subjects = await outfitCutouts(deps, runId, cgSubjects(five.cg?.cast ?? [], dressed.units, dressed.player));
     // Banner art stays clothed (at most Suggestive), a Memory's cover too (#2467).
     const brief = memoryArtBrief(five.cg, five.title);
@@ -1032,6 +1105,7 @@ async function buildBannerArt(deps: WishDeps, runId: string, banner: Banner, edi
           units: cgReferences(subjects).units,
           prompt: prompt.prompt,
           negativePrompt: prompt.negativePrompt,
+          characterPrompts: prompt.characterPrompts,
           ...SCENE_SIZE,
           debugMode,
         });
@@ -1040,7 +1114,7 @@ async function buildBannerArt(deps: WishDeps, runId: string, banner: Banner, edi
   }
   // A look on its wearer: his (His Wardrobe) or the protagonist's (My Wardrobe), with the look's outfit line.
   const unit = banner.kind === "his-wardrobe" ? run.units.find((candidate) => candidate.id === five.li) : undefined;
-  if (banner.kind === "his-wardrobe" && !unit) throw bannerNotFound();
+  if (banner.kind === "his-wardrobe" && !unit) throw notFound("banner");
   const person = unit
     ? {
         name: unit.name,
@@ -1085,9 +1159,8 @@ async function buildBannerArt(deps: WishDeps, runId: string, banner: Banner, edi
 /** POST .../wish/art/prompt: what the art's paid call would send (the review dialog shows and edits it). */
 export async function bannerArtPromptFor(deps: WishDeps, runId: string, key: string): Promise<ImagePrompt> {
   const banner = await readBanner(deps.store, runId, key);
-  if (!banner) throw bannerNotFound();
-  const { prompt, negativePrompt } = await buildBannerArt(deps, runId, banner);
-  return { prompt, negativePrompt };
+  if (!banner) throw notFound("banner");
+  return withCaptionLines(await buildBannerArt(deps, runId, banner));
 }
 
 /** Paints the art of banner `key`, whose record the caller marked pending at `at`; resolves the record as left. */
@@ -1110,7 +1183,7 @@ function paintBanner(
       return { ...banner, art: withKeptPicture(art, replaced) };
     });
     if (!saved?.changed) return false;
-    // The banner's art is its featured item's own picture: the item takes it while its own is not painted, and (0.24.0)
+    // The banner's art is its featured item's own picture: the item takes it while its own is not painted, and
     // while its own is the picture this repaint replaces, so one repaint moves both rather than leaving the item behind.
     // Still in the slot, and never thrown: the banner's art is saved already, and its image must stay.
     const five = saved.value.items.five[0];
@@ -1143,7 +1216,7 @@ function paintBanner(
           return null;
         });
     }
-    // 0.24.0: a repaint replaces the picture it painted over; only a gallery image neither the banner nor its item still
+    // A repaint replaces the picture it painted over; only a gallery image neither the banner nor its item still
     // holds is deleted (the Engine refuses to delete one a document refers to).
     if (saved.value.art?.state === "ready") await releaseReplacedImage(deps, replaced, saved.value.art);
     return true;
@@ -1159,7 +1232,7 @@ function paintBanner(
       ]);
       if (!world || !banner || !mine(banner)) return "gone";
       // Its featured item's art (the same picture) is painted: it is the banner's art too, and nothing more is paid.
-      // 0.24.0: unless it is the very picture this repaint replaces, which the pending record still shows.
+      // Unless it is the very picture this repaint replaces, which the pending record still shows.
       const five = banner.items.five[0];
       const featured = five ? await readItem(deps.store, runId, five) : null;
       if (featured?.art?.state === "ready" && !samePicture(featured.art, banner.art)) {
@@ -1173,7 +1246,7 @@ function paintBanner(
     async paint() {
       // Built now, so the rating, the 18+ gate and everyone's looks are the ones in force at the paid call.
       const banner = await readBanner(deps.store, runId, key);
-      if (!banner) throw bannerNotFound();
+      if (!banner) throw notFound("banner");
       const built = await buildBannerArt(deps, runId, banner, options.edited);
       return built.paint(connectionId, options.debugMode);
     },
@@ -1182,7 +1255,7 @@ function paintBanner(
 }
 
 /**
- * POST /runs/:run/wish/art: the tap that paints a banner's art now (its consent, Retry, or 0.24.0 a repaint of a ready
+ * POST /runs/:run/wish/art: the tap that paints a banner's art now (its consent, Retry, or a repaint of a ready
  * one, which its featured item follows). A tap while it paints waits for that paint, so no tap pays twice.
  */
 export async function paintBannerArtNow(
@@ -1193,14 +1266,14 @@ export async function paintBannerArtNow(
 ): Promise<Paint | null> {
   const read = async () => {
     const banner = await readBanner(deps.store, runId, key);
-    if (!banner) throw bannerNotFound();
+    if (!banner) throw notFound("banner");
     return banner;
   };
   const owner = bannerArtOwner(key);
   const before = await read();
   // The featured item's art is the same picture: a tap while that paints waits for it (it then becomes this art).
   const five = before.items.five[0];
-  // Only a picture that was already painted when the tap began is one the tap repaints (0.24.0). One that lands while the
+  // Only a picture that was already painted when the tap began is one the tap repaints. One that lands while the
   // tap waits — the item's shared paint above — is the tap's answer, so adopting it keeps a tap from paying twice.
   const painted = before.art?.state === "ready";
   if (five) await paintSettled(runId, itemArtOwner(five));
@@ -1217,7 +1290,7 @@ export async function paintBannerArtNow(
       const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
       if (!world) throw runNotFound();
       const connectionId = world.images.connectionId;
-      if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+      if (!connectionId) throw noConnection();
       const at = new Date().toISOString();
       const saved = await updateIfChanged(
         deps.store,
@@ -1225,14 +1298,14 @@ export async function paintBannerArtNow(
         normalizeBanner,
         (current) => (current.key === key ? { ...current, art: repainting(current.art, at) } : undefined),
       );
-      if (!saved?.value.key) throw bannerNotFound();
+      if (!saved?.value.key) throw notFound("banner");
       if (saved.changed) await paintBanner(deps, runId, key, at, connectionId, { ...options, consent: true });
       return bannerArtView(runId, await read());
     },
   );
 }
 
-// ── Memory ──
+// Memory
 
 /**
  * Owned Snapshots as memory sources (S/memory/sources.ts): each a `chat` with audience [its love interest], so only

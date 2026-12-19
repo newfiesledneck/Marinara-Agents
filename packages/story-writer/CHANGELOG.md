@@ -1,5 +1,17 @@
 # Story Writer release notes
 
+## 0.10.0 — 2026-12-17
+
+- Writing has an Illustration system prompt above Picture prompt prefix: the instructions the story's connection follows when Illustrate writes a picture prompt. Change them when your image model wants another kind of prompt, such as Danbooru tags for NovelAI. Reset to default brings back the original instructions, and an empty field uses them too. Profiles keep it, and stories and profiles from earlier versions start with the original. When a picture prompt names no one from your cast, as a prompt of tags may not, the pictures of the characters and personas the passage names go with it as references instead. Thanks to shrebo for the request. (#2954)
+
+## 0.9.3 — 2026-12-15
+
+- Nothing changes in use. Story Writer makes its ids with a web-standard function instead of a Node one, and reads character cards with a helper it shares with other packages.
+
+## 0.9.2 — 2026-12-15
+
+- Nothing changes in use. Story Writer's code was tidied: it shares one helper with other packages and drops a function nothing called.
+
 ## 0.9.1 — 2026-12-02
 
 - In the Document theme, a long chapter stays where it is when the phone keyboard opens. Before, Marinara Engine 2.5.3 and later scrolled it back to the chapter's first lines, away from where you were typing. (#2569)

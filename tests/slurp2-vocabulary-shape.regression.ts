@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-// Slice 12 copied the Engine Noodle declarations into Slurp2's own `slp` shared root and renamed
-// them. Every copied declaration, renamed back through the recorded map and stripped of comments
-// and formatting, must match the Engine original. The only exceptions are the divergences listed in
+// The Engine Noodle declarations were copied into Slurp2's own `slp` shared root and renamed. Every
+// copied declaration, renamed back through the recorded map and stripped of comments and
+// formatting, must match the Engine original. The only exceptions are the divergences listed in
 // INTENDED_DELTAS: Slurp-only fields, validator changes and Slurp's own prompt wording. Each entry
 // has a comment. Any other difference fails. Nothing may be removed from the map, and a new entry
 // needs a comment.
@@ -39,8 +39,8 @@ const INTENDED_DELTAS: Record<string, [string, string][]> = {
       "noodleAutoPostingSettingsSchema.prefault({ enabled: true, imagesEnabled: false })",
     ],
   ],
-  // 0.2.0: per-Creator posting strategy is Slurp-only.
-  // 0.3.2: Creator Pages add two Slurp-only profile fields.
+  // Per-Creator posting strategy is Slurp-only.
+  // Creator Pages add two Slurp-only profile fields.
   SlpAccountProfileSettings: [
     ["page?: SlpCreatorPage;", ""],
     ["pageWanted?: boolean;", ""],
@@ -51,7 +51,7 @@ const INTENDED_DELTAS: Record<string, [string, string][]> = {
     ["stage?: SlpCreatorStageFacts;", ""],
     ["appearanceProfile?: SlpAppearanceProfile;", ""],
   ],
-  // 0.2.0: ordered photo-set attachments; imageUrl/imagePrompt still mirror position zero.
+  // Ordered photo-set attachments; imageUrl/imagePrompt still mirror position zero.
   SlpPost: [
     [
       "/** Ordered media. Position zero mirrors imageUrl/imagePrompt for older clients. */\n  images: SlpPostMedia[];",
@@ -63,7 +63,7 @@ const INTENDED_DELTAS: Record<string, [string, string][]> = {
     ["/** Empty while locked unless the URL is an access-checked teaser. */\n  images: SlpPostMedia[];", ""],
     ["partnership?: SlpPostPartnership | null;", ""],
   ],
-  // 0.3.27: a strategy save may carry `expect`, the values the editor last saw, to refuse a stale apply.
+  // A strategy save may carry `expect`, the values the editor last saw, to refuse a stale apply.
   slpAccountSettingsPatchSchema: [
     [
       ',\n  z\n    .object({\n      subtree: z.literal("strategy"),\n      patch: slpCreatorStrategyPatchSchema,\n      // What the editor last saw saved for the keys it changes (null: nothing saved). A key saved\n      // differently meanwhile refuses the whole save instead of overwriting it.\n      expect: slpCreatorStrategyPatchSchema.optional(),\n    })\n    .strict(),',
@@ -79,7 +79,7 @@ const INTENDED_DELTAS: Record<string, [string, string][]> = {
     ],
     ["unlockPrice: z.number().int().min(1).max(100_000).optional(),", ""],
   ],
-  // 0.2.0: a one-shot delivery must come with a purpose it fits.
+  // A one-shot delivery must come with a purpose it fits.
   // zod 4 has no ZodEffects, so Slurp keeps the plain object (`.extend`-able) under its own name and
   // adds the refined schema separately. The object declaration is the Engine's one with a new name.
   slpCreatorGenerationRequestObjectSchema: [
@@ -102,7 +102,7 @@ const INTENDED_DELTAS: Record<string, [string, string][]> = {
     ["appearance: string;", ""],
     ["wardrobe: string;", ""],
     ["locations: string;", ""],
-    // 0.3.40: lingerie or briefs, from gender unless overridden.
+    // Lingerie or briefs, from gender unless overridden.
     ["clothingStyle: SlpClothingStyle;", ""],
     ["page: SlpCreatorPage | null;", ""],
   ],
@@ -156,7 +156,7 @@ const INTENDED_DELTAS: Record<string, [string, string][]> = {
   slpGeneratedRefreshSchema: [[".strip();", ";"]],
   slpGeneratedFanRefreshSchema: [[".strip();", ";"]],
   slpGeneratedProfilesSchema: [[".strip();", ";"]],
-  // Reply management: a fan account (the persona's viewer actor) also counts as "me" (R1-020).
+  // Reply management: a fan account (the persona's viewer actor) also counts as "me".
   SlpReplyManagementInput: [["fanActorAccountId?: string | null;", ""]],
   canManageSlpReply: [
     ["return (", "return "],

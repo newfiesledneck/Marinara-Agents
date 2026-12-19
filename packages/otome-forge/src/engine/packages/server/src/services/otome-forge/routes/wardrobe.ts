@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the Wardrobe (plan M4 "Wardrobe"): complete looks for each love interest and the protagonist, Wear at
+// Otome Hearth: the Wardrobe: complete looks for each love interest and the protagonist, Wear at
 // home, Show {{name}}, couple sets and their pair portrait
-// ──────────────────────────────────────────────
 // GET  /runs/:run/wardrobe                                   → WardrobeView {him, me, couples, noticed, noticing,
 //                                                               gifts, figurines}: #2128, her Shop gifts (those her
 //                                                               Heat offers) and figurines, each with its paint
@@ -10,7 +8,7 @@
 //                                                               "player" or "li:<id>"); look "base" or an owned,
 //                                                               painted look item. Her new look is noticed (P19, by `li`,
 //                                                               else the love interest on Home) in the background; his
-//                                                               new look gets its faces (M2b expressions), in the
+//                                                               new look gets its faces (expressions), in the
 //                                                               background
 // POST /runs/:run/wardrobe/show {look, li?}                  → ShowResult {reactions, line, face?, grants}; P24 (on the
 //                                                               Messages connection, job "chat") for every love
@@ -23,7 +21,7 @@
 // saved reaction yet are generated. Its affection lands once per look and love interest, in one revision-checked write
 // of the state, within the day's activity cap (one the cap took entirely stays owed to a later Show, while the saved
 // reaction still marks the look as shown). Two Shows of the same look at once share one call.
-// Home (S/routes/home.ts) shows what is worn: wornLookUrl(unit) on him, cut out there as M3 cuts out every worn look,
+// Home (S/routes/home.ts) shows what is worn: wornLookUrl(unit) on him, cut out there as every worn look is cut out,
 // and wornLookUrl(player) on Me with `player.noticed` (P19, written here) under it; `noticingLooks` tells it the line
 // is on its way.
 // The view shows each look, face and couple half as its saved cut-out once ready (`cut` names those) and queues the
@@ -77,12 +75,22 @@ import { viewCutouts } from "../art/cutout.js";
 import { figurinePicture, queueFigurineCutouts, type FigurineDeps } from "../art/figurine.js";
 import { paintView, updateIfChanged } from "../art/paint.js";
 import { generateJson, runForeground } from "../generation.js";
-import { OtomeForgeError, debugModeOf, parseBody, runParam, type RegisterRoutes, type RouteDeps } from "../http.js";
+import {
+  debugModeOf,
+  parseBody,
+  runParam,
+  type RegisterRoutes,
+  type RouteDeps,
+  notFound,
+  badRequest,
+  conflict,
+  locked,
+} from "../http.js";
 import { isLiId, itemId, playerId, runDocTarget, stateId, unitId } from "../ids.js";
 import { revealAlternateForm } from "../items/alternate-form.js";
 import { STORY_KINDS } from "../items/character-story.js";
 import { couplesOf, ownedItems, readItem, readItems, readOwnedItem } from "../items/open.js";
-import { noticedMessages, showAllMessages, showMessages } from "../prompts.js";
+import { CG_PEOPLE_MAX, noticedMessages, showAllMessages, showMessages } from "../prompts.js";
 import {
   LINE_TOKENS,
   LineReplySchema,
@@ -101,16 +109,18 @@ const PROMPT_MAX = 4000;
 const LookId = z.string().min(1).max(80);
 const WearBody = z.object({ owner: z.string().min(1).max(84), look: LookId, li: z.string().max(80).optional() });
 const ShowBody = z.object({ li: z.string().min(1).max(80).optional(), look: LookId });
+// #2719: a reviewed prompt carries each person's NovelAI caption as a paragraph of its own (S/prompts.ts
+// withCaptionLines), so it has room for the shared prompt and one caption each.
 const PairBody = z.object({
   hers: LookId,
-  prompt: z.string().max(PROMPT_MAX).optional(),
+  prompt: z
+    .string()
+    .max(PROMPT_MAX * (1 + CG_PEOPLE_MAX))
+    .optional(),
   negativePrompt: z.string().max(PROMPT_MAX).optional(),
 });
 const PairPromptBody = z.object({ hers: LookId });
 const RevealBody = z.object({ look: LookId });
-
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
-const badRequest = (message: string) => new OtomeForgeError(400, message, "bad-request");
 
 /** The `firsts` key that marks the first Show of a look to a love interest (its affection paid). */
 export const showFirst = (look: string) => `show:${look}`;
@@ -128,7 +138,7 @@ function ownerOf(value: string, run: RunDocuments): { kind: "me" } | { kind: "li
   return { kind: "li", unit };
 }
 
-// ── The view ──
+// The view
 
 function baseLook(runId: string, owner: "me" | LiId, person: Unit | Player, worn: boolean): LookView {
   const art = paintView(runId, owner === "me" ? "player" : `li:${owner}`, person.art) ?? null;
@@ -212,7 +222,7 @@ export async function wardrobeView(deps: FigurineDeps, runId: string): Promise<W
   const allItems = await readItems(deps.store, runId);
   const looks = ownedItems(run, allItems).filter((item) => isLookKind(item.kind));
   const owned = new Set(run.state.owned.items);
-  // 0.21.0: a look won from Wish and not looked at yet carries its dot.
+  // A look won from Wish and not looked at yet carries its dot.
   const unseen = new Set(run.state.owned.unseen);
   const marked = (look: LookView): LookView => (unseen.has(look.id) ? { ...look, new: true } : look);
   const cutouts = viewCutouts(deps, runId);
@@ -327,7 +337,7 @@ export async function wardrobeView(deps: FigurineDeps, runId: string): Promise<W
   };
 }
 
-// ── Wear at home ──
+// Wear at home
 
 /**
  * A look item `wearer` may wear, read without writing anything: owned (409 `locked`), theirs (400) and painted (409
@@ -342,9 +352,9 @@ export async function wearableLook(
   if (!isItemId(look)) throw notFound("look");
   const { item } = await readOwnedItem(deps, runId, look);
   if (!isLookKind(item.kind) || lookWearer(item) !== wearer) throw badRequest("That look is not theirs to wear.");
-  if (item.spoilered) throw new OtomeForgeError(409, "This alternate form has not been revealed yet.", "locked");
+  if (item.spoilered) throw locked("This alternate form has not been revealed yet.");
   const outfit = outfitOf(item);
-  if (!outfit) throw new OtomeForgeError(409, "That look is not painted yet.", "conflict");
+  if (!outfit) throw conflict("That look is not painted yet.");
   return { item, outfit };
 }
 
@@ -367,7 +377,7 @@ function wearing<T extends { outfits: Array<{ id: string }>; wornOutfit?: string
 }
 
 /**
- * Who notices her new look: `li` when it is one of the cast, else the love interest on Home (`state.home.li`, M3),
+ * Who notices her new look: `li` when it is one of the cast, else the love interest on Home (`state.home.li`),
  * else the first in cast order (as Home shows the first when none was picked).
  */
 export function whoNotices(run: RunDocuments, li?: string): Unit | undefined {
@@ -459,7 +469,7 @@ export async function wearLook(
   deps.art?.queueExpressions(runId, { segments: [{ speaker: unit.name, text: "…" }], choices: [] }, { debugMode });
 }
 
-// ── Show off ──
+// Show off
 
 /** One P24 call per `${runId}|${li ?? "*"}|${look}` at a time: a second Show while it runs shares its reactions. */
 const showing = new Map<string, Promise<ShowReaction[]>>();
@@ -625,7 +635,7 @@ export async function showLook(
   return { reactions, line: first.line, ...(first.face ? { face: first.face } : {}), grants };
 }
 
-// ── Routes ──
+// Routes
 
 export const registerWardrobeRoutes: RegisterRoutes = (router, deps) => {
   const { handle } = deps;

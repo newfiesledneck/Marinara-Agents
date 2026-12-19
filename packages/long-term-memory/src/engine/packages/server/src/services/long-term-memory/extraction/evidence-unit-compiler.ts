@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import type {
   LtmDraftMutation,
   LtmDraftRisk,
@@ -102,7 +101,7 @@ export function compileLtmEvidenceUnits(options: CompileLtmEvidenceUnitsOptions)
         ...(subjects ? { subjects } : {}),
       };
       mutations.push({
-        id: randomUUID(),
+        id: globalThis.crypto.randomUUID(),
         claimKind,
         kind: "create_note",
         risk: riskForCompiledMutation({
@@ -129,7 +128,7 @@ export function compileLtmEvidenceUnits(options: CompileLtmEvidenceUnitsOptions)
         .find((alias) => alias?.canonicalName === existing.title);
       if (choice && choice.title !== existing.title) {
         mutations.push({
-          id: randomUUID(),
+          id: globalThis.crypto.randomUUID(),
           claimKind,
           kind: "set_title",
           risk: "medium",
@@ -144,7 +143,7 @@ export function compileLtmEvidenceUnits(options: CompileLtmEvidenceUnitsOptions)
 
     if (resolvedSubjects && !existing.subjects) {
       mutations.push({
-        id: randomUUID(),
+        id: globalThis.crypto.randomUUID(),
         claimKind,
         kind: "set_subjects",
         risk: "low",
@@ -163,7 +162,7 @@ export function compileLtmEvidenceUnits(options: CompileLtmEvidenceUnitsOptions)
       if (shouldAppend(lifecycle, sectionKey, existing)) {
         const sectionUnits = unitsForSection(units, sectionKey);
         mutations.push({
-          id: randomUUID(),
+          id: globalThis.crypto.randomUUID(),
           claimKind: claimKindForUnits(sectionUnits),
           kind: "append_section",
           risk: riskForCompiledMutation({
@@ -186,7 +185,7 @@ export function compileLtmEvidenceUnits(options: CompileLtmEvidenceUnitsOptions)
       } else {
         const sectionUnits = unitsForSection(units, sectionKey);
         mutations.push({
-          id: randomUUID(),
+          id: globalThis.crypto.randomUUID(),
           claimKind: claimKindForUnits(sectionUnits),
           kind: "update_section",
           risk: riskForCompiledMutation({
@@ -208,7 +207,7 @@ export function compileLtmEvidenceUnits(options: CompileLtmEvidenceUnitsOptions)
     const mergedKeywords = mergeKeywords(existing.keywords, unitKeywords, 30);
     if (mergedKeywords.length > existing.keywords.length) {
       mutations.push({
-        id: randomUUID(),
+        id: globalThis.crypto.randomUUID(),
         claimKind,
         kind: "set_keywords",
         risk: riskForCompiledMutation({
@@ -225,9 +224,9 @@ export function compileLtmEvidenceUnits(options: CompileLtmEvidenceUnitsOptions)
     }
 
     const nextStatus = statusForUnits(units);
-    if (nextStatus !== existing.status && shouldSetStatus(units, existing.status, nextStatus)) {
+    if (nextStatus !== existing.status && shouldSetStatus(existing.status)) {
       mutations.push({
-        id: randomUUID(),
+        id: globalThis.crypto.randomUUID(),
         claimKind,
         kind: "set_status",
         risk: riskForCompiledMutation({
@@ -253,7 +252,7 @@ export function compileLtmEvidenceUnits(options: CompileLtmEvidenceUnitsOptions)
         )
       ) {
         mutations.push({
-          id: randomUUID(),
+          id: globalThis.crypto.randomUUID(),
           claimKind: claimKindForUnits(
             units.filter((unit) =>
               unit.links.some(
@@ -586,7 +585,7 @@ function humanizeSubjectId(value: string) {
     .slice(0, 240);
 }
 
-function shouldSetStatus(units: LtmEvidenceUnit[], existingStatus: LtmStatus, _nextStatus: LtmStatus) {
+function shouldSetStatus(existingStatus: LtmStatus) {
   if (existingStatus === "archived") return false;
   return true;
 }

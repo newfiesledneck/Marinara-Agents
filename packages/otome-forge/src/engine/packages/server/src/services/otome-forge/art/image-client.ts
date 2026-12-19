@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
-// Otome Forge: painting over loopback (plan §1.8, "One path")
-// ──────────────────────────────────────────────
-// A port of Gacha Forge's forgeLegacyImageClient (server.mjs, around offset 185975), reduced to what M1 paints. The
+// Otome Hearth: painting over loopback
+// A port of Gacha Forge's forgeLegacyImageClient (server.mjs, around offset 185975), reduced to what setup paints. The
 // Engine has no server image API that takes a connection id, so the server calls its own HTTP routes on 127.0.0.1:
 // POST /api/characters/avatar-generation paints (with debugMode, so the Engine logs the prompt in debug mode), and
 // /api/global-gallery keeps the result. A loopback call is ordinary trusted server code and needs no permission.
-// The methods are named generatePortrait, generateOutfit (M4: a look won on Wish) and generateBannerArt so the kit's
+// The methods are named generatePortrait, generateOutfit (a look won on Wish) and generateBannerArt so the kit's
 // forgeWrapImageReferenceClient adds each subject's card or persona avatar (or saved portrait) as a reference; that
 // wrapper also needs characterCard, personaAvatar and cardAvatarImage. generateImage is one paid image with exactly the
 // references it is given (a place has none; an expression edit has its base) and saves nothing: uploadToGallery keeps
@@ -17,7 +15,9 @@ import {
   forgeWrapImageReferenceClient,
 } from "@forge-kit/image-avatar-references.mjs";
 import type { CapabilityRuntimeHost } from "@marinara-engine/shared";
+import { parseJson } from "@helper-kit/readers";
 import type { CharacterCaption } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import { paintsOnExplicitConnection } from "../../../../../client/src/features/otome-forge/shared/content.js";
 
 /** Whose likeness a look keeps: the fields forgeWrapImageReferenceClient reads to find a reference image. */
 export interface ImageSubject {
@@ -32,6 +32,11 @@ export interface ImageSubject {
    * no picture yet (art/cg.ts cgSubjects), so no picture shows clothes the prompt does not name.
    */
   avatarOnly?: true;
+  /**
+   * #2982: one likeness even for a portrait: the card's neutral full body, else its avatar (a side character's sprite,
+   * S/art/side-sprites.ts). A card whose two pictures show different forms was painted as two figures side by side.
+   */
+  oneLikeness?: true;
   outfits?: unknown[];
   /** The look worn now: the kit sends its image after the faces for scene and banner art. */
   wornOutfit?: string;
@@ -138,12 +143,12 @@ export interface ImageRequest {
    * alone, never the outfit or place pictures after them, which it would read as more people.
    */
   characters?: number;
-  /** 0.50.0: NovelAI V4+ captions, one per person (only where promptWriter reported the connection takes them). */
+  /** NovelAI V4+ captions, one per person (only where promptWriter reported the connection takes them). */
   characterPrompts?: CharacterCaption[];
 }
 
 /**
- * 0.50.0: what a key image's prompt writer gets from the Engine for an image connection (S/prompts.ts
+ * What a key image's prompt writer gets from the Engine for an image connection (S/prompts.ts
  * cgWriterMessages): the Illustrator's Illustration mode whole (null while it is not installed, or on an Engine before
  * GET /api/characters/avatar-generation/prompt-writer), how many NovelAI captions the connection takes (0: none), and
  * the connection's Image prompting instructions whole.
@@ -168,7 +173,7 @@ export interface GeneratedImage {
   overrideTook: boolean;
 }
 
-/** A story CG (M2b) or banner art (M4): `units` are the people in it, whose references the wrapper adds. */
+/** A story CG or banner art: `units` are the people in it, whose references the wrapper adds. */
 export interface SceneRequest extends ImageRequest {
   units: ImageSubject[];
 }
@@ -187,6 +192,16 @@ export interface StyleProfile {
    * cut out asks for those tags instead of a chroma matte (S/prompts.ts cutoutBackground).
    */
   transparent?: boolean;
+  /**
+   * #2719: the connection takes NovelAI V4+ captions (PromptWriterGuide.captions), so a picture of two or more people
+   * gives each one's look a caption of their own (S/prompts.ts cgPrompt).
+   */
+  captions?: boolean;
+  /**
+   * #2938: a tag profile whose tags open with Pony's score tags: those tags, which open every prompt (Pony models read
+   * them at the very front), in place of positiveTags, which is then empty.
+   */
+  lead?: string;
 }
 
 /** An Engine image style profile as Settings → Images lists it (GET /image-style-profiles). */
@@ -200,7 +215,7 @@ export interface StyleProfileOption {
 export interface ImageClient {
   /** Paints one image and uploads it to the Global Gallery. Throws on any failure; it never retries. */
   generatePortrait(request: PortraitRequest): Promise<PaintedImage>;
-  /** A new look for the same person (M4, S/art/outfits.ts): as generatePortrait, with the subject's likeness kept. */
+  /** A new look for the same person (S/art/outfits.ts): as generatePortrait, with the subject's likeness kept. */
   generateOutfit(request: PortraitRequest): Promise<PaintedImage>;
   /** Paints a scene with its people (each one's reference added by the wrapper) and uploads it. Never retries. */
   generateBannerArt(request: SceneRequest): Promise<PaintedImage>;
@@ -220,7 +235,7 @@ export interface ImageClient {
   novelAi?(connectionId: string): Promise<boolean>;
   /** #2654: the connection draws real alpha from NovelAI's transparency tags (drawsAlphaFromTags); false when unread. */
   transparencyTags?(connectionId: string): Promise<boolean>;
-  /** 0.50.0: the Engine's guidance for a key image's prompt writer (PromptWriterGuide); never throws. */
+  /** The Engine's guidance for a key image's prompt writer (PromptWriterGuide); never throws. */
   promptWriter?(connectionId: string): Promise<PromptWriterGuide>;
   /** The Engine's image style profiles and its default, for the picker (empty when they cannot be read). */
   styleProfiles?(): Promise<{ defaultProfileId: string; profiles: StyleProfileOption[] }>;
@@ -251,7 +266,7 @@ const IMAGE_TYPES: Record<string, string> = {
  * (Settings → Images) before the profile's style words when they have written one.
  */
 export async function worldStyle(
-  images: Pick<ImageClient, "styleProfile" | "novelAi" | "transparencyTags">,
+  images: Pick<ImageClient, "styleProfile" | "novelAi" | "transparencyTags" | "promptWriter">,
   settings: { styleProfileId?: string; style?: string } & Partial<ImageConnections>,
   kind: ImageKind = "art",
 ): Promise<StyleProfile> {
@@ -266,12 +281,19 @@ export async function worldStyle(
   const tags = (...parts: string[]) => parts.map(str).filter(Boolean).join(", ");
   // #2654: only "art" is ever cut out (looks, stickers, kittens, figurines); places and scenes are never transparent.
   const transparent = kind === "art" && !!(await images.transparencyTags?.(connectionId));
+  // #2719: whether it takes one caption per person, as the Engine tells a prompt writer; a place has nobody in it.
+  // ponytail: asked on every NovelAI style read (two loopback requests); the upgrade path is keeping the guide per
+  // connection for a while.
+  const captions = kind !== "background" && ((await images.promptWriter?.(connectionId))?.captions ?? 0) > 0;
   return {
     ...styled,
     tagged: true,
     novelai: true,
     ...(transparent ? { transparent } : {}),
-    positiveTags: tags(styled.positiveTags, NOVELAI_QUALITY),
+    ...(captions ? { captions } : {}),
+    // NovelAI's people counts lead, so a Pony style's score tags (#2938) go with the profile's other tags.
+    lead: "",
+    positiveTags: tags(styled.lead ?? "", styled.positiveTags, NOVELAI_QUALITY),
     negativeTags: tags(styled.negativeTags, NOVELAI_NEGATIVE, kind === "background" ? "" : NOVELAI_PEOPLE_NEGATIVE),
   };
 }
@@ -287,6 +309,51 @@ export const NOVELAI_SEE_THROUGH = "transparent background, alpha transparency, 
 export const NOVELAI_NEGATIVE =
   "lowres, artistic error, film grain, scan artifacts, worst quality, bad quality, jpeg artifacts, very displeasing, chromatic aberration, dithering, halftone, screentone, multiple views, logo, too many watermarks, negative space, blank page";
 export const NOVELAI_PEOPLE_NEGATIVE = "@_@, mismatched pupils, glowing eyes, bad anatomy";
+
+type RawStyleProfile = Record<string, unknown> | null;
+
+const PONY_SCORE_TAGS = "score_9, score_8_up, score_7_up";
+
+/**
+ * #2938: Otome's own image styles for Pony-family SDXL models, in the Engine's style profile shape (the fields Otome
+ * reads). AutismMix's author says generic quality negatives make its pictures worse, so its negative prompt names only
+ * what to leave out. No style text: a tag profile's never reaches the prompt (styleProfile).
+ * ponytail: a copy of Slurp's twin (#2927), slp-image-style-profiles.ts in Slurp's server slp/base/media; move both
+ * into the Engine's built-in profiles if more image features need them.
+ */
+const OTOME_STYLE_PROFILES: readonly Record<string, unknown>[] = [
+  {
+    id: "pony",
+    name: "Pony",
+    baseStyle: "danbooru",
+    promptMode: "danbooru",
+    styleText: "",
+    positiveTags: `${PONY_SCORE_TAGS}, masterpiece, best quality, absurdres`,
+    negativeTags:
+      "score_5, score_4, score_3, score_2, score_1, worst quality, low quality, lowres, bad composition, bad anatomy, bad hands, extra digits, fewer digits, text, watermark, logo, signature",
+  },
+  {
+    id: "pony-autismmix",
+    name: "Pony (AutismMix)",
+    baseStyle: "danbooru",
+    promptMode: "danbooru",
+    styleText: "",
+    positiveTags: PONY_SCORE_TAGS,
+    negativeTags: "text, watermark, logo, signature",
+  },
+];
+
+/**
+ * The Engine's profiles with Otome's own after its Danbooru profile, else last. A profile the Engine or the player
+ * already has under the same id wins. With no Engine profiles nothing is added: the first profile stands in for the
+ * default, and a Pony style must never become it.
+ */
+function withOtomeStyleProfiles(list: readonly RawStyleProfile[]): RawStyleProfile[] {
+  const missing = OTOME_STYLE_PROFILES.filter((own) => !list.some((profile) => str(profile?.id) === own.id));
+  if (!list.length || !missing.length) return [...list];
+  const at = list.findIndex((profile) => str(profile?.id) === "danbooru") + 1 || list.length;
+  return [...list.slice(0, at), ...missing, ...list.slice(at)];
+}
 
 /** The Engine sends at most this many references to the provider (characters.routes.ts avatar-generation). */
 export const REFERENCES_MAX = 4;
@@ -398,14 +465,6 @@ function fileSlug(name: string): string {
   );
 }
 
-function parseJson(value: string): unknown {
-  try {
-    return JSON.parse(value);
-  } catch {
-    return null;
-  }
-}
-
 /** The loopback client, wrapped so portraits and scenes carry their subjects' avatars as references. */
 export function createImageClient({
   baseUrl = loopbackBaseUrl(),
@@ -444,8 +503,8 @@ export function createImageClient({
       styleProfiles?: Profiles;
     } | null;
     const profiles = settings?.imageStyleProfiles ?? settings?.styleProfiles;
-    const list = (Array.isArray(profiles?.profiles) ? profiles.profiles : []) as Array<Record<string, unknown> | null>;
-    return { list, defaultProfileId: str(profiles?.defaultProfileId) };
+    const list = (Array.isArray(profiles?.profiles) ? profiles.profiles : []) as RawStyleProfile[];
+    return { list: withOtomeStyleProfiles(list), defaultProfileId: str(profiles?.defaultProfileId) };
   };
 
   /** The Engine's row for an image connection; undefined when it is gone or cannot be read. */
@@ -476,9 +535,9 @@ export function createImageClient({
       characterPrompts,
     }) {
       // #2465: every prompt here names what people wear, so on NovelAI the prompt dresses them rather than the
-      // reference (the Engine's preferReferenceOutfit, which an Engine before it ignores). 0.47.2: NovelAI got only the
+      // reference (the Engine's preferReferenceOutfit, which an Engine before it ignores). NovelAI got only the
       // picture's focus, and drew everyone in a picture of two with that one face; V5 tells several character
-      // references apart (the maintainer's test), so it gets one per person in the picture, as NovelAI's own client
+      // references apart, so it gets one per person in the picture, as NovelAI's own client
       // sends them.
       const novelai = !!referenceImages?.length && !!(await client.novelAi?.(connectionId));
       if (novelai) referenceImages = referenceImages!.slice(0, characters);
@@ -583,13 +642,17 @@ export function createImageClient({
         if (!profile) return empty;
         const mode = str(profile.promptMode);
         const tagged = mode === "tagged" || mode === "danbooru";
+        const positiveTags = str(profile.positiveTags);
+        // #2938: Pony models read their score tags at the very front, so a tag profile that opens with them leads.
+        const lead = tagged && /^score_\d/u.test(positiveTags);
         return {
           // #2467: a tag profile's style text describes the profile ("Danbooru-tagged anime generation for SDXL…"), and
           // its tags carry the style: the Engine leaves it out of tag prompts, and so does Otome. Auto's is an instruction.
           styleText: str(profile.baseStyle) === "auto" || tagged ? "" : str(profile.styleText),
-          positiveTags: str(profile.positiveTags),
+          positiveTags: lead ? "" : positiveTags,
           negativeTags: str(profile.negativeTags),
           tagged,
+          ...(lead ? { lead: positiveTags } : {}),
         };
       } catch (error) {
         logger?.warn("[otome-forge] could not read the image style profiles: %s", String(error));
@@ -738,12 +801,13 @@ export function createImageClient({
   /**
    * Who he is. A card's neutral full body is the best likeness there is, but the avatar is only replaced by it when one
    * of the two is all we have: a portrait gets BOTH (the full body first, then the avatar), so the paint has his build
-   * and his face. Scenes keep one per subject, because the four-reference budget is shared across the whole cast.
+   * and his face. Scenes keep one per subject, because the four-reference budget is shared across the whole cast, and
+   * so does a subject marked `oneLikeness` (#2982).
    * Never a URL from sprite metadata: the file route is derived from the selected id and a verified filename.
    */
   async function likeness(client: ImageClient, subject: Omit<ImageSubject, "kind">, method?: string) {
     const cardId = str(subject.cardId);
-    const both = method === "generatePortrait" || method === "generateOutfit";
+    const both = (method === "generatePortrait" || method === "generateOutfit") && !subject.oneLikeness;
     if (cardId && !subject.avatarOnly && !cardId.includes("..") && !/[\\/]/u.test(cardId)) {
       try {
         const sprites: unknown = await request(`/api/sprites/${encodeURIComponent(cardId)}`);
@@ -852,23 +916,38 @@ export function drawsAlphaFromTags(row: Record<string, unknown>): boolean {
   }
 }
 
-/** What a picture is, for the connection that paints it (Settings → Images). */
-export type ImageKind = "background" | "scene" | "art";
+/**
+ * What a picture is, for the connection that paints it (Settings → Images). #2923: `explicit` is scene art painted
+ * explicit on the Explicit pictures connection (SH/content.ts paintsOnExplicitConnection, sceneKind).
+ */
+export type ImageKind = "background" | "scene" | "explicit" | "art";
 
 /**
  * The connection that paints a `kind` of picture: a background (a place) or scene art (a story CG, a date's keepsake, a
- * hangout's memento, a photo) by its own choice when one is made, anything else and an unchosen kind by the image
- * connection. Null for a world played without images: the image connection turns pictures on, never the other two.
+ * hangout's memento, a photo) by its own choice when one is made, an explicit picture by its own and then scene art's,
+ * anything else and an unchosen kind by the image connection. Null for a world played without images: the image
+ * connection turns pictures on, never the others.
  */
 export interface ImageConnections {
   connectionId: string | null;
   backgroundConnectionId?: string;
   sceneConnectionId?: string;
+  explicitConnectionId?: string;
 }
 
 export function imageConnectionFor(images: ImageConnections, kind: ImageKind): string | null {
   if (!images.connectionId) return null;
   const own =
-    kind === "background" ? images.backgroundConnectionId : kind === "scene" ? images.sceneConnectionId : undefined;
+    kind === "background"
+      ? images.backgroundConnectionId
+      : kind === "scene"
+        ? images.sceneConnectionId
+        : kind === "explicit"
+          ? images.explicitConnectionId || images.sceneConnectionId
+          : undefined;
   return own || images.connectionId;
 }
+
+/** #2923: scene art's kind for a picture its writer marked `explicit` or not (SH/content.ts paintsOnExplicitConnection). */
+export const sceneKind = (world: Parameters<typeof paintsOnExplicitConnection>[0], explicit: boolean | undefined) =>
+  paintsOnExplicitConnection(world, explicit) ? ("explicit" as const) : ("scene" as const);

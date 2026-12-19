@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: Remind Me's routes (plan M6 "Server")
-// ──────────────────────────────────────────────
+// Otome Hearth: Remind Me's routes
 // POST /runs/:run/care-note {li, careLine?} → CareNoteResult {note, source}: the Caring message (S/care/care-note.ts).
 //      Always `Cache-Control: no-store`, errors included; nothing is written; no error carries the body. Otome writes
 //      no log line of its own about it, its failures included, and the route's `logLevel: "silent"` drops the Engine's
@@ -29,6 +27,8 @@ import {
   type OtomeReply,
   type RegisterRoutes,
   type RouteHandler,
+  runNotFound,
+  liNotFound,
 } from "../http.js";
 import { isDayKey, isLiId } from "../ids.js";
 import { field } from "../schemas/common.js";
@@ -41,8 +41,8 @@ function localDay(value: string): string | null {
 }
 
 /**
- * The Love Timeline kinds that come back every year: a stage a love interest reaches (`stage-<n>`, M2b, labelled with
- * the route chapter's title) and a `first-<what>` (a first date, the first Read Him, …). M4's Snapshots (`snapshot`,
+ * The Love Timeline kinds that come back every year: a stage a love interest reaches (`stage-<n>`, labelled with
+ * the route chapter's title) and a `first-<what>` (a first date, the first Read Him, …). Snapshots (`snapshot`,
  * one per new Snapshot won, labelled with its whole vignette) and couple sets (`couple`, two looks' names) are things
  * won, several a day on a ten-pull: on the calendar they would fill Coming up every year, so they stay on the Album's
  * Love Timeline only.
@@ -81,9 +81,9 @@ export function calendarView(run: RunDocuments, banners: readonly unknown[], tod
   }
   const anniversaries = dated.sort((a, b) => a.day.localeCompare(b.day)).map(({ row }) => row);
 
-  // M4's banners (`${R}:banner:${kind}-${rotation}` = {key, kind, endsDay, featuredLi, …}; none before a story's first
-  // Wish), read field by field, so a banner of any other shape is skipped rather than a 500, and labelled with its
-  // featured love interest's name.
+  // Wish's banners (`${R}:banner:${kind}-${rotation}` = {key, kind, endsDay, featuredLi, …}; none before a story's
+  // first Wish), read field by field, so a banner of any other shape is skipped rather than a 500, and labelled with
+  // its featured love interest's name.
   const names = new Map(units.map((unit) => [unit.id, unit.name]));
   const bannerEnds: CalendarView["bannerEnds"] = [];
   // #2584: a welcome banner's story arc (its `rotation`); only the newest one is live (SH/wish.ts bannerIsEcho).
@@ -132,7 +132,7 @@ export const registerCareRoutes: RegisterRoutes = (router, deps) => {
         try {
           const body = parseBody(CareNoteBody, request.body);
           const { runId } = runParam(request);
-          if (!isLiId(body.li)) throw new OtomeForgeError(404, "No such love interest.", "not-found");
+          if (!isLiId(body.li)) throw liNotFound();
           return await serveCareNote(deps, runId, body.li, body.careLine ?? undefined);
         } catch (error) {
           if (error instanceof OtomeForgeError) throw error;
@@ -149,7 +149,7 @@ export const registerCareRoutes: RegisterRoutes = (router, deps) => {
     handle(async (request) => {
       const { runId } = runParam(request);
       const [run, banners] = await Promise.all([readRun(store, runId), store.listRun("banner", runId)]);
-      if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+      if (!run) throw runNotFound();
       return calendarView(
         run,
         banners.map((record) => record.data),

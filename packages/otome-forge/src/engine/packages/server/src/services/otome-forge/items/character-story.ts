@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
-// Otome Forge: an item's own chapter `story-<itemId>` (plan M4 "First open"): a Memory's Character Story, a Moment, or
+// Otome Hearth: an item's own chapter `story-<itemId>`: a Memory's Character Story, a Moment, or
 // a look's first-wear beat
-// ──────────────────────────────────────────────
 // Written on the item's first open (S/items/open.ts), against the canon of that day, and then read like any chapter:
-// the M2a beat engine writes each node with P6 and its Character Story framing (P22; P23 for a single node), the
+// the beat engine writes each node with P6 and its Character Story framing (P22; P23 for a single node), the
 // reader plays it, and each beat read to its end pays its Starlight (S/state/rewards.ts: a story chapter pays only for
 // its beats). It has no gate and moves no stage.
 // - memory5: P21 plans 3–5 nodes and the voiced line the Memory's card plays (one structured call).
@@ -28,8 +26,8 @@
 // #2615: P21 chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts), by the item's title
 // and premise, him, and how the previous chapter ended, among those every scene of it may know (shared, or his own),
 // and saves them (`recalled`) for its scenes. A Moment or a first-wear scene, written with no planning call, chooses
-// them in its first scene (S/story/beats.ts); a figurine, birthday, clear-the-air or home scene chooses none. #2676
-// (the maintainer's, 2026-12-08): once P21 names its places, one the story has been to chooses them again, and that
+// them in its first scene (S/story/beats.ts); a figurine, birthday, clear-the-air or home scene chooses none. #2676:
+// once P21 names its places, one the story has been to chooses them again, and that
 // list is saved when it differs (S/story/canon.ts recallAtPlaces).
 import type {
   Chapter,
@@ -39,6 +37,7 @@ import type {
   Unit,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { birthdaySceneKey } from "../../../../../client/src/features/otome-forge/shared/birthdays.js";
+import { sexHandoff } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import { clearAirSceneKey } from "../../../../../client/src/features/otome-forge/shared/dates.js";
 import { homeSceneKey, type HearthMood } from "../../../../../client/src/features/otome-forge/shared/hearth.js";
 import {
@@ -50,7 +49,7 @@ import { NOTICED_WORDS_MAX } from "../../../../../client/src/features/otome-forg
 import type { Item } from "../../../../../client/src/features/otome-forge/shared/wish.js";
 import { updateIfChanged } from "../art/paint.js";
 import { generateJson, readOrGenerate } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { notFound } from "../http.js";
 import { chapterId, itemId, itemStoryKey, runDocTarget } from "../ids.js";
 import { readRun } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
@@ -70,24 +69,25 @@ import {
 /** The item kinds whose first open writes a chapter. */
 export const STORY_KINDS: ReadonlySet<Item["kind"]> = new Set(["memory5", "moment4", "his-look5", "her-look5"]);
 
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
-
 export interface StoryPlanContext {
   units: ReadonlyArray<Pick<Unit, "id" | "name">>;
   state: RunState;
   world: Parameters<typeof planTags>[1];
   li: LiId;
   key: string;
+  /** #2728: whether the player selected a separate writer for these scenes at plan time (sexHandoff). */
+  sex?: boolean;
 }
 
 /**
  * A side story's nodes and tags (a Memory's Character Story, or an extra story: S/items/prestige.ts), or the first rule
  * they break: 3–5 nodes of beats or moments, every one holding him alone (another love interest named in a node is
- * left out), no key image (a Memory has its own) and nothing resolved in passing, and tags without a Line.
+ * left out), no key image (a Memory has its own) and nothing resolved in passing, and tags without a Line. Both
+ * kinds of narration marks follow planNodes.
  */
 export function sideStoryNodes(
   reply: Pick<StoryPlanReply, "nodes" | "tags">,
-  context: Pick<StoryPlanContext, "units" | "state" | "world" | "li">,
+  context: Pick<StoryPlanContext, "units" | "state" | "world" | "li" | "sex">,
 ): { nodes: ChapterNode[]; tags: string[] } | string {
   const { li } = context;
   if (reply.nodes.length < STORY_NODES_MIN || reply.nodes.length > STORY_NODES_MAX) {
@@ -95,13 +95,15 @@ export function sideStoryNodes(
   }
   if (reply.nodes.some((node) => node.kind === "confrontation")) return "a Character Story has no confrontation node";
   if (reply.nodes.some((node) => node.kind === "closer")) return "a Character Story has no closer node";
-  const nodes: ChapterNode[] = planNodes(reply, context).map(({ i, kind, moment, guide, place }) => ({
+  const nodes: ChapterNode[] = planNodes(reply, context).map(({ i, kind, moment, guide, place, sex, intimate }) => ({
     i,
     kind,
     ...(moment ? { moment } : {}),
     guide,
     cast: [li],
     ...(place ? { place } : {}),
+    ...(sex ? { sex } : {}),
+    ...(intimate ? { intimate } : {}),
   }));
   if (nodes.some((node) => !node.guide)) return "every node needs a guide";
   const tags = planTags(reply, context.world);
@@ -408,7 +410,14 @@ export async function ensureItemStory(
       debugMode,
     };
     const memory = await recallText(deps, runId, recallOptions);
-    const context: StoryPlanContext = { units: now.units, state: now.state, world: now.world, li, key };
+    const context: StoryPlanContext = {
+      units: now.units,
+      state: now.state,
+      world: now.world,
+      li,
+      key,
+      sex: sexHandoff(now.world),
+    };
     const { value, connectionId } = await generateJson(deps, {
       runId,
       job: "narration",

@@ -1,40 +1,132 @@
-// Quartermaster's item picture route on an Android app install (#2358). The Engine there refuses the device's own
-// requests without the app's local secret, so reading the connections and painting failed with 401. The real server
-// runs with a fake host; only the Engine's two loopback answers are faked.
+// Quartermaster's server against a fake Engine host; the server itself is real.
+// - Item picture route on an Android app install (#2358). The Engine there refuses the device's own requests without
+//   the app's local secret, so reading the connections and painting failed with 401. Only the Engine's two loopback
+//   answers are faked.
+// - Pictures in the package's own folder. activate() copies gallery/quartermaster into api.files once, before
+//   anything reads it, keeps the old folder, and refuses to start when the copy fails rather than start without them.
+// - The persona's real avatar. The outfit portrait's copy is saved and removed through api.media; activate()
+//   gets no data folder.
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import { test } from "node:test";
+import { createPackageFiles } from "./fixtures/package-files.mjs";
 
 const SECRET = "e5".repeat(32);
+const LEGACY_FOLDER = "gallery/quartermaster";
+const manifest = JSON.parse(
+  await readFile(new URL("../packages/quartermaster/manifest.json", import.meta.url), "utf8"),
+);
 
-async function generateItemImage() {
-  const handlers = new Map();
-  const router = Object.fromEntries(
-    ["get", "post", "put", "patch", "delete"].map((method) => [
-      method,
-      (path, handler) => handlers.set(`${method.toUpperCase()} ${path}`, handler),
-    ]),
+const fakeFiles = (dataDir, options) => createPackageFiles(dataDir, { packageId: "quartermaster", ...options });
+
+/** Every file under `folder` by its path with "/", sorted, with its text. */
+async function readTree(folder) {
+  const paths = (await readdir(folder, { recursive: true, withFileTypes: true }))
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(folder, join(entry.parentPath, entry.name)).split(sep).join("/"))
+    .sort();
+  const tree = {};
+  for (const path of paths) tree[path] = await readFile(join(folder, path), "utf8");
+  return tree;
+}
+
+// api.media as the Engine keeps chat avatars (Capability API 1.867), in memory: a saved copy is named
+// quartermaster_<32 hex digits>, and removing any other picture throws.
+function fakeMedia() {
+  const saved = new Map();
+  const removed = [];
+  return {
+    saved,
+    removed,
+    async saveChatAvatar(chatId, bytes) {
+      assert.ok(bytes instanceof Uint8Array, "the portrait's bytes");
+      const name = `quartermaster_${globalThis.crypto.randomUUID().replaceAll("-", "")}.png`;
+      const url = `/api/avatars/npc/${encodeURIComponent(chatId)}/${name}`;
+      saved.set(url, new TextDecoder().decode(bytes));
+      return url;
+    },
+    async removeChatAvatar(url) {
+      if (!/^\/api\/avatars\/npc\/[^/]+\/quartermaster_[0-9a-f]{32}\.png$/u.test(url))
+        throw new Error("Capability package quartermaster can remove only a chat avatar it saved");
+      removed.push(url);
+      return saved.delete(url);
+    },
+  };
+}
+
+// Activates the real server, with no data folder. `log` records the order of adoption and registrations; `media: null`
+// is an Engine without api.media.
+async function startQuartermaster({
+  files,
+  media = fakeMedia(),
+  inventory = {},
+  log = [],
+  chats = {},
+  resources = {},
+}) {
+  const documents = new Map(
+    Object.entries(inventory).map(([id, data]) => [id, { id, revision: 1, data: structuredClone(data) }]),
   );
+  const routes = new Map();
   const { activate } = await import("../packages/quartermaster/server.mjs");
   const release = await activate({
-    dataDir: "unused",
     api: {
       runtime: {
         persistence: {
-          documents: { getById: async () => ({ data: { items: [{ id: "apple", name: "Apple", location: "bag" }] } }) },
+          documents: {
+            getById: async (_packageId, id) => documents.get(id) ?? null,
+            create: async (doc) => void documents.set(doc.id, { ...doc, revision: 1 }),
+            update: async (doc) => void documents.set(doc.id, { ...doc, revision: documents.get(doc.id).revision + 1 }),
+          },
+          withChatLock: (_chatId, operation) => operation(),
+          getChat: async (chatId) => chats[chatId] ?? null,
+          updateChatMetadata: async ({ chatId, metadata }) => void (chats[chatId].metadata = metadata),
         },
-        resources: {},
+        resources,
         logger: { debug() {}, info() {}, warn() {}, error() {} },
       },
-      registerService: () => () => {},
-      registerPromptContext: () => () => {},
-      async registerPrivilegedRoutes(register) {
-        await register(router);
+      ...(media && { media }),
+      files: files && {
+        ...files,
+        adoptLegacyFolder: (...args) => {
+          log.push("adopt");
+          return files.adoptLegacyFolder(...args);
+        },
+      },
+      registerService: () => {
+        log.push("service");
+        return () => {};
+      },
+      registerPromptContext: () => {
+        log.push("prompt-context");
+        return () => {};
+      },
+      async registerRoutes(list, { prefix }) {
+        log.push("routes");
+        assert.equal(prefix, "/api/quartermaster");
+        for (const route of list) routes.set(`${route.method} ${route.path}`, route.handler);
         return () => {};
       },
     },
+  });
+  async function call(method, path, params, body) {
+    const handler = routes.get(`${method} ${path}`);
+    assert.ok(handler, `${method} ${path}`);
+    const init =
+      body === undefined
+        ? { method }
+        : { method, body: JSON.stringify(body), headers: { "Content-Type": "application/json" } };
+    return handler(new Request("http://127.0.0.1/api/quartermaster", init), { params });
+  }
+  return { call, release, documents };
+}
+
+async function generateItemImage(dataDir) {
+  const qm = await startQuartermaster({
+    files: fakeFiles(dataDir),
+    inventory: { "c:persona": { items: [{ id: "apple", name: "Apple", location: "bag" }] } },
   });
   const sent = [];
   const originalFetch = globalThis.fetch;
@@ -45,17 +137,18 @@ async function generateItemImage() {
     return Response.json({ image: "data:image/png;base64,AAAA", prompt: "an apple" });
   };
   try {
-    const route = handlers.get("POST /inventory/:chatId/:ownerId/items/:itemId/image/generate");
-    const reply = { status: () => reply, send: (body) => ({ failed: body }) };
-    const result = await route(
-      { params: { chatId: "c", ownerId: "persona", itemId: "apple" }, body: { prompt: "an apple" } },
-      reply,
+    const response = await qm.call(
+      "POST",
+      "/inventory/:chatId/:ownerId/items/:itemId/image/generate",
+      { chatId: "c", ownerId: "persona", itemId: "apple" },
+      { prompt: "an apple" },
     );
+    const result = await response.json();
     assert.equal(result.imageDataUrl, "data:image/png;base64,AAAA", JSON.stringify(result));
     return sent;
   } finally {
     globalThis.fetch = originalFetch;
-    release();
+    qm.release();
   }
 }
 
@@ -64,7 +157,7 @@ test("on an Android app install the connection read and the paint carry the loca
   const directory = await mkdtemp(join(tmpdir(), "quartermaster-local-auth-"));
   process.env.MARINARA_ANDROID_SECRET = SECRET;
   try {
-    const sent = await generateItemImage();
+    const sent = await generateItemImage(directory);
     assert.deepEqual(
       sent.map(({ url }) => new URL(url).pathname),
       ["/api/connections", "/api/characters/avatar-generation"],
@@ -76,12 +169,13 @@ test("on an Android app install the connection read and the paint carry the loca
     assert.equal(sent[1].headers["Content-Type"], "application/json", "the paint keeps its own header");
     // An invalid secret is never sent.
     process.env.MARINARA_ANDROID_SECRET = "not-a-secret";
-    for (const { headers } of await generateItemImage()) assert.equal(headers["x-marinara-android-secret"], undefined);
+    for (const { headers } of await generateItemImage(directory))
+      assert.equal(headers["x-marinara-android-secret"], undefined);
     // Without the variable, the secret file's first line.
     delete process.env.MARINARA_ANDROID_SECRET;
     process.env.MARINARA_ANDROID_SECRET_FILE = join(directory, "android-secret");
     await writeFile(process.env.MARINARA_ANDROID_SECRET_FILE, `${SECRET.toUpperCase()}\r\nnext line\r\n`);
-    for (const { headers } of await generateItemImage())
+    for (const { headers } of await generateItemImage(directory))
       assert.equal(headers["x-marinara-android-secret"], SECRET.toUpperCase());
   } finally {
     for (const [name, value] of [
@@ -92,5 +186,220 @@ test("on an Android app install the connection read and the paint carry the loca
       else process.env[name] = value;
     }
     await rm(directory, { recursive: true, force: true });
+  }
+});
+
+// An install from before 0.2.0: an item image at the top of items/, an image pack, and one chat's outfit portrait.
+async function legacyDataFolder() {
+  const dataDir = await mkdtemp(join(tmpdir(), "quartermaster-files-"));
+  const legacy = join(dataDir, ...LEGACY_FOLDER.split("/"));
+  await mkdir(join(legacy, "items", "pack"), { recursive: true });
+  await mkdir(join(legacy, "portraits", "c"), { recursive: true });
+  await writeFile(join(legacy, "items", "Apple.png"), "apple");
+  await writeFile(join(legacy, "items", "pack", "apple.webp"), "pack apple");
+  await writeFile(join(legacy, "items", "pack", "pear.gif"), "pack pear");
+  await writeFile(join(legacy, "portraits", "c", "travel-1.png"), "travel portrait");
+  return { dataDir, legacy };
+}
+
+const INVENTORY = {
+  "c:persona": {
+    items: [
+      { id: "apple", name: "apple", location: "bag" },
+      { id: "pear", name: "Pear", location: "bag" },
+    ],
+    outfits: [{ id: "travel", name: "Travel", slots: {}, portraitFile: "travel-1.png" }],
+  },
+};
+const CHAT = { chatId: "c", ownerId: "persona" };
+
+test("an update copies gallery/quartermaster into the package's folder once and keeps the old folder", async () => {
+  assert.deepEqual(manifest.legacyDataFolders, [LEGACY_FOLDER]);
+  assert.ok(manifest.permissions.includes("storage"), "api.files needs the storage permission");
+  assert.ok(manifest.capabilityApi.major === 1 && manifest.capabilityApi.minor >= 867);
+  const { dataDir, legacy } = await legacyDataFolder();
+  try {
+    const before = await readTree(legacy);
+    const files = fakeFiles(dataDir);
+    const log = [];
+    let qm = await startQuartermaster({ files, inventory: INVENTORY, log });
+    assert.equal(log[0], "adopt", "the copy runs before any service, prompt feed or route");
+    assert.deepEqual(
+      (await files.list()).map(({ path }) => path),
+      Object.keys(before),
+    );
+
+    // The pictures are read from the copy: a top-level file before an image pack's, a pack's own, the portrait.
+    const apple = await qm.call("GET", "/inventory/:chatId/:ownerId/items/:itemId/image", { ...CHAT, itemId: "apple" });
+    assert.equal(apple.headers.get("Cache-Control"), "no-store");
+    assert.equal(await apple.text(), "apple");
+    const pear = await qm.call("GET", "/inventory/:chatId/:ownerId/items/:itemId/image/info", {
+      ...CHAT,
+      itemId: "pear",
+    });
+    assert.deepEqual(await pear.json(), {
+      file: "pack/pear.gif",
+      source: "name",
+      savedFile: null,
+      savedMissing: false,
+      deletable: false,
+    });
+    const portraitRoute = "/inventory/:chatId/:ownerId/outfits/:outfitId/portrait";
+    const portrait = await qm.call("GET", portraitRoute, { ...CHAT, outfitId: "travel" });
+    assert.equal(portrait.headers.get("Content-Type"), "image/png");
+    assert.equal(await portrait.text(), "travel portrait");
+
+    // Removing the portrait and the apple image in Quartermaster removes the copies, never the originals.
+    assert.equal((await qm.call("DELETE", portraitRoute, { ...CHAT, outfitId: "travel" })).status, 200);
+    const deleteApple = await qm.call("DELETE", "/inventory/:chatId/:ownerId/items/:itemId/image", {
+      ...CHAT,
+      itemId: "apple",
+    });
+    assert.equal(deleteApple.status, 200);
+    qm.release();
+    assert.deepEqual(await readTree(legacy), before);
+
+    // The next start does not copy again, so what Quartermaster removed stays removed, even for a record that still
+    // names it.
+    qm = await startQuartermaster({ files, inventory: INVENTORY, log });
+    assert.equal(log.filter((entry) => entry === "adopt").length, 2, "each start asks; the Engine copies once");
+    assert.equal((await qm.call("GET", portraitRoute, { ...CHAT, outfitId: "travel" })).status, 404);
+    const appleAgain = await qm.call("GET", "/inventory/:chatId/:ownerId/items/:itemId/image", {
+      ...CHAT,
+      itemId: "apple",
+    });
+    assert.equal(await appleAgain.text(), "pack apple");
+    qm.release();
+    assert.deepEqual(await readTree(legacy), before);
+  } finally {
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
+test("a copy that fails its check stops Quartermaster instead of starting without its pictures", async () => {
+  const { dataDir, legacy } = await legacyDataFolder();
+  try {
+    const before = await readTree(legacy);
+    const log = [];
+    await assert.rejects(
+      startQuartermaster({ files: fakeFiles(dataDir, { failCheck: true }), inventory: INVENTORY, log }),
+      /did not start: copying its pictures from gallery\/quartermaster failed, and that folder was left as it was/,
+    );
+    assert.deepEqual(log, ["adopt"], "nothing was registered");
+    assert.deepEqual(await readTree(legacy), before);
+    // An Engine without api.files or api.media is refused too, with the reason.
+    await assert.rejects(startQuartermaster({ files: undefined }), /Capability API 1\.867/);
+    await assert.rejects(startQuartermaster({ files: fakeFiles(dataDir), media: null }), /Capability API 1\.867/);
+  } finally {
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
+test("a new item picture never replaces a file, even two saved at once", async () => {
+  const { dataDir } = await legacyDataFolder();
+  try {
+    const files = fakeFiles(dataDir);
+    const inventory = {
+      "c:persona": {
+        items: [
+          { id: "apple", name: "Apple", location: "bag" },
+          { id: "plum", name: "Plum", location: "bag" },
+          { id: "plum-2", name: "plum", location: "bag" },
+        ],
+      },
+    };
+    const qm = await startQuartermaster({ files, inventory });
+    const upload = (itemId, text) =>
+      qm.call(
+        "POST",
+        "/inventory/:chatId/:ownerId/items/:itemId/image",
+        { ...CHAT, itemId },
+        {
+          imageDataUrl: `data:image/png;base64,${Buffer.from(text).toString("base64")}`,
+        },
+      );
+    assert.equal((await upload("apple", "new apple")).status, 200);
+    await Promise.all([upload("plum", "first plum"), upload("plum-2", "second plum")]);
+    qm.release();
+    assert.equal(new TextDecoder().decode(await files.read("items/Apple.png")), "apple");
+    assert.equal(new TextDecoder().decode(await files.read("items/apple (1).png")), "new apple");
+    const plums = [await files.read("items/plum.png"), await files.read("items/plum (1).png")].map((bytes) =>
+      new TextDecoder().decode(bytes),
+    );
+    assert.deepEqual(plums.sort(), ["first plum", "second plum"]);
+  } finally {
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
+test("replace persona's real avatar on equip saves the portrait's copy through api.media, never in the data folder", async () => {
+  const { dataDir } = await legacyDataFolder();
+  try {
+    const files = fakeFiles(dataDir);
+    const media = fakeMedia();
+    const persona = { name: "Aria", avatarPath: "/api/avatars/file/aria.png" };
+    const inventory = {
+      "c:persona": {
+        items: [
+          { id: "hat", name: "Hat", location: "bag" },
+          { id: "crown", name: "Crown", location: "bag" },
+        ],
+        outfits: [
+          { id: "travel", name: "Travel", slots: { head: "hat" }, portraitFile: "travel-1.png" },
+          { id: "court", name: "Court", slots: { head: "crown" }, portraitFile: "court-1.png" },
+        ],
+        replaceRealAvatarOnEquip: true,
+        // The copy 0.2.0 wrote itself, which the Engine doesn't remove for a package.
+        lastAvatarNpcFile: "qm-travel-1a2b3c4d.png",
+      },
+    };
+    const qm = await startQuartermaster({
+      files,
+      media,
+      inventory,
+      chats: { c: { id: "c", personaId: "aria", metadata: {} } },
+      resources: {
+        listPersonas: async (ids) => ids.map((id) => ({ id, data: { ...persona } })),
+        updatePersona: async (id, patch) => {
+          assert.equal(id, "aria");
+          Object.assign(persona, patch);
+        },
+      },
+    });
+    await files.write("portraits/c/court-1.png", "court portrait");
+    const equip = async (outfitId) => {
+      const response = await qm.call("POST", "/inventory/:chatId/:ownerId/outfits/:outfitId/equip", {
+        ...CHAT,
+        outfitId,
+      });
+      assert.equal(response.status, 200, await response.clone().text());
+    };
+    const lastCopy = () => qm.documents.get("c:persona").data.lastAvatarNpcFile;
+
+    await equip("travel");
+    assert.deepEqual([...media.saved.values()], ["travel portrait"]);
+    const [travelUrl] = media.saved.keys();
+    assert.equal(persona.avatarPath, travelUrl);
+    assert.equal(lastCopy(), travelUrl.slice(travelUrl.lastIndexOf("/") + 1));
+    assert.deepEqual(media.removed, [], "the copy from before 0.3.0 stays");
+
+    await equip("court");
+    assert.deepEqual(media.removed, [travelUrl]);
+    assert.deepEqual([...media.saved.values()], ["court portrait"]);
+    const [courtUrl] = media.saved.keys();
+    assert.equal(persona.avatarPath, courtUrl);
+
+    const off = await qm.call("PATCH", "/inventory/:chatId/:ownerId/settings", CHAT, {
+      replaceRealAvatarOnEquip: false,
+    });
+    assert.equal(off.status, 200);
+    assert.equal(persona.avatarPath, "/api/avatars/file/aria.png", "the avatar from before Quartermaster is back");
+    assert.deepEqual(media.removed, [travelUrl, courtUrl]);
+    assert.equal(media.saved.size, 0);
+    assert.equal(lastCopy(), null);
+    qm.release();
+    assert.deepEqual((await readdir(dataDir)).sort(), ["gallery", "package-data"], "nothing in the Engine's folders");
+  } finally {
+    await rm(dataDir, { recursive: true, force: true });
   }
 });

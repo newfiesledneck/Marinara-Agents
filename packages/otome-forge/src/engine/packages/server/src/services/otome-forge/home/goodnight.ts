@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: Goodnight (#2587): the love interest on Home talks the protagonist to sleep
-// ──────────────────────────────────────────────
 // `${R}:goodnight:${dayKey}:${li}` (kind "goodnight", one of RUN_DOC_KINDS, so deleting the run sweeps it) holds one
 // love interest's goodnight for one local day: the request's time zone names the day (forgeDayKey), as the note of
 // the day's does (S/home/note.ts), so it turns over at the player's own midnight.
@@ -48,7 +46,7 @@ import { sameName } from "../../../../../client/src/features/otome-forge/shared/
 import { wordCount } from "../../../../../client/src/features/otome-forge/shared/home.js";
 import { generateJson, readOrGenerate } from "../generation.js";
 import type { OtomeHaptics } from "../haptics.js";
-import { OtomeForgeError } from "../http.js";
+import { runNotFound, liNotFound, locked, conflict } from "../http.js";
 import { goodnightId, isDayKey, runDocTarget, stateId, worldId } from "../ids.js";
 import { goodnightMessages, goodnightMode, ownView } from "../prompts.js";
 import { clipText, levelIn, normalizeState, readRun } from "../schemas/state.js";
@@ -78,7 +76,7 @@ const WORDS_KEPT = GOODNIGHT_WORDS_MAX * 1.25;
  */
 const UNSPACED_WORDS = /[\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
 
-// ── The stored night ──
+// The stored night
 
 /** A stored goodnight: what the client plays or shows, what his later nights are told of it, and who wrote it. */
 export interface Goodnight extends GoodnightView {
@@ -131,7 +129,7 @@ export async function recentGoodnights(
     .map((night) => night.gist);
 }
 
-// ── The reply ──
+// The reply
 
 export interface GoodnightReply {
   /** Anything parses, so an odd title, gist or line never costs a repair turn; normalizeGoodnightReply reads them. */
@@ -249,16 +247,12 @@ export function normalizeGoodnightReply(
   return { title, gist: oneLine(reply.gist, GIST_MAX) || title, lines };
 }
 
-// ── Tonight's goodnight ──
+// Tonight's goodnight
 
 export interface GoodnightDeps extends NoteDeps {
   /** The toys (S/haptics.ts), whose connected list the prompt names with haptics on; without it none is named. */
   haptics?: Pick<OtomeHaptics, "devicesText">;
 }
-
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not-found");
-const locked = (message: string) => new OtomeForgeError(409, message, "locked");
 
 /**
  * A love interest who gives a goodnight now, or why not: 404 for one the run does not have, 409 `locked` below
@@ -302,7 +296,7 @@ export async function serveGoodnight(
     const unit = run.units.find((entry) => entry.id === li);
     if (!unit) throw liNotFound();
     assertGoodnightOpen(run.state, li);
-    if (!unit.bible) throw new OtomeForgeError(409, `${unit.name}'s bible is not written yet.`, "conflict");
+    if (!unit.bible) throw conflict(`${unit.name}'s bible is not written yet.`);
     const { liState, offscreen, bondPlayed } = ownView(run.state, li);
     const [recalled, recent] = await Promise.all([
       recalledLine(deps.memory, runId, unit, debugMode),

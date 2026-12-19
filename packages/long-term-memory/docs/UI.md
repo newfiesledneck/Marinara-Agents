@@ -126,9 +126,9 @@ tour, Run setup again) that Esc or a click outside closes.
 | `>=72rem` with an inspector           | Navigator, workbench, and inspector are visible as three columns.             |
 | `>=48rem` without an inspector        | Navigator and workbench are visible; pane tabs are hidden.                    |
 
-Pane state belongs to each destination. Pane tabs use `ArrowLeft`, `ArrowRight`,
-`Home`, and `End`; changing panes moves focus to the selected pane control.
-Disabled panes are excluded from the tab sequence. The destination rail becomes
+Pane state belongs to each destination. Pane tabs are the Engine's `Tabs`, which
+use `ArrowLeft`, `ArrowRight`, `Home`, and `End` and move focus to the selected
+pane control. Disabled panes are excluded from the tab sequence. The destination rail becomes
 the mobile bottom navigation; reduced-motion behavior is defined in `DESIGN.md`.
 
 Layout inside a destination also follows container width, so a narrow panel on
@@ -167,10 +167,10 @@ Reindex now button and no (i). At phone width the tabs become a five-column bott
 above it. Setup's pictures are 128x192 frames of the archivist strips, drawn at
 1x so the pixel art stays sharp. The detail header's
 icon shrinks and the content padding drops to `1rem` below `48rem` of the detail
-container, not of the window. The destination tabs, the availability tabs and
-their rows keep `2.75rem` against the Engine's `2.25rem` tab height. Chat
-Settings keeps the host drawer's own control sizes as named exceptions: the
-recall-style select (`min-h-8`) and the number fields (`compactInputClass`,
+container, not of the window. The destination tabs, the Engine tab rows and the
+availability rows keep `2.75rem` against the Engine's `2.25rem` and `2.5rem` tab
+heights. Chat Settings keeps the host drawer's own control sizes as named
+exceptions: its three dropdowns and the number fields (`compactInputClass`,
 `min-h-9`) match the drawer's neighbouring fields, and the compact Retry
 (`min-h-7`) matches its action floor. The Vault and activity log lists cap at the window height minus `12rem`
 (`dvh`, with a `vh` fallback and a `10rem` floor), so a zoomed or short window
@@ -212,7 +212,15 @@ current and incoming counts, then Replace with this backup asks the host "Replac
 replaces the whole vault and the settings, so it drops the open draft and the selection and refetches everything
 (Memory Settings refills its forms when it opens). Their results are toasts; the Restore preview stays in the panel.
 The same menu holds Tidy with AI, Link memories, People and Find story dates (`onboarding/FindStoryDates.tsx`,
-`data-ltm-vault-story-dates`). Find story dates opens a dialog like Tidy with AI's. It shows the connection it will use
+`data-ltm-vault-story-dates`). When the place picker shows one chat (a chat with branches counts as one), Tidy with
+AI, from this menu or from the Fix panel, checks only the memories whose availability matches that list's place. It
+leaves out memories available everywhere and those the list borrows from other branches, and no other filter applies
+except "Combine with place": with a second place, as the place or combined with one, Tidy checks only the memories
+both places hold, as the list does. Its count line names the chat ("Checks 40 memories in Rika's story.", or both
+places joined by AND), and Apply skips a memory outside that list.
+When the suggestions sit in more than one availability, each names its own beside the reason (`data-ltm-tidy-place`),
+worded as the Vault rows word it. Choose All memories to tidy the whole vault.
+Find story dates opens a dialog like Tidy with AI's. It shows the connection it will use
 and how many chat pieces are not checked yet (a chat summary counts and is listed as a piece). Start reads one batch. Each row names its piece, then
 `date · where from · "quote"`, and each time jump reads `"quote" → +3 weeks → Day 23 · Friday`, with "(implied)" for a
 new morning the text implies. Leave out drops a row from the save, and a folded list shows what the checks dropped, with
@@ -255,6 +263,20 @@ Record info has a Story date row (`vault/StoryDateLine.tsx`, `data-ltm-record-st
 came from (World State, Game clock, message date, found in the text with its quote, counted, typed by you, or not worked
 out yet). Edit takes free text and saves it at once as the user's own date, apart from the editor's Save; Clear shows
 only when the user typed the date.
+A character memory's sections heading has Tidy sections (`vault/TidySections.tsx`, `data-ltm-tidy-sections`) beside
+Create new memory detail; with unsaved edits it asks to save or discard first. Its dialog takes Tidy with AI's steps:
+Start sends the memory's text to the extraction model, Cancel drops the request, and the results show each section
+before and after (a new section reads "New section", a dropped one asks you to check the others) under the contradictions
+the model found. A contradiction is listed, not settled: both statements stay in the text. Nothing is written before
+Apply, which sends the preview's revision, so a memory changed since the preview is refused and Try again previews it
+again. Apply also refuses while suggestions in Review add to a section it would remove. Only sections whose text
+changed become hand-edited. Deleting the chat pieces it came from no longer removes its
+details, and a piece it absorbed is not added again unless that piece's text changes. Sections left as they were,
+including every kept section after a removal-only tidy, keep their chat pieces and keep updating from them. A
+removal-only tidy also keeps a removed section's piece behind the lines a kept section already shows, so a fact both
+pieces stated stays when the kept section's own piece changes; the removal and that record are one write. Items and
+progression hold only the current value, so they do not keep those lines: the removed piece is recorded as absorbed
+and the section follows its own piece. A cleanup that has no room left to record a removed piece refuses.
 The workbench distinguishes read-only
 source notes from editable memories and keeps validation, evidence, freshness,
 confidence, subjects, links, keywords, and availability visible as applicable.
@@ -441,6 +463,11 @@ A finished import puts its outcome first: "Done: {n} memories are waiting in Rev
 "Open Review" button, and "Retry failed" beside it when some sources failed. The scope line, the
 counts and each source's result sit under "Details", which is closed after a clean import and open
 when anything failed, was cancelled or went missing. "Back to preview" stays visible.
+"Open Review" and the "waiting in Review" line show only while this import made drafts and Review
+still has a pending one; after that the outcome is the plain saved-source line, which still counts the
+proposals as ready for review, and "Details" is open.
+Leaving the result with "Back to preview" or "Open Review" closes it for the rest of the session, and
+the Last import button reopens it.
 The Chat Messages tab imports a chat's own messages in pieces of up to 24,000
 characters, or 12,000 when the Sources Import detail is
 Detailed. Each chat keeps the piece size of its first import, and a branch
@@ -449,17 +476,17 @@ it says that importing both can repeat memories in review. A chat with branches
 adds a Branch menu (this branch, each other branch, All branches); it filters
 the list to a branch's history, and the destination stays the whole chat.
 Messages hidden from the AI are read like visible ones, so a chat that hides its summarised messages still lists them;
-only messages hidden from some characters and command-only messages are skipped. Messages you hid by hand go into
-their own rows, one per unbroken run of them (a message you left visible between two hidden ones ends the run, and
-a run too long for one piece splits as long chats do), marked "Hidden from AI" and not ticked: Import all new and background import leave them out, and you can tick
-one, or Select all, to import it. While the viewed chat has messages you hid by hand, a Hidden messages (n) button
+only messages hidden from some characters and command-only messages are skipped. Messages you hid by hand are not
+listed in Sources at all: only the Hidden messages window below shows them, and to import them you unhide them first, which
+returns them to the list as ordinary message rows (a message with an empty body is the exception: the dialog lists it, but
+Sources skips empty messages, so it does not come back). While the viewed chat has messages you hid by hand, a Hidden messages (n) button
 sits above the list. It opens a dialog with one line for each whole run ("Messages 18-28", "Message 73"), each with a
 tick and its own Unhide from AI, a Select all and an Unhide selected (n). The lines come from the package's read-only
 `GET /hand-hidden-messages/:chatId`; the unhide is the Engine's own `PATCH /api/chats/:id/messages/bulk-hidden`, sent
 from the client with `hidden: false`, so the messages stay the choice you made. The dialog reports how many the Engine
 changed (messages already shown or gone are not counted), keeps its list current, and refreshes the Sources rows and
-the chat's messages. It also lists a message you hid by hand that the rows leave out (a blank one, or one also hidden
-from some characters), so you can show it. With Branch set to All branches the button is not offered, because the rows
+the chat's messages. It also lists a message you hid by hand that is also hidden
+from some characters, or is blank, so you can show it. With Branch set to All branches the button is not offered, because the rows
 then span chats the dialog does not cover. Its buttons wait while a Sources task runs. A branch's piece with no note of its own shows as already saved when one
 other chat of its conversation holds active sources for every message of it inside the messages the two share (the
 rule for chat summaries above). A hidden copy the chat's record lists under another chat's source note makes no
@@ -561,7 +588,13 @@ settings change. Memories from this chat is the first field. Under it, except fo
 Summaries; stored as `longTermMemoryChatReadFrom` and returned as `readFrom` by the same route) picks what background
 import reads in the chat. A chat with no stored choice follows the global Read from (`autoImportReadFrom`, Memory
 Settings → Extraction, under Memories from chats, hidden for I add them myself) and shows the Default chip; a chat with its own
-choice shows "Use the default for all chats", which clears it (`readFromOverride` in the route's response is that stored choice or `null`). Below these fields the drawer keeps one status line only for I add them myself
+choice shows "Use the default for all chats", which clears it (`readFromOverride` in the route's response is that stored choice or `null`). Save new memories to
+(`ChatDestinationField.tsx`, also hidden for I add them myself) picks where background import saves what it learns from
+the chat: "This chat" until the user picks places with the Sources places picker (`AvailabilityTabRail`, without its
+"All chats" row). The choice is stored as `longTermMemoryChatDestination` and returned as `destinationScope` by the same
+route; "Save in this chat only" clears it. A character or persona pick says the memory is shared with every chat that has
+it, and a pick that covers neither this chat, its group, a character in it nor its persona warns that this chat will not
+recall the new memories. It applies only to memories made afterwards. Below these fields the drawer keeps one status line only for I add them myself
 (`ChatMemoriesStatusLine` in `chat-memories.tsx`, shared with the "After a reply" sample): "Nothing is added on its own"
 with an Import button that opens Sources. For Save them for me and Collect them, I'll review the counts moved onto the
 Long-Term Memory card (part 3, below), so the drawer repeats nothing. Review and Import leave a short-lived open

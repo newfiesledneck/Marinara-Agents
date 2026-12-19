@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: story memory status and Retry (shown under Settings → Connections and Settings → Debug)
-// ──────────────────────────────────────────────
+// Otome Hearth: story memory status and Retry (shown under Settings → Connections and Settings → Debug)
 // GET  /runs/:run/memory/status → {status}  the kit's memory status (phase ready | pending | stale | error, with its
 //                                           reason and counts); `error` is a failed summary, with the provider's own
 //                                           `message`, or Otome's own saying the model is too small (reason
@@ -13,11 +11,11 @@
 // POST /runs/:run/memory/retry  → {status}  queues maintenance again on the background lane: a failed summary waits
 //                                           for this tap and is never retried by itself; 503 `no-connection` when the
 //                                           world names no connection to summarize with
-// GET  /runs/:run/memory/recall → {status}  long-term recall's index (0.19.0, S/memory/recall-index.ts): indexing,
+// GET  /runs/:run/memory/recall → {status}  long-term recall's index (S/memory/recall-index.ts): indexing,
 //                                           ready or failed (with its error), how many chapter summaries are indexed,
 //                                           and whether this Engine lets the story choose its embedding model
 // POST /runs/:run/memory/recall/retry → {status}  Retry indexing: indexes again at once, under foreground admission
-// GET  /runs/:run/memory/summaries → {summaries}  #2675 (the maintainer's, 2026-12-08): every saved summary the story's
+// GET  /runs/:run/memory/summaries → {summaries}  #2675: every saved summary the story's
 //                                           prompts may send (S/memory/timeline.ts savedSummaries), each chapter's with
 //                                           the chapter as the Story screen names it (SH/api-types.ts SavedSummaryView)
 // POST /runs/:run/memory/summaries {key, text} → {summaries}  saves the player's text for one, no pinning
@@ -36,6 +34,10 @@ import {
   type Handle,
   type OtomeRequest,
   type OtomeRouter,
+  runNotFound,
+  notFound,
+  badRequest,
+  busy,
 } from "../http.js";
 import { memoryId, worldId } from "../ids.js";
 import type { OtomeMemory } from "../memory/memory.js";
@@ -87,7 +89,7 @@ const EMPHASIS = /(?<![\p{L}\p{N}])([*_])(?=\S)(.+?)(?<=\S)\1(?![\p{L}\p{N}])/gu
  * and markdown emphasis taken off its words; [] before the first overview. The text is otherwise as saved, whatever the
  * Heat. Since #2066 the overview is the story's timeline (S/memory/timeline.ts), read here as its condensed part and
  * then each chapter's summary; an overview of an earlier form reads as one text. An overview is written as plain
- * paragraphs since 0.6.19 (S/prompts.ts OVERVIEW_WORDING); this tidies one saved before, until the background rebuild
+ * paragraphs (S/prompts.ts OVERVIEW_WORDING); this tidies one saved in an earlier form, until the background rebuild
  * replaces it.
  */
 export function overviewParagraphs(data: unknown): string[] {
@@ -120,7 +122,7 @@ export function registerMemoryRoutes(router: OtomeRouter, { store, handle, memor
   const runOf = async (request: OtomeRequest) => {
     const { runId } = runParam(request);
     if (!(await store.readDoc(worldId(runId), normalizeWorld))) {
-      throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+      throw runNotFound();
     }
     return runId;
   };
@@ -182,12 +184,12 @@ export function registerMemoryRoutes(router: OtomeRouter, { store, handle, memor
       const { key, text } = parseBody(SummaryEdit, request.body);
       const runId = await runOf(request);
       const edited = await memory.edit(runId, key, text);
-      if (edited === "missing") throw new OtomeForgeError(404, "No such saved summary.", "not-found");
+      if (edited === "missing") throw notFound("saved summary");
       if (edited === "busy") {
-        throw new OtomeForgeError(409, "The story memory is being updated. Try again in a moment.", "busy");
+        throw busy("The story memory is being updated. Try again in a moment.");
       }
       if (edited === "too-long") {
-        throw new OtomeForgeError(400, "That summary makes the story's memory too long to keep.", "bad-request");
+        throw badRequest("That summary makes the story's memory too long to keep.");
       }
       return { summaries: await summariesOf(runId) };
     }),

@@ -1,4 +1,4 @@
-// Otome Hearth's Kitty Cards (0.35.0). The rules are pure and deterministic for a seed: the deal's shape, the
+// Otome Hearth's Kitty Cards. The rules are pure and deterministic for a seed: the deal's shape, the
 // scoring, a card burned into a full hand, both ways a game ends and the turn skipping a player who cannot act, his move
 // (always legal, the same for the same seed, his second best a quarter of the time, a draw when nothing scores) and
 // each cheat's change to the game. The finish pays 20 Starlight and 30 affection a game and 20 more for a win, within
@@ -7,14 +7,16 @@
 // plain words; the state keeps each love interest's newest games; the play view brings his kitty lines by the claw
 // lines' content rule, and none during a rupture. His lines: a new fixed pack (P15) holds the six kitty kinds by their
 // counts and rules; a pack written before them gains only kitty lines from a background job GET /play queues (once, under
-// the pack's own content stamp, with the line packs' cool-down), never touching comfort or claw. 0.66.0: Pinball's nine
+// the pack's own content stamp, with the line packs' cool-down), never touching comfort or claw. Pinball's nine
 // kinds are written the same way, into the pack or by their own job with the approved field and sentence; the catalog has a
-// fallback line for every kind and every cheat style. The art: twenty transparent kitten cards in the package, each
-// with its breed; with images on, GET /play paints her kitten and each love interest's one at a time in the low lane,
-// shows each only once cut out, leaves them waiting for a tap under Ask or review (which paints once), rests after a
-// failure, reads a restart's paint as stopped and paints nothing with images off; the kitten prompt keeps its rating
-// and adult tags on an edit; and the kittens take rose 5 (hers), sky 5 (his) and lemon and mint 5 (the next two).
-// 0.36.0: the Album lists the play view's painted, cut-out kittens (hers, then the cast's) and queues nothing; its
+// fallback line for every kind and every cheat style. #2722: Cook together's six kinds too, their job queued by
+// GET /hearth for its guests alone (it queues no other game's lines), and the Hearth's view serves them, none during a
+// rupture. The art: twenty transparent kitten cards in the package, each with its breed; with images on, GET /play
+// paints her kitten and each love interest's one at a time in the low lane, shows each only once cut out, leaves them
+// waiting for a tap under Ask or review (which paints once), rests after a failure, reads a restart's paint as stopped
+// and paints nothing with images off; the kitten prompt keeps its rating and adult tags on an edit; and the kittens
+// take rose 5 (hers), sky 5 (his) and lemon and mint 5 (the next two).
+// The Album lists the play view's painted, cut-out kittens (hers, then the cast's) and queues nothing; its
 // Repaint paints one again in the low lane, one at a time, with the tap as the consent and a reviewed prompt kept, shows
 // the old one (cut out) in the Album and Kitty Cards until the new one is cut out, keeps it on a failure, deletes the
 // replaced original, and pays nothing with images off; Kitty Cards' own tap still never repaints a painted kitten.
@@ -30,7 +32,12 @@ import {
 import {
   ACTIVITY_STARLIGHT_DAILY_CAP,
   OUTSIDE_AFFECTION_DAILY_CAP,
+  levelFloor,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/economy.ts";
+import {
+  HEARTH_UNLOCK_LEVEL,
+  type HearthView,
+} from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/hearth.ts";
 import { defaultContent } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/content.ts";
 import {
   LINE_COUNTS,
@@ -106,6 +113,7 @@ import { playView } from "../packages/otome-forge/src/engine/packages/server/src
 import { registerAlbumRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/album.ts";
 import { registerArtRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/art.ts";
 import { registerClawRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/claw.ts";
+import { registerHearthRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/hearth.ts";
 import { registerKittyRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/kitty.ts";
 import {
   normalizeState,
@@ -121,6 +129,7 @@ import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/ser
 import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { artWorld, routesOf, setImages, until } from "./fixtures/otome-forge-art.ts";
+import { AGE_WORDS } from "./fixtures/otome-forge-fakes.ts";
 import { HE, KAI, MIR, SOL, at, bible, json, storyWorld } from "./fixtures/otome-forge-story.ts";
 
 // ── The rules ──
@@ -780,8 +789,9 @@ const systemOf = (messages: Messages) =>
     .join("\n\n");
 const isKittyOnly = (messages: Messages) => systemOf(messages).includes("pre-written Kitty Cards lines of");
 const isPinballOnly = (messages: Messages) => systemOf(messages).includes("pre-written Pinball lines of");
+const isCookOnly = (messages: Messages) => systemOf(messages).includes("pre-written Cook together lines of");
 const nameOf = (messages: Messages) =>
-  /(?:Kitty Cards|Pinball) lines of ([^,]+),/.exec(systemOf(messages))?.[1] ?? "Kai";
+  /(?:Kitty Cards|Pinball|Cook together) lines of ([^,]+),/.exec(systemOf(messages))?.[1] ?? "Kai";
 const some = (prefix: string, count: number) => Array.from({ length: count }, (_, index) => `${prefix} ${index + 1}.`);
 const kittyReply = (name: string) =>
   Object.fromEntries(
@@ -790,6 +800,10 @@ const kittyReply = (name: string) =>
 const pinballReply = (name: string) =>
   Object.fromEntries(
     Object.entries(LINE_COUNTS.pinball).map(([kind, count]) => [kind, some(`${name} pinball ${kind}`, count)]),
+  );
+const cookReply = (name: string) =>
+  Object.fromEntries(
+    Object.entries(LINE_COUNTS.cook).map(([kind, count]) => [kind, some(`${name} cook ${kind}`, count)]),
   );
 const times = (prefix: string) => ({ morning: some(prefix, 3), day: some(prefix, 3), night: some(prefix, 3) });
 const packReply = () => ({
@@ -806,6 +820,7 @@ const packReply = () => ({
   },
   kitty: kittyReply("Kai"),
   pinball: pinballReply("Kai"),
+  cook: cookReply("Kai"),
 });
 
 test("a new fixed pack holds his kitty lines: six kinds by their counts, the pick rules, and a repair when one is short", () => {
@@ -1065,7 +1080,10 @@ test("Pinball's lines (0.66.0): a new fixed pack holds them, and GET /play write
       linePackMessages({ world, player: { name: "Ines", pronouns: HE }, unit, stage: 1, withFixed }) as Messages,
     );
   assert.ok(pack(true).includes(`\n${field}\n`), "the approved field, whole, in the first pack");
-  assert.ok(pack(true).includes(shape), "after the kitty lines in the reply's shape");
+  assert.ok(
+    pack(true).includes(`${shape.slice(0, -1)}, "cook": {`),
+    "after the kitty lines and before Cook together's in the reply's shape",
+  );
   assert.ok(!pack(false).includes("pinball"), "a later stage's pack writes none");
   assert.deepEqual(LINE_COUNTS.pinball, {
     start: 2,
@@ -1126,6 +1144,143 @@ test("Pinball's lines (0.66.0): a new fixed pack holds them, and GET /play write
     t.logs.some((entry) => entry.level === "debugOverride" && entry.args[0] === "pinball-lines"),
     "logged in debug mode",
   );
+});
+
+test("Cook together's lines (#2722): a new fixed pack holds them, and GET /hearth writes them alone into a guest's older one", async () => {
+  // P15 asks for them after Pinball's, in the pinball field's form; a pack without them gets the repair turn.
+  const world = { ...normalizeWorld({}), language: "English", setting: "A harbour city." };
+  const unit = { name: "Kai", pronouns: HE, bible: bible({ play: { style: "Careful.", cheat: "extra" } }) };
+  const field =
+    "- cook: lines for cooking together at the protagonist's home, one dish in five steps: start (2, as they begin), hit (3, when the protagonist gets a step right), miss (3, when a step goes wrong), burnt (2, when the dish comes out burnt), fine (2, when it comes out fine), delicious (2, when it comes out delicious).";
+  const shape =
+    '"cook": {"start": ["..."], "hit": ["..."], "miss": ["..."], "burnt": ["..."], "fine": ["..."], "delicious": ["..."]}}';
+  const pack = (withFixed: boolean) =>
+    systemOf(
+      linePackMessages({ world, player: { name: "Ines", pronouns: HE }, unit, stage: 1, withFixed }) as Messages,
+    );
+  assert.ok(pack(true).includes(`\n${field}\n`), "the field, whole, in the first pack");
+  assert.ok(pack(true).includes(`"draw": ["..."]}, ${shape}`), "after Pinball's lines, last in the reply's shape");
+  assert.ok(!pack(false).includes("cook"), "a later stage's pack writes none");
+  assert.deepEqual(LINE_COUNTS.cook, { start: 2, hit: 3, miss: 3, burnt: 2, fine: 2, delicious: 2 });
+  const stamp = { stage: 1, withFixed: true, at: "2026-10-28T10:00:00.000Z", content: defaultContent() };
+  const kept = normalizeLinePack(packReply(), stamp);
+  assert.ok(typeof kept !== "string", String(kept));
+  assert.deepEqual(kept.fixed!.cook, cookReply("Kai"));
+  assert.deepEqual(LinePackReplySchema.parse(packReply()).cook, cookReply("Kai"), "the reply schema keeps them");
+  assert.match(String(normalizeLinePack({ ...packReply(), cook: null }, stamp)), /cook\.start needs 2/);
+  const short = packReply();
+  short.cook.hit = ["Nice cut.", "Good."];
+  assert.match(String(normalizeLinePack(short, stamp)), /cook\.hit needs 3 distinct lines/);
+
+  // Kai and Mireille are guests at her home with fixed packs from before them (Pinball's and Kitty Cards' kept); Sol
+  // is no guest. GET /hearth (read twice) queues one job per guest, which writes only the cook lines.
+  const answer = (messages: Messages) => (isCookOnly(messages) ? json({ cook: cookReply(nameOf(messages)) }) : "{}");
+  const guest = { points: levelFloor(HEARTH_UNLOCK_LEVEL) };
+  const runKey = "r-cookl-aaaaaa";
+  const t = await storyWorld({
+    runKey,
+    replies: Array.from({ length: 40 }, () => answer),
+    lis: { [KAI]: guest, [MIR]: guest },
+  });
+  for (const [li, name] of [
+    [KAI, "Kai"],
+    [MIR, "Mireille"],
+    [SOL, "Sol"],
+  ] as const) {
+    await t.store.mutateDoc(runDocTarget("unit", unitId(t.runId, li)), normalizeUnit, (unit) => ({
+      ...unit,
+      lines: {
+        stages: {},
+        fixed: {
+          comfort: some(`${name} comfort`, 8),
+          claw: {
+            cheer: some("c", 4),
+            cheat: some("x", 3),
+            win: some("w", 3),
+            miss: some("m", 3),
+            plush: some("p", 3),
+          },
+          kitty: kittyReply(name),
+          pinball: pinballReply(name),
+          at: "2026-10-28T09:00:00.000Z",
+        },
+      },
+    }));
+  }
+  const background = createBackgroundQueue(t.runtime);
+  const routes = new Map<string, RouteHandler>();
+  registerHearthRoutes(
+    { get: (path: string, handler: RouteHandler) => routes.set(path, handler), post: () => undefined } as never,
+    { ...t.deps, background },
+  );
+  const hearth = async () => {
+    let payload: unknown;
+    const reply: OtomeReply = { status: () => reply, send: (value) => ((payload = value), reply) };
+    const result = await routes.get("/runs/:run/hearth")!(
+      { method: "GET", url: "", params: { run: runKey }, query: { timeZone: "UTC", debugMode: true } },
+      reply,
+    );
+    return (result === reply ? payload : result) as HearthView;
+  };
+  const settle = async () => {
+    for (let round = 0; round < 200; round += 1) {
+      await new Promise((resolve) => setImmediate(resolve));
+      await runForeground(t.runId, async () => undefined);
+    }
+  };
+  const readUnit = async (li: string) => (await t.store.readDoc(unitId(t.runId, li), normalizeUnit))!;
+  const cookCalls = () => t.calls.filter((entry) => isCookOnly(entry.messages as Messages));
+  const before = await readUnit(KAI);
+
+  const first = await hearth();
+  assert.equal(first.guest, KAI);
+  assert.equal(first.cookLines, undefined, "GET /hearth never waits for them; the game plays the catalog's");
+  await hearth();
+  await settle();
+  assert.equal(cookCalls().length, 2, "one call each for Kai and Mireille, though GET /hearth was read twice");
+  assert.equal(t.calls.length, 2, "and nothing else: no kitty or Pinball lines, no letter, no paint");
+  const kai = await readUnit(KAI);
+  assert.deepEqual(kai.lines!.fixed!.cook, cookReply("Kai"));
+  for (const key of ["comfort", "claw", "kitty", "pinball", "at"] as const) {
+    assert.deepEqual(kai.lines!.fixed![key], before.lines!.fixed![key], `${key} is untouched`);
+  }
+  assert.equal((await readUnit(MIR)).lines!.fixed!.cook!.delicious[0], "Mireille cook delicious 1.");
+  assert.equal((await readUnit(SOL)).lines!.fixed!.cook, undefined, "Sol is no guest yet");
+  assert.deepEqual((await hearth()).cookLines, cookReply("Kai"), "served once kept");
+  await settle();
+  assert.equal(cookCalls().length, 2, "lines already kept are never written again");
+
+  // The prompt: the new sentence and field, the pack's rules, the SFW home contract, and nothing else.
+  const prompt = cookCalls().find((entry) => nameOf(entry.messages as Messages) === "Kai")!.messages as Messages;
+  const sent = systemOf(prompt);
+  assert.ok(
+    sent.startsWith(
+      "You write the pre-written Cook together lines of Kai, a love interest in an otome visual novel. The protagonist and Kai cook together at the protagonist's home, and at each moment below Kai says one of these lines at once, so each line must stand on its own.\n",
+    ),
+  );
+  assert.ok(sent.includes(`{${shape}`), "only Cook together's lines in the reply's shape");
+  assert.ok(sent.includes(`FIELDS\n${field}\nRULES`), "the one field");
+  assert.match(sent, new RegExp(`Every line is ${LINE_WORDS_MAX} words or fewer`));
+  assert.match(sent, /CONTENT CONTRACT[\s\S]*Heat: SFW\./);
+  assert.ok(
+    !/"tap"|- tap:|- comfort:|- claw:|- kitty:|- pinball:|touches/.test(sent),
+    "nothing but Cook together's lines",
+  );
+  assert.match(prompt.at(-1)!.content, /Write Kai's Cook together lines for stage 1 now\./);
+  assert.ok(
+    t.logs.some((entry) => entry.level === "debugOverride" && entry.args[0] === "cook-lines"),
+    "logged in debug mode",
+  );
+
+  // During a rupture (hers with him, so he is still at home) the view brings none: he says one cold line instead.
+  await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+    ...state,
+    lis: { ...state.lis, [KAI]: { ...state.lis[KAI]!, rupture: { grievanceId: "g-1", since: "2026-10-28" } } },
+  }));
+  const cold = await hearth();
+  assert.equal(cold.guest, KAI);
+  assert.equal(cold.rupture, true);
+  assert.equal(cold.cookLines, undefined);
 });
 
 test("the catalog has a fallback for every kitty line kind and every cheat style, each a line a pack could hold", () => {
@@ -1265,11 +1420,11 @@ test("the kitten prompt: a chibi kitten on the look's matte, with her colours an
   assert.ok(built.prompt.includes("Kai's look: tall man, green eyes, black hair; navy coat, silver earring"));
   assert.ok(built.prompt.includes(KITTEN_FRAMING), built.prompt);
   assert.match(built.prompt, /plain flat solid chroma magenta #FF00FF background/, "green and blue are named: magenta");
-  // A person-less picture's tags at SFW, and the adult and rating negatives every picture keeps.
+  // A person-less picture's tags at SFW, and the rating negatives every picture keeps (no age word, #2739).
   assert.match(built.prompt, /safe for work, fully clothed, adults only/);
   assert.match(built.prompt, /use it only for Kai's colours/, "the avatar reference is for colours only");
   assert.match(built.negativePrompt, /^human, humanoid, person/);
-  assert.match(built.negativePrompt, /child, childlike, minor, underage/);
+  assert.doesNotMatch(built.negativePrompt, AGE_WORDS);
   assert.match(built.negativePrompt, /nudity, nsfw/);
   assert.match(built.negativePrompt, /cast shadow/, "the matte's negatives");
   assert.match(built.negativePrompt, /blurry/);
@@ -1278,11 +1433,12 @@ test("the kitten prompt: a chibi kitten on the look's matte, with her colours an
   const above = kittenPrompt({ ...input, world: explicit });
   assert.match(above.prompt, /clothed, adults only/);
   assert.doesNotMatch(above.prompt, /explicit/);
-  assert.match(above.negativePrompt, /child, childlike, minor, underage, school uniform, nudity, explicit sexual/);
+  assert.match(above.negativePrompt, /nudity, explicit sexual/);
+  assert.doesNotMatch(above.negativePrompt, AGE_WORDS);
   // An edit keeps its wording and gets every required tag back; a tag profile gets no sentence about the reference.
   const edited = kittenPrompt(input, { prompt: "a kitten in a navy coat", negativePrompt: "text" });
   assert.match(edited.prompt, /^a kitten in a navy coat, safe for work, fully clothed, adults only$/);
-  assert.match(edited.negativePrompt, /^text, child, childlike, minor/);
+  assert.match(edited.negativePrompt, /^text, nudity, nsfw/);
   assert.doesNotMatch(kittenPrompt({ ...input, style: { ...style, tagged: true } }).prompt, /reference picture/);
   assert.doesNotMatch(kittenPrompt({ ...input, identityLine: "", outfitLine: "" }).prompt, /Kai's look:/);
 });
@@ -1329,7 +1485,7 @@ async function kittenWorld(
     assert.equal(result.status, 200, JSON.stringify(result.body));
     return result.body as PlayView;
   };
-  /** GET /runs/:run/album's kittens (0.36.0). */
+  /** GET /runs/:run/album's kittens. */
   const album = async () => {
     const result = await albumRoutes("GET", "/runs/:run/album");
     assert.equal(result.status, 200, JSON.stringify(result.body));
@@ -1540,7 +1696,7 @@ test("a kitten claim that does not stay ends the chain instead of claiming that 
   assert.deepEqual([ended, claims, t.paid.length], [true, 1, 0], "claimed once, and nothing paid");
 });
 
-// ── 0.36.0: the Album's Kittens and their Repaint ──
+// ── The Album's Kittens and their Repaint ──
 
 /** A kitten as a view lists it: [url, its paint's state], or null when it is not listed. */
 const listed = (kittens: readonly KittenView[] | undefined, owner: string) => {
@@ -1749,6 +1905,6 @@ test("the Album's Repaint is its own consent, keeps a reviewed prompt, and paint
   assert.equal(edited.body.art.state, "ready");
   const sent = t.paid.at(-1)!.request;
   assert.match(sent.prompt, /^a kitten in a navy coat, safe for work, fully clothed, adults only$/);
-  assert.match(sent.negativePrompt ?? "", /^text, child, childlike, minor/);
+  assert.match(sent.negativePrompt ?? "", /^text, nudity, nsfw/);
   assert.equal(t.paid.length, paid + 3);
 });

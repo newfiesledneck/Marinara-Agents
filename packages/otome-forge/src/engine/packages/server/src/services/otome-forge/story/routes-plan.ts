@@ -1,12 +1,10 @@
-// ──────────────────────────────────────────────
-// Otome Forge: route chapters (P10) and repair chapters (P11), plan M2b "Arcs"
-// ──────────────────────────────────────────────
+// Otome Hearth: route chapters (P10) and repair chapters (P11)
 // A route chapter `route-<li>-<s>` is his own story toward stage s: free, opened once his affection reaches the
 // stage's level and no rupture stands (SH/arcs.ts routeStatus), planned on the player's tap (POST
 // /runs/:run/routes/:li/next). Its plan has 4–6 nodes, him in every one, and its gate as the last node; the gate
 // reveals every secret due at that stage (his stage-4 secret at stage 4), a stage-5 chapter holds one confrontation
 // before the gate (whose beat ends on a big choice), and at most one confrontation is allowed otherwise, never as the
-// gate, and none once the last two climaxes were both confrontations (0.51.0: the streak counts main and route
+// gate, and none once the last two climaxes were both confrontations (the streak counts main and route
 // chapters together, S/story/chapters.ts requiredClimax; a stage-5 chapter keeps its own). The planner is told only
 // that the chapter MAY move him; the gate's read moves the stage (S/state/stages.ts).
 // A repair chapter `repair-<li>-<n>` is offered while a rupture stands (POST /runs/:run/repairs/:li): 2–3 nodes of beats
@@ -17,9 +15,9 @@
 // chapter: S/state/rewards.ts) and have no Foil.
 // #2615: each plan chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts), by his stage's
 // arc seed or the grievance, and how the previous chapter ended, among the chapters he led (#2304: main chapters he led,
-// his route and repair chapters) and (the maintainer's, 2026-12-03) his own Character Stories, never another love
-// interest's, and saves them (`recalled`), so each of its scenes sends exactly those. #2676 (the maintainer's,
-// 2026-12-08): once the plan names its places, one the story has been to chooses them again, and that list is saved
+// his route and repair chapters) and his own Character Stories, never another love
+// interest's, and saves them (`recalled`), so each of its scenes sends exactly those. #2676: once the plan names its
+// places, one the story has been to chooses them again, and that list is saved
 // when it differs (S/story/canon.ts recallAtPlaces).
 import type {
   ArcStageKey,
@@ -37,8 +35,9 @@ import {
   routeStatus,
   stageRow,
 } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
+import { sexHandoff } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import { generateJson, readOrGenerate, resolveConnectionId } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { notFound, locked, conflict } from "../http.js";
 import { chapterId, mainChapterNumber, runDocTarget, stateId } from "../ids.js";
 import { defaultLiState, normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
@@ -60,14 +59,11 @@ import {
 import { repairPlanMessages, routePlanMessages } from "../prompts.js";
 import { ChapterPlanSchema, type ChapterPlanReply } from "./replies.js";
 
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
-
 /** #2458: the name of the friend who talked to `li` for her (his rupture's `helper`), or "". */
 const helperName = (run: RunDocuments, li: LiId) => {
   const helper = run.state.lis[li]?.rupture?.helper;
   return helper ? (run.friends?.find((friend) => friend.id === helper)?.name ?? "") : "";
 };
-const locked = (message: string) => new OtomeForgeError(409, message, "locked");
 
 /** The newest main chapter number the state has finished (route and repair conflicts are dated by it), or 0. */
 function latestMain(state: RunState): number {
@@ -111,7 +107,7 @@ function planArc(
 
 /**
  * P10's reply as a route chapter toward `stage`, or the first rule it breaks. The gate is the last node; it reveals
- * every secret of his due at that stage. 0.51.0: while `context.climax` is `closer` (the last two climaxes were both
+ * every secret of his due at that stage. While `context.climax` is `closer` (the last two climaxes were both
  * confrontations) it holds no confrontation, unless its stage asks for one.
  */
 export function normalizeRoutePlan(
@@ -172,9 +168,9 @@ export function normalizeRepairPlan(
   };
 }
 
-// ── Planning ──
+// Planning
 
-/** The chapter's scenes read the story context its plan caches only on the same connection (#2091, 0.20.2). */
+/** The chapter's scenes read the story context its plan caches only on the same connection (#2091). */
 const sharesScenesCache = (world: RunDocuments["world"]) =>
   resolveConnectionId(world, "structured") === resolveConnectionId(world, "narration");
 
@@ -186,7 +182,7 @@ function castOf(run: RunDocuments): Unit[] {
 async function readyRun(deps: ChapterDeps, runId: string, li: LiId) {
   const run = await readRun(deps.store, runId);
   if (!run) throw notFound("Otome Hearth story");
-  if (run.world.forge.phase !== "ready") throw new OtomeForgeError(409, "The world is still being forged.", "conflict");
+  if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
   const units = castOf(run);
   const unit = units.find((item) => item.id === li);
   if (!unit) throw notFound("love interest");
@@ -244,7 +240,7 @@ export async function planRouteChapter(
       job: "structured",
       cast: [li],
       continues: li,
-      // 0.20.2: the story context the route chapter's scenes cache, so the first reads what this plan wrote.
+      // The story context the route chapter's scenes cache, so the first reads what this plan wrote.
       cached: { li },
       // The last Character Story, whoever's it is, as the route chapter's scenes are given it (#2126).
       lastStory: true,
@@ -257,7 +253,7 @@ export async function planRouteChapter(
       debugMode,
     };
     const memory = await recallText(deps, runId, recallOptions);
-    // 0.51.0: the streak a main chapter keeps (requiredClimax), which route chapters now count toward and keep too.
+    // The streak a main chapter keeps (requiredClimax), which route chapters now count toward and keep too.
     const climax = requiredClimax(await climaxChapters(deps.store, runId));
     const context = {
       units,
@@ -267,6 +263,7 @@ export async function planRouteChapter(
       li,
       stage: next.stage,
       secrets: unit.bible?.secrets ?? [],
+      sex: sexHandoff(run.world),
       ...(climax ? { climax } : {}),
     };
     const { value, connectionId } = await generateJson(deps, {
@@ -342,26 +339,26 @@ export async function planRepairChapter(
 ): Promise<Chapter> {
   const { run, units, unit } = await readyRun(deps, runId, li);
   const rupture = run.state.lis[li]?.rupture;
-  if (!rupture) throw new OtomeForgeError(409, `Nothing stands between you and ${unit.name} to repair.`, "conflict");
+  if (!rupture) throw conflict(`Nothing stands between you and ${unit.name} to repair.`);
   const offer = repairOffers(await repairChapters(deps, runId), run.state, [li])[0]!;
   const read = () => deps.store.readDoc(chapterId(runId, offer.key), normalizeChapter);
   const stored = await read();
   if (stored) return stored;
-  if (needsSpace(run.state.lis[li])) throw new OtomeForgeError(409, `${unit.name} needs space first.`, "locked");
+  if (needsSpace(run.state.lis[li])) throw locked(`${unit.name} needs space first.`);
   return readOrGenerate(runId, read, async () => {
     signal?.throwIfAborted();
     const state = (await deps.store.readDoc(stateId(runId), normalizeState)) ?? run.state;
     const now = state.lis[li]?.rupture;
     if (!now || now.grievanceId !== rupture.grievanceId) {
-      throw new OtomeForgeError(409, `The rupture with ${unit.name} changed. Open the story again.`, "conflict");
+      throw conflict(`The rupture with ${unit.name} changed. Open the story again.`);
     }
     const grievance = state.lis[li]?.grievances.find((item) => item.id === rupture.grievanceId);
-    if (!grievance) throw new OtomeForgeError(409, "That rupture has no grievance to repair.", "conflict");
+    if (!grievance) throw conflict("That rupture has no grievance to repair.");
     const recallOptions: RecallTextOptions = {
       job: "structured",
       cast: [li],
       continues: li,
-      // 0.20.2: the story context the repair chapter's scenes cache, so the first reads what this plan wrote.
+      // The story context the repair chapter's scenes cache, so the first reads what this plan wrote.
       cached: { li },
       // The last Character Story, whoever's it is, as the repair chapter's scenes are given it (#2126).
       lastStory: true,
@@ -381,6 +378,7 @@ export async function planRepairChapter(
       li,
       grievance: grievance.id,
       key: offer.key,
+      sex: sexHandoff(run.world),
     };
     const { value, connectionId } = await generateJson(deps, {
       runId,

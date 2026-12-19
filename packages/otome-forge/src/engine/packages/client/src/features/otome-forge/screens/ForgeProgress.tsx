@@ -1,11 +1,10 @@
-// ──────────────────────────────────────────────
-// Otome Forge: forging a world. The steps (world plan, one bible per love interest, then the cast's looks), Retry for
+// Otome Hearth: forging a world. The steps (world plan, one bible per love interest, then the cast's looks), Retry for
 // a step that failed (never retried by itself) with the reason it failed, and "Paint the cast (N images)": looks are
 // paid, so they wait for the player's tap. With "Review image prompts before sending" on, every paint (Retry too) shows
 // its prompt first, so painting is offered once the world is ready and each look exists. Once the world is ready, the
 // cast is shown with their bibles behind a spoiler gate; #2475: her friends follow the love interests, marked as
 // friends, with their appearance, card and bible (never a love interest's intimacy fill).
-// 0.47.1: Repaint, Repaint expressions and a reviewed paint answer once their paint has started, and it goes on in the
+// Repaint, Repaint expressions and a reviewed paint answer once their paint has started, and it goes on in the
 // background whether the player stays or leaves. The run view says what paints (a running paint step, a pending look,
 // `facesPaint`), and is polled while anything does (useRun); a paint that failed shows on its step with Retry, and
 // faces that did not land beside Repaint expressions, which paints them again. A look's Repaint stays in place, saying
@@ -15,9 +14,11 @@
 // like any text step). Your cast starts with the protagonist's own card: their picture with Upload a picture, their
 // look's Repaint (or Retry) as its step has it, and their bible, which has no spoiler gate; a story without one shows
 // Create your bible there instead.
-// #2677 (the maintainer's, 2026-12-08): the Wardrobe repaints the same looks through the same art route, so a look's
+// #2677: the Wardrobe repaints the same looks through the same art route, so a look's
 // Repaint here reads the Wardrobe (and the other screens that show the look) again, as the Wardrobe's reads the cast.
-// ──────────────────────────────────────────────
+// #2925: Export Bibles saves the love interests' bibles and the protagonist's, with their portraits, in one file a new
+// story's setup can import (SH/bible-file.ts). Nothing else of the story goes into it. It sits at the end of Your
+// cast, under the friends, and saves each friend's bible and portrait too (setup never imports them).
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
@@ -26,6 +27,7 @@ import {
   BookUser,
   Check,
   CircleAlert,
+  Download,
   Gem,
   Heart,
   Hourglass,
@@ -35,7 +37,7 @@ import {
   Sparkles,
   type LucideIcon,
 } from "lucide-react";
-import { useOtomeApi } from "../api";
+import { otomeErrorCode, useOtomeApi } from "../api";
 import { Avatar, playerPortraitUrl } from "../components/Avatar";
 import { CostHint } from "../components/CostHint";
 import { PictureButton } from "../components/PictureButton";
@@ -43,8 +45,11 @@ import { PromptReviewDialog, type ImagePrompt } from "../components/PromptReview
 import { invalidateCollection } from "../hooks/use-items";
 import { bibleQueryKey, patchCastMember, patchRun, runQueryKey, useRun } from "../hooks/use-run";
 import { accentOf } from "../lib/accent";
+import { imageDownloads, saveFileToDevice } from "../lib/image-download";
+import { pictureDataUrl } from "../lib/picture-upload";
 import { useOtomeProps } from "../props";
 import type {
+  Bible,
   ForgeStatus,
   ForgeStep,
   ForgeStepState,
@@ -54,10 +59,12 @@ import type {
   RunLiView,
   RunView,
 } from "../shared/api-types";
+import { bibleFileName, makeBibleFile } from "../shared/bible-file";
 import { intimacyOpen } from "../shared/content";
 import { isEngineArt } from "../shared/engine-art";
 import { PLAYER_BIBLE_STEP, forgePrerequisite } from "../shared/forge";
 import { FACES, type Face } from "../shared/faces";
+import type { FriendBible } from "../shared/friends";
 import { PlayerBibleEmpty } from "./CreatePlayerBible";
 import { TextField } from "./setup/parts";
 import { SaveBar } from "./settings/ContentSettings";
@@ -77,7 +84,7 @@ interface ExpressionReview {
 }
 
 /**
- * 0.47.1: the prompts the player last reviewed and sent, by `${runKey} ${step id}` for a look and `${runKey} ${li}` for
+ * The prompts the player last reviewed and sent, by `${runKey} ${step id}` for a look and `${runKey} ${li}` for
  * a set of faces (with the look it was for), kept while they leave the page. A paint that then fails in the background
  * opens its review with them, not the defaults; a review of one that did not fail, or a paint sent without review,
  * lets them go.
@@ -464,7 +471,7 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
           const expressionLi = view.world.images.expressions
             ? people.find((li) => `paint:${li.id}` === step.id && (li.worn || li.portrait))
             : undefined;
-          // 0.47.1: its new faces paint in the background, or did not land.
+          // Its new faces paint in the background, or did not land.
           const faces = expressionLi?.facesPaint;
           const facesPainting = faces?.state === "pending";
           const lookPainting = lookPaintingOf(step);
@@ -657,7 +664,7 @@ function CastList({
   const card = (person: RunCastMember, li?: RunLiView) => {
     const accent = accentOf(person);
     const pronouns = `${person.pronouns.subject}/${person.pronouns.object}`;
-    // 0.47.1: their look or faces paint in the background; the new picture shows here once it lands.
+    // Their look or faces paint in the background; the new picture shows here once it lands.
     const painting =
       steps.some((step) => step.id === `paint:${person.id}` && step.state === "running") ||
       person.art?.state === "pending" ||
@@ -713,7 +720,119 @@ function CastList({
           </ul>
         </>
       ) : null}
+      <ExportBibles view={view} />
     </section>
+  );
+}
+
+/** #2925: a Bibles file made for Export Bibles, and what its status line says once it is saved. */
+interface MadeFile {
+  file: File;
+  done: string;
+}
+
+/** #2925: Export Bibles, at the end of Your cast: one file with every bible in it and each portrait that could be read. */
+function ExportBibles({ view }: { view: RunView }) {
+  const { t } = useTranslation();
+  const otome = useOtomeApi();
+  // On an iPhone the share sheet opens only inside a tap, so one tap makes the file and the next one saves it.
+  const ios = imageDownloads()?.shouldUseIosImageShare() ?? false;
+  const [busy, setBusy] = useState(false);
+  const [made, setMade] = useState<MadeFile | null>(null);
+  const [status, setStatus] = useState<{ error: boolean; text: string } | null>(null);
+  const { runKey } = view;
+
+  const failed = (error: unknown) => {
+    console.warn("Otome Hearth could not export the bibles", error);
+    setStatus({ error: true, text: t("ui.otomeForge.setup.exportBiblesFailed") });
+  };
+
+  const make = async (): Promise<MadeFile> => {
+    const run = `/runs/${encodeURIComponent(runKey)}`;
+    const { file, missing } = await makeBibleFile(view, {
+      liBible: async (id) =>
+        (await otome.get<{ bible: Bible | null }>(`${run}/lis/${encodeURIComponent(id)}/bible`, { spoilers: 1 })).bible,
+      // A friend whose bible is not written (or no longer readable) is a 404: they are left out, not a failure.
+      friendBible: async (id) => {
+        try {
+          const path = `${run}/friends/${encodeURIComponent(id)}/bible`;
+          return (await otome.get<{ bible: FriendBible }>(path, { spoilers: 1 })).bible;
+        } catch (error) {
+          if (otomeErrorCode(error) === "not-found") return null;
+          throw error;
+        }
+      },
+      dataUrl: pictureDataUrl,
+    });
+    const count = file.lis.length + (file.friends?.length ?? 0) + (file.player ? 1 : 0);
+    return {
+      file: new File([JSON.stringify(file)], bibleFileName(file.title ?? ""), { type: "application/json" }),
+      done: missing
+        ? t("ui.otomeForge.setup.exportBiblesNoPortraits", { count, missing })
+        : t("ui.otomeForge.setup.exportBiblesDone", { count }),
+    };
+  };
+
+  /** Saves a made file. Its save starts before any await, so on an iPhone the tap still opens the share sheet. */
+  const save = async (ready: MadeFile) => {
+    const saving = saveFileToDevice(ready.file);
+    setBusy(true);
+    try {
+      await saving;
+      setStatus({ error: false, text: ready.done });
+    } catch (error) {
+      failed(error);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const tap = async () => {
+    if (busy) return;
+    if (made) {
+      setMade(null);
+      await save(made);
+      return;
+    }
+    setBusy(true);
+    setStatus(null);
+    try {
+      const ready = await make();
+      if (!ios) {
+        await save(ready);
+        return;
+      }
+      setMade(ready);
+      setStatus({ error: false, text: t("ui.otomeForge.setup.exportBiblesReady") });
+    } catch (error) {
+      failed(error);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <div className="of-inline-actions">
+        <button
+          type="button"
+          className="of-button of-button--quiet of-button--small of-glass"
+          aria-disabled={busy}
+          onClick={() => void tap()}
+        >
+          <Download className={busy ? "of-pulse" : undefined} size={15} strokeWidth={2} aria-hidden="true" />
+          {busy
+            ? t("ui.otomeForge.setup.exportBiblesBusy")
+            : made
+              ? t("ui.otomeForge.setup.exportBiblesSave")
+              : t("ui.otomeForge.setup.exportBibles")}
+        </button>
+      </div>
+      <p className="of-hint">{t("ui.otomeForge.setup.exportBiblesHint")}</p>
+      <div className="of-live" role="status" aria-live="polite">
+        {status ? <p className={status.error ? "of-notice of-notice--error" : "of-hint"}>{status.text}</p> : null}
+      </div>
+    </>
   );
 }
 

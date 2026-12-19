@@ -1,39 +1,57 @@
 # Quartermaster changelog
 
-## 0.1.41 — 2026-12-07
-- No changes you will notice in a chat: this version is rebuilt on the latest staging catalog.
-
-## 0.1.40 — 2026-11-17
-- Item and outfit pictures paint in the Android app here too: this version carries the 0.1.34
-  fix that sends the app's local secret with Quartermaster's requests to the Engine.
-
-## 0.1.39 — 2026-11-14
-- New **Image style** picker in Settings → Image Generation: choose one of your Engine's image
-  style presets and it is applied to item and outfit pictures. Needs Engine 2.5.2 or later.
-- New **Rewrite with AI** buttons when you review a picture prompt: Prose for image models that
-  read sentences, Tags for tag-trained ones. You can edit or undo the result.
-
-## 0.1.38 — 2026-11-14
-- Build Wardrobe no longer loses its result if you close the dock while it is working. The review
-  opens by itself when it is ready, or the next time you open the dock.
+## 0.3.1 — 2026-12-18
+- New **Image style** picker in Settings → Image Generation: your Engine's image style presets,
+  applied to item and outfit pictures.
+- New **Rewrite with AI** buttons on a picture prompt: Prose or Tags, with undo.
+- Build Wardrobe keeps its result if you close the dock while it works; the review opens by itself.
 - Only one outfit shows as equipped when several share the same items.
-- Item and outfit names sit on their own row under the buttons, so long names are readable. Hover,
-  click or tap a name to see all of it.
-
-## 0.1.37 — 2026-11-14
-- No changes you'll notice in a chat. A package that uses Quartermaster can now set its own
-  picture prompts, add several items at once, and give the dock its own title and colors.
-
-## 0.1.36 — 2026-11-14
-- No changes you'll notice in a chat. A package can now link a chat it starts (a scene from a
-  game's world) to that world's sheet, so the scene uses the same inventory.
-
-## 0.1.35 — 2026-11-14
-- No changes you'll notice in a chat. Other packages can now keep their own Quartermaster sheets
-  (for example one per world in a game), separate from your chats' sheets, open Quartermaster on
-  them, read what is worn, and run the tracker themselves.
+- Item and outfit names sit on their own row, so long names are readable.
+- Other packages can keep their own Quartermaster sheets (say one per game world), open the dock
+  on them, read what is worn, run the tracker, and link a chat they start to a world's sheet. A
+  chat nobody links works exactly as before.
 - Safer handling of the ids in Quartermaster's addresses.
 
+## 0.3.0 — 2026-12-18 [quiet]
+- With "replace persona's real avatar on equip" on, Marinara now saves the copy of the outfit
+  portrait that becomes the persona's avatar, and removes it again. Quartermaster no longer writes into
+  Marinara's avatars folder itself, and the setting works as before.
+- A chat's copy from before this update stays in data/avatars/npc, because Marinara removes only
+  the copies it saved for Quartermaster.
+- Needs a Marinara release after 2.5.3 (Capability API 1.867). Older versions of Marinara keep
+  the Quartermaster they have.
+
+## 0.2.0 — 2026-12-17
+- Item images and outfit portraits move to Quartermaster's own folder in Marinara's data folder,
+  `data/package-data/quartermaster`. The first start after the update copies them there from
+  `data/gallery/quartermaster`, checks every copy, and leaves the old folder as it was.
+- If that copy fails, 0.2.0 doesn't start and the old folder stays as it was. Marinara then goes
+  back to the Quartermaster you had, or shows the reason in **Agent Organizer**. If the reason
+  names a file, rename or move that file before you try again.
+- Image packs now go in `data/package-data/quartermaster/items`. Quartermaster no longer reads
+  `data/gallery/quartermaster`, which stays as it was.
+- Needs a Marinara release after 2.5.3. Older versions of Marinara keep Quartermaster 0.1.38.
+
+## 0.1.38 — 2026-12-16
+- On Marinara 2.5.1 and later, Quartermaster's dialogs open in Marinara's own dialog: the item and
+  outfit editors, Save Current Outfit, Add Item, Build Wardrobe, the image dialog and the Pending
+  Item Changes popup. Escape closes only the dialog on top. On a phone they open as a sheet on
+  Marinara 2.5.3 and later, and as a panel in the middle of the screen on 2.5.1 and 2.5.2.
+- Older versions of Marinara keep Quartermaster's own dialogs.
+
+## 0.1.37 — 2026-12-16
+- On Marinara 2.5.3 and later, Quartermaster's dropdowns and checkboxes are Marinara's own. A
+  dropdown opens Marinara's picker, which is a sheet on a phone.
+- On Marinara 2.5.1 and later, Delete, removing an outfit portrait, Import… and Restore Inventory
+  ask in Marinara's confirm dialog.
+- Older versions of Marinara keep the browser's controls.
+
+## 0.1.36 — 2026-12-15
+- No changes you'll notice: the server makes ids with the web-standard crypto API instead of
+  Node's, and two code comments were corrected.
+
+## 0.1.35 — 2026-12-15
+- No changes you'll notice: code comments were tidied and unused code was removed.
 ## 0.1.34 — 2026-11-17
 - Item and outfit pictures paint when Marinara was installed with its Android app. The Engine
   there refused Quartermaster's requests with "401: Android local authentication required"; they

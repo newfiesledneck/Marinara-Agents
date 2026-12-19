@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: costumes (#2583): the Shop's four costumes and everyone's Underwear, their ids, price and wire shapes
-// ──────────────────────────────────────────────
 // Pure TypeScript shared by both bundles. A costume is a look item no banner writes (SH/wish.ts Item), one per costume
 // and person, with the id `costume-<costume>-<owner>`: the owner is a love interest's id, or `me` for the protagonist.
 // - The Shop sells the maid costume, the latex bunny suit, the swimsuit and, under NSFW Heat only, the kink suit
@@ -22,7 +20,7 @@ export type CostumeId = (typeof COSTUME_IDS)[number];
 export const SHOP_COSTUME_IDS = ["maid", "bunny", "swimsuit", "kink"] as const;
 export type ShopCostumeId = (typeof SHOP_COSTUME_IDS)[number];
 
-/** Starlight per costume, for one person (the maintainer's, 2026-12-02). */
+/** Starlight per costume, for one person. */
 export const COSTUME_COST = 1000;
 
 /** The affection level at which a love interest's Underwear is given. */
@@ -31,10 +29,6 @@ export const UNDERWEAR_LEVEL = 5;
 /** Whose costume it is: a love interest's id, or the protagonist. */
 export const COSTUME_ME = "me";
 export type CostumeOwner = typeof COSTUME_ME | LiId;
-
-export function isCostumeId(value: unknown): value is CostumeId {
-  return typeof value === "string" && (COSTUME_IDS as readonly string[]).includes(value);
-}
 
 export function isShopCostumeId(value: unknown): value is ShopCostumeId {
   return typeof value === "string" && (SHOP_COSTUME_IDS as readonly string[]).includes(value);
@@ -87,7 +81,7 @@ export const COSTUME_PROMPT_NAMES: Readonly<Record<Exclude<CostumeId, "kink">, s
   underwear: "a set of underwear",
 };
 
-// ── Wire shapes ──
+// Wire shapes
 
 /** One person a costume can be bought for. */
 export interface ShopCostumePerson {

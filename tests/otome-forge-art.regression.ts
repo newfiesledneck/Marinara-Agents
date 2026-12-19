@@ -1,4 +1,4 @@
-// Otome Forge M2b: painted places and story CGs (S/art/{places,cg}.ts, S/routes/art.ts). Paints run against a fake
+// Otome Hearth: painted places and story CGs (S/art/{places,cg}.ts, S/routes/art.ts). Paints run against a fake
 // image client that counts paid calls; the CG's loopback request is checked against the real client.
 import assert from "node:assert/strict";
 import { FACES } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/faces.ts";
@@ -12,7 +12,11 @@ import {
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/wardrobe.ts";
 import test from "node:test";
 import { inflateSync } from "node:zlib";
-import { queueScenePaints } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cg.ts";
+import {
+  paintCgNow,
+  queueScenePaints,
+  writeTapPrompt,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cg.ts";
 import { createCutoutClient } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cutout.ts";
 import { createOtomeArt } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/expressions.ts";
 import {
@@ -61,7 +65,10 @@ import {
   normalizeChapter,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/story.ts";
 import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
-import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
+import {
+  PLACES_MAX,
+  normalizeWorld,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import {
   KEY,
   PNG,
@@ -75,10 +82,27 @@ import {
   until,
   type PaidCall,
 } from "./fixtures/otome-forge-art.ts";
-import { normalizeBeatBody } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/beats.ts";
+import {
+  normalizeBeatBody,
+  serveBeat,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/beats.ts";
 import { runForeground } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/generation.ts";
-import { KAI, MIR, SOL, beatReply, bible, json, storyRoutes } from "./fixtures/otome-forge-story.ts";
-import { cgWriterCalls } from "./fixtures/otome-forge-fakes.ts";
+import {
+  KAI,
+  KAVEH,
+  MIR,
+  SOL,
+  at,
+  beatReply,
+  bible,
+  json,
+  seedFriend,
+  storyRoutes,
+} from "./fixtures/otome-forge-story.ts";
+import { AGE_WORDS, cgWriterCalls } from "./fixtures/otome-forge-fakes.ts";
+import { paintKeepsake } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/date-night.ts";
+import { takePhoto } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/photo-shoot.ts";
+import { paintMemento } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/hangout-memento.ts";
 
 const CG_AT = "2026-10-28T10:00:00.000Z";
 const CG = { at: 1, brief: "Rain on the lamp room glass; she catches his sleeve.", cast: ["Kai", "Ines"] };
@@ -111,8 +135,11 @@ test("a place is painted once, from its English tags with no people, and a known
   assert.match(request.prompt, /lighthouse interior, great lens, no humans/);
   assert.match(request.prompt, /scenery/);
   assert.match(request.prompt, /safe for work/);
+  // #2739: an SFW place draws nobody, so it is not told "fully clothed" or "adults only", and no negative names an age.
+  assert.doesNotMatch(request.prompt, /fully clothed|adults only/);
   assert.match(request.negativePrompt, /people, person, humans/);
-  assert.match(request.negativePrompt, /child, childlike/);
+  assert.match(request.negativePrompt, /nudity, nsfw, sexual content, lingerie/);
+  assert.doesNotMatch(request.negativePrompt, AGE_WORDS);
   assert.equal(request.referenceImages, undefined, "a place has no references");
   assert.equal(request.debugMode, true);
 
@@ -274,8 +301,8 @@ test(
 );
 
 test("a scene written ahead paints its CG as soon as it is written, so it is ready when the reader gets there", async (context) => {
-  // The maintainer's, 2026-11-03: the key image should be waiting when its moment comes, as before 0.6.27. An Ease off
-  // that drops the scene written ahead lets its CG go, and the scene written again paints its own.
+  // The key image should be waiting when its moment comes, as it used to be. An Ease off that drops the scene written
+  // ahead lets its CG go, and the scene written again paints its own.
   for (const easeOff of [false, true]) {
     const runKey = easeOff ? "r-cgahead-bbbbbb" : "r-cgahead-aaaaaa";
     const t = await artWorld({
@@ -337,6 +364,85 @@ test("genuinely different numbered rooms keep separate backgrounds even with ide
   }
   assert.equal(t.paid.length, 2);
   assert.deepEqual(Object.keys((await t.world()).places), ["room-4", "room-5"]);
+});
+
+test("a place first named when the world is full makes room for itself, so Paint never answers 404", async () => {
+  const t = await sceneWorld("r-bglimit-aaaaaa");
+  // A long story that has been to as many places as the world may hold: the oldest (recorded first) are unpainted.
+  const many = Object.fromEntries(
+    Array.from({ length: PLACES_MAX }, (_, i) => [
+      placeKey(`Old ${i}`),
+      { name: `Old ${i}`, tags: "somewhere, no humans" },
+    ]),
+  );
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    places: many,
+  }));
+  const written = await t.write(0, { places: [{ name: "New Pier", tags: "harbour, no humans" }], cg: undefined });
+  const places = (await t.world()).places;
+  assert.equal(Object.keys(places).length, PLACES_MAX, "the world stays bounded");
+  assert.ok(Object.hasOwn(places, placeKey("New Pier")), "the place this scene names is recorded");
+  assert.ok(!Object.hasOwn(places, placeKey("Old 0")), "the oldest place it does not name made room");
+  assert.ok(Object.hasOwn(places, placeKey("Old 1")));
+  assert.equal(places[placeKey("New Pier")]?.art?.state, "ready", "and it paints as any new place");
+  assert.equal(t.paid.length, 1);
+  const tap = await t.call("POST", "/runs/:run/art/place", { place: "New Pier" });
+  assert.equal(tap.status, 200, JSON.stringify(tap.body));
+  assert.equal(tap.body.place.name, "New Pier");
+  assert.equal(written.places[0]?.name, "New Pier");
+});
+
+test("a served scene records a place the story no longer holds, so Paint works again", async () => {
+  const t = await sceneWorld("r-bgrepair-aaaaaa", {
+    runKey: "r-bgrepair-aaaaaa",
+    images: { expressions: false, ask: true },
+  });
+  await saveBeat(t.store, t.runId, beat(0, { cg: undefined }));
+  // The chapter is finished: reading it again used to prepare nothing, so a lost place stayed lost.
+  await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+    ...state,
+    chapters: { ...state.chapters, [KEY]: { beatsRead: 3, completed: "2026-10-28T10:00:00.000Z", applied: [] } },
+  }));
+  assert.equal(Object.keys((await t.world()).places).length, 0);
+  const art = createOtomeArt(t.deps);
+  try {
+    await serveBeat({ ...t.deps, art }, t.runId, KEY, 0, { debugMode: false });
+  } finally {
+    art.dispose();
+  }
+  const place = (await t.world()).places[placeKey("The Lamp Room")];
+  assert.equal(place?.art?.state, "waiting-consent", "recorded by the served scene, waiting for its tap");
+  assert.equal(t.paid.length, 0, "serving a scene already read pays for nothing");
+  const tap = await t.call("POST", "/runs/:run/art/place", { place: "The Lamp Room" });
+  assert.equal(tap.status, 200, JSON.stringify(tap.body));
+  assert.equal(tap.body.place.art.state, "ready");
+  assert.equal(t.paid.length, 1);
+});
+
+test("an ended story records a lost place without painting it, and its Paint still works", async () => {
+  const t = await sceneWorld("r-bgendrepair-aaaaaa", {
+    runKey: "r-bgendrepair-aaaaaa",
+    images: { expressions: false },
+  });
+  await saveBeat(t.store, t.runId, beat(0, { cg: undefined }));
+  await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+    ...state,
+    ended: { at: "2026-10-28T10:00:00.000Z" },
+  }));
+  const art = createOtomeArt(t.deps);
+  try {
+    await serveBeat({ ...t.deps, art }, t.runId, KEY, 0, { debugMode: false });
+  } finally {
+    art.dispose();
+  }
+  const place = (await t.world()).places[placeKey("The Lamp Room")];
+  assert.ok(place, "recorded by the served scene");
+  assert.equal(place.art, undefined, "an ended story paints nothing new by itself");
+  assert.equal(t.paid.length, 0);
+  const tap = await t.call("POST", "/runs/:run/art/place", { place: "The Lamp Room" });
+  assert.equal(tap.status, 200, JSON.stringify(tap.body));
+  assert.equal(tap.body.place.art.state, "ready");
 });
 
 test("registration-only preparation preserves consent and failed records; disposal stops queued payment", async () => {
@@ -401,7 +507,7 @@ test("Ask before painting holds every scene paint until its tap, and a tap never
   assert.deepEqual(second.body.art, first.body.art);
   assert.equal(t.paid.length, 1);
   assert.equal(t.paid[0]!.method, "generateBannerArt");
-  // 0.24.0: tapping a ready CG again repaints it (one more image), and the picture it painted over is deleted.
+  // Tapping a ready CG again repaints it (one more image), and the picture it painted over is deleted.
   const repainted = await t.call("POST", "/runs/:run/art/cg", { key: KEY, i: 1 });
   assert.equal(repainted.body.art.state, "ready");
   assert.notEqual(repainted.body.art.ref, first.body.art.ref);
@@ -419,7 +525,7 @@ test("Ask before painting holds every scene paint until its tap, and a tap never
   assert.equal(t.paid.length, 4);
   assert.deepEqual(t.deleted, ["img1", "img3"]);
 
-  // 0.50.0: the review of a painted key image (a Repaint's) writes its new prompt from the scene, and the reviewed
+  // The review of a painted key image (a Repaint's) writes its new prompt from the scene, and the reviewed
   // Repaint paints that one without writing it again.
   const writes = cgWriterCalls(t.calls).length;
   const prompt = await t.call("POST", "/runs/:run/art/cg/prompt", { key: KEY, i: 1 });
@@ -481,7 +587,7 @@ test("#2509: a scene's key image dresses each of them in the look the scene puts
     prompt: string;
     units?: Array<{ avatarPath?: string; who?: string }>;
   };
-  // His reference is the scene's look, cut out, and the prompt's writer dresses him in it (0.50.0).
+  // His reference is the scene's look, cut out, and the prompt's writer dresses him in it.
   assert.equal(request.units?.find((unit) => unit.who === "Kai")?.avatarPath, `${scene.url}.cut.png`);
   const writer = cgWriterCalls(t.calls).at(-1)!;
   assert.match(writer.user, /^Kai: [^\n]*SCENE-SUIT: black three-piece suit$/m);
@@ -543,8 +649,8 @@ test("a CG unlocks only once it is ready and shown, exactly once", async () => {
 });
 
 test("a picture kept through a failed repaint is the one unlocked: the Album takes what was on screen", async () => {
-  // 0.24.0 (Dottore, #2255): a repaint keeps the old picture on screen while it paints, and keeps it if it fails, so the
-  // picture the reader saw is the one that enters the Album — not a 409 because the record's state moved on.
+  // #2255: a repaint keeps the old picture on screen while it paints, and keeps it if it fails, so the picture the
+  // reader saw is the one that enters the Album — not a 409 because the record's state moved on.
   const t = await sceneWorld("r-m2bart09-iiiiii");
   await t.write(1, { cg: CG });
   const stored = (await readStoredBeat(t.store, t.runId, 1))!;
@@ -576,9 +682,9 @@ test("a picture kept through a failed repaint is the one unlocked: the Album tak
 });
 
 test("a repaint that saves while its key image unlocks leaves the Album on the picture the record shows", async () => {
-  // 0.24.0 (Dottore, #2255): the unlock reads the beat, then writes the Album some awaits later. A repaint saving in
-  // that gap moves an entry that does not exist yet and releases the picture the unlock is about to file, so the entry
-  // is read back and followed to the record's picture.
+  // #2255: the unlock reads the beat, then writes the Album some awaits later. A repaint saving in that gap moves an
+  // entry that does not exist yet and releases the picture the unlock is about to file, so the entry is read back and
+  // followed to the record's picture.
   const t = await sceneWorld("r-m2bart11-kkkkkk");
   await t.write(1, { cg: CG });
   const stored = (await readStoredBeat(t.store, t.runId, 1))!;
@@ -747,24 +853,24 @@ test("a CG's loopback request carries the override and at most four references, 
   assert.equal(body.debugMode, true);
   assert.deepEqual([body.width, body.height], [768, 1344]);
   const { prompt, negativePrompt } = body.promptOverrides[0];
-  // 0.50.0: the prompt opens with what the writer wrote from the scene, which drew each person from their look.
+  // The prompt opens with what the writer wrote from the scene, which drew each person from their look.
   assert.match(prompt, /^The moment: /);
   const writer = cgWriterCalls(t.calls).at(-1)!;
   assert.match(writer.user, /^Kai: tall man, grey eyes; keeper's coat$/m);
   assert.doesNotMatch(writer.user.split("THE SCENE")[0]!, /Ines|Harbour Master/, "three people at most");
   assert.doesNotMatch(prompt, /Ines|Harbour Master/, "three people at most");
-  // Which picture is whose, and how many people to draw, so nobody is drawn twice or merged (2026-11-03). Kai and
-  // Mireille have no outfit picture, so their card avatars give their faces; Sol's painted look dresses him (0.36.5).
+  // Which picture is whose, and how many people to draw, so nobody is drawn twice or merged. Kai and Mireille have no
+  // outfit picture, so their card avatars give their faces; Sol's painted look dresses him.
   assert.match(
     prompt,
     /Reference images, in order: Kai; Mireille; Sol\. Use them only for each person's face, hair and build, and for the clothing of Sol, never for the pose, framing or background\./,
   );
-  // 0.36.5: the count, with no limbs or fingers counted (they pulled legs into waist-up shots); the negative names them.
+  // The count, with no limbs or fingers counted (they pulled legs into waist-up shots); the negative names them.
   assert.match(prompt, /Draw exactly three people, each appearing once\./);
   assert.doesNotMatch(prompt, /two arms|five fingers/);
   assert.match(negativePrompt, /bad anatomy, deformed body, merged bodies, fused limbs, extra limbs/);
   assert.doesNotMatch(negativePrompt, /extra people/);
-  assert.match(negativePrompt, /child, childlike/);
+  assert.doesNotMatch(negativePrompt, AGE_WORDS);
 });
 
 test("a paint waiting in the lane is built when its turn comes: a rating changed meanwhile is the one it uses", async () => {
@@ -788,13 +894,11 @@ test("a paint waiting in the lane is built when its turn comes: a rating changed
   await Promise.all([cgTap, placeTap]);
   const place = t.paid.find((call) => call.method === "generateImage")!;
   // The place was built at its turn, under Suggestive: above SFW a place is scenery only, with no rating or person
-  // tags, and keeps the people, adult, nudity and explicit-act exclusions. (The CG was built at SFW, before the change.)
+  // tags, and keeps the people, nudity and explicit-act exclusions. (The CG was built at SFW, before the change.)
   assert.match(place.request.prompt, /no humans/);
   assert.doesNotMatch(place.request.prompt, /safe for work|suggestive|adults only/);
-  assert.match(
-    place.request.negativePrompt,
-    /people, person, humans.*child, childlike.*nudity, explicit sexual activity/,
-  );
+  assert.match(place.request.negativePrompt, /people, person, humans.*nudity, explicit sexual activity/);
+  assert.doesNotMatch(place.request.negativePrompt, AGE_WORDS);
 });
 
 test("a tap that lands while another pass holds the place but paints nothing still paints it, once", async () => {
@@ -973,6 +1077,9 @@ test("Settings → Images lists the Engine's image style profiles, and the one p
     profiles: [
       { id: "anime", name: "Anime", promptMode: "tagged" },
       { id: "auto", name: "Auto", promptMode: "natural" },
+      // #2938: Otome's own Pony styles, last when the Engine has no Danbooru profile.
+      { id: "pony", name: "Pony", promptMode: "danbooru" },
+      { id: "pony-autismmix", name: "Pony (AutismMix)", promptMode: "danbooru" },
     ],
   });
   // Unpicked, the Engine's default writes tags; picking Auto makes the story's prompts sentences.
@@ -1000,6 +1107,96 @@ test("Settings → Images lists the Engine's image style profiles, and the one p
     fetch: (async () => new Response("{}", { status: 500 })) as typeof globalThis.fetch,
   });
   assert.deepEqual(await broken.styleProfiles!(), { defaultProfileId: "", profiles: [] });
+});
+
+test("#2938: Pony and Pony (AutismMix) follow the Engine's Danbooru profile, and their score tags open every picture's prompt", async () => {
+  const engine = (profiles: unknown[]) =>
+    createImageClient({
+      baseUrl: "http://127.0.0.1:7860",
+      fetch: (async (url: string | URL) => {
+        const path = String(url).replace("http://127.0.0.1:7860", "");
+        if (path === "/api/app-settings/ui")
+          return Response.json({ value: JSON.stringify({ imageStyleProfiles: { defaultProfileId: "", profiles } }) });
+        if (path === "/api/connections")
+          return Response.json([{ id: "nai", model: "nai-diffusion-5-full", imageService: "novelai" }]);
+        return new Response("{}", { status: 404 });
+      }) as typeof globalThis.fetch,
+    });
+  const danbooru = {
+    id: "danbooru",
+    name: "Danbooru / Illustrious",
+    promptMode: "danbooru",
+    positiveTags: "masterpiece",
+  };
+  const images = engine([{ id: "natural", name: "Natural", promptMode: "natural" }, danbooru, { id: "anime" }]);
+  const listed = await images.styleProfiles!();
+  assert.deepEqual(
+    listed.profiles.map((profile) => profile.id),
+    ["natural", "danbooru", "pony", "pony-autismmix", "anime"],
+  );
+  assert.equal(listed.defaultProfileId, "natural", "never a Pony style");
+  // A profile the player already has under the same id wins, and with no Engine profiles nothing is added.
+  const mine = { id: "pony", name: "My Pony", promptMode: "danbooru", positiveTags: "score_9, anime" };
+  assert.deepEqual(
+    (await engine([danbooru, mine]).styleProfiles!()).profiles.map((profile) => profile.name),
+    ["Danbooru / Illustrious", "Pony (AutismMix)", "My Pony"],
+  );
+  assert.deepEqual((await engine([]).styleProfiles!()).profiles, []);
+  assert.deepEqual(await engine([]).styleProfile("pony"), { styleText: "", positiveTags: "", negativeTags: "" });
+
+  const pony = await images.styleProfile("pony");
+  assert.deepEqual(pony, {
+    styleText: "",
+    positiveTags: "",
+    negativeTags:
+      "score_5, score_4, score_3, score_2, score_1, worst quality, low quality, lowres, bad composition, bad anatomy, bad hands, extra digits, fewer digits, text, watermark, logo, signature",
+    tagged: true,
+    lead: "score_9, score_8_up, score_7_up, masterpiece, best quality, absurdres",
+  });
+  const autismMix = await images.styleProfile("pony-autismmix");
+  assert.equal(autismMix.lead, "score_9, score_8_up, score_7_up");
+  assert.equal(autismMix.negativeTags, "text, watermark, logo, signature");
+  assert.equal((await images.styleProfile("danbooru")).lead, undefined, "another tag profile's tags still end it");
+
+  // The score tags lead every kind of picture, ahead of the player's own Image style, once each.
+  const world = normalizeWorld({ images: { connectionId: "c1", rating: "sfw" } });
+  const kai = {
+    name: "Kai",
+    identityLine: "tall man, green eyes",
+    outfitLine: "navy coat",
+    presentation: "man" as const,
+  };
+  const unit = {
+    ...normalizeUnit({}),
+    ...kai,
+    bible: bible({ look: { identityLine: "tall man", outfitLine: "navy coat", presentation: "man" } }),
+  };
+  for (const [id, profile] of [
+    ["pony", pony],
+    ["pony-autismmix", autismMix],
+  ] as const) {
+    const style = await worldStyle(images, { styleProfileId: id, style: "watercolor", connectionId: "c1" });
+    const cg = cgPrompt({ brief: "They share an umbrella.", people: [kai], world, style, use: "cg" });
+    const pictures = {
+      look: lookPrompt({ ...kai, world, style, matte: true }).prompt,
+      cg: cg.prompt,
+      place: placePrompt({ name: "Pier", tags: "harbour pier, night", world, style }).prompt,
+      sticker: stickerPrompt({ ...kai, world, style, look: "smiling" }).prompt,
+      kitten: kittenPrompt({ ...kai, world, style }).prompt,
+      figurine: figurinePrompt({ ...kai, world, style }).prompt,
+      face: expressionPrompt({ unit, base: "/kai.png", face: "tender", world, style }).prompt,
+    };
+    for (const [what, prompt] of Object.entries(pictures)) {
+      assert.ok(prompt.startsWith(`${profile.lead}, watercolor, `), `${id} ${what}: ${prompt}`);
+      assert.equal(prompt.split("score_9").length, 2, `${id} ${what}: ${prompt}`);
+    }
+    if (id === "pony") assert.ok(cg.negativePrompt.includes("score_5, score_4, score_3, score_2, score_1"));
+    else assert.doesNotMatch(cg.negativePrompt, /quality|lowres|score_/u, cg.negativePrompt);
+  }
+  // On NovelAI its people counts lead, and the score tags go with the profile's other tags.
+  const nai = await worldStyle(images, { styleProfileId: "pony", connectionId: "nai" }, "scene");
+  assert.equal(nai.lead, "");
+  assert.equal(nai.positiveTags, `${pony.lead}, ${NOVELAI_QUALITY}`);
 });
 
 test("on an Android app install every loopback request to the Engine carries its local secret (#2357)", async () => {
@@ -1067,8 +1264,8 @@ test("on an Android app install every loopback request to the Engine carries its
 });
 
 test("a paid image that never answers ends at its deadline, frees its connection's queue, and its late image is deleted", async () => {
-  // The maintainer's, 2026-11-05: a key image said "Painting this moment" for 30 minutes. One call that never answers
-  // held the connection's queue, so every paint behind it waited too.
+  // A key image said "Painting this moment" for 30 minutes. One call that never answers held the connection's queue,
+  // so every paint behind it waited too.
   let answer: (value: { id: string }) => void = () => undefined;
   const hung = new Promise<{ id: string }>((resolve) => (answer = resolve));
   const late: string[] = [];
@@ -1184,6 +1381,140 @@ test("backgrounds and scene art paint on their own connections when chosen; Sett
   await setImages(t.store, t.runId, { connectionId: null });
   const none = await t.call("POST", "/runs/:run/art/place", { place: "The Lamp Room" });
   assert.equal(none.status, 503, JSON.stringify(none.body));
+});
+
+test("#2923: a key image painted explicit paints on the Explicit pictures connection; every other one on Scene art", async () => {
+  const runKey = "r-explicitart-aaaaaa";
+  const t = await sceneWorld(runKey, {
+    runKey,
+    images: { sceneConnectionId: "conn-scene", explicitConnectionId: "conn-explicit", rating: "explicit" },
+  });
+  const heat = (value: "explicit" | "fade") =>
+    t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+      ...world,
+      content: { ...world.content, heat: value },
+    }));
+  await heat("explicit");
+  await t.write(1, { cg: { ...CG, explicit: true } });
+  await until(() => t.paid.length === 2, "the place and the CG painted");
+  const cgs = () =>
+    t.paid.filter((paid) => paid.method === "generateBannerArt").map((paid) => paid.request.connectionId);
+  assert.deepEqual(cgs(), ["conn-explicit"]);
+  assert.match(t.paid.at(-1)!.request.prompt, /nsfw, explicit, uncensored|explicit adult scene/u);
+
+  const repaint = async () => {
+    const result = await t.call("POST", "/runs/:run/art/cg", { key: KEY, i: 1 });
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    assert.equal(result.body.art.state, "ready");
+  };
+  // Below Explicit Heat or the Explicit rating it is not painted explicit, so Scene art paints it.
+  await heat("fade");
+  await repaint();
+  await heat("explicit");
+  await setImages(t.store, t.runId, { rating: "suggestive" });
+  await repaint();
+  // Painted explicit again, but with no Explicit pictures connection chosen: Scene art too.
+  await setImages(t.store, t.runId, { rating: "explicit", explicitConnectionId: undefined });
+  await repaint();
+  await setImages(t.store, t.runId, { explicitConnectionId: "conn-explicit" });
+  await repaint();
+  // A key image its writer did not mark explicit stays on Scene art.
+  const stored = (await readStoredBeat(t.store, t.runId, 1))!;
+  const { explicit: _explicit, ...plain } = stored.cg!;
+  await saveBeat(t.store, t.runId, { ...stored, cg: plain });
+  await repaint();
+  assert.deepEqual(cgs(), ["conn-explicit", "conn-scene", "conn-scene", "conn-scene", "conn-explicit", "conn-scene"]);
+
+  // Settings → Images sets it, and "" goes back to Scene art's, keeping the others.
+  const settings = routesOf(registerRunRoutes, t.deps, runKey);
+  for (const [sent, kept] of [
+    ["conn-other", "conn-other"],
+    ["", undefined],
+  ] as const) {
+    const saved = await settings("POST", "/runs/:run/settings", { images: { explicitConnectionId: sent } });
+    assert.equal(saved.status, 200, JSON.stringify(saved.body));
+    const images = (await t.world()).images;
+    assert.deepEqual([images.explicitConnectionId, images.sceneConnectionId], [kept, "conn-scene"]);
+  }
+});
+
+/** An explicit-Heat world with Explicit pictures on conn-explicit and Scene art on conn-scene (#2923). */
+async function explicitWorld(runKey: string, options: Partial<Parameters<typeof artWorld>[0]> = {}) {
+  const t = await sceneWorld(runKey, {
+    ...options,
+    runKey,
+    images: {
+      sceneConnectionId: "conn-scene",
+      explicitConnectionId: "conn-explicit",
+      rating: "explicit",
+      ...options.images,
+    },
+  });
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    content: { ...world.content, heat: "explicit" },
+  }));
+  return t;
+}
+
+test("#2923: a failed key image names the connection its paid call went to, whatever the settings say later", async () => {
+  let refuse = true;
+  const t = await explicitWorld("r-explicitfail-aaaaaa", {
+    before: (call) => {
+      if (refuse && call.method === "generateBannerArt") throw new Error("the image service refused it");
+    },
+  });
+  await t.write(1, { cg: { ...CG, explicit: true } });
+  const stored = async () => (await readStoredBeat(t.store, t.runId, 1))!.cg!.art!;
+  await until(async () => (await stored()).state === "failed", "the CG failed");
+  assert.equal((await stored()).connection, "explicit");
+  // The player goes back to Scene art: the failure still names the connection that was tried.
+  await setImages(t.store, t.runId, { explicitConnectionId: undefined });
+  assert.equal((await stored()).connection, "explicit");
+  const retry = () => t.call("POST", "/runs/:run/art/cg", { key: KEY, i: 1 });
+  const failed = await retry();
+  assert.deepEqual([failed.body.art.state, failed.body.art.connection], ["failed", "scene"]);
+  // Retry still paints it, and the painted record names no connection.
+  refuse = false;
+  const painted = await retry();
+  assert.deepEqual([painted.body.art.state, painted.body.art.connection], ["ready", undefined]);
+  assert.deepEqual(
+    t.paid.filter((paid) => paid.method === "generateBannerArt").map((paid) => paid.request.connectionId),
+    ["conn-explicit", "conn-scene", "conn-scene"],
+  );
+});
+
+test("#2923: a key image whose connection changes after its last check pays for nothing and reads stopped", async () => {
+  const t = await explicitWorld("r-explicitrace-aaaaaa", { images: { ask: true } });
+  await t.write(1, { cg: { ...CG, explicit: true } });
+  assert.equal(t.paid.length, 0, "Ask before painting holds it");
+  // The tap's paint is checked twice (before and after its prompt is written). Right after the second check reads the
+  // run, the player picks another Explicit pictures connection, before the paid call builds its prompt.
+  let checks = 0;
+  let worldReads = 0;
+  const store = {
+    ...t.store,
+    readDoc: async (...args: Parameters<typeof t.store.readDoc>) => {
+      if (checks === 2 && args[0] === worldId(t.runId) && ++worldReads === 2) {
+        await setImages(t.store, t.runId, { explicitConnectionId: "conn-other" });
+      }
+      return t.store.readDoc(...args);
+    },
+  } as typeof t.store;
+  const art = await paintCgNow({ ...t.deps, store }, t.runId, KEY, 1, {
+    debugMode: false,
+    active: () => (checks++, true),
+  });
+  assert.ok(worldReads >= 2, "the setting changed after the last check");
+  assert.equal(art?.state, "stopped");
+  assert.equal(t.paid.length, 0, "a prompt built for one connection is never sent to another");
+  // Retry paints it on the connection chosen now.
+  const retried = await t.call("POST", "/runs/:run/art/cg", { key: KEY, i: 1 });
+  assert.equal(retried.body.art.state, "ready");
+  assert.deepEqual(
+    t.paid.map((paid) => paid.request.connectionId),
+    ["conn-other"],
+  );
 });
 
 test("a NovelAI connection paints in NovelAI's style, with one reference that the prompt dresses (#2465)", async () => {
@@ -1388,7 +1719,7 @@ test("0.47.2: on NovelAI a key image of two people sends both their references, 
     return bodies.at(-1)!;
   };
 
-  // With his reference alone, NovelAI drew both with his face and hair (2026-11-26); V5 tells several apart.
+  // With his reference alone, NovelAI drew both with his face and hair; V5 tells several apart.
   const both = await paint(1, ["Kai", "Ines"]);
   assert.equal(both.referenceImages.length, 2, "two people: a reference each");
   assert.deepEqual(
@@ -1398,12 +1729,12 @@ test("0.47.2: on NovelAI a key image of two people sends both their references, 
   assert.equal(both.preferReferenceOutfit, false, "the prompt dresses them");
   const { prompt, negativePrompt } = both.promptOverrides[0];
   assert.ok(prompt.startsWith("1girl, 1boy, The moment: "), prompt);
-  // 0.50.0: the prompt's writer draws each of them from their look, which it is given whole.
+  // The prompt's writer draws each of them from their look, which it is given whole.
   const writer = cgWriterCalls(t.calls).at(-1)!;
   assert.match(writer.user, /^Kai: tall man, grey hair; keeper's coat$/m);
   assert.match(writer.user, /^Ines: short dark hair; oilskin$/m);
   assert.doesNotMatch(prompt, /nsfw|explicit|uncensored/u, "a clothed brief asks for nothing explicit");
-  // Tag models skip "nudity"; the tags reach them (a NovelAI supper came out topless, 2026-11-26).
+  // Tag models skip "nudity"; the tags reach them (a NovelAI supper came out topless).
   assert.match(negativePrompt, /nudity, explicit sexual activity, nude, topless, nipples, sex/u);
 
   // One person: their reference alone, which the prompt dresses.
@@ -1451,7 +1782,172 @@ test("0.47.2: on NovelAI a key image of two people sends both their references, 
   assert.deepEqual(sent, ["/api/avatars/file/kai.png"]);
 });
 
-// ── 0.47.1: Your cast's paints go on in the background ──
+test("#2719: on NovelAI V4+ a keepsake, a memento and a photo send each person in their own caption, as a key image does", async () => {
+  // The writer gives each person in the frame their own part, negative and place, as it does for a story key image.
+  const t = await artWorld({
+    runKey: "r-naicaps-aaaaaa",
+    cgPromptReply: (marked, messages) => {
+      const user = messages.at(-1)!.content;
+      const names = user
+        .slice(0, user.indexOf("\n\n"))
+        .split("\n")
+        .slice(1)
+        .map((line) => line.split(":")[0]!);
+      return JSON.stringify({
+        prompt: `The moment: ${marked}`,
+        characters: names.map((name, index) => ({
+          name,
+          prompt: `${name.toUpperCase()}-POSE`,
+          negativePrompt: `NOT-${name.toUpperCase()}`,
+          position: { x: index ? 0.7 : 0.3, y: 0.5 },
+        })),
+      });
+    },
+  });
+  // A NovelAI V5 connection that takes a caption per person, as the Engine's prompt-writer route reports it.
+  t.images.novelAi = async () => true;
+  t.images.promptWriter = async () => ({ illustration: null, captions: 6, instructions: "" });
+  await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({
+    ...unit,
+    identityLine: "KAI-HAIR",
+    outfitLine: "KAI-COAT",
+    portrait: "/api/global-gallery/file/kai.png",
+    bible: { ...unit.bible!, look: { ...unit.bible!.look, presentation: "man" } },
+  }));
+  await t.store.updateDoc(runDocTarget("player", playerId(t.runId)), normalizePlayer, (player) => ({
+    ...player,
+    look: { identityLine: "INES-HAIR", outfitLine: "INES-DRESS", presentation: "woman" },
+    portrait: "/api/global-gallery/file/ines.png",
+  }));
+  await seedFriend(t, { identityLine: "KAVEH-HAIR", outfitLine: "KAVEH-COAT" });
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    places: { "the-quay": { name: "The Quay", tags: "harbour quay", art: { state: "ready", at, url: "/api/q.png" } } },
+  }));
+  // A finished date and a hangout read to its end, each with its picture's brief.
+  const chapter = (key: string, changes: object) =>
+    t.store.mutateDoc(runDocTarget("chapter", chapterId(t.runId, key)), normalizeChapter, () => ({
+      key,
+      title: key,
+      tags: [],
+      summary: "",
+      nodes: [{ i: 0, kind: "beat" as const, guide: "Node 0.", cast: [KAI] }],
+      ledger: { relationship: [], conflict: [], offscreen: [] },
+      plannedAt: at,
+      connectionId: "conn-text",
+      ...changes,
+    }));
+  await chapter("date-1", {
+    kind: "date",
+    li: KAI,
+    lead: KAI,
+    date: {
+      li: KAI,
+      place: "aquarium",
+      placeName: "The Aquarium",
+      herLook: "base",
+      hisLook: "base",
+      goesWrong: false,
+      makeItRight: null,
+      keepsake: { brief: "KEEPSAKE-BRIEF" },
+    },
+  });
+  await chapter("story-hangout-1", {
+    kind: "story",
+    lead: KAVEH,
+    friendStory: { kind: "hangout", friends: [KAVEH], memento: { brief: "MEMENTO-BRIEF" } },
+  });
+  await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+    ...state,
+    chapters: {
+      ...state.chapters,
+      "date-1": { beatsRead: 1, completed: at, applied: ["1/finish"] },
+      "story-hangout-1": { beatsRead: 1, completed: at, applied: [] },
+    },
+  }));
+  const deps = { ...t.deps, art: { active: () => true } } as never;
+
+  assert.equal((await paintKeepsake(deps, t.runId, "date-1", { debugMode: false })).state, "ready");
+  assert.equal((await paintMemento(deps, t.runId, "story-hangout-1", { debugMode: false })).state, "ready");
+  const pick = { expression: "smile", pose: "peace" } as const;
+  const setup = { li: KAI, place: "the-quay", hisLook: BASE_LOOK, herLook: BASE_LOOK, his: pick, her: pick };
+  const photo = await takePhoto(deps, t.runId, { id: "ph-0000000000001-aaaaaaaa", ...setup }, { debugMode: false });
+  assert.equal(photo.art.state, "ready");
+
+  const sent = t.paid.map((call) => call.request);
+  assert.deepEqual(
+    sent.map((request) => request.characterPrompts?.map((caption) => caption.name)),
+    [
+      ["Kai", "Ines"],
+      ["Kaveh", "Ines"],
+      ["Kai", "Ines"],
+    ],
+    "the keepsake, the memento, then the photo",
+  );
+  for (const request of sent) {
+    const [him, her] = request.characterPrompts!;
+    const first = him!.name.toUpperCase();
+    // Each look in its own caption only, never in the shared prompt, where NovelAI gave one person the other's hair.
+    assert.match(him!.prompt, new RegExp(`^boy, ${first}-HAIR, ${first}-COAT, ${first}-POSE`, "u"));
+    assert.match(her!.prompt, /^girl, INES-HAIR, INES-DRESS, INES-POSE/u);
+    assert.doesNotMatch(her!.prompt, new RegExp(first, "u"));
+    assert.doesNotMatch(request.prompt, /-HAIR|-COAT|-DRESS/u);
+    assert.deepEqual(
+      [him!.negativePrompt, her!.negativePrompt, him!.position, her!.position],
+      [`NOT-${first}`, "NOT-INES", { x: 0.3, y: 0.5 }, { x: 0.7, y: 0.5 }],
+    );
+  }
+  // Each written as a story key image's is, with the brief (or the picks) as its moment.
+  const moments = cgWriterCalls(t.calls).map((call) => call.user.split("\n").find((line) => line.startsWith(">>> ")));
+  assert.deepEqual(moments.slice(0, 2), [">>> KEEPSAKE-BRIEF", ">>> MEMENTO-BRIEF"]);
+  assert.match(moments[2]!, /^>>> A photo of Kai and Ines taking a picture together/u);
+  assert.equal(moments.length, 3);
+
+  // A Memory, a pair portrait or a Tarot card has no writer: on such a connection each look is still its own caption.
+  const style = await worldStyle(t.images, { connectionId: "conn-image" }, "scene");
+  const people = [
+    { name: "Kai", identityLine: "KAI-HAIR", outfitLine: "KAI-COAT", presentation: "man" as const },
+    { name: "Ines", identityLine: "INES-HAIR", outfitLine: "INES-DRESS", presentation: "woman" as const },
+  ];
+  const world = normalizeWorld({ images: { connectionId: "conn-image", rating: "sfw" } });
+  const memory = cgPrompt({ brief: "MEMORY-BRIEF", people, world, style, use: "clothed" });
+  assert.deepEqual(
+    memory.characterPrompts?.map((caption) => caption.prompt),
+    ["boy, KAI-HAIR, KAI-COAT", "girl, INES-HAIR, INES-DRESS"],
+  );
+  assert.doesNotMatch(memory.prompt, /-HAIR|-COAT|-DRESS/u);
+});
+
+test("#2719: a tap prompt is written once while nothing changes, and again on another writer connection or guide", async () => {
+  const t = await artWorld({ runKey: "r-tapkey-aaaaaa" });
+  let instructions = "FIRST-GUIDE";
+  t.images.promptWriter = async () => ({ illustration: null, captions: 0, instructions });
+  const world = (await t.store.readDoc(worldId(t.runId), normalizeWorld))!;
+  const style = await worldStyle(t.images, world.images, "scene");
+  const people = [{ name: "Kai", identityLine: "KAI-HAIR", outfitLine: "KAI-COAT", presentation: "man" as const }];
+  const write = (at: typeof world) => writeTapPrompt(t.deps as never, t.runId, at, ["TAP-BRIEF"], people, style, false);
+  const writers = () => cgWriterCalls(t.calls);
+
+  const first = await write(world);
+  assert.equal(await write(world), first, "the same picture with nothing changed takes the prompt written first");
+  assert.equal(writers().length, 1);
+
+  // Another Image prompts connection, with the same looks, lines and image connection, writes it again on that one.
+  const moved = { ...world, connections: { ...world.connections, imagePrompts: "conn-prompts" } };
+  await write(moved);
+  assert.equal(writers().length, 2);
+  assert.equal(t.calls.at(-1)!.connectionId, "conn-prompts");
+
+  // So do other Image prompting instructions on the image connection.
+  instructions = "SECOND-GUIDE";
+  await write(moved);
+  assert.equal(writers().length, 3);
+  assert.match(writers().at(-1)!.system, /SECOND-GUIDE/u);
+  await write(moved);
+  assert.equal(writers().length, 3, "and then once again");
+});
+
+// ── Your cast's paints go on in the background ──
 
 /** A cast whose looks wait for the tap, with Kai painted on a gallery look and Expressions on; `n` gates paid call n. */
 async function castWorld(runKey: string, gated: number) {

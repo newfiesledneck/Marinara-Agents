@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Hearth: Pinball's painted table (0.65.0), optional, in the story's own look
-// ──────────────────────────────────────────────
+// Otome Hearth: Pinball's painted table, optional, in the story's own look
 // Without it the table is drawn in Otome Hearth's own look (C/screens/dates/Pinball.tsx). With an image connection the
 // player may paint a backdrop for it: ONE paid image (S/prompts.ts pinballTablePrompt: a place with nobody in it, made
 // from the English tags of the places the story has been), on the connection that paints backgrounds, at a scene's
@@ -28,7 +26,7 @@ import {
   type PaintOwner,
 } from "../art/paint.js";
 import { assertNotEnded } from "../hearth/hearth.js";
-import { OtomeForgeError } from "../http.js";
+import { runNotFound, noConnection } from "../http.js";
 import { runDocTarget, stateId, worldId } from "../ids.js";
 import { type ImagePrompt, SCENE_SIZE, pinballTablePrompt } from "../prompts.js";
 import { normalizeState, readRun } from "../schemas/state.js";
@@ -42,7 +40,6 @@ const TABLE_NAME = "Pinball table";
 /** How many of the story's places theme the table: the first ones it went to, with tags. */
 const TABLE_PLACES = 2;
 
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 const stateTarget = (runId: string) => runDocTarget("state", stateId(runId));
 const activeOf = (deps: ItemArtDeps) => () => !deps.art || deps.art.active();
 
@@ -161,7 +158,7 @@ export async function paintTableNow(
       if (!state || !world) throw runNotFound();
       assertNotEnded(state);
       const connectionId = imageConnectionFor(world.images, "background");
-      if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+      if (!connectionId) throw noConnection();
       const at = new Date().toISOString();
       const claim = await updateIfChanged(deps.store, stateTarget(runId), normalizeState, (current) => {
         const pinball = pinballOf(current);

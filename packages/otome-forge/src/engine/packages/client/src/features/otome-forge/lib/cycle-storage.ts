@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: what the tracker, the caring message and Remind Me keep in this browser, and nowhere else (plan §1.9)
-// ──────────────────────────────────────────────
+// Otome Hearth: what the tracker, the caring message and Remind Me keep in this browser, and nowhere else
 // `otome-forge:cycle:v1`      the period tracker (C/lib/cycle.ts CycleData)
 // `otome-forge:care-note:v1`  today's caring messages, dropped when the day changes
 // `otome-forge:profile:v1`    the player's own birthday, if they add one
@@ -9,6 +7,7 @@
 // Browser storage may be missing or throw (private windows, blocked site data, a full quota), so every access is
 // guarded: a read falls back to the defaults and a write reports whether it was kept. Each function takes the storage
 // to use, so tests pass their own.
+import { isRecord } from "@helper-kit/readers";
 import { realMonthDay } from "../shared/birthdays";
 import { cleanStarts, isDayKey, normalizeCycle, type CycleData } from "./cycle";
 
@@ -57,10 +56,7 @@ function remove(key: string, storage: StorageLike | null): boolean {
   }
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === "object" && !Array.isArray(value);
-
-// ── The tracker ──
+// The tracker
 
 export function readCycle(storage: StorageLike | null = browserStorage()): CycleData {
   return normalizeCycle(readJson(CYCLE_STORAGE_KEY, storage));
@@ -108,7 +104,7 @@ export function deleteAllCycleData(storage: StorageLike | null = browserStorage(
   return cycle && notes;
 }
 
-// ── Export and import (a JSON file the player moves between devices themselves) ──
+// Export and import (a JSON file the player moves between devices themselves)
 
 const EXPORT_FORMAT = "otome-forge-cycle";
 
@@ -163,7 +159,7 @@ export function importCycle(text: string, current: CycleData): ImportResult {
   return { ok: true, data: read };
 }
 
-// ── Today's caring messages ──
+// Today's caring messages
 
 export interface CareNoteEntry {
   text: string;
@@ -235,12 +231,12 @@ export function writeCareNote(
   return writeJson(CARE_NOTE_STORAGE_KEY, store, storage);
 }
 
-/** Drops caring messages kept for any day but `todayKey` (as Otome Forge opens, and as Home sees the day change). */
+/** Drops caring messages kept for any day but `todayKey` (as Otome Hearth opens, and as Home sees the day change). */
 export function dropStaleCareNotes(todayKey: string, storage: StorageLike | null = browserStorage()): void {
   readCareNotes(todayKey, storage);
 }
 
-// ── The player's own birthday (opt-in, this device only) ──
+// The player's own birthday (opt-in, this device only)
 
 /** "MM-DD" for a day some year has (02-29 included): the love interests' birthdays' own check (SH/birthdays.ts). */
 export const isMonthDay = realMonthDay;

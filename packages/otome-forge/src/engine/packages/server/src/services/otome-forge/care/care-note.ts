@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the Caring message (plan M6 "Server", §1.9 privacy invariants)
-// ──────────────────────────────────────────────
+// Otome Hearth: the Caring message and its privacy rules
 // POST .../care-note answers a Caring message press with one note from a love interest. A request that carries the
 // client's single care line sends it to the model (P27). The tracker's mode, in the browser, is the only switch: with
 // "Keep it off the model", or the tracker off, the browser sends no request and picks a comfort line itself
-// (C/components/CaringMessage.tsx), and no debug setting holds a line back (#2586, the maintainer's decision of
-// 2026-12-02). A request with no line (this client sends none), with no bible yet, or whose P27 fails is answered with
+// (C/components/CaringMessage.tsx), and no debug setting holds a line back (#2586).
+// A request with no line (this client sends none), with no bible yet, or whose P27 fails is answered with
 // one of his pre-written comfort lines (unit.lines.fixed.comfort, written for every love interest as generic rough-day
 // comfort), or null when those do not exist yet, so the client shows a catalog comfort line.
 //
@@ -18,11 +16,11 @@
 // Engine's Debug mode switch alone logs neither, since the call asks for no debug logging (debugMode: false). A pool
 // line that sounds medical is never used. Two presses at once each get a note of their own; nothing is written, so
 // there is nothing to race (the client joins a press already in flight).
-import { randomInt } from "node:crypto";
+import { randomInt } from "@helper-kit/random";
 import type { LiId, Player, Unit, World } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { sentenceCount, wordCount } from "../../../../../client/src/features/otome-forge/shared/home.js";
 import { generateJson, runForeground, type GenerationDeps } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { liNotFound, runNotFound, badRequest } from "../http.js";
 import { QUESTION_MARK } from "../home/replies.js";
 import { readRun } from "../schemas/state.js";
 import type { OtomeStore } from "../store.js";
@@ -110,8 +108,6 @@ export interface CareNoteDeps extends GenerationDeps {
   store: Pick<OtomeStore, "readDoc" | "listRun">;
 }
 
-const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not-found");
-
 /**
  * The Caring message from `li`. A `careLine` that is not exactly one of the protagonist's templates is a 400; an
  * unknown run or love interest is a 404. A valid one goes to P27 whenever he has a bible, whatever debug setting is on.
@@ -123,11 +119,11 @@ export async function serveCareNote(
   careLine?: string,
 ): Promise<CareNoteResult> {
   const run = await readRun(deps.store, runId);
-  if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+  if (!run) throw runNotFound();
   const unit = run.units.find((entry) => entry.id === li);
   if (!unit || !run.state.lis[li]) throw liNotFound();
   if (careLine !== undefined && !allowedCareLines(run.player).has(careLine)) {
-    throw new OtomeForgeError(400, "Invalid request: careLine is not one of the care line templates.", "bad-request");
+    throw badRequest("Invalid request: careLine is not one of the care line templates.");
   }
   const pool = (): CareNoteResult => ({ note: poolNote(unit), source: "pool" });
   if (careLine === undefined || !unit.bible) return pool();

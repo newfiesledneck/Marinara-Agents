@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { runRegressionToCompletion, runWithSafeCleanup } from "./regression-helpers.ts";
+import { ltmTestRuntime } from "./long-term-memory-package-files.ts";
 
 type FixtureMessage = {
   id: string;
@@ -80,6 +81,7 @@ async function main() {
     },
     { readLtmDebugLog },
     { LongTermMemoryDraftStore },
+    { setLtmSourcesHidden },
   ] = await Promise.all([
     import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/package-runtime.ts"),
     import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/sources/interop.ts"),
@@ -89,6 +91,7 @@ async function main() {
     import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/sources/auto-import-job.ts"),
     import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/maintenance/debug-log.ts"),
     import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/drafts/draft-store.ts"),
+    import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/hidden-sources.ts"),
   ]);
 
   const speaker = (row: FixtureMessage) => row.role;
@@ -252,7 +255,7 @@ async function main() {
     "Long-Term Memory chat transcript import",
     async () => {
       releaseRuntime = configurePackageRuntime({
-        dataDir,
+        ...ltmTestRuntime(dataDir),
         logger: { debug() {}, info() {}, warn() {}, error() {} },
         languageModels: {
           async resolveForRequest() {
@@ -383,6 +386,24 @@ async function main() {
         root,
       );
       assert.equal(branchPreview.samples.length, 1, "identical branch messages preview once per chat group");
+      // #2731: hiding the copy the list did not pick still hides the group's row, under the hidden copy's id.
+      const branchIds = async (hidden?: boolean) =>
+        (
+          await previewPackageInterop(
+            { source: "messages", sourceScope: { groupIds: ["group-branches"] }, limit: 100, hidden },
+            root,
+          )
+        ).samples.map((sample) => sample.sourceId);
+      const otherCopy = [`${branchChat.id}:messages:b1`, `${branchSiblingChat.id}:messages:b1-copy`].find(
+        (id) => id !== branchPreview.samples[0]!.sourceId,
+      )!;
+      assert.equal(await setLtmSourcesHidden(root, "messages", [otherCopy], true), 1);
+      assert.deepEqual(
+        [await branchIds(), await branchIds(true)],
+        [[], [otherCopy]],
+        "a hidden copy of an identical piece keeps the row on the Hidden tab",
+      );
+      assert.equal(await setLtmSourcesHidden(root, "messages", [otherCopy], false), 1);
 
       const diverged = (branchChatId?: string, extra: { cursor?: string; limit?: number } = {}) =>
         previewPackageInterop(
@@ -520,14 +541,13 @@ async function main() {
       });
       assert.deepEqual(
         (await previewPackageInterop({ source: "messages", chatId: roleplayChat.id, limit: 100 }, root)).samples.map(
-          ({ sourceId, status, hiddenFromAI }) => ({ sourceId, status, hidden: hiddenFromAI }),
+          ({ sourceId, status }) => ({ sourceId, status }),
         ),
         [
-          { sourceId: "chat-roleplay:messages:r1", status: "imported", hidden: undefined },
-          { sourceId: "chat-roleplay:messages:hidden:r5", status: "pending", hidden: true },
-          { sourceId: "chat-roleplay:messages:r5", status: "imported", hidden: undefined },
+          { sourceId: "chat-roleplay:messages:r1", status: "imported" },
+          { sourceId: "chat-roleplay:messages:r5", status: "imported" },
         ],
-        "hiding an imported piece's first message by hand keeps the piece's id and lists the message apart, without a collision",
+        "hiding an imported piece's first message by hand keeps the piece's id and leaves the hidden message out of the list, without a collision",
       );
 
       // A chat's second piece starts from the first piece's tail, events and open thread.
@@ -869,6 +889,17 @@ async function main() {
       assert.deepEqual(
         prompts[2].previousPiece.relationships.map(({ id }: { id: string }) => id),
         [relationship],
+      );
+      // Issue #2733: piece 3 names Mira, so it sees what her memory already says; piece 2 names nobody and sees none.
+      assert.equal(
+        prompts[2].previousPiece.characters.find(({ id }: { id: string }) => id === miraVance)?.savedSections?.traits,
+        "- Mira Vance is a lamplighter.",
+        `piece 3 shows Mira Vance's saved traits: ${JSON.stringify(prompts[2].previousPiece.characters)}`,
+      );
+      assert.match(prompts[2].previousPiece.savedSectionsRule, /Add only facts that are new or changed/);
+      assert.ok(
+        prompts[1].previousPiece.characters.every((item: { savedSections?: unknown }) => !item.savedSections),
+        "a piece that names no listed character shows no saved sections",
       );
       const thirdMutations = named.imported[2].draft?.mutations ?? [];
       assert.deepEqual(
@@ -1401,6 +1432,15 @@ async function main() {
         message(autoChat.id, "u2", "assistant", "y".repeat(23_990)),
         message(autoChat.id, "u3", "user", "The tail is still being written."),
       ]);
+      // The package hands out no promise for a background run, so this polls the job. A run syncs each file it writes
+      // to disk, and with ten regressions in parallel one took 8.7 seconds, so the limit is clock time with room to
+      // spare, not a count of polls; a run that never ends still fails here.
+      const waitForAutoImport = async (chatId: string) => {
+        const deadline = Date.now() + 30_000;
+        while (isLtmAutoImportArmed(autoRoot, chatId) && Date.now() < deadline)
+          await new Promise((resolveWait) => setTimeout(resolveWait, 10));
+        assert.equal(isLtmAutoImportArmed(autoRoot, chatId), false, "the background run finishes within 30 seconds");
+      };
       const autoImport = async (chatId: string) => {
         mock.timers.enable({ apis: ["setTimeout"] });
         try {
@@ -1409,9 +1449,7 @@ async function main() {
         } finally {
           mock.timers.reset();
         }
-        for (let tries = 0; isLtmAutoImportArmed(autoRoot, chatId) && tries < 500; tries += 1)
-          await new Promise((resolveWait) => setTimeout(resolveWait, 10));
-        assert.equal(isLtmAutoImportArmed(autoRoot, chatId), false, "the background run finishes");
+        await waitForAutoImport(chatId);
       };
       // Which summaries count as finished: a fixed range, a Game session, and a Conversation day or week once it has ended.
       const day = (offset: number) => {
@@ -1474,6 +1512,37 @@ async function main() {
       await autoImport(autoChat.id);
       assert.equal(prompts.length, 2, "a reply with nothing new makes no model call");
 
+      // #2731: a piece hidden from the Sources list is not imported in the background until it is shown again.
+      const hideChat = { ...roleplayChat, id: "chat-auto-hide", name: "Hide" };
+      chats.push(hideChat);
+      messages.set(hideChat.id, [
+        message(hideChat.id, "h1", "user", "x".repeat(23_990)),
+        message(hideChat.id, "h2", "assistant", "y".repeat(23_990)),
+        message(hideChat.id, "h3", "user", "The tail is still being written."),
+      ]);
+      const hideStatuses = async (hidden?: boolean) =>
+        (
+          await previewPackageInterop(
+            { source: "messages", chatId: hideChat.id, limit: 100, ...(hidden ? { hidden } : {}) },
+            autoRoot,
+          )
+        ).samples.map(({ sourceId, status }) => `${sourceId.replace(`${hideChat.id}:messages:`, "")} ${status}`);
+      assert.equal(await setLtmSourcesHidden(autoRoot, "messages", [`${hideChat.id}:messages:h1`], true), 1);
+      prompts.length = 0;
+      await autoImport(hideChat.id);
+      assert.deepEqual(
+        [prompts.length, await hideStatuses(), await hideStatuses(true)],
+        [1, ["h2 imported", "h3 pending"], ["h1 pending"]],
+        "background import reads the visible closed piece and leaves the hidden one alone",
+      );
+      assert.equal(await setLtmSourcesHidden(autoRoot, "messages", [`${hideChat.id}:messages:h1`], false), 1);
+      await autoImport(hideChat.id);
+      assert.deepEqual(
+        [prompts.length, await hideStatuses()],
+        [2, ["h1 imported", "h2 imported", "h3 pending"]],
+        "and imports it on the next reply once it is shown again",
+      );
+
       // "Newest messages to leave for later": a finished piece waits until that many newer messages follow it.
       await updateLtmExtractionConfig({ autoImportLeaveMessages: 2 }, autoRoot);
       const leaveChat = { ...roleplayChat, id: "chat-auto-leave", name: "Leave" };
@@ -1533,7 +1602,7 @@ async function main() {
         "messages 1-10 hidden without visibilityManual start the first piece at message 1",
       );
 
-      // Messages the user hid by hand are listed apart and marked hidden; background import leaves that row out.
+      // Messages the user hid by hand are left out of the preview: only the Hidden messages dialog lists them.
       const handChat = { ...roleplayChat, id: "chat-hand-hidden", name: "Hand hidden" };
       chats.push(handChat);
       const handHidden = { hiddenFromAI: true, visibilityManual: true };
@@ -1547,29 +1616,91 @@ async function main() {
       const handRows = async () =>
         (await previewPackageInterop({ source: "messages", chatId: handChat.id, limit: 100 }, autoRoot)).samples;
       assert.deepEqual(
-        (await handRows()).map(({ sourceId, hiddenFromAI, messageRange }) => ({
+        (await handRows()).map(({ sourceId, messageRange }) => ({
           sourceId,
-          hidden: hiddenFromAI,
           first: messageRange?.first,
           last: messageRange?.last,
         })),
         [
-          { sourceId: "chat-hand-hidden:messages:hh1", hidden: undefined, first: 1, last: 1 },
-          { sourceId: "chat-hand-hidden:messages:hidden:hh2", hidden: true, first: 2, last: 4 },
-          { sourceId: "chat-hand-hidden:messages:hh5", hidden: undefined, first: 5, last: 5 },
+          { sourceId: "chat-hand-hidden:messages:hh1", first: 1, last: 1 },
+          { sourceId: "chat-hand-hidden:messages:hh5", first: 5, last: 5 },
         ],
-        "messages 2-4 hidden by hand are a row apart, marked hidden, and in no other row",
+        "messages 2-4 hidden by hand are in no row",
+      );
+      assert.deepEqual(
+        (await previewPackageInterop({ source: "messages", chatId: handChat.id, limit: 100 }, autoRoot)).totals,
+        { matches: 2, ready: 2, imported: 0 },
+        "the totals do not count them",
       );
       prompts.length = 0;
       await autoImport(handChat.id);
       assert.deepEqual(
         [prompts.length, (await handRows()).map(({ status }) => status)],
-        [1, ["imported", "pending", "pending"]],
-        "background import reads the closed piece 1 and leaves the closed hand-hidden row 2-4 pending",
+        [1, ["imported", "pending"]],
+        "background import reads the closed piece 1 and leaves the hand-hidden messages unread",
       );
 
-      // A hidden row holds one unbroken run: a readable message between two hand-hidden ones ends it, so 3-5 and 8-9
-      // around visible 6-7 are two rows, never one "3-5, 8-9". Messages no piece reads (command-only) do not break a run.
+      // A hand-hidden piece imported earlier (by id, as the API still allows) stays out of the list and its notes
+      // are not reported as outdated: the source is still there, only the dialog shows it.
+      await importPackageInterop(
+        {
+          source: "messages",
+          chatId: handChat.id,
+          sourceIds: [`${handChat.id}:messages:hidden:hh2`],
+          extract: true,
+          limit: 100,
+        },
+        autoRoot,
+        new AbortController().signal,
+      );
+      const afterHiddenImport = await previewPackageInterop(
+        { source: "messages", chatId: handChat.id, limit: 100 },
+        autoRoot,
+      );
+      assert.deepEqual(
+        [
+          afterHiddenImport.samples.map(({ sourceId }) => sourceId),
+          afterHiddenImport.totals,
+          (afterHiddenImport.outdated ?? []).filter((note) => note.provenance?.sourceId === handChat.id),
+        ],
+        [["chat-hand-hidden:messages:hh1", "chat-hand-hidden:messages:hh5"], { matches: 2, ready: 1, imported: 1 }, []],
+        "an already imported hand-hidden piece is in no row, is not counted, and is not reported as outdated",
+      );
+
+      // Unhiding the run by hand brings its messages back as an ordinary piece.
+      const unhideChat = { ...roleplayChat, id: "chat-unhidden", name: "Unhidden" };
+      chats.push(unhideChat);
+      const unhideMessages = (extra: Record<string, unknown>) => [
+        message(unhideChat.id, "uh1", "user", "x".repeat(23_990)),
+        message(unhideChat.id, "uh2", "assistant", "Two.", extra),
+        message(unhideChat.id, "uh3", "user", "Three.", extra),
+        message(unhideChat.id, "uh4", "assistant", "The tail is still being written."),
+      ];
+      const unhideRows = async () =>
+        (await previewPackageInterop({ source: "messages", chatId: unhideChat.id, limit: 100 }, autoRoot)).samples.map(
+          ({ sourceId, status, messageRange }) => [sourceId, status, messageRange?.first, messageRange?.last],
+        );
+      messages.set(unhideChat.id, unhideMessages(handHidden));
+      assert.deepEqual(
+        await unhideRows(),
+        [
+          ["chat-unhidden:messages:uh1", "pending", 1, 1],
+          ["chat-unhidden:messages:uh4", "pending", 4, 4],
+        ],
+        "hand-hidden 2-3 are in no row",
+      );
+      messages.set(unhideChat.id, unhideMessages({}));
+      assert.deepEqual(
+        await unhideRows(),
+        [
+          ["chat-unhidden:messages:uh1", "pending", 1, 1],
+          ["chat-unhidden:messages:uh2", "pending", 2, 4],
+        ],
+        "once unhidden, messages 2-3 are an ordinary piece with the tail",
+      );
+
+      // A hidden piece holds one unbroken run: a readable message between two hand-hidden ones ends it, so 3-5 and 8-9
+      // around visible 6-7 are two pieces, never one "3-5, 8-9". Messages no piece reads (command-only) do not break a run.
       const runChat = { ...roleplayChat, id: "chat-hidden-runs", name: "Hidden runs" };
       chats.push(runChat);
       messages.set(
@@ -1591,22 +1722,13 @@ async function main() {
       );
       assert.deepEqual(
         (await previewPackageInterop({ source: "messages", chatId: runChat.id, limit: 100 }, autoRoot)).samples.map(
-          ({ sourceId, hiddenFromAI, messageRange }) => [
-            sourceId,
-            hiddenFromAI === true,
-            messageRange?.first,
-            messageRange?.last,
-          ],
+          ({ sourceId, messageRange }) => [sourceId, messageRange?.first, messageRange?.last],
         ),
-        [
-          ["chat-hidden-runs:messages:hr1", false, 1, 11],
-          ["chat-hidden-runs:messages:hidden:hr3", true, 3, 5],
-          ["chat-hidden-runs:messages:hidden:hr8", true, 8, 9],
-        ],
-        "hand-hidden 3-5 and 8-9 around visible 6-7 are two hidden rows, and the normal piece keeps its holes",
+        [["chat-hidden-runs:messages:hr1", 1, 11]],
+        "hand-hidden 3-5 and 8-9 around visible 6-7 are in no row, and the normal piece keeps its holes",
       );
 
-      // The dialog's list of runs (GET /hand-hidden-messages/:chatId) is the same runs, each whole, with the ids to unhide.
+      // The dialog's list of runs (GET /hand-hidden-messages/:chatId) holds the runs the preview leaves out, each whole, with the ids to unhide.
       // The runs below are compared without their preview lines, which a case further down covers.
       const bareRuns = async (chat: { id: string; characterIds: unknown }) =>
         (await handHiddenRuns(autoRoot, chat)).map(({ messages: _lines, ...run }) => run);
@@ -1618,7 +1740,7 @@ async function main() {
           { first: 3, last: 5, messageIds: ["hr3", "hr4", "hr5"] },
           { first: 8, last: 9, messageIds: ["hr8", "hr9"] },
         ],
-        "the list shows the two runs the preview rows show",
+        "the list shows the two runs the preview leaves out",
       );
       assert.deepEqual(await bareRuns(handChat), [{ first: 2, last: 4, messageIds: ["hh2", "hh3", "hh4"] }]);
       const mixedChat = { ...roleplayChat, id: "chat-hidden-mixed", name: "Hidden mixed" };
@@ -1778,9 +1900,8 @@ async function main() {
         [
           { sourceId: "chat-cover-branch:messages:cv1", status: "covered", first: 1, last: 1 },
           { sourceId: "chat-cover-branch:messages:cv2", status: "pending", first: 2, last: 40 },
-          { sourceId: "chat-cover-branch:messages:hidden:cv5", status: "pending", first: 5, last: 5 },
         ],
-        "a branch piece inside the parent's 1-20 is covered though its text differs; one reaching past message 30 is not; a hand-hidden message inside the covered range stays pending",
+        "a branch piece inside the parent's 1-20 is covered though its text differs; one reaching past message 30 is not; a hand-hidden message inside the covered range is in no row",
       );
 
       // The parent's piece 1-3 skipped its hand-hidden message 2, which the branch shows: that message was never read.
@@ -1899,8 +2020,7 @@ async function main() {
         } finally {
           mock.timers.reset();
         }
-        for (let tries = 0; isLtmAutoImportArmed(autoRoot, failingChat.id) && tries < 500; tries += 1)
-          await new Promise((resolveWait) => setTimeout(resolveWait, 10));
+        await waitForAutoImport(failingChat.id);
       };
       await retryOnce();
       assert.equal(prompts.length, 2 * attempts, "Retry runs the failed selection again");
@@ -2241,6 +2361,107 @@ async function main() {
       respond = () => [];
       prompts.length = 0;
 
+      // "Save new memories to": chats that store the same destination write one shared memory, a chat with none keeps
+      // its own copy, and a piece imported before the destination changed keeps the destination its note stores.
+      const sharedDestination = { personaId: "persona-shared", personaIds: ["persona-shared"] };
+      const sharedOther = { personaId: "persona-other", personaIds: ["persona-other"] };
+      const destinationChat = (id: string, metadata: Record<string, unknown>) => {
+        const chat = { ...roleplayChat, id, name: id, metadata: { longTermMemoryChatMemories: "save", ...metadata } };
+        chats.push(chat);
+        messages.set(id, [
+          message(id, `${id}-1`, "user", `${"x".repeat(23_950)} Corwin Vale keeps the shared gate.`),
+          message(id, `${id}-2`, "user", "Tail."),
+        ]);
+        return chat;
+      };
+      respond = (prompt) => [
+        unit({
+          bucket: "world_fact",
+          subjectId: "shared_gate",
+          sectionKey: "facts",
+          title: "The shared gate",
+          text: "The shared gate opens at dawn and closes at dusk.",
+          links: [{ target: prompt.sourceNote.id, relation: "extracted_from" }],
+        }),
+        // A person with no character card: only a single chat or branch group can give them an identity.
+        ...(prompt.sourceText.includes("Corwin Vale")
+          ? [
+              unit({
+                bucket: "character_fact",
+                subjectId: "corwin_vale",
+                sectionKey: "role",
+                title: "Corwin Vale",
+                text: "Corwin Vale keeps the shared gate.",
+                subjectNames: ["Corwin Vale"],
+                links: [{ target: prompt.sourceNote.id, relation: "extracted_from" }],
+              }),
+            ]
+          : []),
+      ];
+      const sharedA = destinationChat("chat-destination-a", { longTermMemoryChatDestination: sharedDestination });
+      const sharedB = destinationChat("chat-destination-b", { longTermMemoryChatDestination: sharedDestination });
+      const ownCopy = destinationChat("chat-destination-none", {});
+      const invalid = destinationChat("chat-destination-invalid", { longTermMemoryChatDestination: {} });
+      const gateNotes = async () =>
+        (await new LongTermMemoryStorage(autoRoot).listNotes()).filter(
+          (note) => note.type !== "source" && note.title === "The shared gate",
+        );
+      await autoImport(sharedA.id);
+      await autoImport(sharedB.id);
+      assert.deepEqual(
+        (await gateNotes()).map((note) => note.destinationScope ?? note.scope),
+        [sharedDestination],
+        "two chats with the same destination write one memory scoped to it, and neither holds a private copy",
+      );
+      // The identity rule a Sources import to a character or persona follows: a destination wider than one chat or
+      // group cannot mint a person without a card, so that fact is dropped, not saved under a borrowed identity.
+      const corwinNotes = async () =>
+        (await new LongTermMemoryStorage(autoRoot).listNotes()).filter(
+          (note) => note.type !== "source" && note.subjects?.some((subject) => subject.key.includes("corwin_vale")),
+        );
+      assert.deepEqual(await corwinNotes(), [], "a shared destination mints no local character");
+      await autoImport(ownCopy.id);
+      await autoImport(invalid.id);
+      assert.deepEqual(
+        (await gateNotes()).map((note) => (note.destinationScope ?? note.scope).chatId ?? "shared").sort(),
+        ["shared", ownCopy.id, invalid.id].sort(),
+        "a chat with no stored destination, or an invalid one, still writes to the chat only",
+      );
+      assert.deepEqual(
+        (await corwinNotes())
+          .flatMap((note) => note.subjects.map((subject) => subject.key.replace(/_[0-9a-f]{12}(?=:|$)/gu, "")))
+          .sort(),
+        [
+          "local_character:chat_chat_destination_invalid:corwin_vale",
+          "local_character:chat_chat_destination_none:corwin_vale",
+        ],
+        "a chat-only import still gives that person an identity in its own chat",
+      );
+      const sourceDestinations = async (chatId: string) =>
+        (await new LongTermMemoryStorage(autoRoot).listNotes({ type: "source" }))
+          .filter((note) => note.provenance?.sourceId === chatId)
+          .map((note) => note.destinationScope);
+      assert.deepEqual(await sourceDestinations(sharedA.id), [sharedDestination]);
+      // The destination changes, then an imported piece is edited: it is read again where its note stores it.
+      chats[chats.indexOf(sharedA)] = {
+        ...sharedA,
+        metadata: { ...sharedA.metadata, longTermMemoryChatDestination: sharedOther },
+      };
+      messages.get(sharedA.id)![0]!.content = "z".repeat(23_990);
+      const eventsBefore = (await autoEvents(sharedA.id)).length;
+      await autoImport(sharedA.id);
+      const editedEvents = await autoEvents(sharedA.id);
+      assert.equal(editedEvents.length, eventsBefore + 1);
+      assert.equal(editedEvents.at(-1)?.status, "ok", "an imported piece does not conflict");
+      assert.equal(editedEvents.at(-1)?.counts?.imported, 1, "the edited piece is read again");
+      assert.deepEqual(
+        await sourceDestinations(sharedA.id),
+        [sharedDestination],
+        "it keeps the destination its source note stores",
+      );
+      respond = () => [];
+      prompts.length = 0;
+
       // A reading cut off by the model's output limit is unfinished, and its memories wait in Review. A later pass must
       // not read the same text again: that would replace the waiting draft with a second attempt.
       const cutChat = {
@@ -2285,8 +2506,7 @@ async function main() {
       } finally {
         mock.timers.reset();
       }
-      for (let tries = 0; isLtmAutoImportArmed(autoRoot, cutChat.id) && tries < 500; tries += 1)
-        await new Promise((resolveWait) => setTimeout(resolveWait, 10));
+      await waitForAutoImport(cutChat.id);
       assert.equal(prompts.length, 1, "a later pass does not read the same text while its draft waits");
       assert.deepEqual(
         (await cutPending()).map((draft) => draft.id),
@@ -2458,8 +2678,7 @@ async function main() {
       } finally {
         mock.timers.reset();
       }
-      for (let tries = 0; isLtmAutoImportArmed(autoRoot, failingChat.id) && tries < 500; tries += 1)
-        await new Promise((resolveWait) => setTimeout(resolveWait, 10));
+      await waitForAutoImport(failingChat.id);
       assert.equal(prompts.length, 0, "a run armed before the setting was turned off makes no model call");
       assert.equal((await autoEvents(failingChat.id)).length, failingEvents, "and logs nothing");
 

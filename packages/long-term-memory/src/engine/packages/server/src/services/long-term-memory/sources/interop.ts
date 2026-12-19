@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import {
@@ -68,6 +68,7 @@ import {
   writeLtmHiddenMessages,
   type LtmHiddenMessages,
 } from "../persistence/hidden-messages.js";
+import { readLtmHiddenSources } from "../persistence/hidden-sources.js";
 import { outsideLtmVaultLock, withLtmVaultLock } from "../persistence/vault-lock.js";
 import { getLtmGlobalSettings } from "../settings.js";
 import { LtmServiceError } from "../service-error.js";
@@ -83,6 +84,8 @@ type Candidate = {
   previewOrder?: string;
   // Chats whose history holds this chat_transcript piece, set when identical branch pieces merge.
   branchChatIds?: string[];
+  // The ids of a merged row's copies that "Hide from list" took off the list; Show in list shows them all again.
+  hiddenSourceIds?: string[];
   title: string;
   // Chat Messages pieces and numbered chat summaries; the title string stays the source note title.
   messageRange?: { chatName: string; first: number; last: number };
@@ -90,7 +93,8 @@ type Candidate = {
   messageIds?: string[];
   ranges?: Array<[number, number]>;
   splitMessage?: true;
-  // A Chat Messages piece of messages the user hid from the AI by hand: listed unticked, never taken by background import.
+  // A Chat Messages piece of messages the user hid from the AI by hand: the preview leaves it out, and the Hidden
+  // messages dialog lists those messages instead.
   hiddenFromAI?: true;
   // Chat Messages pieces and numbered chat summaries: the chat and its messages, for the story date at import. A
   // summary reads the messages only if it is imported, so it carries a loader.
@@ -266,8 +270,8 @@ export function pieceTitle(
 // reach every character, so like the Engine's own memory this reads the public content, never agentContent with its
 // whispers. A message hidden from the AI is read like a visible one, whoever hid it, so the summarised start of a chat
 // and a branch's copies of it are offered. One the user hid by hand (visibilityManual) stays out of those pieces and
-// goes into its own, named "hidden:" plus its first message and marked hidden, so it is offered but never taken
-// unasked. A hidden piece holds one unbroken run: a readable message between two hand-hidden ones ends it, and runs
+// goes into its own, named "hidden:" plus its first message and marked hidden, so the preview leaves it out and only the
+// Hidden messages dialog lists it. A hidden piece holds one unbroken run: a readable message between two hand-hidden ones ends it, and runs
 // are never merged. Messages hidden from only some characters, and command-only ones, are skipped, and so are the hidden
 // messages in `foreign`: a branch's copies that its parent's imported piece hid, which stay that piece's. isStart names
 // the first messages of pieces already imported: each starts its piece again, so an edit or deletion before it can't
@@ -695,13 +699,19 @@ function resolvePreviewCandidates(
   rows: Candidate[],
   matchExisting: (row: Candidate) => LtmNote | undefined,
   inherited: ReadonlySet<string>,
+  hiddenIds: ReadonlySet<string> = new Set(),
+  matches: (row: Candidate) => boolean = () => true,
 ) {
+  // Imported state ranks first, so the row keeps the note an identical copy holds; among equals a hidden copy wins.
   const rank = (row: Candidate) => {
     const note = matchExisting(row);
-    return note ? (inherited.has(note.id) ? 2 : 1) : 0;
+    return (note ? (inherited.has(note.id) ? 2 : 1) : 0) * 2 + (hiddenIds.has(row.sourceId) ? 1 : 0);
   };
   const resolved = new Map<string, Candidate>();
   const branchChatIds = new Map<string, Set<string>>();
+  const hiddenCopies = new Map<string, Set<string>>();
+  // Search runs after the merge, so a hidden copy keeps its row hidden and a match on any copy lists the row.
+  const matched = new Set<string>();
   for (const row of rows) {
     // ponytail: branch chat records share summary entry identity but keep
     // distinct chat ids; keep the first identical chat-summary candidate so
@@ -720,11 +730,23 @@ function resolvePreviewCandidates(
     if (!previous || rank(row) > rank(previous)) resolved.set(key, row);
     if (row.provenance.kind === "chat_transcript")
       branchChatIds.set(key, (branchChatIds.get(key) ?? new Set()).add(row.provenance.sourceId));
+    // Hiding any copy hides the merged row, whichever copy represents it.
+    if (hiddenIds.has(row.sourceId)) hiddenCopies.set(key, (hiddenCopies.get(key) ?? new Set()).add(row.sourceId));
+    if (matches(row)) matched.add(key);
   }
-  return [...resolved].map(([key, row]) => {
-    const chatIds = branchChatIds.get(key);
-    return chatIds ? { ...row, branchChatIds: [...chatIds] } : row;
-  });
+  return [...resolved]
+    .filter(([key]) => matched.has(key))
+    .map(([key, row]) => {
+      const chatIds = branchChatIds.get(key),
+        hidden = hiddenCopies.get(key);
+      return chatIds || hidden
+        ? {
+            ...row,
+            ...(chatIds ? { branchChatIds: [...chatIds] } : {}),
+            ...(hidden ? { hiddenSourceIds: [...hidden] } : {}),
+          }
+        : row;
+    });
 }
 
 function resolveImportCandidates(rows: Candidate[]) {
@@ -1717,12 +1739,7 @@ async function coveredRows(
   const covered = new Map<string, LtmNote>();
   const open = rows.filter(
     (row) =>
-      row.provenance.kind === kind &&
-      row.messageRange &&
-      row.scope.groupId &&
-      !row.hiddenFromAI &&
-      !row.splitMessage &&
-      !matchExisting(row),
+      row.provenance.kind === kind && row.messageRange && row.scope.groupId && !row.splitMessage && !matchExisting(row),
   );
   if (!open.length) return covered;
   const notesByChat = new Map<string, LtmNote[]>();
@@ -1827,7 +1844,7 @@ function previewSample(row: Candidate, note: LtmNote | undefined) {
     snippet: row.sourceText.length > 200 ? `${row.sourceText.slice(0, 200)}...` : row.sourceText,
     ...(row.messageRange ? { messageRange: row.messageRange } : {}),
     ...(row.summaryRange ? { summaryRange: row.summaryRange } : {}),
-    ...(row.hiddenFromAI ? { hiddenFromAI: true as const } : {}),
+    ...(row.hiddenSourceIds ? { hiddenSourceIds: row.hiddenSourceIds } : {}),
   };
   return note
     ? {
@@ -1850,7 +1867,7 @@ function coveredSample(row: Candidate, covered: LtmNote) {
 }
 function previewPage<T>(
   rows: T[],
-  request: LtmLorebookPreviewRequest & { branchChatId?: string },
+  request: LtmLorebookPreviewRequest & { branchChatId?: string; hidden?: boolean },
   source: string,
   key: (row: T) => string,
 ) {
@@ -1861,6 +1878,7 @@ function previewPage<T>(
       request.mode ?? null,
       normalizedSearchText(request.query ?? ""),
       request.branchChatId ?? null,
+      request.hidden ?? false,
     ]),
     64,
   );
@@ -1906,27 +1924,34 @@ export async function previewPackageInterop(
       ? Object.keys((await readLtmHiddenMessages(root))[branchChatId] ?? {})
       : [],
   );
+  // "Hide from list" takes a row off the list only; `hidden: true` lists just those rows.
+  const hiddenIds = new Set(request.source === "lorebooks" ? [] : (await readLtmHiddenSources(root))[request.source]);
   const candidateRequest = { ...request, sourceScope, includeOutOfScope: sourceScope !== undefined },
-    found = await candidates(candidateRequest, undefined, pieces),
+    found = await candidates({ ...candidateRequest, query: undefined }, undefined, pieces),
     resolved = resolvePreviewCandidates(
-      found.filter((row) => candidateVisibleInScope(row, sourceScope)),
+      found.filter((row) => !row.hiddenFromAI && candidateVisibleInScope(row, sourceScope)),
       matchExisting,
       inherited,
+      hiddenIds,
+      (row) => matchesQuery(row, request.query),
     );
   // Identical branch pieces are already merged, so a branch keeps the pieces its chat contributed to. It also keeps
   // a parent's imported pieces whose copies it records as hidden: it produces no piece of its own for those messages.
-  let rows = resolved;
+  let listed = resolved;
   if (request.source === "messages" && branchChatId) {
     const groupId = inherited.size ? (await getPackagePersistence().getChat(branchChatId))?.groupId : undefined;
-    rows = resolved.filter(
+    listed = resolved.filter(
       (row) =>
         row.branchChatIds?.includes(branchChatId) ||
         (groupId && getLtmScopeGroupIds(row.scope).includes(groupId) && inherited.has(matchExisting(row)?.id ?? "")),
     );
   }
-  // Only an unfiltered first page has seen the whole source, so only it can say which notes lost theirs.
+  const hiddenCount = listed.filter((row) => row.hiddenSourceIds).length,
+    rows = listed.filter((row) => Boolean(row.hiddenSourceIds) === (request.hidden ?? false));
+  // Only an unfiltered first page of the visible list has seen the whole source, so only it can say which notes lost
+  // theirs.
   const outdated =
-    request.cursor || request.query
+    request.cursor || request.query || request.hidden
       ? undefined
       : outdatedSourceNotes(
           request.source,
@@ -1955,7 +1980,12 @@ export async function previewPackageInterop(
     draftable: samples.filter((item) => item.status === "pending").length,
     importedCount: samples.filter((item) => item.status !== "pending").length,
     samples,
-    totals: { matches: rows.length, ready: rows.length - imported, imported },
+    totals: {
+      matches: rows.length,
+      ready: rows.length - imported,
+      imported,
+      ...(hiddenCount ? { hidden: hiddenCount } : {}),
+    },
     ...(outdated?.length ? { outdated } : {}),
     truncated: page.hasMore,
     hasMore: page.hasMore,
@@ -2164,8 +2194,10 @@ export async function importPackageInterop(
   /**
    * keepPendingDrafts (background import): skip a source whose draft from the same text still waits in Review, and
    * send a read that keeps far fewer memories than the last read of the same text to Review.
+   * keepStoredDestination (background import): a source already imported keeps the destination its note stores
+   * instead of conflicting with the request's.
    */
-  options: { keepPendingDrafts?: boolean } = {},
+  options: { keepPendingDrafts?: boolean; keepStoredDestination?: boolean } = {},
 ): Promise<LtmImportSourceNotesResponse> {
   const chat = request.chatId ? await getPackagePersistence().getChat(request.chatId) : null;
   if (request.chatId && !chat) throw new LtmServiceError("Chat not found", 404, "ltm_chat_not_found");
@@ -2182,7 +2214,7 @@ export async function importPackageInterop(
     destinationScope =
       request.destinationScope ??
       (legacyScopeRequest ? legacyDestinationScope : chat ? resolveChatLtmWriteScope(chat) : undefined),
-    operationId = randomUUID(),
+    operationId = globalThis.crypto.randomUUID(),
     selected = new Set(request.sourceIds),
     storage = new LongTermMemoryStorage(root),
     matchExisting = await existingMatcher(storage),
@@ -2242,6 +2274,7 @@ export async function importPackageInterop(
   const written: ImportedSourceItem[] = [];
   // Sources whose text and context did not change, only their title or message range: not read again.
   const relabelled = new Set<string>();
+  const storedDestinations = new Map<string, LtmScope>();
   const relabelCandidates = new Map<
     string,
     { noteId: string; fingerprint: NonNullable<LtmNote["extractionFingerprint"]> }
@@ -2251,7 +2284,9 @@ export async function importPackageInterop(
     if (!destinationScope || !existing) continue;
     const existingDestinationScope =
       existing.destinationScope ?? existing.extractionFingerprint?.scope ?? existing.scope;
-    if (scopeKey(existingDestinationScope) !== scopeKey(destinationScope)) {
+    if (scopeKey(existingDestinationScope) === scopeKey(destinationScope)) continue;
+    if (options.keepStoredDestination) storedDestinations.set(row.sourceId, existingDestinationScope);
+    else {
       conflictingSourceIds.add(row.sourceId);
       writeFailures.push({
         sourceId: row.sourceId,
@@ -2294,8 +2329,9 @@ export async function importPackageInterop(
   for (const row of rows) {
     if (conflictingSourceIds.has(row.sourceId)) continue;
     try {
-      const sourceNoteScope = isChatSource(row.provenance.kind) ? { chatIds: [row.provenance.sourceId] } : row.scope,
-        scope = withMergedLtmScopeLinks(sourceNoteScope, destinationScope ?? row.scope),
+      const rowDestination = storedDestinations.get(row.sourceId) ?? destinationScope,
+        sourceNoteScope = isChatSource(row.provenance.kind) ? { chatIds: [row.provenance.sourceId] } : row.scope,
+        scope = withMergedLtmScopeLinks(sourceNoteScope, rowDestination ?? row.scope),
         input = {
           id: row.sourceNoteId,
           title: row.title,
@@ -2303,7 +2339,7 @@ export async function importPackageInterop(
           status: "active" as const,
           modes: row.modes,
           scope,
-          ...(destinationScope ? { destinationScope } : {}),
+          ...(rowDestination ? { destinationScope: rowDestination } : {}),
           tags: ["source_summary", row.sourceTag, ...row.importTags],
           keywords: [],
           links: [],
@@ -2338,7 +2374,7 @@ export async function importPackageInterop(
                 status: "active",
                 modes: request.modes ?? (request.mode ? [request.mode] : undefined) ?? existing.modes ?? row.modes,
                 scope,
-                ...(destinationScope ? { destinationScope } : {}),
+                ...(rowDestination ? { destinationScope: rowDestination } : {}),
                 tags: Array.from(new Set([...existing.tags, ...input.tags])),
                 provenance: row.provenance,
                 sections: { ...existing.sections, source: input.sections.source },
@@ -2397,20 +2433,21 @@ export async function importPackageInterop(
   // extracting it again would supersede that draft with a second attempt. Changed text or context makes the draft
   // stale, so the source is extracted.
   const waiting =
-      request.extract && options.keepPendingDrafts && written.length
-        ? (await new LongTermMemoryDraftStore(root).listDrafts({ status: "pending" })).filter(
-            (draft) => draft.mutations.length && draft.source.extractionFingerprint,
-          )
-        : [],
-    // A pending draft is bound to the old fingerprint; refreshing it would leave that draft stale, so those sources are read.
-    refreshed = await Promise.all(
-      [...relabelCandidates].map(async ([sourceId, { noteId, fingerprint }]) => {
-        if (waiting.some((draft) => draft.source.sourceNoteId === noteId)) return;
-        await storage.updateNote(noteId, { extractionFingerprint: fingerprint });
-        relabelled.add(sourceId);
-      }),
-    ),
-    toExtract = request.extract
+    request.extract && options.keepPendingDrafts && written.length
+      ? (await new LongTermMemoryDraftStore(root).listDrafts({ status: "pending" })).filter(
+          (draft) => draft.mutations.length && draft.source.extractionFingerprint,
+        )
+      : [];
+  // A pending draft is bound to the old fingerprint; refreshing it would leave that draft stale, so those sources
+  // are read.
+  await Promise.all(
+    [...relabelCandidates].map(async ([sourceId, { noteId, fingerprint }]) => {
+      if (waiting.some((draft) => draft.source.sourceNoteId === noteId)) return;
+      await storage.updateNote(noteId, { extractionFingerprint: fingerprint });
+      relabelled.add(sourceId);
+    }),
+  );
+  const toExtract = request.extract
       ? written.filter(
           (item) =>
             !relabelled.has(item.sourceId) &&

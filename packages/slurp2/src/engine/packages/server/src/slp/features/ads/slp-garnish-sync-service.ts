@@ -9,7 +9,7 @@ import type { DB } from "../../../db/connection.js";
 import { logger } from "../../../lib/logger.js";
 import type { GarnishAdsStorage } from "../../../services/garnish-ads/garnish-ads.storage.js";
 import { createAppSettingsStorage } from "../../../services/storage/app-settings.storage.js";
-import { parseRecord } from "../../modules/creators/slp-public-support.js";
+import { parseNestedRecord } from "../../modules/creators/slp-public-support.js";
 import { createSlurpStorage } from "../../data/slp-storage.js";
 import { generateGarnishAds } from "./slp-garnish-generation-service.js";
 import { generateGarnishAdImage } from "./slp-garnish-image-service.js";
@@ -39,14 +39,14 @@ export async function syncGarnishAdsWithLorebook(
   }
   if (!options.force && context.revision === settings.inlineAdsLorebookRevision) return "unchanged";
   // A failed run waits before it tries the same revision again: each try is two model calls, and the
-  // scheduler polls every minute (R1-094). A new revision or a forced run goes at once.
+  // scheduler polls every minute. A new revision or a forced run goes at once.
   const failed = failedSyncs.get(settings.inlineAdsLorebookId);
   if (!options.force && failed?.revision === context.revision && Date.now() < failed.retryAt) return "failed";
 
   if (!slpAutomaticGenerationAllowed()) return "deferred";
   const store = createAppSettingsStorage(db);
   try {
-    const pending = parseRecord(await store.get(pendingSyncKey));
+    const pending = parseNestedRecord(await store.get(pendingSyncKey));
     const resume =
       !options.force &&
       pending.lorebookId === settings.inlineAdsLorebookId &&
