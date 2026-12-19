@@ -1,8 +1,7 @@
-// Quartermaster 0.3.1 — Marinara Engine roleplay-tracker capability (single-file client bundle)
+// Quartermaster 0.3.3 — Marinara Engine roleplay-tracker capability (single-file client bundle)
 // Built from packages/quartermaster/src (12 modules) by scripts/build-quartermaster-package.mjs. Do not edit; edit src/ and rebuild.
 (() => {
 "use strict";
-const QM_VERSION = "0.3.1";
 // ===== sources/helper-kit/host-controls.js =====
 // The Engine's controls for plain-DOM package clients. A builder that joins a package's source files into one client.js
 // with no bundler puts this file first, so the package renders the Engine's own components with the Engine's own React
@@ -3511,7 +3510,7 @@ QM.dock = {
         styleSelect.disabled = false;
         styleNote.textContent =
           styles.length === 0
-            ? "No style presets were found in the Engine (they need Engine 2.5.2 or later, under its Image generation settings)."
+            ? "No style presets were found in the Engine. Add one in its Image generation settings."
             : "Adds the Engine style preset's words to item and outfit picture prompts. You still see and can edit the prompt before generating.";
       },
       () => {

@@ -1536,7 +1536,7 @@ QM.dock = {
         styleSelect.disabled = false;
         styleNote.textContent =
           styles.length === 0
-            ? "No style presets were found in the Engine (they need Engine 2.5.2 or later, under its Image generation settings)."
+            ? "No style presets were found in the Engine. Add one in its Image generation settings."
             : "Adds the Engine style preset's words to item and outfit picture prompts. You still see and can edit the prompt before generating.";
       },
       () => {

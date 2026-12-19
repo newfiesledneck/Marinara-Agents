@@ -2431,7 +2431,7 @@
         },
         "id": "conversation-calls",
         "name": "Calls",
-        "version": "1.5.0",
+        "version": "1.6.0",
         "description": "Adds live audio and video calls with Conversation characters. Add as both a Command and an Agent in Chat Settings → Agents → Commands/Calls for Conversation mode.",
         "engine": {
           "min": "2.5.3",
@@ -2461,13 +2461,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "25ca664321452d68bb9d5bf6b08f18f285142d13cef8173290964ed904dc999b",
+            "sha256": "91cc58065debc1e0c8c4d8904ac541a76c1d02c5dfeb986ef1e3f0238f0e4268",
             "bytes": 396342
           },
           {
             "path": "client.js",
-            "sha256": "8d48d06ca77705f9a4e3e9471f47827c0ca436d02d450941688c90312f418c2c",
-            "bytes": 175996
+            "sha256": "87e47e566c9373f4cfa34d401be70bab11e32388116304d0f012556d9fc4ce08",
+            "bytes": 180789
           }
         ],
         "permissions": [
@@ -2489,9 +2489,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/conversation-calls.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/conversation-calls-1.5.0.zip",
-        "sha256": "d245bf9acc03ade67ff1083d7a4bef8f5abc71d99381dfeff9478575a2d9de2c",
-        "bytes": 574763
+        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/conversation-calls-1.6.0.zip",
+        "sha256": "96c52bc89ee6bb5efe62511b80c53a908c2d10ce6ac1f3e66e53311704e3e327",
+        "bytes": 579556
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#conversation-calls"
     },
@@ -5488,7 +5488,7 @@
         },
         "id": "otome-forge",
         "name": "Otome Hearth",
-        "version": "0.83.4",
+        "version": "0.83.5",
         "description": "An otome game in its own Home tab, made from your own characters: love interests who remember what you chose, their messages to you, dates and mini-games, and wishes for outfits and memories paid for only with Starlight you earn. Install it, restart Marinara Engine when prompted, then open Home → Otome Hearth.",
         "engine": {
           "min": "2.5.1",
@@ -5551,8 +5551,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "8a41efac8eba6ef843ab265d32e69897caa3efceb54f6a47a0b189e6927c72db",
-            "bytes": 1835633
+            "sha256": "f5913b09ce91e29ca8a85307e065a201958c6c774bd89de8b99e78ffec5bae39",
+            "bytes": 1835573
           },
           {
             "path": "otome-hearth-icon.png",
@@ -5681,9 +5681,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/otome-forge.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/otome-forge-0.83.4.zip",
-        "sha256": "9a8c09a086c60b208dba062ec4b196cc7388e791de5be457785698383d0c4302",
-        "bytes": 3925146
+        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/otome-forge-0.83.5.zip",
+        "sha256": "c85331efb2a150b1748317472be1f6bfc2f61819c01117b990d3d5d22dfd6a89",
+        "bytes": 3925086
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/otome-forge/README.md"
     },
@@ -5921,7 +5921,7 @@
         },
         "id": "quartermaster",
         "name": "Quartermaster",
-        "version": "0.3.1",
+        "version": "0.3.3",
         "description": "An RPG character sheet and inventory for Roleplay: equip gear around your persona's portrait, save outfits, get AI art for items, and let it keep everything in step with the story. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode.",
         "engine": {
           "min": "2.5.3",
@@ -5949,8 +5949,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "b5e74aa1071254ef393989caff37bf0e90b4c9ac916f3a63c525b5920f41af38",
-            "bytes": 377459
+            "sha256": "05416571e80321f57b445a5946c84d54f311fe27fda15dd2407e416933c4372d",
+            "bytes": 377402
           },
           {
             "path": "server.mjs",
@@ -6082,9 +6082,9 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/quartermaster.png",
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/quartermaster/README.md",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/quartermaster-0.3.1.zip",
-        "sha256": "5935fe6fba3db3fb366e6e84d0e6aeede38b95b76ec0f8c99000ddcadbfc6c84",
-        "bytes": 622099
+        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/quartermaster-dev-catalog/artifacts/quartermaster-0.3.3.zip",
+        "sha256": "df54daf8ecea92da0c5361278fc098c5378f3043e1fd767d5b1d0fe3d0cfb583",
+        "bytes": 622042
       }
     },
     {

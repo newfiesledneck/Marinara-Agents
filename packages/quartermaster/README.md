@@ -153,7 +153,7 @@ Give any item — or any saved outfit — its own picture, three ways:
    prompt templates (item images, outfit portraits) are fully editable there too — pre-filled with
    sensible defaults so you're editing, not writing from scratch.
    - **Image style** (Settings → Image Generation): pick one of your Engine's own image style
-     presets and its words are added to every item and outfit prompt. Needs Engine 2.5.2 or later.
+     presets and its words are added to every item and outfit prompt.
      "None" leaves prompts as they are.
    - **Rewrite with AI**, on the prompt review step: **Prose** rewords the prompt as one
      descriptive paragraph, for image models that read sentences. **Tags** turns it into short
@@ -413,22 +413,17 @@ overwrite an already-released version's artifact file if you forget to bump `VER
 
 ## Changelog
 
-### 0.3.1
+### 0.3.3
 - **Image style.** Settings → Image Generation has a new **Image style** picker listing your
   Engine's image style presets. The chosen style's words are added to item and outfit prompts, and
   its avoid-tags are sent with the picture request. It starts on "None", so prompts are unchanged
   until you pick one.
 - **Rewrite with AI.** The prompt review step has **Prose** and **Tags** buttons that reword the
   prompt for the kind of image model you use, and **Undo rewrite** to go back.
-- **Build Wardrobe keeps its result when you close the dock.** Closing the window or the dock while
-  the model was still working threw the reply away. It is now kept, and the review opens by itself:
-  at once if the dock is open, otherwise the next time you open it in that chat.
-- **Only one outfit shows as equipped.** Outfits that share items (one saved with a coat and one
-  without, or two saved from the same items) could all show as equipped at once. The one that
-  covers the most of what is worn is marked, and between outfits made of the same items, the one
-  you or the agent equipped by name.
-- **Item and outfit names get their own row** under the card's buttons, up to two lines. Hover to
-  see the full name, or click or tap it to unfold it.
+- **For other packages:** `GET /image-styles` lists the presets, the picture routes take a `styleId`
+  per call, and `POST …/image-prompt/rewrite` rewrites a prompt. See "For other packages".
+
+### 0.3.2
 - **Other packages can keep their own sheets.** A package can use a scope (`<package id>:<key>`) in
   place of a chat id on every inventory route, name the sheet's owner itself, list a scope's owners
   and delete a scope. A scope's outfit portraits are kept in
@@ -440,12 +435,24 @@ overwrite an already-released version's artifact file if you forget to bump `VER
   that world's inventory directly, and gets its own sheet back when unlinked. See "Linking a chat
   to your sheet". A chat nobody links works exactly as before.
 - **New routes for other packages:** what is worn, the narrator's summary, the settings with their
-  defaults, the tracker in two steps (`tracker/context`, `tracker/apply`), several items in one
-  save, `GET /image-styles`, and `POST …/image-prompt/rewrite`. Picture and Build Wardrobe
-  prompts take the package's own wording and `styleId` per call. `GET /api/quartermaster/status`
-  reports the installed version, what it can do, the equip slots, Feed modes and size limits.
+  defaults, the tracker in two steps (`tracker/context`, `tracker/apply`), and several items in
+  one save. Picture and Build Wardrobe prompts take the package's own wording per call.
+  `GET /api/quartermaster/status` reports the installed version, what it can do, the equip slots,
+  Feed modes and size limits.
 - **Chat, scope and owner ids are checked** before any route uses them. An id with characters a
   real id never has (like `/` or `..`) is refused, so it can no longer reach a folder path.
+
+### 0.3.1
+- **Build Wardrobe keeps its result when you close the dock.** Closing the window or the dock while
+  the model was still working threw the reply away. It is now kept, and the review opens by itself:
+  at once if the dock is open, otherwise the next time you open it in that chat.
+- **Only one outfit shows as equipped.** Outfits that share items (one saved with a coat and one
+  without, or two saved from the same items) could all show as equipped at once. The one that
+  covers the most of what is worn is marked, and between outfits made of the same items, the one
+  you or the agent equipped by name. The appearance feed and the real-avatar swap use the same
+  outfit, and deleting the worn outfit hands the avatar to one that still matches.
+- **Item and outfit names get their own row** under the card's buttons, up to two lines. Hover to
+  see the full name, or click, tap, or press Enter or Space on it to unfold it.
 
 ### 0.3.0
 - With "replace persona's real avatar on equip" on, Marinara now saves the copy of the outfit
@@ -487,6 +494,7 @@ overwrite an already-released version's artifact file if you forget to bump `VER
 
 ### 0.1.35
 - Tidied code comments and removed code nothing used. Nothing changes in use.
+
 ### 0.1.34
 - **Pictures paint in the Android app.** On a Marinara installed with its Android app, the Engine
   answered Quartermaster's connection read and image generation with "401: Android local
