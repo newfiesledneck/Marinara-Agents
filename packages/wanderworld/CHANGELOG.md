@@ -1,5 +1,9 @@
 # Wanderworld release notes
 
+## 0.7.65 — 2026-12-18
+
+- No change to the game: it's rebuilt on the current packages repository, and its code is now checked by the repository's newer lint rules.
+
 ## 0.7.64 — 2026-11-28
 
 - No change to the game: two lines of the server part are wrapped to the repository's code style, so its format check passes again.

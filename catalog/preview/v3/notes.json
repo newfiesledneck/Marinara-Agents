@@ -232,6 +232,12 @@
     "wanderworld": {
       "versions": [
         {
+          "version": "0.7.65",
+          "date": "2026-12-18",
+          "notes": "- No change to the game: it's rebuilt on the current packages repository, and its code is now checked by the repository's newer lint rules.",
+          "highlight": false
+        },
+        {
           "version": "0.7.64",
           "date": "2026-11-28",
           "notes": "- No change to the game: two lines of the server part are wrapped to the repository's code style, so its format check passes again.",
@@ -343,12 +349,6 @@
           "version": "0.7.46",
           "date": "2026-11-20",
           "notes": "- Fights: creatures flee less (only when badly hurt, and undead, oozes and constructs never), a fleeing one can be chased and struck until it gets away, and one that comes back rejoins a turn-based fight once, with no more repeated \"joins the fight\".\n- Saving reaches the Engine while you play, worlds made on another device no longer vanish from Load world, and outfits chosen by hand are kept. Rules fixes: heavy armour ignores Dexterity, a critical hit doubles only the dice, Multiattack uses each attack's own numbers.\n- Settings → Display → Creature detail distance: creatures further off are drawn with fewer triangles from the same model.",
-          "highlight": false
-        },
-        {
-          "version": "0.7.45",
-          "date": "2026-11-20",
-          "notes": "- The built-in body gets MakeHuman's CC0 skins: young, middle-aged and old, each Caucasian, African or Asian, with an Age choice that also ages the face and body (adults only). Or keep a skin colour of your own.\n- Nine eye pictures besides the eye colour tint, and twelve eyebrow and four eyelash styles in the Look card. Townsfolk get varied ages, skins, brows and lashes, and lore words like \"old\" or \"middle-aged\" shape them.",
           "highlight": false
         }
       ]
