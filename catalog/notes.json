@@ -162,6 +162,12 @@
     "conversation-calls": {
       "versions": [
         {
+          "version": "1.6.0",
+          "date": "2026-12-19",
+          "notes": "- Open Character volume in a call to set up Push to talk. Hold the mic button or a letter key while you speak and release it to send. Open mic still works as before. (#3018)\n- To keep the mic from picking up replies, turn on Pause mic during replies and choose how long to wait afterward. Local Whisper and provider audio also let you set noise suppression and the length of a pause that ends your turn. Calls asks compatible versions of the Engine to keep playing replies in a background tab. (#3018)",
+          "highlight": true
+        },
+        {
           "version": "1.5.0",
           "date": "2026-12-18",
           "notes": "- Changed: Calls now asks Marinara Engine for the character or persona avatar a call video starts from, instead of opening the Engine's avatars folder itself, another step toward a Marinara app that runs without Node.js. Call videos are made from the same avatar as before, and your clips and sounds stay where they are. Needs a Marinara Engine with capability API 1.867 or newer; an older Engine keeps the Calls it has. (#3002)\n- Fixed: on another device that entered only the admin secret, or that Marinara lets in without its login (an allowed network address or Tailscale), character clips and soundboard sounds play again, as they did before 1.4.0. They now load wherever Marinara's own avatars and gallery pictures load. Needs capability API 1.869; with an older Engine they still need Marinara's login on another device, as in 1.4.0. (#3002)",
@@ -273,12 +279,6 @@
           "version": "1.1.1",
           "date": "2026-10-09",
           "notes": "- Mic recording calls no longer lose some of your speech with \"Selected provider/model cannot receive provider-native audio input.\"\n- A call left in a background tab or behind other windows no longer cuts a sentence into pieces at short pauses. It now waits until it has heard about 3 seconds of quiet, so replies there can take a little longer.",
-          "highlight": true
-        },
-        {
-          "version": "1.1.0",
-          "date": "2026-10-09",
-          "notes": "- Mic recording calls use your own speech-to-text server when it is turned on in Connections → Speech to Text (newer Engines). Local Whisper still handles speech when the server is off or fails.\n- Speech you record while an earlier clip is still being transcribed now waits its turn instead of being dropped.",
           "highlight": true
         }
       ]
@@ -854,6 +854,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.83.5",
+          "date": "2026-12-19",
+          "notes": "- Export Bibles saves the cast file again in Safari and Chrome. (#3017)",
+          "highlight": false
+        },
+        {
           "version": "0.83.4",
           "date": "2026-12-18",
           "notes": "- Story and chapter plans now use your allowed tags even at SFW Heat. If you enter the same limit twice, the stricter setting wins. Dark romance plans carry betrayals forward. Under Explicit Heat, the narrator gets a reminder for each planned sex scene, even when Story writes it. (#3015)",
@@ -966,12 +972,6 @@
           "date": "2026-12-14",
           "notes": "- Plan a hangout no longer reloads the page on an iPhone in a story that has been to many places. Each of the story's own places in its Where list drew its icon on blurred glass, and every blur took graphics memory: a story with 400 places ran out. Those icons now sit on a solid circle. Photo Shoot's list of places gets the same fix.",
           "highlight": true
-        },
-        {
-          "version": "0.76.2",
-          "date": "2026-12-13",
-          "notes": "- A story that has been to as many places as it may keep no longer loses the ones its new scenes are set in. When the story is full, a place a scene names now makes room for itself by dropping the oldest place that scene does not name (an unpainted one first). Before, it was left out of the story, so its scene showed no background and Paint answered \"That isn't here any more.\"\n- Opening a scene whose place had already gone records it again, so its background can be painted. A lost place stays lost no more.",
-          "highlight": true
         }
       ]
     },
@@ -1004,9 +1004,21 @@
     "quartermaster": {
       "versions": [
         {
+          "version": "0.3.3",
+          "date": "2026-12-18",
+          "notes": "- New **Image style** picker in Settings → Image Generation: your Engine's image style presets,\n  applied to item and outfit pictures.\n- New **Rewrite with AI** buttons on a picture prompt: Prose or Tags, with undo.",
+          "highlight": false
+        },
+        {
+          "version": "0.3.2",
+          "date": "2026-12-18",
+          "notes": "- Other packages can keep their own Quartermaster sheets (say one per game world), open the dock\n  on them, read what is worn, run the tracker, and link a chat they start to a world's sheet. A\n  chat nobody links works exactly as before.\n- Safer handling of the ids in Quartermaster's addresses.",
+          "highlight": false
+        },
+        {
           "version": "0.3.1",
           "date": "2026-12-18",
-          "notes": "- New **Image style** picker in Settings → Image Generation: your Engine's image style presets,\n  applied to item and outfit pictures.\n- New **Rewrite with AI** buttons on a picture prompt: Prose or Tags, with undo.\n- Build Wardrobe keeps its result if you close the dock while it works; the review opens by itself.\n- Only one outfit shows as equipped when several share the same items.\n- Item and outfit names sit on their own row, so long names are readable.\n- Other packages can keep their own Quartermaster sheets (say one per game world), open the dock\n  on them, read what is worn, run the tracker, and link a chat they start to a world's sheet. A\n  chat nobody links works exactly as before.\n- Safer handling of the ids in Quartermaster's addresses.",
+          "notes": "- Build Wardrobe keeps its result if you close the dock while it works; the review opens by itself.\n- Only one outfit shows as equipped when several share the same items, and the appearance feed and\n  the avatar swap follow the same one.\n- Item and outfit names sit on their own row, so long names are readable. Click, tap, Enter or\n  Space unfolds a long name.",
           "highlight": false
         },
         {
@@ -1110,18 +1122,6 @@
           "date": "2026-10-10",
           "notes": "- Works from other devices and remote access: Quartermaster now sends the Admin Secret saved in\n  Settings → Advanced → Admin Access, fixing \"Invalid or missing X-Admin-Secret header\".\n- Item images, outfit portraits and slot icons also load from other devices.\n- A missing or mismatched Admin Secret now explains how to fix it.",
           "highlight": true
-        },
-        {
-          "version": "0.1.23",
-          "date": "2026-10-01",
-          "notes": "- The description now says what it does in plain words.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.22",
-          "date": "2026-09-27",
-          "notes": "- Image uploads and outfit saves report their own result when other edits finish at the same time.\n- A completed upload cannot close a newer dialog or show its error in another chat.\n- Late inventory refreshes no longer undo a completed edit or replace a newer refresh.",
-          "highlight": false
         }
       ]
     },

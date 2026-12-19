@@ -813,7 +813,7 @@ const features = [
   {
     id: "conversation-calls",
     name: "Calls",
-    version: "1.5.0",
+    version: "1.6.0",
     // Avatars through api.media (1.867), files in api.files and routes on api.registerRoutes (1.866).
     minEngineVersion: ENGINE_MEDIA_BUILT_AGAINST.engineVersion,
     capabilityApi: ENGINE_MEDIA_CAPABILITY_API,
@@ -986,7 +986,7 @@ const features = [
   },
   {
     id: "otome-forge",
-    version: "0.83.4",
+    version: "0.83.5",
     minEngineVersion: "2.5.1",
     // The browser tab's openConnection prop and the debugMode field of /generate/raw arrived in capability API 1.386.
     capabilityApi: Object.freeze({ major: 1, minor: 386 }),
