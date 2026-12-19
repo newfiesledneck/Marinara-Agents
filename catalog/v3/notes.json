@@ -1735,6 +1735,130 @@
         }
       ]
     },
+    "wanderworld": {
+      "versions": [
+        {
+          "version": "0.7.64",
+          "date": "2026-11-28",
+          "notes": "- No change to the game: two lines of the server part are wrapped to the repository's code style, so its format check passes again.",
+          "highlight": false
+        },
+        {
+          "version": "0.7.63",
+          "date": "2026-11-20",
+          "notes": "- A cave that doesn't lead down says so: its mouth reads \"Look into the shallow cave\" in place of \"Go in\", and its card says it's shallow. Before, \"Go in\" only opened a scene card, with nothing to say why. Settings → World → Places → Which caves lead down sets how many do.\n- A stronghold's gate and a ruin over a dungeon always lead down, straight into the stronghold or the dungeon. Before, one in four led nowhere and the rest opened on a small cave.",
+          "highlight": false
+        },
+        {
+          "version": "0.7.62",
+          "date": "2026-11-20",
+          "notes": "- The anthro wolf's head is a size bigger, in proportion to its shoulders; Head size in the Look card still sets it either way.",
+          "highlight": false
+        },
+        {
+          "version": "0.7.61",
+          "date": "2026-11-20",
+          "notes": "- Clothes are lighter: each piece keeps about two thirds of its triangles, chosen so it looks the same in the game, which makes the package about 3 MB smaller and quicker to download.",
+          "highlight": false
+        },
+        {
+          "version": "0.7.60",
+          "date": "2026-11-20",
+          "notes": "- Clothes refitted (second batch): tops, dresses, robes, coats and the cloak now fit closer and are built over what's worn under them, so a shirt no longer shows through a vest and layered outfits stay clean as bodies change.\n- Trousers, skirts, leggings, boots and shoes sit closer to the body; the hood follows the head, with no dent at the ears, and the scarf moves with the neck.\n- The breastplate's hem is one clean rolled edge with the faulds lapping under it, and gauntlet fingers are curved plates.",
+          "highlight": false
+        },
+        {
+          "version": "0.7.59",
+          "date": "2026-11-20",
+          "notes": "- Looks designed from cards (Settings → People → Design looks from their cards, off to begin with; New world asks too): the AI designs the built-in body of each character and your persona from their card, choosing their body, race, build, face, skin, hair, eyes and clothes from the game's own options. With …and from their card's picture, the picture goes along to a connection that can see pictures. Your own Look card choices stay over it, and a card's 3D model still shows.\n- Anyone's look can be changed: every character in Who lives here has Look, and talking to someone, Look at them has Change how they look.",
+          "highlight": false
+        },
+        {
+          "version": "0.7.58",
+          "date": "2026-11-20",
+          "notes": "- Anthro dragon: the dark cracks on the throat plates are gone (the throat's skin had folded over itself when the neck was deepened), and the plates run cleanly up to the jaw.",
+          "highlight": false
+        },
+        {
+          "version": "0.7.57",
+          "date": "2026-11-20",
+          "notes": "- Armour refitted: chainmail, scale mail and the gambeson follow the body instead of standing off it, the plate cuirass is shaped to the chest and waist (no more barrel), and bracers and greaves sit close. Their skirts' patterns no longer shear as they flare.\n- Gloves and gauntlets follow the fingers: leather gloves bend with each finger, and gauntlets have a plate for each finger joint over a leather glove.",
+          "highlight": false
+        },
+        {
+          "version": "0.7.56",
+          "date": "2026-11-20",
+          "notes": "- Hands: the built-in bodies have fingers that move. Standing and walking, hands hang open in a relaxed curl instead of flat and spread, and they close round a weapon or a tool. The animation library's idle holds loose fists; the relaxed stance (Settings → Display → Standing and walking) opens them, and As recorded keeps them. A dwarf's big hands and a gnome's long fingers bend at their own knuckles. Gloves and gauntlets hide the fingers and stay stiff until they're remade.",
+          "highlight": false
+        },
+        {
+          "version": "0.7.55",
+          "date": "2026-11-20",
+          "notes": "- Clothes, the first batch refitted: leather armour and the brigandine are tailored to the body instead of hanging off it, the pauldrons, the leather armour's shoulder pads and the tassets are overlapping plates fixed in place, and the bikini's cords go all the way round with bows on the hips (they used to sink under the skin). Bikini armour and the barbarian harness sit on the body too.\n- Faces and beards: elf and tiefling women lose the gaunt shelf under the eyes, halfling and gnome women have smooth human faces, the half-orc woman is a woman, and beards grow from the cheeks and chin and turn with the head.\n- Anthro wolf: the head tapers into the muzzle from the front, without the puffy cheeks under the eyes. Anthro dragon: a much deeper neck, underwear that fits before any slider moves, and a neck that draws in under a collar.",
+          "highlight": false
+        },
+        {
+          "version": "0.7.54",
+          "date": "2026-11-20",
+          "notes": "- Standing and walking, relaxed: the animation library's own stance has the feet wide, the arms held out and the elbows bent, as if ready for a fight. People now let their arms hang by their sides and stand with their feet nearer together, a female body a little more so, with a narrower walk. Menu → Settings → Display → Standing and walking: By their body, Relaxed or Graceful for all, or As recorded. Running, working and fighting are unchanged.\n- Hair fits every race: the skin no longer shows through the hairline and temples of an elf, a halfling or a gnome.",
+          "highlight": false
+        },
+        {
+          "version": "0.7.53",
+          "date": "2026-11-20",
+          "notes": "- Races for the built-in body: dwarf, halfling, gnome, elf, half-elf, half-orc and tiefling, each its own shape instead of a human made smaller (a dwarf broad and short-legged, a gnome with a big head and long fingers). The Look card has Race, Tusks, Horns, Tail and Facial hair (a moustache, a goatee and four beards); anyone may wear any. Clothes, underwear and long hair follow a race's build. Lore words (ww:looks:dwarf) and your build's race set it, and there's a ready-made preset for each.\n- Anthro wolf: the tail sweeps back and away from the legs, the claws grow from the fingertips and toes, and the eyes follow the Eyes slider.",
+          "highlight": false
+        },
+        {
+          "version": "0.7.52",
+          "date": "2026-11-20",
+          "notes": "- Anthro bodies in the Look card: a wolf and a dragon, male and female, with their own sliders (muzzle, ears or horns, tail length and thickness), fur or scale colours (the dragon's in the ten draconic ancestries), wings shown or hidden, and presets. They wear the human clothes, apart from hats, hair and footwear for now. A dragonborn gets the dragon body unless another is chosen.\n- Every Look slider now starts at the body's own shape, with left smaller and right bigger and both ends labelled. Your own character's untouched sliders start neutral.",
+          "highlight": false
+        },
+        {
+          "version": "0.7.51",
+          "date": "2026-11-20",
+          "notes": "- Hair, polished: long hair is fuller and layered, the fringe stays off the eye, the angled bob is lighter, curls read as curls, and the parted, buns, shaved and mohawk styles are remade to match the rest. Every style now follows the face, ear, neck and age sliders, and long hair no longer dips into the back when you strike or turn your head.",
+          "highlight": false
+        },
+        {
+          "version": "0.7.50",
+          "date": "2026-11-20",
+          "notes": "- Hair and clothes for the built-in body: 14 hair styles (MakeHuman's and our own), and 78 pieces, from swimwear, crop tops, skirts and shorts to robes, gowns, chain, scale and plate, plus MakeHuman's modern clothes. Each follows the body's sliders.\n- The Look card's Clothes: ready-made outfits (peasant, townsperson, ranger, mage, knight, barbarian, beach, modern casual), one piece per slot, a dye or colour of your own per part, and the cloak's hood up or down. Townsfolk dress for their work.",
+          "highlight": false
+        },
+        {
+          "version": "0.7.49",
+          "date": "2026-11-20",
+          "notes": "- The package is less than half the size (86 MB to under 38 MB) with nothing lost: the kit's models are stored compressed and unpacked quickly in the browser, creatures are bundled by family, and the built-in bodies' shapes are stored more compactly. Kit files load several times faster on phones.",
+          "highlight": false
+        },
+        {
+          "version": "0.7.48",
+          "date": "2026-11-20",
+          "notes": "- With the Engine on HTTPS, the server part calls it by the name on its certificate, so its AI and save calls work there too (certificate checks stay on, and calls never leave this machine).\n- The SRD's paralyzed and unconscious rules are played in full: they fail Strength and Dexterity saves, and a hit from within 1.5 m is a critical hit.\n- Nothing is saved over a world another browser has saved since: it's loaded again from the Engine's copy, with a line saying why.",
+          "highlight": false
+        },
+        {
+          "version": "0.7.47",
+          "date": "2026-11-20",
+          "notes": "- Your party moves about a fight by how they fight (melee closes in, archers keep their distance, casters stay back), follows more loosely day to day (Settings → People → Your party: close, normal or loose), and wanders a little when you stand still.\n- When you sit or lie down, companions take a seat nearby, sit on the ground, or ask to squeeze in beside you, up to four on a log, bench or bed. Tents and beds have Lie down as well as Sleep.\n- Abilities of your own in the sheet: uses that come back by rest or day, dice, a save; used from the fight bar or /use. Companions can have them too.",
+          "highlight": false
+        },
+        {
+          "version": "0.7.46",
+          "date": "2026-11-20",
+          "notes": "- Fights: creatures flee less (only when badly hurt, and undead, oozes and constructs never), a fleeing one can be chased and struck until it gets away, and one that comes back rejoins a turn-based fight once, with no more repeated \"joins the fight\".\n- Saving reaches the Engine while you play, worlds made on another device no longer vanish from Load world, and outfits chosen by hand are kept. Rules fixes: heavy armour ignores Dexterity, a critical hit doubles only the dice, Multiattack uses each attack's own numbers.\n- Settings → Display → Creature detail distance: creatures further off are drawn with fewer triangles from the same model.",
+          "highlight": false
+        },
+        {
+          "version": "0.7.45",
+          "date": "2026-11-20",
+          "notes": "- The built-in body gets MakeHuman's CC0 skins: young, middle-aged and old, each Caucasian, African or Asian, with an Age choice that also ages the face and body (adults only). Or keep a skin colour of your own.\n- Nine eye pictures besides the eye colour tint, and twelve eyebrow and four eyelash styles in the Look card. Townsfolk get varied ages, skins, brows and lashes, and lore words like \"old\" or \"middle-aged\" shape them.",
+          "highlight": false
+        }
+      ]
+    },
     "wordle": {
       "versions": [
         {

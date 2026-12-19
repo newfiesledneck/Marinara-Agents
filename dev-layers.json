@@ -5,5 +5,12 @@
     "ids": [
       "quartermaster"
     ]
+  },
+  "wanderworld": {
+    "branch": "feat/wanderworld",
+    "commit": "d2d9eda231bdfb077c739c0db8e8499e7a1f66ed",
+    "ids": [
+      "wanderworld"
+    ]
   }
 }
