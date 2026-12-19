@@ -1,5 +1,11 @@
 # Quartermaster changelog
 
+## 0.3.1 — 2026-12-18
+- Other packages can keep their own Quartermaster sheets (say one per game world), open the dock
+  on them, read what is worn, run the tracker, and link a chat they start to a world's sheet. A
+  chat nobody links works exactly as before.
+- Safer handling of the ids in Quartermaster's addresses.
+
 ## 0.3.0 — 2026-12-18 [quiet]
 - With "replace persona's real avatar on equip" on, Marinara now saves the copy of the outfit
   portrait that becomes the persona's avatar, and removes it again. Quartermaster no longer writes into

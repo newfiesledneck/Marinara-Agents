@@ -158,8 +158,16 @@ const MAX_REVIEW_PROMPT_LENGTH = 4000; // the one-off, possibly-edited review-st
 const LEGACY_DATA_FOLDER = "gallery/quartermaster";
 const ITEMS_FOLDER = "items";
 
+// A scope's portraits sit under "@scopes" ("@" can't appear in a chat id, and
+// ":" can't appear in an api.files path), one folder per package.
+function portraitFolder(chatId) {
+  if (!isScopeKey(chatId)) return `portraits/${chatId}`;
+  const [packageId, key] = chatId.split(":");
+  return `portraits/@scopes/${packageId}/${key}`;
+}
+
 function portraitPath(chatId, file) {
-  return `portraits/${chatId}/${file}`;
+  return `${portraitFolder(chatId)}/${file}`;
 }
 
 function itemImagePath(file) {
@@ -446,8 +454,176 @@ async function loadSlotIconBuffer(slot) {
   }
 }
 
+// ── Sheet keys ──────────────────────────────────────────────────────────────
+// A sheet belongs to a chat (":chatId" is a real chat id) or to a scope another
+// package makes up, "<packageId>:<key>" (say "wanderworld:world-12"), for a
+// sheet with no chat behind it. The ":" is what tells them apart: a chat id
+// never has one. Every id is checked before use, because the chat id becomes a
+// folder name (portraitFolder, chatAvatarUrl) and must never carry "..".
+const QM_ID_PART = "[A-Za-z0-9_-]{1,100}";
+const QM_CHAT_ID_RE = new RegExp(`^${QM_ID_PART}$`);
+const QM_SCOPE_RE = new RegExp(`^[a-z0-9][a-z0-9-]{0,63}:${QM_ID_PART}$`);
+// "persona" today; "persona:<id>", "character:<id>" or a host's own "local:<id>".
+const QM_OWNER_RE = new RegExp(`^${QM_ID_PART}(:${QM_ID_PART})?$`);
+
+function isScopeKey(chatId) {
+  return typeof chatId === "string" && chatId.includes(":");
+}
+
+function isValidSheetKey(chatId) {
+  return typeof chatId === "string" && (QM_CHAT_ID_RE.test(chatId) || QM_SCOPE_RE.test(chatId));
+}
+
+// A path on the Engine's own site, or null. Parsed rather than prefix-matched:
+// a browser reads "/\host", or "/" then a tab or newline then "/host", as another
+// site, just like "//host". Keeps the path and query only.
+function sameSitePath(raw) {
+  if (!raw || !raw.startsWith("/") || /[\\\x00-\x1f]/.test(raw)) return null;
+  try {
+    const url = new URL(raw, "http://qm.invalid");
+    return url.origin === "http://qm.invalid" ? url.pathname + url.search : null;
+  } catch {
+    return null;
+  }
+}
+
+// Who a scope's sheet is about, given by the host since there's no chat to ask:
+// a persona to look up, and/or a name, appearance and portrait given outright
+// (for someone who only exists in the host). Null clears it.
+const MAX_HOST_OWNER_TEXT_LENGTH = 4000;
+function normalizeHostOwner(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const text = (raw, max) => (typeof raw === "string" && raw.trim() ? raw.trim().slice(0, max) : null);
+  const personaId = typeof value.personaId === "string" && QM_CHAT_ID_RE.test(value.personaId) ? value.personaId : null;
+  // ponytail: same-origin paths only, so a sheet can't make the dock load an
+  // outside address. Allow data: URLs here if a host needs generated portraits.
+  const avatarUrl = sameSitePath(text(value.avatarUrl, 500));
+  const owner = {
+    personaId,
+    name: text(value.name, 200),
+    appearance: text(value.appearance, MAX_HOST_OWNER_TEXT_LENGTH),
+    avatarUrl,
+  };
+  return Object.values(owner).some((entry) => entry !== null) ? owner : null;
+}
+
+// ── Linked chats ────────────────────────────────────────────────────────────
+// A chat can be linked to a scope's sheet (a scene started from a host's world):
+// while it is, everything the chat does with its inventory, the dock, the
+// tracker Agent and the narrator feed included, happens on that one sheet.
+// Nothing is copied, so there is nothing to hand back when the scene ends. The
+// chat's own sheet is left as it was and comes back when the link is removed.
+const LINK_KIND = "sheet-link";
+const linkDocId = (chatId) => `link|${chatId}`;
+
+async function loadSheetLink(documents, chatId) {
+  if (typeof chatId !== "string" || isScopeKey(chatId)) return null;
+  const data = (await documents.getById(PACKAGE_ID, linkDocId(chatId)))?.data;
+  if (!data || !QM_SCOPE_RE.test(data.scope) || !QM_OWNER_RE.test(data.ownerId)) return null;
+  return { chatId, scope: data.scope, ownerId: data.ownerId };
+}
+
+// The sheet a chat's inventory really is: the linked scope's, else its own.
+async function resolveSheet(documents, chatId, ownerId) {
+  const link = await loadSheetLink(documents, chatId);
+  return link ? { chatId: link.scope, ownerId: link.ownerId, link } : { chatId, ownerId, link: null };
+}
+
+// Wraps collectRoutes' route(method, path, handler) so every route with a
+// ":chatId", ":ownerId" or ":scope" checks it once, here, before its handler
+// runs. An inventory route for a linked chat is pointed at the scope's sheet
+// (resolveLink).
+function guardSheetRoutes(route, resolveLink) {
+  return (method, path, handler) =>
+    route(method, path, async (request, routeContext) => {
+      const params = { ...(routeContext?.params ?? {}) };
+      if (path.includes(":chatId") && !isValidSheetKey(params.chatId)) {
+        return json({ error: "Invalid chat or scope id" }, 400);
+      }
+      if (path.includes(":ownerId") && !(typeof params.ownerId === "string" && QM_OWNER_RE.test(params.ownerId))) {
+        return json({ error: "Invalid owner id" }, 400);
+      }
+      if (path.includes(":scope") && !(typeof params.scope === "string" && QM_SCOPE_RE.test(params.scope))) {
+        return json({ error: "Invalid scope id" }, 400);
+      }
+      if (path.startsWith("/inventory/:chatId/")) {
+        const link = await resolveLink(params.chatId);
+        if (link) {
+          // The chat itself, for its persona and connection when the host named no owner.
+          params.linkedChatId = params.chatId;
+          params.chatId = link.scope;
+          params.ownerId = link.ownerId;
+        }
+      }
+      return handler(request, { ...routeContext, params });
+    });
+}
+
+// What GET /status reports, so a host shows its button only when this install
+// can do what it needs. Grows as features are added; never shrinks.
+const QM_FEATURES = [
+  "scopes",
+  "owners",
+  "appearance",
+  "summary",
+  "settings",
+  "tracker-routes",
+  "links",
+  "prompt-overrides",
+  "batch-items",
+];
+const MAX_BATCH_ITEMS = 50;
+// A per-call override from a host: its own text when it sent a string, else ours.
+const hostText = (value, fallback, max = MAX_PROMPT_TEMPLATE_LENGTH) =>
+  typeof value === "string" ? value.slice(0, max) : fallback;
+// The settings a host can read (GET …/settings) and that PATCH …/settings takes.
+const QM_SETTING_KEYS = [
+  "appearanceFeedMode",
+  "showUnderwear",
+  "showArmor",
+  "showWeapons",
+  "replaceRealAvatarOnEquip",
+  "imageConnectionId",
+  "itemImagePromptTemplate",
+  "outfitPortraitPromptTemplate",
+  "askBeforeHiddenChanges",
+  "hiddenItemAccess",
+  "wardrobeUsesHidden",
+  "hiddenOnlyInHiddenTab",
+];
+const pickSettings = (state) => Object.fromEntries(QM_SETTING_KEYS.map((key) => [key, state[key]]));
+// The tracker Agent's own prompt and settings, for a host that calls the model itself.
+let qmTrackerAgent;
+async function readTrackerAgent() {
+  if (qmTrackerAgent === undefined) {
+    try {
+      const agentsPath = join(dirname(fileURLToPath(import.meta.url)), "agents.json");
+      const [agent] = JSON.parse(await readFile(agentsPath, "utf8"));
+      qmTrackerAgent = agent ?? null;
+    } catch {
+      qmTrackerAgent = null;
+    }
+  }
+  return qmTrackerAgent;
+}
+let qmPackageVersion;
+async function readPackageVersion() {
+  if (qmPackageVersion === undefined) {
+    try {
+      const manifestPath = join(dirname(fileURLToPath(import.meta.url)), "manifest.json");
+      const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+      qmPackageVersion = typeof manifest.version === "string" ? manifest.version : null;
+    } catch {
+      qmPackageVersion = null;
+    }
+  }
+  return qmPackageVersion;
+}
+
+// "|" keeps a scope's sheet apart from a chat's: "a:b" + "c" and "a" + "b:c"
+// would both be "a:b:c" otherwise. Chat sheets keep the id they always had.
 function inventoryDocId(chatId, ownerId) {
-  return `${chatId}:${ownerId}`;
+  return isScopeKey(chatId) ? `${chatId}|${ownerId}` : `${chatId}:${ownerId}`;
 }
 
 // 0 is a valid quantity — "used up but still tracked" — so this only rejects
@@ -1901,6 +2077,8 @@ async function loadInventoryState(documents, chatId, ownerId) {
       typeof doc?.data?.itemImagePromptTemplate === "string" ? doc.data.itemImagePromptTemplate : "",
     outfitPortraitPromptTemplate:
       typeof doc?.data?.outfitPortraitPromptTemplate === "string" ? doc.data.outfitPortraitPromptTemplate : "",
+    // Only a scope's sheet carries one (PATCH …/owner); a chat's never does.
+    ...(isScopeKey(chatId) ? { hostOwner: normalizeHostOwner(doc?.data?.hostOwner) } : {}),
   };
 }
 
@@ -1913,15 +2091,32 @@ async function loadInventoryState(documents, chatId, ownerId) {
 // Engine's own client reads (persona.avatarPath, persona.name) for the
 // identical purpose. One lookup shared by both resolvers below, rather than
 // two copies of the same chat→persona round trip.
-async function resolveChatPersonaData(persistence, resources, chatId) {
+async function resolveChatPersonaData(persistence, resources, chatId, hostOwner = null, linkedChatId = null) {
+  // A scope has no chat: its owner is whoever the host said (state.hostOwner),
+  // shaped like a persona record so every reader below works unchanged. A chat
+  // linked to the scope keeps its own persona until the host names one.
+  if (isScopeKey(chatId)) {
+    if (!hostOwner) return linkedChatId ? resolveChatPersonaData(persistence, resources, linkedChatId) : null;
+    let data = {};
+    if (hostOwner.personaId) {
+      const [persona] = await resources.listPersonas([hostOwner.personaId]);
+      if (persona?.data && typeof persona.data === "object") data = persona.data;
+    }
+    return {
+      ...data,
+      ...(hostOwner.name ? { name: hostOwner.name } : {}),
+      ...(hostOwner.appearance ? { appearance: hostOwner.appearance } : {}),
+      ...(hostOwner.avatarUrl ? { avatarPath: hostOwner.avatarUrl } : {}),
+    };
+  }
   const chat = await persistence.getChat(chatId);
   if (!chat || !chat.personaId) return null;
   const [persona] = await resources.listPersonas([chat.personaId]);
   return persona?.data ?? null;
 }
 
-async function resolvePersonaAvatarUrl(persistence, resources, chatId) {
-  const data = await resolveChatPersonaData(persistence, resources, chatId);
+async function resolvePersonaAvatarUrl(persistence, resources, chatId, hostOwner, linkedChatId) {
+  const data = await resolveChatPersonaData(persistence, resources, chatId, hostOwner, linkedChatId);
   const avatarPath = data && typeof data.avatarPath === "string" ? data.avatarPath : null;
   return avatarPath || null;
 }
@@ -1939,7 +2134,7 @@ async function resolvePersonaAvatarUrl(persistence, resources, chatId) {
 // same as every other state-mutating helper in this file. `storage` is
 // { files: api.files, media: api.media }.
 async function syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, outfit) {
-  if (!state.replaceRealAvatarOnEquip) return;
+  if (!state.replaceRealAvatarOnEquip || isScopeKey(chatId)) return; // no chat, no persona avatar to swap
   const chat = await persistence.getChat(chatId);
   const personaId = chat?.personaId;
   if (!personaId) return;
@@ -1974,8 +2169,8 @@ async function syncRealAvatarForOutfit(persistence, resources, storage, chatId, 
 
 // Falls back to a generic label rather than failing the whole prompt-context
 // contribution when there's no active persona to name.
-async function resolvePersonaName(persistence, resources, chatId) {
-  const data = await resolveChatPersonaData(persistence, resources, chatId);
+async function resolvePersonaName(persistence, resources, chatId, hostOwner, linkedChatId) {
+  const data = await resolveChatPersonaData(persistence, resources, chatId, hostOwner, linkedChatId);
   const name = data && typeof data.name === "string" ? data.name.trim() : "";
   return name || "The persona";
 }
@@ -1988,8 +2183,8 @@ async function resolvePersonaName(persistence, resources, chatId) {
 // isn't otherwise size-bounded here) and omitted entirely when blank, so a persona with nothing
 // filled in still returns a valid (empty) context rather than failing.
 const MAX_WARDROBE_CONTEXT_FIELD_LENGTH = 2000;
-async function resolvePersonaWardrobeContext(persistence, resources, chatId) {
-  const data = await resolveChatPersonaData(persistence, resources, chatId);
+async function resolvePersonaWardrobeContext(persistence, resources, chatId, hostOwner, linkedChatId) {
+  const data = await resolveChatPersonaData(persistence, resources, chatId, hostOwner, linkedChatId);
   if (!data || typeof data !== "object") return null;
   const extensions = data.extensions && typeof data.extensions === "object" ? data.extensions : {};
   const context = {};
@@ -2099,12 +2294,29 @@ export async function activate({ api }) {
   const files = await adoptLegacyPictures(api, logger);
   const storage = { files, media: api.media };
 
+  // Every chat linked to a scope. documents.list is newer than the rest of the
+  // store, so an Engine without it simply has no links.
+  async function scopeLinks(scope) {
+    if (typeof documents.list !== "function") return [];
+    return (await documents.list(PACKAGE_ID, LINK_KIND))
+      .map((doc) => doc.data)
+      .filter((data) => data?.scope === scope && typeof data.chatId === "string");
+  }
+
   // Every route below calls this instead of saveInventoryState directly, so
   // the appearance macro can never fall out of sync with an equip/outfit/
   // settings change — there's exactly one path to disk, and it's this one.
   async function persistState(chatId, ownerId, state) {
     await saveInventoryState(documents, chatId, ownerId, state);
-    await syncAppearanceMacro(persistence, chatId, ownerId, state);
+    // The macro lives in a chat's metadata; a scope has no chat to hold it,
+    // but the chats linked to it do, under the name a chat's own sheet uses.
+    if (!isScopeKey(chatId)) {
+      await syncAppearanceMacro(persistence, chatId, ownerId, state);
+      return;
+    }
+    for (const link of await scopeLinks(chatId)) {
+      if (link.ownerId === ownerId) await syncAppearanceMacro(persistence, link.chatId, QM_TRACKER_OWNER_ID, state);
+    }
   }
 
   // Wires the "quartermaster" agent's post_processing pipeline run to this
@@ -2120,7 +2332,8 @@ export async function activate({ api }) {
   const releaseAgentRuntime = api.registerService(`agent-runtime:${PACKAGE_ID}`, {
     async prepareContext({ context }) {
       if (context.chatMode !== "roleplay") return null;
-      const state = await loadInventoryState(documents, context.chatId, QM_TRACKER_OWNER_ID);
+      const sheet = await resolveSheet(documents, context.chatId, QM_TRACKER_OWNER_ID);
+      const state = await loadInventoryState(documents, sheet.chatId, sheet.ownerId);
       return formatAgentRuntimeContext(
         agentVisibleItems(state),
         agentVisibleOutfits(state).map((outfit) => outfit.name),
@@ -2129,7 +2342,8 @@ export async function activate({ api }) {
     async finalizeResult({ context, result }) {
       if (context.chatMode === "roleplay" && result?.success && result.data && typeof result.data === "object") {
         try {
-          await reconcileTrackerOutput(documents, persistState, context.chatId, QM_TRACKER_OWNER_ID, result.data, logger);
+          const sheet = await resolveSheet(documents, context.chatId, QM_TRACKER_OWNER_ID);
+          await reconcileTrackerOutput(documents, persistState, sheet.chatId, sheet.ownerId, result.data, logger);
         } catch (error) {
           // A bad or malformed turn must never break generation — the next
           // turn's full-snapshot output self-corrects, same as every other
@@ -2159,14 +2373,20 @@ export async function activate({ api }) {
   // provides.inventory:true hands us the built-in [inventory:] block/command
   // instead of running both side by side.
   const releasePromptContext = api.registerPromptContext(async ({ chatId, mode, chatMeta }) => {
-    if (mode !== "roleplay" || !chatId || !isQuartermasterAgentActive(chatMeta)) return null;
+    if (mode !== "roleplay" || !chatId) return null;
     try {
-      const state = await loadInventoryState(documents, chatId, QM_TRACKER_OWNER_ID);
+      // A linked chat is fed its sheet even before the Agent is enabled there:
+      // the host linked it so the story would know what is carried.
+      const sheet = await resolveSheet(documents, chatId, QM_TRACKER_OWNER_ID);
+      if (!sheet.link && !isQuartermasterAgentActive(chatMeta)) return null;
+      const state = await loadInventoryState(documents, sheet.chatId, sheet.ownerId);
       const items = state.items.filter(visibleToModel);
       // Skip the persona lookup entirely when there's nothing to report yet —
       // this runs on every generation, not just once.
       if (items.length === 0) return null;
-      const personaName = await resolvePersonaName(persistence, resources, chatId);
+      const personaName = sheet.link
+        ? await resolvePersonaName(persistence, resources, sheet.chatId, state.hostOwner, chatId)
+        : await resolvePersonaName(persistence, resources, chatId);
       const text = inventorySummaryText(personaName, items);
       if (!text) return null;
       return { text, provides: { inventory: true } };
@@ -2176,7 +2396,208 @@ export async function activate({ api }) {
   });
 
   const releaseRoutes = await api.registerRoutes(
-    collectRoutes((route) => {
+    collectRoutes((engineRoute) => {
+      const route = guardSheetRoutes(engineRoute, (chatId) => loadSheetLink(documents, chatId));
+
+      // Linking a chat to a scope's sheet, and back. Body: { scope, ownerId }.
+      route("GET", "/links/:chatId", async (request, { params }) =>
+        json({ link: await loadSheetLink(documents, params.chatId) }),
+      );
+
+      route("POST", "/links/:chatId", async (request, { params }) => {
+        const { chatId } = params;
+        const body = await readBody(request);
+        const scope = body.scope;
+        const ownerId = body.ownerId ?? QM_TRACKER_OWNER_ID;
+        if (isScopeKey(chatId)) return json({ error: "Only a chat can be linked" }, 400);
+        if (typeof scope !== "string" || !QM_SCOPE_RE.test(scope)) return json({ error: "Invalid scope id" }, 400);
+        if (typeof ownerId !== "string" || !QM_OWNER_RE.test(ownerId)) return json({ error: "Invalid owner id" }, 400);
+        const id = linkDocId(chatId);
+        const now = new Date().toISOString();
+        const data = { chatId, scope, ownerId };
+        const existing = await documents.getById(PACKAGE_ID, id);
+        if (existing) {
+          await documents.update({
+            id,
+            packageId: PACKAGE_ID,
+            expectedRevision: existing.revision,
+            name: existing.name,
+            description: existing.description,
+            data,
+            updatedAt: now,
+          });
+        } else {
+          await documents.create({
+            id,
+            packageId: PACKAGE_ID,
+            kind: LINK_KIND,
+            name: `Link ${chatId}`,
+            description: "Quartermaster: this chat uses another package's sheet.",
+            data,
+            createdAt: now,
+            updatedAt: now,
+          });
+        }
+        // The chat's appearance macro now says what the linked sheet wears.
+        const state = await loadInventoryState(documents, scope, ownerId);
+        await syncAppearanceMacro(persistence, chatId, QM_TRACKER_OWNER_ID, state);
+        return json({ link: data });
+      });
+
+      route("DELETE", "/links/:chatId", async (request, { params }) => {
+        const { chatId } = params;
+        const existing = await documents.getById(PACKAGE_ID, linkDocId(chatId));
+        if (!existing) return json({ unlinked: false });
+        await documents.remove(PACKAGE_ID, existing.id, existing.revision);
+        // Back to the chat's own sheet, macro included.
+        const state = await loadInventoryState(documents, chatId, QM_TRACKER_OWNER_ID);
+        await syncAppearanceMacro(persistence, chatId, QM_TRACKER_OWNER_ID, state);
+        return json({ unlinked: true });
+      });
+
+      route("GET", "/scopes/:scope/links", async (request, { params }) =>
+        json({ links: await scopeLinks(params.scope) }),
+      );
+
+      // ── For other packages (README, "For other packages") ────────────────
+      route("GET", "/status", async () =>
+        json({
+          packageId: PACKAGE_ID,
+          version: await readPackageVersion(),
+          features: QM_FEATURES,
+          equipSlots: EQUIP_SLOTS,
+          appearanceFeedModes: [...APPEARANCE_FEED_MODES],
+          limits: {
+            itemNameLength: MAX_ITEM_NAME_LENGTH,
+            itemDescriptionLength: MAX_ITEM_DESCRIPTION_LENGTH,
+            outfitNameLength: MAX_OUTFIT_NAME_LENGTH,
+            outfitDescriptionLength: MAX_OUTFIT_DESCRIPTION_LENGTH,
+            promptTemplateLength: MAX_PROMPT_TEMPLATE_LENGTH,
+            portraitBytes: MAX_PORTRAIT_BYTES,
+            trackerOperationsPerCall: MAX_TRACKER_OPERATIONS_PER_TURN,
+          },
+        }),
+      );
+
+      // ── Outputs, for a chat's sheet or a scope's ──────────────────────────
+      // What is worn, as the appearance macro would hold it. "?mode=" picks a
+      // Feed mode for this call; without it the sheet's own setting is used
+      // (and "off" gives an empty text). `equipped` is always the full list.
+      route("GET", "/inventory/:chatId/:ownerId/appearance", async (request, { params }) => {
+        const { chatId, ownerId } = params;
+        const state = await loadInventoryState(documents, chatId, ownerId);
+        // From the URL, not the route context: its `query` is Capability API 1.868.
+        const asked = new URL(request.url).searchParams.get("mode");
+        const mode = APPEARANCE_FEED_MODES.has(asked) ? asked : state.appearanceFeedMode;
+        const outfit = state.outfits.find(
+          (candidate) => candidate.hidden !== true && outfitMatchesCurrent(candidate, state.items),
+        );
+        return json({
+          mode,
+          text: computeAppearanceText({ ...state, appearanceFeedMode: mode }),
+          outfit: outfit ? { id: outfit.id, name: outfit.name, description: outfit.description ?? "" } : null,
+          equipped: equippedItemsInOrder(state.items).map((item) => ({
+            slot: item.location.slice("equipped:".length),
+            itemId: item.id,
+            name: item.name,
+            description: item.description ?? "",
+          })),
+        });
+      });
+
+      // The block the narrator gets in a chat: worn, carried, stored. Hidden
+      // items are left out by the same rule (visibleToModel).
+      route("GET", "/inventory/:chatId/:ownerId/summary", async (request, { params }) => {
+        const { chatId, ownerId } = params;
+        const state = await loadInventoryState(documents, chatId, ownerId);
+        const name = await resolvePersonaName(persistence, resources, chatId, state.hostOwner, params.linkedChatId);
+        return json({ ownerName: name, text: inventorySummaryText(name, state.items.filter(visibleToModel)) ?? "" });
+      });
+
+      route("GET", "/inventory/:chatId/:ownerId/settings", async (request, { params }) => {
+        const { chatId, ownerId } = params;
+        const state = await loadInventoryState(documents, chatId, ownerId);
+        // A sheet nobody saved yet reads as every default.
+        const defaults = await loadInventoryState({ getById: async () => null }, chatId, ownerId);
+        return json({ settings: pickSettings(state), defaults: pickSettings(defaults) });
+      });
+
+      // ── The tracker without the chat pipeline ─────────────────────────────
+      // A host calls the model itself: /tracker/context is what the Agent is
+      // shown and asked, /tracker/apply takes the model's JSON and applies it
+      // exactly as a chat turn would (hidden items, ask-first, pending).
+      route("GET", "/inventory/:chatId/:ownerId/tracker/context", async (request, { params }) => {
+        const { chatId, ownerId } = params;
+        const state = await loadInventoryState(documents, chatId, ownerId);
+        const agent = await readTrackerAgent();
+        return json({
+          context: formatAgentRuntimeContext(
+            agentVisibleItems(state),
+            agentVisibleOutfits(state).map((outfit) => outfit.name),
+          ),
+          promptTemplate: agent?.defaultPromptTemplate ?? "",
+          settings: agent?.defaultSettings ?? null,
+          resultShape: { addItem: [], updateItem: [], removeItem: [], equipOutfit: null },
+        });
+      });
+
+      route("POST", "/inventory/:chatId/:ownerId/tracker/apply", async (request, { params }) => {
+        const { chatId, ownerId } = params;
+        const data = (await readBody(request)).data;
+        if (!data || typeof data !== "object" || Array.isArray(data)) {
+          return json({ error: "Send the model's JSON as { data: { ... } }" }, 400);
+        }
+        const before = (await loadInventoryDoc(documents, chatId, ownerId))?.revision ?? 0;
+        await reconcileTrackerOutput(documents, persistState, chatId, ownerId, data, logger);
+        const doc = await loadInventoryDoc(documents, chatId, ownerId);
+        const state = await loadInventoryState(documents, chatId, ownerId);
+        return json({
+          // False when the turn was skipped whole (too many operations, or nothing to do).
+          applied: (doc?.revision ?? 0) !== before,
+          items: state.items,
+          outfits: state.outfits,
+          lastTrackerChange: state.lastTrackerChange,
+          pendingHiddenChanges: state.pendingHiddenChanges,
+        });
+      });
+
+      // Says who a scope's sheet is about. Body: { personaId, name, appearance,
+      // avatarUrl }, any of them; an empty body clears it. Scopes only: a
+      // chat's sheet always follows the chat's own persona.
+      route("PATCH", "/inventory/:chatId/:ownerId/owner", async (request, { params }) => {
+        const { chatId, ownerId } = params;
+        if (!isScopeKey(chatId)) return json({ error: "A chat's sheet follows the chat's persona" }, 400);
+        const state = await loadInventoryState(documents, chatId, ownerId);
+        state.hostOwner = normalizeHostOwner(await readBody(request));
+        await persistState(chatId, ownerId, state);
+        return json({ hostOwner: state.hostOwner });
+      });
+
+      // The owners that have a sheet in a scope, and removing a whole scope
+      // (the host deleted its world): every sheet in it and their portraits.
+      const scopeDocs = async (scope) =>
+        (await documents.list(PACKAGE_ID, INVENTORY_KIND)).filter((doc) => doc.data?.chatId === scope);
+
+      route("GET", "/scopes/:scope/owners", async (request, { params }) => {
+        const docs = await scopeDocs(params.scope);
+        return json({ owners: docs.map((doc) => doc.data.ownerId).filter((ownerId) => typeof ownerId === "string") });
+      });
+
+      route("DELETE", "/scopes/:scope", async (request, { params }) => {
+        const { scope } = params;
+        const docs = await scopeDocs(scope);
+        for (const doc of docs) await documents.remove(PACKAGE_ID, doc.id, doc.revision);
+        // A chat linked to a sheet that is gone goes back to its own.
+        for (const link of await scopeLinks(scope)) {
+          const linkDoc = await documents.getById(PACKAGE_ID, linkDocId(link.chatId));
+          if (linkDoc) await documents.remove(PACKAGE_ID, linkDoc.id, linkDoc.revision);
+          const own = await loadInventoryState(documents, link.chatId, QM_TRACKER_OWNER_ID);
+          await syncAppearanceMacro(persistence, link.chatId, QM_TRACKER_OWNER_ID, own);
+        }
+        await removeStoredFile(files, portraitFolder(scope));
+        return json({ deleted: docs.length });
+      });
+
       // Bundled, not per-chat — no chatId/ownerId in the path. NOT cached
       // aggressively, despite that: this route's URL is just the slot name
       // ("/inventory/slot-icon/head"), which never changes across package
@@ -2201,23 +2622,28 @@ export async function activate({ api }) {
       route("GET", "/inventory/:chatId/:ownerId", async (request, { params }) => {
         const { chatId, ownerId } = params;
         const state = await loadInventoryState(documents, chatId, ownerId);
-        const personaAvatarUrl = await resolvePersonaAvatarUrl(persistence, resources, chatId);
+        const personaAvatarUrl = await resolvePersonaAvatarUrl(
+          persistence,
+          resources,
+          chatId,
+          state.hostOwner,
+          params.linkedChatId,
+        );
+        if (isScopeKey(chatId)) {
+          const revision = (await loadInventoryDoc(documents, chatId, ownerId))?.revision ?? 0;
+          return json({ ...state, equipSlots: EQUIP_SLOTS, personaAvatarUrl, revision });
+        }
         return json({ ...state, equipSlots: EQUIP_SLOTS, personaAvatarUrl });
       });
 
-      route("POST", "/inventory/:chatId/:ownerId/items", async (request, { params }) => {
-        const { chatId, ownerId } = params;
-        const body = await readBody(request);
-        const name = normalizeText(body.name, MAX_ITEM_NAME_LENGTH);
-        if (!name) return json({ error: "Item name is required" }, 400);
-
+      // Adds one new item to `state` from a request body, or says why not.
+      const addNewItem = (state, body) => {
+        const name = normalizeText(body?.name, MAX_ITEM_NAME_LENGTH);
+        if (!name) return "Item name is required";
         const defaultSlot = body.defaultSlot === undefined ? null : normalizeDefaultSlot(body.defaultSlot);
-        if (defaultSlot === undefined) return json({ error: "Invalid defaultSlot" }, 400);
-
-        const state = await loadInventoryState(documents, chatId, ownerId);
+        if (defaultSlot === undefined) return "Invalid defaultSlot";
         const location = body.location === undefined ? "bag" : normalizeLocation(body.location, state);
-        if (location === null) return json({ error: "Invalid location" }, 400);
-
+        if (location === null) return "Invalid location";
         const item = {
           id: globalThis.crypto.randomUUID(),
           name,
@@ -2229,6 +2655,33 @@ export async function activate({ api }) {
         };
         applyLocation(state.items, item, location);
         state.items.push(item);
+        return null;
+      };
+
+      route("POST", "/inventory/:chatId/:ownerId/items", async (request, { params }) => {
+        const { chatId, ownerId } = params;
+        const body = await readBody(request);
+        const state = await loadInventoryState(documents, chatId, ownerId);
+        const error = addNewItem(state, body);
+        if (error) return json({ error }, 400);
+        await persistState(chatId, ownerId, state);
+        return json({ items: state.items, outfits: state.outfits });
+      });
+
+      // Several new items in one save (loot, a shop, a starting kit). Body:
+      // { items: [...] }, each shaped like the single route's body. All or
+      // nothing: one bad entry and none are added.
+      route("POST", "/inventory/:chatId/:ownerId/items/batch", async (request, { params }) => {
+        const { chatId, ownerId } = params;
+        const entries = (await readBody(request)).items;
+        if (!Array.isArray(entries) || entries.length === 0 || entries.length > MAX_BATCH_ITEMS) {
+          return json({ error: `Send 1 to ${MAX_BATCH_ITEMS} items as { items: [...] }` }, 400);
+        }
+        const state = await loadInventoryState(documents, chatId, ownerId);
+        for (const [index, entry] of entries.entries()) {
+          const error = addNewItem(state, entry ?? {});
+          if (error) return json({ error: `Item ${index + 1}: ${error}` }, 400);
+        }
         await persistState(chatId, ownerId, state);
         return json({ items: state.items, outfits: state.outfits });
       });
@@ -2615,7 +3068,17 @@ export async function activate({ api }) {
         const state = await loadInventoryState(documents, chatId, ownerId);
         const item = state.items.find((candidate) => candidate.id === itemId);
         if (!item) return json({ error: "Item not found" }, 404);
-        return json({ prompt: buildItemImagePrompt(state.itemImagePromptTemplate, item) });
+        const body = await readBody(request);
+        // `template` in the body is a host's own, for this call only.
+        const template = hostText(body.template, state.itemImagePromptTemplate);
+        return json({
+          prompt: buildItemImagePrompt(template, item),
+          pieces: {
+            template: template.trim() ? template : DEFAULT_ITEM_IMAGE_PROMPT_TEMPLATE,
+            item: item.name,
+            itemDescription: item.description ?? "",
+          },
+        });
       });
 
       // The paid call. Body: { prompt } -- the review-step text (possibly
@@ -2636,7 +3099,7 @@ export async function activate({ api }) {
 
         let connection;
         try {
-          connection = await resolveImageConnection(state.imageConnectionId);
+          connection = await resolveImageConnection(hostText(body.connectionId, state.imageConnectionId, 200));
         } catch (error) {
           logger?.warn(
             "[quartermaster] could not reach the Engine's own connections list: %s",
@@ -2762,10 +3225,22 @@ export async function activate({ api }) {
         const debugMode = body.debugMode === true || (api.runtime.isDebugAgentsEnabled?.() ?? false);
 
         const state = await loadInventoryState(documents, chatId, ownerId);
-        const personaContext = includePersonaContext
-          ? await resolvePersonaWardrobeContext(persistence, resources, chatId)
-          : null;
-        const chat = await persistence.getChat(chatId);
+        // A host can send who it is dressing itself ({ personaContext: {
+        // description, personality, scenario, appearance, backstory } }).
+        const hostContext =
+          body.personaContext && typeof body.personaContext === "object" && !Array.isArray(body.personaContext)
+            ? Object.fromEntries(
+                ["description", "personality", "scenario", "appearance", "backstory"]
+                  .map((key) => [key, normalizeText(body.personaContext[key], MAX_WARDROBE_CONTEXT_FIELD_LENGTH)])
+                  .filter(([, value]) => value),
+              )
+            : null;
+        const personaContext = !includePersonaContext
+          ? null
+          : hostContext && Object.keys(hostContext).length > 0
+            ? hostContext
+            : await resolvePersonaWardrobeContext(persistence, resources, chatId, state.hostOwner, params.linkedChatId);
+        const chat = await persistence.getChat(params.linkedChatId ?? chatId);
         // The tracker agent's own configured connection (editable in the
         // Agents menu) takes priority, so switching it there also moves
         // wardrobe generation -- falls back to the chat's default connection
@@ -2776,7 +3251,8 @@ export async function activate({ api }) {
           runtime: api.runtime,
           logger,
           debugMode,
-          agentConnectionId: agentConfig?.connectionId ?? null,
+          // A connection named in the call wins (a scope has no chat to fall back on).
+          agentConnectionId: hostText(body.connectionId, agentConfig?.connectionId ?? null, 200),
           chatConnectionId: chat?.connectionId ?? null,
           direction,
           personaContext,
@@ -2899,7 +3375,13 @@ export async function activate({ api }) {
         const outfit = state.outfits.find((candidate) => candidate.id === outfitId);
         if (!outfit) return json({ error: "Outfit not found" }, 404);
 
-        const personaData = await resolveChatPersonaData(persistence, resources, chatId);
+        const personaData = await resolveChatPersonaData(
+          persistence,
+          resources,
+          chatId,
+          state.hostOwner,
+          params.linkedChatId,
+        );
         const personaName = (personaData && typeof personaData.name === "string" && personaData.name.trim()) || "the character";
         const rawPersonaAppearance =
           typeof personaData?.appearance === "string"
@@ -2909,12 +3391,24 @@ export async function activate({ api }) {
               : "";
         const personaAppearance = stripAppearanceMacroToken(rawPersonaAppearance, ownerId);
 
+        // A host can send its own template and its own value for each
+        // placeholder ({ template, name, personaAppearance, equippedItems }),
+        // for this call only. The pieces used come back beside the result.
+        const body = await readBody(request);
+        const template = hostText(body.template, state.outfitPortraitPromptTemplate);
+        const pieces = {
+          template: template.trim() ? template : DEFAULT_OUTFIT_PORTRAIT_PROMPT_TEMPLATE,
+          name: hostText(body.name, personaName),
+          personaAppearance: hostText(body.personaAppearance, personaAppearance),
+          equippedItems: hostText(body.equippedItems, outfitPortraitItemsText(outfit, state.appearanceFeedMode)),
+        };
         return json({
-          prompt: buildOutfitPortraitPrompt(state.outfitPortraitPromptTemplate, {
-            personaName,
-            personaAppearance,
-            equippedItemsText: outfitPortraitItemsText(outfit, state.appearanceFeedMode),
+          prompt: buildOutfitPortraitPrompt(template, {
+            personaName: pieces.name,
+            personaAppearance: pieces.personaAppearance,
+            equippedItemsText: pieces.equippedItems,
           }),
+          pieces,
         });
       });
 
@@ -2934,7 +3428,7 @@ export async function activate({ api }) {
 
         let connection;
         try {
-          connection = await resolveImageConnection(state.imageConnectionId);
+          connection = await resolveImageConnection(hostText(body.connectionId, state.imageConnectionId, 200));
         } catch (error) {
           logger?.warn(
             "[quartermaster] could not reach the Engine's own connections list: %s",
@@ -3022,7 +3516,7 @@ export async function activate({ api }) {
         // here so the client can put a real name on the downloaded file
         // instead of just a date, for a user juggling exports from several
         // personas.
-        const personaName = await resolvePersonaName(persistence, resources, chatId);
+        const personaName = await resolvePersonaName(persistence, resources, chatId, state.hostOwner, params.linkedChatId);
         // portraitFile is a filename in THIS chat's own portraits folder — meaningless
         // (and a dead reference) once exported, so it's replaced with the actual image
         // bytes (base64) instead, which travel with the file and get re-saved as a real
@@ -3274,6 +3768,7 @@ export async function activate({ api }) {
           hiddenOnlyInHiddenTab: state.hiddenOnlyInHiddenTab,
         });
       });
+
     }),
     { prefix: `/api/${PACKAGE_ID}` },
   );
