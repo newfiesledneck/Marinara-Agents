@@ -29,6 +29,8 @@ const clientFiles = [
   // Gacha Forge's bundle-patches.json pastes these into its client.js; Otome Hearth's client imports the kit one too.
   "packages/gacha-forge/src/{*-client,*-en,audio-story,browser-presentation,home-presentation,material-navigation,story-entry,unit-notifications}.mjs",
   "sources/forge-kit/voice-picking.mjs",
+  // 3D Avatar Maker bundles these into client.js.
+  "packages/3d-avatar-maker/src/**",
 ];
 // scripts/check-node-imports.mjs reads this list too, to tell the files that may import Node built-ins from the rest.
 export const serverFiles = [

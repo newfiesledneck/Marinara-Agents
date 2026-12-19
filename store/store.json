@@ -6,6 +6,18 @@
       "tagline": "Animated 2D faces that blink and talk.",
       "featured": 3
     },
+    "3d-avatar-maker": {
+      "section": "alive",
+      "tagline": "Build a 3D avatar for any character or persona."
+    },
+    "3d-avatar-maker-wardrobe-accessories": {
+      "section": "alive",
+      "tagline": "Hats, jewellery, horns, wings and more for 3D Avatar Maker."
+    },
+    "3d-avatar-maker-wardrobe-clothes": {
+      "section": "alive",
+      "tagline": "Dresses, suits, swimwear and shoes for 3D Avatar Maker."
+    },
     "3d-avatars": {
       "section": "alive",
       "tagline": "3D models that move and talk."

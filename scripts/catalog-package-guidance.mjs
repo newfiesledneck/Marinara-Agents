@@ -159,6 +159,18 @@ export const OFFICIAL_PACKAGE_GUIDANCE = Object.freeze({
     modes: ["conversation", "roleplay", "game"],
     activation: "Install it, restart Marinara Engine when prompted, then open Home → Saucelings.",
   },
+  "3d-avatar-maker": {
+    modes: ["conversation", "roleplay", "game"],
+    activation: "Install it, then open Home → 3D Avatar Maker.",
+  },
+  "3d-avatar-maker-wardrobe-clothes": {
+    modes: ["conversation", "roleplay", "game"],
+    activation: "Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Outfit.",
+  },
+  "3d-avatar-maker-wardrobe-accessories": {
+    modes: ["conversation", "roleplay", "game"],
+    activation: "Install it beside 3D Avatar Maker, then open Home → 3D Avatar Maker → Outfit.",
+  },
   "story-writer": {
     modes: ["conversation", "roleplay", "game"],
     activation: "Install it, restart Marinara Engine when prompted, then open Home → Story Writer.",

@@ -1,0 +1,6564 @@
+{
+  "about": "The Realistic body's garments: fabrics, families (each built once at its fullest and cut by the maker into the variant chosen), and presets (the items listed). docs/GARMENTS.md explains every field. Read by src/looks.js, src/realistic-cut.js and assets/scripts/make_realistic.py.",
+  "maker": {
+    "says": "The garments the maker has itself, a few for each build; every other garment and its files are the clothing pack's (src/wardrobe.js).",
+    "presets": [
+      "bra",
+      "panties",
+      "briefs",
+      "boxer_briefs",
+      "tank_top",
+      "fitted_tee",
+      "tshirt",
+      "leggings",
+      "skinny_jeans",
+      "joggers",
+      "minidress",
+      "crew_socks",
+      "trainers"
+    ]
+  },
+  "fabrics": [
+    {
+      "name": "jersey",
+      "label": "Cotton jersey",
+      "thickness": 0.0006,
+      "tile": 0.26,
+      "shine": false,
+      "sheer": 0,
+      "from": ["Poly Haven", "cotton_jersey"]
+    },
+    {
+      "name": "stretch",
+      "label": "Stretch (activewear)",
+      "thickness": 0.0006,
+      "tile": 0.26,
+      "shine": false,
+      "sheer": 0,
+      "from": ["Poly Haven", "bi_stretch"]
+    },
+    {
+      "name": "satin",
+      "label": "Satin",
+      "thickness": 0.0003,
+      "tile": 0.26,
+      "shine": true,
+      "sheer": 0,
+      "from": ["Poly Haven", "crepe_satin"]
+    },
+    {
+      "name": "denim",
+      "label": "Denim",
+      "thickness": 0.0011,
+      "tile": 0.27,
+      "shine": false,
+      "sheer": 0,
+      "from": ["Poly Haven", "denim_fabric_03"],
+      "thread": "gold"
+    },
+    {
+      "name": "leather",
+      "label": "Leather",
+      "thickness": 0.0012,
+      "tile": 0.3,
+      "shine": true,
+      "sheer": 0,
+      "from": ["Poly Haven", "leather_white"]
+    },
+    {
+      "name": "fleece",
+      "label": "Fleece",
+      "thickness": 0.0022,
+      "tile": 0.27,
+      "shine": false,
+      "sheer": 0,
+      "from": ["Poly Haven", "jogging_melange"]
+    },
+    {
+      "name": "denim_raw",
+      "label": "Raw denim",
+      "thickness": 0.0012,
+      "tile": 0.25,
+      "shine": false,
+      "sheer": 0,
+      "from": ["ambientCG", "Fabric069"],
+      "thread": "gold"
+    },
+    {
+      "name": "denim_twill",
+      "label": "Denim, bold twill",
+      "thickness": 0.0011,
+      "tile": 0.13,
+      "shine": false,
+      "sheer": 0,
+      "from": ["ambientCG", "Fabric077"],
+      "thread": "gold"
+    },
+    {
+      "name": "denim_washed",
+      "label": "Washed denim",
+      "thickness": 0.001,
+      "tile": 0.3,
+      "shine": false,
+      "sheer": 0,
+      "from": ["cgbookcase", "Jeans01_MR_2K"],
+      "thread": "gold",
+      "normal": "directx"
+    },
+    {
+      "name": "sport",
+      "label": "Smooth sportswear",
+      "thickness": 0.0005,
+      "tile": 0.3,
+      "shine": false,
+      "sheer": 0,
+      "from": ["ambientCG", "Fabric070"]
+    },
+    {
+      "name": "scuba",
+      "label": "Scuba knit",
+      "thickness": 0.0018,
+      "tile": 0.285,
+      "shine": false,
+      "sheer": 0,
+      "from": ["Poly Haven", "scuba_suede"]
+    },
+    {
+      "name": "stretch_knit",
+      "label": "Fine stretch knit",
+      "thickness": 0.0008,
+      "tile": 0.1,
+      "shine": false,
+      "sheer": 0,
+      "from": ["3dtextures.me", "Fabric_Knitted_004"]
+    },
+    {
+      "name": "fine_knit",
+      "label": "Fine knit",
+      "thickness": 0.0009,
+      "tile": 0.3,
+      "shine": false,
+      "sheer": 0,
+      "from": ["TextureCan", "fabric_0019"]
+    },
+    {
+      "name": "sweater",
+      "label": "Sweater knit",
+      "thickness": 0.0025,
+      "tile": 0.25,
+      "shine": false,
+      "sheer": 0,
+      "from": ["TextureCan", "fabric_0035"]
+    },
+    {
+      "name": "chunky_knit",
+      "label": "Chunky knit",
+      "thickness": 0.004,
+      "tile": 0.15,
+      "shine": false,
+      "sheer": 0,
+      "from": ["ambientCG", "Fabric068"]
+    },
+    {
+      "name": "wool_loop",
+      "label": "Loopy wool knit",
+      "thickness": 0.002,
+      "tile": 0.3,
+      "shine": false,
+      "sheer": 0,
+      "from": ["ambientCG", "Fabric085"]
+    },
+    {
+      "name": "check",
+      "label": "Loose-weave check",
+      "thickness": 0.0009,
+      "tile": 0.2,
+      "shine": false,
+      "sheer": 0,
+      "from": ["ambientCG", "Fabric087"]
+    },
+    {
+      "name": "suiting",
+      "label": "Wool suiting, herringbone",
+      "thickness": 0.0009,
+      "tile": 0.273,
+      "shine": false,
+      "sheer": 0,
+      "from": ["Poly Haven", "poly_wool_herringbone"]
+    },
+    {
+      "name": "suiting_fine",
+      "label": "Fine suiting",
+      "thickness": 0.0006,
+      "tile": 0.266,
+      "shine": false,
+      "sheer": 0,
+      "from": ["Poly Haven", "terlenka"]
+    },
+    {
+      "name": "twill",
+      "label": "Cotton twill",
+      "thickness": 0.0008,
+      "tile": 0.27,
+      "shine": false,
+      "sheer": 0,
+      "from": ["Poly Haven", "denim_fabric_05"],
+      "contrast": 0.45
+    },
+    {
+      "name": "leather_smooth",
+      "label": "Smooth leather",
+      "thickness": 0.0011,
+      "tile": 0.3,
+      "shine": true,
+      "sheer": 0,
+      "from": ["ambientCG", "Leather026"]
+    },
+    {
+      "name": "leather_pebbled",
+      "label": "Pebbled leather",
+      "thickness": 0.0013,
+      "tile": 0.45,
+      "shine": true,
+      "sheer": 0,
+      "from": ["ambientCG", "Leather031"]
+    },
+    {
+      "name": "nylon",
+      "label": "Nylon (sheer)",
+      "thickness": 0.0002,
+      "tile": 0.08,
+      "shine": true,
+      "sheer": 0.55,
+      "contrast": 0.4,
+      "from": ["TextureCan", "fabric_0019"]
+    },
+    {
+      "name": "georgette",
+      "label": "Georgette (sheer)",
+      "thickness": 0.0003,
+      "tile": 0.26,
+      "shine": false,
+      "sheer": 0.45,
+      "from": ["Poly Haven", "crepe_georgette"]
+    },
+    {
+      "name": "tulle",
+      "label": "Tulle (sheer net)",
+      "thickness": 0.0002,
+      "tile": 0.06,
+      "shine": false,
+      "sheer": 0.6,
+      "from": ["cgbookcase", "Tulle01small_MR_4K"],
+      "normal": "directx"
+    },
+    {
+      "name": "sport_mesh",
+      "label": "Sport mesh (perforated)",
+      "thickness": 0.0006,
+      "tile": 0.08,
+      "shine": false,
+      "sheer": 0,
+      "from": ["3dtextures.me", "Fabric_Mesh_002"],
+      "cut": true
+    },
+    {
+      "name": "fishnet",
+      "label": "Fishnet",
+      "thickness": 0.0008,
+      "tile": 0.2,
+      "shine": false,
+      "sheer": 0,
+      "from": ["3dtextures.me", "Fabric_Lace_007"],
+      "cut": true
+    },
+    {
+      "name": "net_lace",
+      "label": "Geometric lace",
+      "thickness": 0.0004,
+      "tile": 0.15,
+      "shine": false,
+      "sheer": 0,
+      "from": ["3dtextures.me", "Fabric_Lace_016"],
+      "cut": true
+    },
+    {
+      "name": "lace",
+      "label": "Floral lace",
+      "thickness": 0.0005,
+      "tile": 0.15,
+      "shine": false,
+      "sheer": 0,
+      "from": ["3dtextures.me", "Lace_001"],
+      "cut": true
+    },
+    {
+      "name": "lace_sheer",
+      "label": "Floral lace on sheer net",
+      "thickness": 0.0004,
+      "tile": 0.2,
+      "shine": false,
+      "sheer": 0,
+      "from": ["3dtextures.me", "Fabric_Lace_036"],
+      "cut": true,
+      "normal": "directx"
+    }
+  ],
+  "finishes": {
+    "band": {
+      "hugs": true,
+      "layers": 2,
+      "width": 0.06,
+      "says": "A sewn-on waistband: the cloth doubled, its seam coverstitched either side."
+    },
+    "hem": {
+      "hugs": true,
+      "layers": 2,
+      "width": 0.016,
+      "says": "Turned under and coverstitched in two rows."
+    },
+    "rib": {
+      "hugs": true,
+      "gathers": 0.003,
+      "layers": 1.6,
+      "width": 0.07,
+      "says": "A ribbed knit band, knitted in: no stitches."
+    },
+    "bonded": {
+      "hugs": true,
+      "layers": 1.3,
+      "width": 0.012,
+      "says": "Cut clean and bonded inside: a faint ridge, no stitches."
+    },
+    "jeans_band": {
+      "hugs": true,
+      "layers": 2.5,
+      "width": 0.038,
+      "says": "A jeans waistband, topstitched along both edges."
+    },
+    "jeans_hem": {
+      "hugs": false,
+      "layers": 3,
+      "width": 0.02,
+      "says": "Turned under twice and topstitched."
+    },
+    "casing": {
+      "hugs": true,
+      "gathers": 0.004,
+      "layers": 2.5,
+      "width": 0.035,
+      "says": "An elastic casing, gathered in fine ripples, stitched along its lower edge."
+    },
+    "binding": {
+      "hugs": false,
+      "layers": 2.5,
+      "width": 0.009,
+      "says": "A narrow binding round the edge, in the trim colour, stitched near its inner edge."
+    },
+    "neckband": {
+      "hugs": false,
+      "layers": 2,
+      "width": 0.011,
+      "says": "A band of the same knit sewn round the edge and coverstitched in two rows."
+    },
+    "narrow_rib": {
+      "hugs": true,
+      "gathers": 0.002,
+      "layers": 1.6,
+      "width": 0.014,
+      "says": "A narrow ribbed band knitted on: no stitches."
+    },
+    "loose_hem": {
+      "hugs": false,
+      "layers": 2,
+      "width": 0.016,
+      "says": "Turned under and coverstitched in two rows, hanging free."
+    },
+    "skirt_band": {
+      "hugs": true,
+      "layers": 2,
+      "width": 0.032,
+      "says": "A sewn-on waistband, narrower than a pair of leggings': the cloth doubled, its seam coverstitched either side."
+    },
+    "blind_hem": {
+      "hugs": false,
+      "layers": 2,
+      "width": 0.03,
+      "says": "A deep hem turned under and blind-stitched: a fold, no stitches showing."
+    },
+    "elastic": {
+      "hugs": true,
+      "gathers": 0.0012,
+      "layers": 2.5,
+      "width": 0.009,
+      "says": "A soft elastic sewn round the edge, gathered a little, stitched in a zigzag."
+    },
+    "lace_trim": {
+      "hugs": true,
+      "layers": 1,
+      "width": 0.022,
+      "fabric": "lace",
+      "says": "A band of lace with a scalloped edge, sewn on: the cloth shows through where the lace is open."
+    },
+    "pocket_edge": {
+      "hugs": false,
+      "layers": 2,
+      "width": 0.011,
+      "says": "A pocket opening turned under and topstitched in two rows."
+    },
+    "patch_pocket": {
+      "hugs": false,
+      "layers": 2,
+      "width": 0.009,
+      "says": "A patch pocket sewn on, its edges turned under and topstitched in two rows."
+    },
+    "fly": {
+      "hugs": false,
+      "layers": 2,
+      "width": 0.008,
+      "says": "A fly sewn over the zip, topstitched along its curve."
+    },
+    "belt_loop": {
+      "hugs": false,
+      "layers": 2,
+      "width": 0.003,
+      "says": "A belt loop, folded and topstitched down each side."
+    },
+    "welt": {
+      "hugs": false,
+      "layers": 2,
+      "width": 0.006,
+      "says": "A welt across a pocket's opening, its seams sunk either side."
+    },
+    "cargo_pocket": {
+      "hugs": false,
+      "layers": 2,
+      "width": 0.01,
+      "says": "A bellows cargo pocket sewn on, topstitched in two rows round it."
+    },
+    "pocket_flap": {
+      "hugs": false,
+      "layers": 2,
+      "width": 0.008,
+      "says": "A pocket's flap, turned under and topstitched in two rows."
+    },
+    "frayed": {
+      "hugs": false,
+      "layers": 1,
+      "width": 0.008,
+      "frays": true,
+      "says": "A raw edge, cut ragged and frayed, loose threads hanging from it."
+    },
+    "sock_cuff": {
+      "hugs": true,
+      "gathers": 0.0015,
+      "layers": 1.6,
+      "width": 0.025,
+      "says": "A ribbed cuff knitted on: no stitches."
+    },
+    "stocking_welt": {
+      "hugs": true,
+      "layers": 2,
+      "width": 0.045,
+      "says": "A stocking's welt: the knit doubled into a deeper band, denser than the leg."
+    },
+    "lace_band": {
+      "hugs": true,
+      "layers": 1,
+      "width": 0.065,
+      "fabric": "lace",
+      "says": "A deep band of lace with a scalloped edge, as stay-up stockings have, held up by a silicone grip inside."
+    },
+    "shoe_edge": {
+      "hugs": false,
+      "layers": 2,
+      "width": 0.006,
+      "says": "The upper's edge turned in and stitched close to it."
+    },
+    "padded_collar": {
+      "hugs": false,
+      "layers": 3,
+      "width": 0.016,
+      "says": "A padded collar round the opening, as a trainer's, stitched where it's sewn on."
+    },
+    "boot_top": {
+      "hugs": false,
+      "layers": 2,
+      "width": 0.012,
+      "says": "A boot's top edge turned in and stitched in a row."
+    },
+    "sole_thin": {
+      "hugs": false,
+      "layers": 1,
+      "width": 0.014,
+      "says": "A thin sole, its edge stitched to the upper: a flat's or a dress shoe's."
+    },
+    "sole_thick": {
+      "hugs": false,
+      "layers": 1,
+      "width": 0.031,
+      "says": "A thick moulded sole with a line round its side: a trainer's or a boot's."
+    },
+    "zip": {
+      "hugs": false,
+      "layers": 2.5,
+      "width": 0.012,
+      "says": "A zip sewn in down the front: its teeth along the edge, its tape stitched down beside them in one row."
+    },
+    "placket": {
+      "hugs": false,
+      "layers": 3,
+      "width": 0.032,
+      "says": "A front band, the cloth turned back on itself and topstitched along both edges: the buttons sit on it."
+    },
+    "faced": {
+      "hugs": false,
+      "layers": 2,
+      "width": 0.01,
+      "says": "Faced inside and topstitched in two rows near the edge: a bib's, its straps' and a side opening's edges."
+    },
+    "button_band": {
+      "hugs": false,
+      "layers": 1.8,
+      "width": 0.028,
+      "says": "A ribbed knit band down the front, knitted on, lying flat: the buttons sit on it."
+    },
+    "collar_rib": {
+      "hugs": true,
+      "gathers": 0.002,
+      "layers": 1.6,
+      "width": 0.045,
+      "says": "A ribbed knit collar band, knitted on: no stitches."
+    },
+    "jacket_band": {
+      "hugs": false,
+      "layers": 2.5,
+      "width": 0.042,
+      "says": "A jacket's waistband, sewn on and topstitched along both edges."
+    },
+    "cuff": {
+      "hugs": false,
+      "layers": 2.5,
+      "width": 0.05,
+      "says": "A jacket's cuff, sewn on and topstitched along both edges."
+    },
+    "drawstring": {
+      "hugs": false,
+      "layers": 2.5,
+      "width": 0.024,
+      "says": "A hood's drawstring channel round its face edge: the edge turned back and stitched along its inner side, an eyelet each side at the front."
+    }
+  },
+  "slots": [
+    ["bra", "Bra"],
+    ["panties", "Panties"],
+    ["top", "Top"],
+    ["bottom", "Bottom"],
+    ["socks", "Socks"],
+    ["shoes", "Shoes"],
+    ["outer", "Outerwear"]
+  ],
+  "families": {
+    "bra": {
+      "slot": "bra",
+      "layer": 0,
+      "built": {
+        "low": {
+          "at": "bust",
+          "by": -0.18
+        },
+        "top": {
+          "at": "shoulder",
+          "by": 0.04
+        }
+      },
+      "edges": {
+        "band": {
+          "type": "level",
+          "label": "Band",
+          "at": "bust",
+          "by": -0.08,
+          "keep": "above"
+        },
+        "cups": {
+          "type": "cups",
+          "label": "Cups and straps",
+          "gore": 0.016,
+          "apex": 0.045,
+          "strapOut": 0.018,
+          "rise": 1.3,
+          "wing": 0.07,
+          "back": 0.034,
+          "strap": 0.012,
+          "strapBack": 0.088
+        }
+      },
+      "finish": {
+        "band": "elastic",
+        "cups": "elastic"
+      },
+      "picture": "plain",
+      "options": {
+        "style": {
+          "label": "Edges",
+          "says": "How its edges are finished: a soft elastic, a scalloped lace trim, cut clean and bonded, or a binding in the trim colour.",
+          "values": [
+            [
+              "elastic",
+              "Elastic",
+              {
+                "finish": {
+                  "band": "elastic",
+                  "cups": "elastic"
+                }
+              }
+            ],
+            [
+              "lace",
+              "Lace trim",
+              {
+                "finish": {
+                  "band": "lace_trim",
+                  "cups": "lace_trim"
+                }
+              }
+            ],
+            [
+              "bonded",
+              "Clean-cut, bonded",
+              {
+                "finish": {
+                  "band": "bonded",
+                  "cups": "bonded"
+                }
+              }
+            ],
+            [
+              "bound",
+              "Binding",
+              {
+                "finish": {
+                  "band": "binding",
+                  "cups": "binding"
+                }
+              }
+            ]
+          ]
+        },
+        "cup": {
+          "label": "Cups",
+          "says": "The cups' shape: a plunge low between them, a balconette straight across the top, a demi cut low over the bust, a full cup covering it, triangles, a straight bandeau, or a sports bra's high front.",
+          "values": [
+            [
+              "plunge",
+              "Plunge",
+              {
+                "cups": {
+                  "gore": 0.016,
+                  "apex": 0.045,
+                  "strapOut": 0.018,
+                  "rise": 1.3,
+                  "wing": 0.07,
+                  "back": 0.034
+                }
+              }
+            ],
+            [
+              "balconette",
+              "Balconette",
+              {
+                "cups": {
+                  "gore": 0.035,
+                  "apex": 0.02,
+                  "strapOut": 0.035,
+                  "rise": 0.6,
+                  "wing": 0.06,
+                  "back": 0.03
+                }
+              }
+            ],
+            [
+              "demi",
+              "Demi cup",
+              {
+                "cups": {
+                  "gore": 0.032,
+                  "apex": 0.025,
+                  "strapOut": 0.03,
+                  "rise": 0.8,
+                  "wing": 0.055,
+                  "back": 0.03
+                }
+              }
+            ],
+            [
+              "full",
+              "Full cup",
+              {
+                "cups": {
+                  "gore": 0.045,
+                  "apex": 0.06,
+                  "strapOut": 0.015,
+                  "rise": 0.7,
+                  "wing": 0.09,
+                  "back": 0.04
+                }
+              }
+            ],
+            [
+              "triangle",
+              "Triangle",
+              {
+                "cups": {
+                  "gore": 0.008,
+                  "apex": 0.075,
+                  "strapOut": 0,
+                  "rise": 1,
+                  "wing": 0.04,
+                  "back": 0.025
+                }
+              }
+            ],
+            [
+              "bandeau",
+              "Bandeau",
+              {
+                "cups": {
+                  "shape": "level",
+                  "apex": 0.035
+                }
+              }
+            ],
+            [
+              "sports",
+              "Sports",
+              {
+                "cups": {
+                  "gore": 0.09,
+                  "apex": 0.085,
+                  "strapOut": 0.005,
+                  "rise": 0.35,
+                  "wing": 0.15,
+                  "back": 0.13
+                }
+              }
+            ]
+          ]
+        },
+        "band": {
+          "label": "Band",
+          "says": "How far the band reaches under the cups: just under them, or a longline band down the ribs.",
+          "values": [
+            [
+              "regular",
+              "Regular",
+              {
+                "band": {
+                  "by": -0.08
+                }
+              }
+            ],
+            [
+              "longline",
+              "Longline",
+              {
+                "band": {
+                  "by": -0.16
+                }
+              }
+            ]
+          ]
+        },
+        "straps": {
+          "label": "Straps",
+          "says": "Its straps: regular, thin, wide, a racerback meeting between the shoulder blades, or none (strapless).",
+          "values": [
+            [
+              "regular",
+              "Regular",
+              {
+                "cups": {
+                  "strap": 0.012,
+                  "strapBack": 0.088
+                }
+              }
+            ],
+            [
+              "thin",
+              "Thin",
+              {
+                "cups": {
+                  "strap": 0.007,
+                  "strapBack": 0.088
+                }
+              }
+            ],
+            [
+              "wide",
+              "Wide",
+              {
+                "cups": {
+                  "strap": 0.022,
+                  "strapBack": 0.085
+                }
+              }
+            ],
+            [
+              "racerback",
+              "Racerback",
+              {
+                "cups": {
+                  "strap": 0.02,
+                  "strapBack": 0.03
+                }
+              }
+            ],
+            [
+              "none",
+              "None (strapless)",
+              {
+                "cups": {
+                  "strap": 0
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "panties": {
+      "slot": "panties",
+      "layer": 0,
+      "built": {
+        "top": {
+          "at": "navel",
+          "by": 0.03
+        },
+        "legs": {
+          "down": 0.14
+        }
+      },
+      "edges": {
+        "top": {
+          "type": "level",
+          "label": "Waistband",
+          "at": "hips",
+          "by": 0.09
+        },
+        "legs": {
+          "type": "opening",
+          "label": "Leg openings",
+          "gusset": 0.018,
+          "front": 0.5,
+          "back": 0.7,
+          "backGusset": 0.03,
+          "drop": 0.04,
+          "down": 0,
+          "side": 0.065
+        }
+      },
+      "finish": {
+        "top": "elastic",
+        "legs": "elastic"
+      },
+      "picture": "plain",
+      "options": {
+        "style": {
+          "label": "Edges",
+          "says": "How its edges are finished: a soft elastic, a scalloped lace trim, cut clean and bonded, or a binding in the trim colour.",
+          "values": [
+            [
+              "elastic",
+              "Elastic",
+              {
+                "finish": {
+                  "top": "elastic",
+                  "legs": "elastic"
+                }
+              }
+            ],
+            [
+              "lace",
+              "Lace trim",
+              {
+                "finish": {
+                  "top": "lace_trim",
+                  "legs": "lace_trim"
+                }
+              }
+            ],
+            [
+              "bonded",
+              "Clean-cut, bonded",
+              {
+                "finish": {
+                  "top": "bonded",
+                  "legs": "bonded"
+                }
+              }
+            ],
+            [
+              "bound",
+              "Binding",
+              {
+                "finish": {
+                  "top": "binding",
+                  "legs": "binding"
+                }
+              }
+            ]
+          ]
+        },
+        "rise": {
+          "label": "Waist",
+          "says": "Where the waistband sits: low on the hips, between the hips and the navel, or up at the navel.",
+          "values": [
+            [
+              "low",
+              "Low-rise",
+              {
+                "top": {
+                  "at": "hips",
+                  "by": 0.09
+                }
+              }
+            ],
+            [
+              "mid",
+              "Mid-rise",
+              {
+                "top": {
+                  "at": "navel",
+                  "by": -0.07
+                }
+              }
+            ],
+            [
+              "high",
+              "High-waisted",
+              {
+                "top": {
+                  "at": "navel",
+                  "by": 0.015
+                }
+              }
+            ]
+          ]
+        },
+        "waistband": {
+          "label": "Waistband shape",
+          "says": "How the waistband runs round, seen from the front: straight across, curving down to the middle in front, or up high over the hips and down at the middle in front and behind.",
+          "values": [
+            [
+              "straight",
+              "Straight",
+              {
+                "top": {
+                  "dip": 0.015,
+                  "dipWide": 0.09,
+                  "backDip": 0,
+                  "hipRise": 0
+                }
+              }
+            ],
+            [
+              "curved",
+              "Curved",
+              {
+                "top": {
+                  "dip": 0.045,
+                  "dipWide": 0.14,
+                  "backDip": 0.008,
+                  "hipRise": 0
+                }
+              }
+            ],
+            [
+              "hips",
+              "High on the hips",
+              {
+                "top": {
+                  "dip": 0.025,
+                  "dipWide": 0.11,
+                  "backDip": 0.015,
+                  "hipRise": 0.03
+                }
+              }
+            ]
+          ]
+        },
+        "cut": {
+          "label": "Cut",
+          "says": "How much they cover: each leg opening runs from a narrow gusset up the crease of the leg to the hip, and behind across the buttocks (a thong's leaves only a strip); boyshorts and boxer briefs go round the top of each thigh.",
+          "values": [
+            [
+              "thong",
+              "Thong",
+              {
+                "legs": {
+                  "gusset": 0.016,
+                  "front": 0.45,
+                  "back": 0.12,
+                  "backGusset": 0.006,
+                  "down": 0,
+                  "side": 0.09,
+                  "drop": 0.04
+                }
+              }
+            ],
+            [
+              "tanga",
+              "Tanga",
+              {
+                "legs": {
+                  "gusset": 0.017,
+                  "side": 0.06,
+                  "front": 0.45,
+                  "back": 0.35,
+                  "backGusset": 0.015,
+                  "down": 0,
+                  "drop": 0.04
+                }
+              }
+            ],
+            [
+              "brazilian",
+              "Brazilian",
+              {
+                "legs": {
+                  "gusset": 0.018,
+                  "side": 0.07,
+                  "front": 0.45,
+                  "back": 0.5,
+                  "backGusset": 0.022,
+                  "down": 0,
+                  "drop": 0.04
+                }
+              }
+            ],
+            [
+              "cheeky",
+              "Cheeky",
+              {
+                "legs": {
+                  "gusset": 0.018,
+                  "front": 0.5,
+                  "back": 0.7,
+                  "backGusset": 0.03,
+                  "down": 0,
+                  "side": 0.065,
+                  "drop": 0.04
+                }
+              }
+            ],
+            [
+              "bikini",
+              "Bikini",
+              {
+                "legs": {
+                  "gusset": 0.018,
+                  "front": 0.45,
+                  "back": 1.1,
+                  "backGusset": 0.03,
+                  "down": 0,
+                  "side": 0.06,
+                  "drop": 0.04
+                }
+              }
+            ],
+            [
+              "high_cut",
+              "High-cut",
+              {
+                "legs": {
+                  "gusset": 0.017,
+                  "front": 0.35,
+                  "back": 0.9,
+                  "backGusset": 0.025,
+                  "down": 0,
+                  "side": 0.1,
+                  "drop": 0.04
+                }
+              }
+            ],
+            [
+              "hipster",
+              "Hipster",
+              {
+                "legs": {
+                  "gusset": 0.02,
+                  "side": 0.03,
+                  "front": 0.7,
+                  "back": 1.4,
+                  "backGusset": 0.04,
+                  "down": 0,
+                  "drop": 0.04
+                }
+              }
+            ],
+            [
+              "brief",
+              "Brief",
+              {
+                "legs": {
+                  "gusset": 0.02,
+                  "front": 0.6,
+                  "back": 1.8,
+                  "backGusset": 0.04,
+                  "down": 0,
+                  "side": 0.045,
+                  "drop": 0.04
+                }
+              }
+            ],
+            [
+              "boyshort",
+              "Boyshorts",
+              {
+                "legs": {
+                  "down": 0.03
+                }
+              }
+            ],
+            [
+              "boxer",
+              "Boxer briefs",
+              {
+                "legs": {
+                  "down": 0.11
+                }
+              }
+            ]
+          ]
+        },
+        "sides": {
+          "label": "Sides",
+          "says": "At the hips: a band of the cloth, or a string, the leg openings running up to the waistband.",
+          "values": [
+            [
+              "band",
+              "Fabric band",
+              {
+                "legs": {
+                  "string": false
+                }
+              }
+            ],
+            [
+              "string",
+              "String",
+              {
+                "legs": {
+                  "string": true
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "top": {
+      "fits": true,
+      "slot": "top",
+      "layer": 1,
+      "built": {
+        "neck": {
+          "shape": "round",
+          "front": 0.06,
+          "back": 0.022,
+          "width": 0.068,
+          "square": 2.2
+        },
+        "arm": {
+          "sleeve": 0.465
+        },
+        "hem": {
+          "at": "hips",
+          "by": -0.008
+        }
+      },
+      "edges": {
+        "neck": {
+          "type": "neckline",
+          "label": "Neckline",
+          "shape": "round",
+          "front": 0.19,
+          "back": 0.08,
+          "width": 0.09,
+          "square": 3
+        },
+        "arm": {
+          "type": "sleeve",
+          "label": "Armholes and sleeves",
+          "sleeve": 0,
+          "strap": 0.037,
+          "drop": 0.025
+        },
+        "hem": {
+          "type": "level",
+          "label": "Hem",
+          "at": "hips",
+          "by": 0.035,
+          "keep": "above",
+          "splitTo": "top"
+        }
+      },
+      "finish": {
+        "neck": "neckband",
+        "arm": "neckband",
+        "hem": "loose_hem"
+      },
+      "picture": "plain",
+      "options": {
+        "style": {
+          "label": "Edges",
+          "says": "How its edges are finished: a band of the same knit, a narrow rib, a binding in the trim colour, or cut clean and bonded.",
+          "values": [
+            [
+              "jersey",
+              "Knit bands",
+              {
+                "finish": {
+                  "neck": "neckband",
+                  "arm": "neckband",
+                  "hem": "loose_hem"
+                }
+              }
+            ],
+            [
+              "ribbed",
+              "Ribbed bands",
+              {
+                "finish": {
+                  "neck": "narrow_rib",
+                  "arm": "narrow_rib",
+                  "hem": "narrow_rib"
+                }
+              }
+            ],
+            [
+              "bound",
+              "Binding",
+              {
+                "finish": {
+                  "neck": "binding",
+                  "arm": "binding",
+                  "hem": "binding"
+                }
+              }
+            ],
+            [
+              "bonded",
+              "Clean-cut, bonded",
+              {
+                "finish": {
+                  "neck": "bonded",
+                  "arm": "bonded",
+                  "hem": "bonded"
+                }
+              }
+            ]
+          ]
+        },
+        "sleeves": {
+          "label": "Sleeves",
+          "says": "Straps of a width, or sleeves of a length. The straps are what's left over the shoulder between the neckline and the armhole.",
+          "values": [
+            [
+              "thin_straps",
+              "Thin straps",
+              {
+                "arm": {
+                  "sleeve": 0,
+                  "strap": 0.012,
+                  "drop": 0.03
+                }
+              }
+            ],
+            [
+              "straps",
+              "Straps",
+              {
+                "arm": {
+                  "sleeve": 0,
+                  "strap": 0.037,
+                  "drop": 0.025
+                }
+              }
+            ],
+            [
+              "wide_straps",
+              "Wide straps",
+              {
+                "arm": {
+                  "sleeve": 0,
+                  "strap": 0.05,
+                  "drop": 0.02
+                }
+              }
+            ],
+            [
+              "cap",
+              "Cap sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.085
+                }
+              }
+            ],
+            [
+              "short",
+              "Short sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.15
+                }
+              }
+            ],
+            [
+              "elbow",
+              "Elbow sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.23
+                }
+              }
+            ],
+            [
+              "three_quarter",
+              "Three-quarter sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.33
+                }
+              }
+            ],
+            [
+              "long",
+              "Long sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.45
+                }
+              }
+            ]
+          ]
+        },
+        "neck": {
+          "label": "Neckline",
+          "says": "Its shape and depth. Strapless leaves the shoulders and arms bare whatever the sleeves; off the shoulders runs level across the upper arms.",
+          "values": [
+            [
+              "crew",
+              "Crew",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.16,
+                  "back": 0.045,
+                  "width": 0.075,
+                  "square": 2.2
+                }
+              }
+            ],
+            [
+              "scoop",
+              "Scoop",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.19,
+                  "back": 0.08,
+                  "width": 0.09,
+                  "square": 3
+                }
+              }
+            ],
+            [
+              "v",
+              "V",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.23,
+                  "back": 0.06,
+                  "width": 0.08,
+                  "square": 1.15
+                }
+              }
+            ],
+            [
+              "deep_v",
+              "Deep V",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.28,
+                  "back": 0.07,
+                  "width": 0.085,
+                  "square": 1.1
+                }
+              }
+            ],
+            [
+              "square",
+              "Square",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.2,
+                  "back": 0.08,
+                  "width": 0.085,
+                  "square": 7
+                }
+              }
+            ],
+            [
+              "boat",
+              "Boat",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.16,
+                  "back": 0.055,
+                  "width": 0.12,
+                  "square": 3
+                }
+              }
+            ],
+            [
+              "strapless",
+              "Strapless",
+              {
+                "neck": {
+                  "shape": "level",
+                  "at": "bust",
+                  "by": 0.065
+                },
+                "arm": {
+                  "sleeve": 0,
+                  "strap": 0.037
+                }
+              }
+            ],
+            [
+              "off_shoulder",
+              "Off the shoulders",
+              {
+                "neck": {
+                  "shape": "level",
+                  "at": "armpit",
+                  "by": 0.045
+                }
+              }
+            ]
+          ]
+        },
+        "length": {
+          "label": "Length",
+          "says": "Where the hem is.",
+          "values": [
+            [
+              "underbust",
+              "Cropped under the bust",
+              {
+                "hem": {
+                  "at": "bust",
+                  "by": -0.115
+                }
+              }
+            ],
+            [
+              "midriff",
+              "Cropped above the navel",
+              {
+                "hem": {
+                  "at": "navel",
+                  "by": 0.07
+                }
+              }
+            ],
+            [
+              "waist",
+              "To the waist",
+              {
+                "hem": {
+                  "at": "waist",
+                  "by": -0.01
+                }
+              }
+            ],
+            [
+              "hip",
+              "To the hips",
+              {
+                "hem": {
+                  "at": "hips",
+                  "by": 0.035
+                }
+              }
+            ],
+            [
+              "long",
+              "Long, over the hips",
+              {
+                "hem": {
+                  "at": "hips",
+                  "by": 0
+                }
+              }
+            ]
+          ]
+        },
+        "split": {
+          "label": "Split",
+          "says": "A split up from the hem: none, a slit (a narrow cut, its edges nearly meeting) or a rounded arch, as dolphin shorts have.",
+          "values": [
+            [
+              "none",
+              "None",
+              {
+                "hem": {
+                  "splitShape": "none"
+                }
+              }
+            ],
+            [
+              "slit",
+              "Slit",
+              {
+                "hem": {
+                  "splitShape": "slit"
+                }
+              }
+            ],
+            [
+              "arch",
+              "Rounded arch",
+              {
+                "hem": {
+                  "splitShape": "arch"
+                }
+              }
+            ]
+          ]
+        },
+        "splitAt": {
+          "label": "Split at",
+          "says": "Where the split is: any of the middle in front, the middle behind, the left side and the right side. Pick as many as you like.",
+          "onlyWith": {
+            "split": ["slit", "arch"]
+          },
+          "many": true,
+          "sets": {
+            "hem": "splitAt"
+          },
+          "values": [
+            ["front", "Front"],
+            ["back", "Back"],
+            ["left", "Left"],
+            ["right", "Right"]
+          ]
+        },
+        "slope": {
+          "label": "Sloped from",
+          "says": "A hem that slopes up towards the sides picked, as high as the slope height: the front alone runs from high in front down to the hem behind, the left alone from high on the left down to the right; the front and the back slope down to meet at the sides, and the front and the left run from the front left down to the back right. None picked, the hem is level.",
+          "many": true,
+          "none": true,
+          "sets": {
+            "hem": "slopeFrom"
+          },
+          "values": [
+            ["front", "Front"],
+            ["back", "Back"],
+            ["left", "Left"],
+            ["right", "Right"]
+          ]
+        },
+        "knot": {
+          "label": "Knot",
+          "says": "Its hem tied in a knot at the middle in front, drawn up to it, the knot's two ends hanging under it.",
+          "onlyWith": {
+            "length": ["underbust", "midriff", "waist"]
+          },
+          "values": [
+            [
+              "none",
+              "None",
+              {
+                "knot": false
+              }
+            ],
+            [
+              "front",
+              "Knotted in front",
+              {
+                "knot": true,
+                "hem": {
+                  "dip": -0.04,
+                  "dipWide": 0.07
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "tshirt": {
+      "slot": "top",
+      "layer": 2
+    },
+    "dress": {
+      "fits": true,
+      "slot": "top",
+      "layer": 2,
+      "hangs": true,
+      "built": {
+        "neck": {
+          "shape": "round",
+          "front": 0.06,
+          "back": 0.022,
+          "width": 0.068,
+          "square": 2.2
+        },
+        "arm": {
+          "sleeve": 0.465
+        },
+        "waist": {
+          "at": "waist",
+          "by": -0.01
+        },
+        "hem": {
+          "at": "ankle",
+          "by": 0.025
+        }
+      },
+      "bases": {
+        "straight": {
+          "flare": 0
+        },
+        "aline": {
+          "flare": 0.2
+        },
+        "pleated": {
+          "flare": 0.2,
+          "pleats": 32,
+          "depth": 0.011,
+          "open": [
+            {
+              "at": "hips",
+              "by": 0.06
+            },
+            {
+              "at": "hips",
+              "by": -0.06
+            }
+          ]
+        }
+      },
+      "base": "straight",
+      "edges": {
+        "neck": {
+          "type": "neckline",
+          "label": "Neckline",
+          "shape": "round",
+          "front": 0.19,
+          "back": 0.08,
+          "width": 0.09,
+          "square": 3
+        },
+        "arm": {
+          "type": "sleeve",
+          "label": "Armholes and sleeves",
+          "sleeve": 0,
+          "strap": 0.037,
+          "drop": 0.025
+        },
+        "hem": {
+          "type": "level",
+          "label": "Hem",
+          "at": "crotch",
+          "by": -0.115,
+          "keep": "above",
+          "splitTo": "waist"
+        }
+      },
+      "finish": {
+        "neck": "neckband",
+        "arm": "neckband",
+        "hem": "loose_hem"
+      },
+      "picture": "plain",
+      "options": {
+        "style": {
+          "label": "Edges",
+          "says": "How its edges are finished: knit bands at the neck and arms and a hem hanging free, a binding in the trim colour, or cut clean with a deep blind hem.",
+          "values": [
+            [
+              "jersey",
+              "Knit bands",
+              {
+                "finish": {
+                  "neck": "neckband",
+                  "arm": "neckband",
+                  "hem": "loose_hem"
+                }
+              }
+            ],
+            [
+              "bound",
+              "Binding",
+              {
+                "finish": {
+                  "neck": "binding",
+                  "arm": "binding",
+                  "hem": "binding"
+                }
+              }
+            ],
+            [
+              "clean",
+              "Clean-cut, blind hem",
+              {
+                "finish": {
+                  "neck": "bonded",
+                  "arm": "bonded",
+                  "hem": "blind_hem"
+                }
+              }
+            ]
+          ]
+        },
+        "sleeves": {
+          "label": "Sleeves",
+          "says": "Straps of a width, or sleeves of a length. The straps are what's left over the shoulder between the neckline and the armhole.",
+          "values": [
+            [
+              "thin_straps",
+              "Thin straps",
+              {
+                "arm": {
+                  "sleeve": 0,
+                  "strap": 0.012,
+                  "drop": 0.03
+                }
+              }
+            ],
+            [
+              "straps",
+              "Straps",
+              {
+                "arm": {
+                  "sleeve": 0,
+                  "strap": 0.037,
+                  "drop": 0.025
+                }
+              }
+            ],
+            [
+              "wide_straps",
+              "Wide straps",
+              {
+                "arm": {
+                  "sleeve": 0,
+                  "strap": 0.05,
+                  "drop": 0.02
+                }
+              }
+            ],
+            [
+              "cap",
+              "Cap sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.085
+                }
+              }
+            ],
+            [
+              "short",
+              "Short sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.15
+                }
+              }
+            ],
+            [
+              "elbow",
+              "Elbow sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.23
+                }
+              }
+            ],
+            [
+              "three_quarter",
+              "Three-quarter sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.33
+                }
+              }
+            ],
+            [
+              "long",
+              "Long sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.45
+                }
+              }
+            ]
+          ]
+        },
+        "neck": {
+          "label": "Neckline",
+          "says": "Its shape and depth. Strapless leaves the shoulders and arms bare whatever the sleeves; off the shoulders runs level across the upper arms.",
+          "values": [
+            [
+              "crew",
+              "Crew",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.16,
+                  "back": 0.045,
+                  "width": 0.075,
+                  "square": 2.2
+                }
+              }
+            ],
+            [
+              "scoop",
+              "Scoop",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.19,
+                  "back": 0.08,
+                  "width": 0.09,
+                  "square": 3
+                }
+              }
+            ],
+            [
+              "v",
+              "V",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.23,
+                  "back": 0.06,
+                  "width": 0.08,
+                  "square": 1.15
+                }
+              }
+            ],
+            [
+              "deep_v",
+              "Deep V",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.28,
+                  "back": 0.07,
+                  "width": 0.085,
+                  "square": 1.1
+                }
+              }
+            ],
+            [
+              "square",
+              "Square",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.2,
+                  "back": 0.08,
+                  "width": 0.085,
+                  "square": 7
+                }
+              }
+            ],
+            [
+              "boat",
+              "Boat",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.16,
+                  "back": 0.055,
+                  "width": 0.12,
+                  "square": 3
+                }
+              }
+            ],
+            [
+              "strapless",
+              "Strapless",
+              {
+                "neck": {
+                  "shape": "level",
+                  "at": "bust",
+                  "by": 0.065
+                },
+                "arm": {
+                  "sleeve": 0,
+                  "strap": 0.037
+                }
+              }
+            ],
+            [
+              "off_shoulder",
+              "Off the shoulders",
+              {
+                "neck": {
+                  "shape": "level",
+                  "at": "armpit",
+                  "by": 0.045
+                }
+              }
+            ]
+          ]
+        },
+        "length": {
+          "label": "Length",
+          "says": "Where the hem is.",
+          "values": [
+            [
+              "micro",
+              "Micro",
+              {
+                "hem": {
+                  "at": "crotch",
+                  "by": -0.06
+                }
+              }
+            ],
+            [
+              "mini",
+              "Mini",
+              {
+                "hem": {
+                  "at": "crotch",
+                  "by": -0.115
+                }
+              }
+            ],
+            [
+              "above_knee",
+              "Above the knee",
+              {
+                "hem": {
+                  "between": ["crotch", "knee"],
+                  "share": 0.6
+                }
+              }
+            ],
+            [
+              "knee",
+              "To the knee",
+              {
+                "hem": {
+                  "at": "knee",
+                  "by": -0.01
+                }
+              }
+            ],
+            [
+              "midi",
+              "Midi, mid-calf",
+              {
+                "hem": {
+                  "between": ["knee", "ankle"],
+                  "share": 0.5
+                }
+              }
+            ],
+            [
+              "maxi",
+              "Maxi, to the ankles",
+              {
+                "hem": {
+                  "at": "ankle",
+                  "by": 0.045
+                }
+              }
+            ]
+          ]
+        },
+        "cut": {
+          "label": "Cut",
+          "says": "Its skirt's shape: straight down from the hips, an A-line flaring out to the hem, or pleated all round (knife pleats, stitched down over the hips and opening below them).",
+          "values": [
+            [
+              "straight",
+              "Straight",
+              {
+                "base": "straight"
+              }
+            ],
+            [
+              "aline",
+              "A-line",
+              {
+                "base": "aline"
+              }
+            ],
+            [
+              "pleated",
+              "Pleated",
+              {
+                "base": "pleated"
+              }
+            ]
+          ]
+        },
+        "split": {
+          "label": "Split",
+          "says": "A split up from the hem: none, a slit (a narrow cut, its edges nearly meeting) or a rounded arch, as dolphin shorts have.",
+          "values": [
+            [
+              "none",
+              "None",
+              {
+                "hem": {
+                  "splitShape": "none"
+                }
+              }
+            ],
+            [
+              "slit",
+              "Slit",
+              {
+                "hem": {
+                  "splitShape": "slit"
+                }
+              }
+            ],
+            [
+              "arch",
+              "Rounded arch",
+              {
+                "hem": {
+                  "splitShape": "arch"
+                }
+              }
+            ]
+          ]
+        },
+        "splitAt": {
+          "label": "Split at",
+          "says": "Where the split is: any of the middle in front, the middle behind, the left side and the right side. Pick as many as you like.",
+          "onlyWith": {
+            "split": ["slit", "arch"]
+          },
+          "many": true,
+          "sets": {
+            "hem": "splitAt"
+          },
+          "values": [
+            ["front", "Front"],
+            ["back", "Back"],
+            ["left", "Left"],
+            ["right", "Right"]
+          ]
+        },
+        "slope": {
+          "label": "Sloped from",
+          "says": "A hem that slopes up towards the sides picked, as high as the slope height: the front alone runs from high in front down to the hem behind, the left alone from high on the left down to the right; the front and the back slope down to meet at the sides, and the front and the left run from the front left down to the back right. None picked, the hem is level.",
+          "many": true,
+          "none": true,
+          "sets": {
+            "hem": "slopeFrom"
+          },
+          "values": [
+            ["front", "Front"],
+            ["back", "Back"],
+            ["left", "Left"],
+            ["right", "Right"]
+          ]
+        },
+        "splitTop": {
+          "label": "Split and slope up to",
+          "says": "How high a split or a slope can go at its longest: the waist, or the top (the neckline in front and behind, the armhole at the sides).",
+          "values": [
+            [
+              "waist",
+              "The waist",
+              {
+                "hem": {
+                  "splitTo": "waist"
+                }
+              }
+            ],
+            [
+              "top",
+              "The top",
+              {
+                "hem": {
+                  "splitTo": "top"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "skirt": {
+      "slot": "bottom",
+      "layer": 2,
+      "hangs": true,
+      "built": {
+        "top": {
+          "at": "waist",
+          "by": 0.015
+        },
+        "hem": {
+          "at": "ankle",
+          "by": 0.025
+        }
+      },
+      "bases": {
+        "straight": {
+          "flare": 0
+        },
+        "aline": {
+          "flare": 0.2
+        },
+        "pleated": {
+          "flare": 0.2,
+          "pleats": 32,
+          "depth": 0.011,
+          "open": [
+            {
+              "at": "hips",
+              "by": 0.06
+            },
+            {
+              "at": "hips",
+              "by": -0.06
+            }
+          ]
+        }
+      },
+      "base": "aline",
+      "edges": {
+        "top": {
+          "type": "level",
+          "label": "Waistband",
+          "at": "navel",
+          "by": -0.015
+        },
+        "hem": {
+          "type": "level",
+          "label": "Hem",
+          "at": "crotch",
+          "by": -0.115,
+          "keep": "above",
+          "splitTo": "waistband"
+        }
+      },
+      "finish": {
+        "top": "skirt_band",
+        "hem": "blind_hem"
+      },
+      "picture": "plain",
+      "options": {
+        "rise": {
+          "label": "Waist",
+          "says": "Where the waistband sits: at the waist, just under the navel, or low on the hips.",
+          "values": [
+            [
+              "high",
+              "High-waisted",
+              {
+                "top": {
+                  "at": "waist",
+                  "by": 0
+                }
+              }
+            ],
+            [
+              "mid",
+              "Mid-rise",
+              {
+                "top": {
+                  "at": "navel",
+                  "by": -0.015
+                }
+              }
+            ],
+            [
+              "low",
+              "Low-rise",
+              {
+                "top": {
+                  "at": "navel",
+                  "by": -0.07
+                }
+              }
+            ]
+          ]
+        },
+        "waistband": {
+          "label": "Waistband shape",
+          "says": "How the waistband runs round, seen from the front: straight across, curving down to the middle in front, or up high over the hips and down at the middle in front and behind.",
+          "values": [
+            [
+              "straight",
+              "Straight",
+              {
+                "top": {
+                  "dip": 0.015,
+                  "dipWide": 0.09,
+                  "backDip": 0,
+                  "hipRise": 0
+                }
+              }
+            ],
+            [
+              "curved",
+              "Curved",
+              {
+                "top": {
+                  "dip": 0.045,
+                  "dipWide": 0.14,
+                  "backDip": 0.008,
+                  "hipRise": 0
+                }
+              }
+            ],
+            [
+              "hips",
+              "High on the hips",
+              {
+                "top": {
+                  "dip": 0.025,
+                  "dipWide": 0.11,
+                  "backDip": 0.015,
+                  "hipRise": 0.03
+                }
+              }
+            ]
+          ]
+        },
+        "length": {
+          "label": "Length",
+          "says": "Where the hem is.",
+          "values": [
+            [
+              "micro",
+              "Micro",
+              {
+                "hem": {
+                  "at": "crotch",
+                  "by": -0.06
+                }
+              }
+            ],
+            [
+              "mini",
+              "Mini",
+              {
+                "hem": {
+                  "at": "crotch",
+                  "by": -0.115
+                }
+              }
+            ],
+            [
+              "above_knee",
+              "Above the knee",
+              {
+                "hem": {
+                  "between": ["crotch", "knee"],
+                  "share": 0.6
+                }
+              }
+            ],
+            [
+              "knee",
+              "To the knee",
+              {
+                "hem": {
+                  "at": "knee",
+                  "by": -0.01
+                }
+              }
+            ],
+            [
+              "midi",
+              "Midi, mid-calf",
+              {
+                "hem": {
+                  "between": ["knee", "ankle"],
+                  "share": 0.5
+                }
+              }
+            ],
+            [
+              "maxi",
+              "Maxi, to the ankles",
+              {
+                "hem": {
+                  "at": "ankle",
+                  "by": 0.045
+                }
+              }
+            ]
+          ]
+        },
+        "cut": {
+          "label": "Cut",
+          "says": "Its shape: straight down from the hips, an A-line flaring out to the hem, or pleated all round (knife pleats, stitched down over the hips and opening below them).",
+          "values": [
+            [
+              "straight",
+              "Straight",
+              {
+                "base": "straight"
+              }
+            ],
+            [
+              "aline",
+              "A-line",
+              {
+                "base": "aline"
+              }
+            ],
+            [
+              "pleated",
+              "Pleated",
+              {
+                "base": "pleated"
+              }
+            ]
+          ]
+        },
+        "style": {
+          "label": "Style",
+          "says": "How it's made: tailored with a sewn-on waistband and a blind hem, jeans (fly, button, pockets, topstitching), or an elastic waist.",
+          "values": [
+            [
+              "tailored",
+              "Tailored",
+              {
+                "finish": {
+                  "top": "skirt_band",
+                  "hem": "blind_hem"
+                },
+                "picture": "plain"
+              }
+            ],
+            [
+              "jeans",
+              "Jeans",
+              {
+                "finish": {
+                  "top": "jeans_band",
+                  "hem": "jeans_hem"
+                },
+                "picture": "denim-{rise}",
+                "pieces": {
+                  "pockets": "scoop",
+                  "backPockets": "patch",
+                  "fly": true,
+                  "loops": true,
+                  "button": "button",
+                  "rivets": true,
+                  "zip": true
+                }
+              }
+            ],
+            [
+              "elastic",
+              "Elastic waist",
+              {
+                "finish": {
+                  "top": "casing",
+                  "hem": "loose_hem"
+                },
+                "picture": "plain"
+              }
+            ]
+          ]
+        },
+        "pockets": {
+          "label": "Pockets",
+          "says": "Which pockets it has: in front and behind, only in front, only behind, or none.",
+          "onlyWith": {
+            "style": ["jeans"]
+          },
+          "values": [
+            ["both", "Front and back", {}],
+            [
+              "front",
+              "Front only",
+              {
+                "pieces": {
+                  "backPockets": false
+                }
+              }
+            ],
+            [
+              "back",
+              "Back only",
+              {
+                "pieces": {
+                  "pockets": false
+                }
+              }
+            ],
+            [
+              "none",
+              "None",
+              {
+                "pieces": {
+                  "pockets": false,
+                  "backPockets": false
+                }
+              }
+            ]
+          ]
+        },
+        "metal": {
+          "label": "Metal",
+          "says": "The colour of its metal: the button, rivets and zip pull.",
+          "onlyWith": {
+            "style": ["jeans"]
+          },
+          "values": [
+            [
+              "brass",
+              "Brass and copper",
+              {
+                "metal": "brass"
+              }
+            ],
+            [
+              "silver",
+              "Silver",
+              {
+                "metal": "silver"
+              }
+            ],
+            [
+              "gold",
+              "Gold",
+              {
+                "metal": "gold"
+              }
+            ],
+            [
+              "antique",
+              "Antique brass",
+              {
+                "metal": "antique"
+              }
+            ],
+            [
+              "copper",
+              "Copper",
+              {
+                "metal": "copper"
+              }
+            ],
+            [
+              "gunmetal",
+              "Gunmetal",
+              {
+                "metal": "gunmetal"
+              }
+            ],
+            [
+              "black",
+              "Black",
+              {
+                "metal": "black"
+              }
+            ]
+          ]
+        },
+        "split": {
+          "label": "Split",
+          "says": "A split up from the hem: none, a slit (a narrow cut, its edges nearly meeting) or a rounded arch, as dolphin shorts have.",
+          "values": [
+            [
+              "none",
+              "None",
+              {
+                "hem": {
+                  "splitShape": "none"
+                }
+              }
+            ],
+            [
+              "slit",
+              "Slit",
+              {
+                "hem": {
+                  "splitShape": "slit"
+                }
+              }
+            ],
+            [
+              "arch",
+              "Rounded arch",
+              {
+                "hem": {
+                  "splitShape": "arch"
+                }
+              }
+            ]
+          ]
+        },
+        "splitAt": {
+          "label": "Split at",
+          "says": "Where the split is: any of the middle in front, the middle behind, the left side and the right side. Pick as many as you like.",
+          "onlyWith": {
+            "split": ["slit", "arch"]
+          },
+          "many": true,
+          "sets": {
+            "hem": "splitAt"
+          },
+          "values": [
+            ["front", "Front"],
+            ["back", "Back"],
+            ["left", "Left"],
+            ["right", "Right"]
+          ]
+        },
+        "slope": {
+          "label": "Sloped from",
+          "says": "A hem that slopes up towards the sides picked, as high as the slope height: the front alone runs from high in front down to the hem behind, the left alone from high on the left down to the right; the front and the back slope down to meet at the sides, and the front and the left run from the front left down to the back right. None picked, the hem is level.",
+          "many": true,
+          "none": true,
+          "sets": {
+            "hem": "slopeFrom"
+          },
+          "values": [
+            ["front", "Front"],
+            ["back", "Back"],
+            ["left", "Left"],
+            ["right", "Right"]
+          ]
+        }
+      }
+    },
+    "joggers": {
+      "slot": "bottom",
+      "layer": 2
+    },
+    "pants": {
+      "fits": true,
+      "slot": "bottom",
+      "layer": 1,
+      "built": {
+        "top": {
+          "at": "waist",
+          "by": 0.015
+        },
+        "leg": {
+          "at": "ankle",
+          "by": 0.025
+        }
+      },
+      "edges": {
+        "top": {
+          "type": "level",
+          "label": "Waistband",
+          "at": "navel",
+          "by": -0.022
+        },
+        "leg": {
+          "type": "leg",
+          "label": "Leg hems",
+          "at": "ankle",
+          "by": 0.035,
+          "side": 0,
+          "back": 0,
+          "splitTo": "waistband"
+        }
+      },
+      "finish": {
+        "top": "band",
+        "leg": "hem"
+      },
+      "picture": "plain",
+      "base": "skinny",
+      "bases": {
+        "skinny": {},
+        "straight": {
+          "knee": 0.068,
+          "hem": 0.066
+        },
+        "bootcut": {
+          "knee": 0.06,
+          "hem": 0.08
+        },
+        "flare": {
+          "knee": 0.056,
+          "hem": 0.11
+        },
+        "wide": {
+          "thigh": 0.105,
+          "knee": 0.105,
+          "hem": 0.115
+        }
+      },
+      "options": {
+        "rise": {
+          "label": "Rise",
+          "says": "Where the waistband sits: at the waist, just under the navel, or low on the hips.",
+          "values": [
+            [
+              "high",
+              "High rise",
+              {
+                "top": {
+                  "at": "waist",
+                  "by": 0,
+                  "dip": 0.01
+                }
+              }
+            ],
+            [
+              "regular",
+              "Regular rise",
+              {
+                "top": {
+                  "at": "navel",
+                  "by": -0.022,
+                  "dip": 0.012
+                }
+              }
+            ],
+            [
+              "low",
+              "Low rise",
+              {
+                "top": {
+                  "at": "navel",
+                  "by": -0.07,
+                  "dip": 0.015
+                }
+              }
+            ]
+          ]
+        },
+        "waistband": {
+          "label": "Waistband shape",
+          "says": "How the waistband runs round, seen from the front: straight across, curving down to the middle in front, or up high over the hips and down at the middle in front and behind.",
+          "values": [
+            [
+              "straight",
+              "Straight",
+              {
+                "top": {
+                  "dip": 0.015,
+                  "dipWide": 0.09,
+                  "backDip": 0,
+                  "hipRise": 0
+                }
+              }
+            ],
+            [
+              "curved",
+              "Curved",
+              {
+                "top": {
+                  "dip": 0.045,
+                  "dipWide": 0.14,
+                  "backDip": 0.008,
+                  "hipRise": 0
+                }
+              }
+            ],
+            [
+              "hips",
+              "High on the hips",
+              {
+                "top": {
+                  "dip": 0.025,
+                  "dipWide": 0.11,
+                  "backDip": 0.015,
+                  "hipRise": 0.03
+                }
+              }
+            ]
+          ]
+        },
+        "length": {
+          "label": "Length",
+          "says": "Where the legs end.",
+          "values": [
+            [
+              "full",
+              "Full length",
+              {
+                "leg": {
+                  "at": "ankle",
+                  "by": 0.035,
+                  "side": 0,
+                  "back": 0
+                }
+              }
+            ],
+            [
+              "seven_eighths",
+              "7/8, above the ankle",
+              {
+                "leg": {
+                  "at": "ankle",
+                  "by": 0.1,
+                  "side": 0,
+                  "back": 0
+                }
+              }
+            ],
+            [
+              "capri",
+              "Capri, mid-calf",
+              {
+                "leg": {
+                  "between": ["knee", "ankle"],
+                  "share": 0.45,
+                  "side": 0,
+                  "back": 0
+                }
+              }
+            ],
+            [
+              "knee",
+              "To the knee",
+              {
+                "leg": {
+                  "at": "knee",
+                  "by": -0.02,
+                  "side": 0,
+                  "back": 0
+                }
+              }
+            ],
+            [
+              "bike",
+              "Bike shorts, mid-thigh",
+              {
+                "leg": {
+                  "between": ["crotch", "knee"],
+                  "share": 0.45,
+                  "side": 0,
+                  "back": 0
+                }
+              }
+            ],
+            [
+              "shorts",
+              "Short shorts",
+              {
+                "leg": {
+                  "at": "crotch",
+                  "by": -0.035,
+                  "side": 0,
+                  "back": 0
+                }
+              }
+            ],
+            [
+              "micro",
+              "Micro, under the buttocks",
+              {
+                "leg": {
+                  "at": "crotch",
+                  "by": -0.012,
+                  "side": 0,
+                  "back": 0
+                }
+              }
+            ],
+            [
+              "cheeky",
+              "Cheeky (booty shorts)",
+              {
+                "leg": {
+                  "at": "crotch",
+                  "by": -0.012,
+                  "side": 0,
+                  "front": 0.13,
+                  "back": 0.12
+                }
+              }
+            ]
+          ]
+        },
+        "legs": {
+          "label": "Leg shape",
+          "says": "The shape of the legs under the crotch: skinny (close all the way down), straight (the same width from the knee down), bootcut (opening a little from the knee), flared (close to the knee, wide at the hem) or wide (loose from the thigh down).",
+          "values": [
+            [
+              "skinny",
+              "Skinny",
+              {
+                "base": "skinny"
+              }
+            ],
+            [
+              "straight",
+              "Straight",
+              {
+                "base": "straight"
+              }
+            ],
+            [
+              "bootcut",
+              "Bootcut",
+              {
+                "base": "bootcut"
+              }
+            ],
+            [
+              "flare",
+              "Flared",
+              {
+                "base": "flare"
+              }
+            ],
+            [
+              "wide",
+              "Wide",
+              {
+                "base": "wide"
+              }
+            ]
+          ]
+        },
+        "crease": {
+          "label": "Crease",
+          "says": "A crease pressed down the middle of each leg: in front from under the waistband, behind from under the seat, as tailored trousers have.",
+          "onlyWith": {
+            "style": ["plain", "jeans", "trousers", "cargo"]
+          },
+          "values": [
+            [
+              "none",
+              "None",
+              {
+                "crease": false
+              }
+            ],
+            [
+              "pressed",
+              "Pressed",
+              {
+                "crease": true
+              }
+            ]
+          ]
+        },
+        "style": {
+          "label": "Style",
+          "says": "How it's made: panels with a sewn-on waistband, seamless knit, jeans (scoop pockets with rivets, a fly, a button, patch pockets behind, belt loops, topstitching), sporty with a gathered waist and binding at the legs, trousers (slant pockets, welt pockets behind, a flat button) or cargo (bellows pockets with flaps on the thighs, flapped pockets behind).",
+          "values": [
+            [
+              "plain",
+              "Panelled",
+              {
+                "finish": {
+                  "top": "band",
+                  "leg": "hem"
+                },
+                "picture": "plain"
+              }
+            ],
+            [
+              "seamless",
+              "Seamless knit",
+              {
+                "finish": {
+                  "top": "rib",
+                  "leg": "bonded"
+                },
+                "picture": "seamless"
+              }
+            ],
+            [
+              "jeans",
+              "Jeans",
+              {
+                "finish": {
+                  "top": "jeans_band",
+                  "leg": "jeans_hem"
+                },
+                "picture": "denim-{rise}",
+                "pieces": {
+                  "pockets": "scoop",
+                  "backPockets": "patch",
+                  "fly": true,
+                  "loops": true,
+                  "button": "button",
+                  "rivets": true,
+                  "zip": true
+                }
+              }
+            ],
+            [
+              "sport",
+              "Sporty (binding)",
+              {
+                "finish": {
+                  "top": "casing",
+                  "leg": "binding"
+                },
+                "picture": "plain"
+              }
+            ],
+            [
+              "trousers",
+              "Trousers",
+              {
+                "finish": {
+                  "top": "skirt_band",
+                  "leg": "blind_hem"
+                },
+                "picture": "plain",
+                "pieces": {
+                  "pockets": "slant",
+                  "backPockets": "welt",
+                  "fly": true,
+                  "loops": true,
+                  "button": "flat",
+                  "zip": true
+                }
+              }
+            ],
+            [
+              "cargo",
+              "Cargo",
+              {
+                "finish": {
+                  "top": "jeans_band",
+                  "leg": "jeans_hem"
+                },
+                "picture": "denim-{rise}",
+                "pieces": {
+                  "pockets": "slant",
+                  "backPockets": "flap",
+                  "cargo": true,
+                  "fly": true,
+                  "loops": true,
+                  "button": "button",
+                  "zip": true
+                }
+              }
+            ]
+          ]
+        },
+        "pockets": {
+          "label": "Pockets",
+          "says": "Which pockets it has: in front and behind, only in front, only behind, or none.",
+          "onlyWith": {
+            "style": ["jeans", "trousers", "cargo"]
+          },
+          "values": [
+            ["both", "Front and back", {}],
+            [
+              "front",
+              "Front only",
+              {
+                "pieces": {
+                  "backPockets": false
+                }
+              }
+            ],
+            [
+              "back",
+              "Back only",
+              {
+                "pieces": {
+                  "pockets": false
+                }
+              }
+            ],
+            [
+              "none",
+              "None",
+              {
+                "pieces": {
+                  "pockets": false,
+                  "backPockets": false
+                }
+              }
+            ]
+          ]
+        },
+        "metal": {
+          "label": "Metal",
+          "says": "The colour of its metal: the button, rivets, zip pull and snaps. A trousers' flat button is horn and stays as it is.",
+          "onlyWith": {
+            "style": ["jeans", "trousers", "cargo"]
+          },
+          "values": [
+            [
+              "brass",
+              "Brass and copper",
+              {
+                "metal": "brass"
+              }
+            ],
+            [
+              "silver",
+              "Silver",
+              {
+                "metal": "silver"
+              }
+            ],
+            [
+              "gold",
+              "Gold",
+              {
+                "metal": "gold"
+              }
+            ],
+            [
+              "antique",
+              "Antique brass",
+              {
+                "metal": "antique"
+              }
+            ],
+            [
+              "copper",
+              "Copper",
+              {
+                "metal": "copper"
+              }
+            ],
+            [
+              "gunmetal",
+              "Gunmetal",
+              {
+                "metal": "gunmetal"
+              }
+            ],
+            [
+              "black",
+              "Black",
+              {
+                "metal": "black"
+              }
+            ]
+          ]
+        },
+        "split": {
+          "label": "Split",
+          "says": "A split up from the hem: none, a slit (a narrow cut, its edges nearly meeting) or a rounded arch, as dolphin shorts have.",
+          "values": [
+            [
+              "none",
+              "None",
+              {
+                "leg": {
+                  "splitShape": "none"
+                }
+              }
+            ],
+            [
+              "slit",
+              "Slit",
+              {
+                "leg": {
+                  "splitShape": "slit"
+                }
+              }
+            ],
+            [
+              "arch",
+              "Rounded arch",
+              {
+                "leg": {
+                  "splitShape": "arch"
+                }
+              }
+            ]
+          ]
+        },
+        "splitAt": {
+          "label": "Split at",
+          "says": "Where the split is: any of the front, the back, the outside of the left leg and the outside of the right leg. Pick as many as you like.",
+          "onlyWith": {
+            "split": ["slit", "arch"]
+          },
+          "many": true,
+          "sets": {
+            "leg": "splitAt"
+          },
+          "values": [
+            ["front", "Front"],
+            ["back", "Back"],
+            ["left", "Left"],
+            ["right", "Right"]
+          ]
+        },
+        "slope": {
+          "label": "Sloped from",
+          "says": "Legs whose hems slope up towards the sides picked, as high as the slope height: the front alone runs from high in front down to the hem behind, the left alone from high on the left leg down to the right; the front and the back slope down to meet at the sides of each leg. None picked, the hems are level.",
+          "many": true,
+          "none": true,
+          "sets": {
+            "leg": "slopeFrom"
+          },
+          "values": [
+            ["front", "Front"],
+            ["back", "Back"],
+            ["left", "Left"],
+            ["right", "Right"]
+          ]
+        }
+      }
+    },
+    "overalls": {
+      "fits": true,
+      "overTop": true,
+      "slot": "bottom",
+      "layer": 1,
+      "built": {
+        "top": {
+          "margin": 0.008
+        },
+        "leg": {
+          "at": "ankle",
+          "by": 0.025
+        }
+      },
+      "edges": {
+        "top": {
+          "type": "bib",
+          "label": "Bib, straps and waist",
+          "bib": {
+            "at": "bust",
+            "by": 0.035
+          },
+          "bibTop": 0.118,
+          "bibFoot": 0.128,
+          "waistFront": {
+            "at": "waist",
+            "by": 0.02
+          },
+          "waistBack": {
+            "at": "waist",
+            "by": 0.045
+          },
+          "strap": 0.036,
+          "strapOver": 0.105,
+          "strapBack": 0.075,
+          "cross": true,
+          "slit": {
+            "at": "waist",
+            "by": -0.13
+          },
+          "slitWide": 0.006
+        },
+        "leg": {
+          "type": "leg",
+          "label": "Leg hems",
+          "at": "ankle",
+          "by": 0.035,
+          "side": 0,
+          "back": 0
+        }
+      },
+      "finish": {
+        "top": "faced",
+        "leg": "jeans_hem"
+      },
+      "picture": "denim",
+      "base": "straight",
+      "bases": {
+        "straight": {
+          "thigh": 0.08,
+          "knee": 0.072,
+          "hem": 0.07
+        }
+      },
+      "options": {
+        "length": {
+          "label": "Length",
+          "says": "Where the legs end: full length, cropped above the ankle, to the knee, or short (shortalls).",
+          "values": [
+            [
+              "full",
+              "Full length",
+              {
+                "leg": {
+                  "at": "ankle",
+                  "by": 0.035,
+                  "side": 0,
+                  "back": 0
+                }
+              }
+            ],
+            [
+              "cropped",
+              "Cropped, above the ankle",
+              {
+                "leg": {
+                  "at": "ankle",
+                  "by": 0.1,
+                  "side": 0,
+                  "back": 0
+                }
+              }
+            ],
+            [
+              "knee",
+              "To the knee",
+              {
+                "leg": {
+                  "at": "knee",
+                  "by": 0.02,
+                  "side": 0,
+                  "back": 0
+                }
+              }
+            ],
+            [
+              "shorts",
+              "Shorts (shortalls)",
+              {
+                "leg": {
+                  "at": "crotch",
+                  "by": -0.08,
+                  "side": 0,
+                  "back": 0
+                }
+              }
+            ]
+          ]
+        },
+        "straps": {
+          "label": "Straps",
+          "says": "How the straps run down the back from the shoulders to the back waistband: crossed between the shoulder blades, or straight down.",
+          "values": [
+            [
+              "crossed",
+              "Crossed behind",
+              {
+                "top": {
+                  "cross": true
+                }
+              }
+            ],
+            [
+              "straight",
+              "Straight down",
+              {
+                "top": {
+                  "cross": false
+                }
+              }
+            ]
+          ]
+        },
+        "style": {
+          "label": "Style",
+          "says": "How it's made: denim (seams topstitched in two rows, a bib pocket, scoop pockets with rivets in front, patch pockets behind) or plain (single topstitching, a bib pocket, slant pockets in front, patch pockets behind, deep blind hems).",
+          "values": [
+            [
+              "denim",
+              "Denim",
+              {
+                "finish": {
+                  "top": "faced",
+                  "leg": "jeans_hem"
+                },
+                "picture": "denim",
+                "rivets": true
+              }
+            ],
+            [
+              "plain",
+              "Plain",
+              {
+                "finish": {
+                  "top": "faced",
+                  "leg": "blind_hem"
+                },
+                "picture": "plain",
+                "rivets": false
+              }
+            ]
+          ]
+        },
+        "metal": {
+          "label": "Metal",
+          "says": "The colour of its metal: the buttons at the bib's corners, where the straps fasten, and at the side openings, and a denim pair's rivets.",
+          "values": [
+            [
+              "brass",
+              "Brass and copper",
+              {
+                "metal": "brass"
+              }
+            ],
+            [
+              "silver",
+              "Silver",
+              {
+                "metal": "silver"
+              }
+            ],
+            [
+              "gold",
+              "Gold",
+              {
+                "metal": "gold"
+              }
+            ],
+            [
+              "antique",
+              "Antique brass",
+              {
+                "metal": "antique"
+              }
+            ],
+            [
+              "copper",
+              "Copper",
+              {
+                "metal": "copper"
+              }
+            ],
+            [
+              "gunmetal",
+              "Gunmetal",
+              {
+                "metal": "gunmetal"
+              }
+            ],
+            [
+              "black",
+              "Black",
+              {
+                "metal": "black"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "socks": {
+      "slot": "socks",
+      "layer": 0,
+      "built": {
+        "top": {
+          "between": ["knee", "crotch"],
+          "share": 0.55
+        }
+      },
+      "edges": {
+        "top": {
+          "type": "level",
+          "label": "Cuffs",
+          "at": "ankle",
+          "by": 0.025
+        }
+      },
+      "finish": {
+        "top": "sock_cuff"
+      },
+      "picture": "knit",
+      "options": {
+        "length": {
+          "label": "Length",
+          "says": "Where the socks end: low under the ankle bone, at the ankle, mid-calf, under the knee, over the knee or up the thigh.",
+          "values": [
+            [
+              "no_show",
+              "Low, under the ankle",
+              {
+                "top": {
+                  "at": "ankle",
+                  "by": -0.035
+                }
+              }
+            ],
+            [
+              "ankle",
+              "Ankle",
+              {
+                "top": {
+                  "at": "ankle",
+                  "by": 0.025
+                }
+              }
+            ],
+            [
+              "crew",
+              "Crew, mid-calf",
+              {
+                "top": {
+                  "between": ["ankle", "knee"],
+                  "share": 0.4
+                }
+              }
+            ],
+            [
+              "knee",
+              "Knee-high",
+              {
+                "top": {
+                  "at": "knee",
+                  "by": -0.05
+                }
+              }
+            ],
+            [
+              "over_knee",
+              "Over the knee",
+              {
+                "top": {
+                  "at": "knee",
+                  "by": 0.08
+                }
+              }
+            ],
+            [
+              "thigh",
+              "Thigh-high",
+              {
+                "top": {
+                  "between": ["knee", "crotch"],
+                  "share": 0.55
+                }
+              }
+            ]
+          ]
+        },
+        "style": {
+          "label": "Style",
+          "says": "How they're knitted: thick, with a denser heel and toe; sheer, the toe and heel reinforced; or sheer with a seam up the back of each leg from a Cuban heel.",
+          "values": [
+            [
+              "knit",
+              "Knitted",
+              {
+                "picture": "knit"
+              }
+            ],
+            [
+              "sheer",
+              "Sheer",
+              {
+                "picture": "sheer"
+              }
+            ],
+            [
+              "seamed",
+              "Seamed",
+              {
+                "picture": "seamed"
+              }
+            ]
+          ]
+        },
+        "cuff": {
+          "label": "Top",
+          "says": "How the top is finished: a ribbed cuff, a stocking's welt (the knit doubled), or a deep band of lace.",
+          "values": [
+            [
+              "ribbed",
+              "Ribbed cuff",
+              {
+                "finish": {
+                  "top": "sock_cuff"
+                }
+              }
+            ],
+            [
+              "welt",
+              "Welt",
+              {
+                "finish": {
+                  "top": "stocking_welt"
+                }
+              }
+            ],
+            [
+              "lace",
+              "Lace band",
+              {
+                "finish": {
+                  "top": "lace_band"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "shoes": {
+      "slot": "shoes",
+      "layer": 0,
+      "built": {
+        "top": {
+          "at": "knee",
+          "by": -0.04
+        }
+      },
+      "edges": {
+        "top": {
+          "type": "topline",
+          "label": "Top line",
+          "at": "floor",
+          "by": 0.055,
+          "heel": 0.015,
+          "front": 0.025,
+          "throat": 0.13
+        },
+        "sole": {
+          "type": "level",
+          "label": "Sole",
+          "keep": "above",
+          "metres": true,
+          "at": "floor",
+          "by": -0.023
+        }
+      },
+      "finish": {
+        "top": "padded_collar",
+        "sole": "sole_thick"
+      },
+      "picture": "sneaker",
+      "base": "thick",
+      "bases": {
+        "thin": {
+          "sole": 0.009,
+          "wall": 0.001,
+          "out": 0.0015,
+          "flare": 0,
+          "spring": 0,
+          "toeLonger": 0.012,
+          "toeNarrow": 0.16,
+          "toeLower": 0.15
+        },
+        "thick": {
+          "sole": 0.022,
+          "wall": 0.005,
+          "out": 0.004,
+          "flare": 0.0025,
+          "spring": 0.012,
+          "toeLonger": 0.004,
+          "toeNarrow": 0.05,
+          "toeLower": 0
+        }
+      },
+      "options": {
+        "cut": {
+          "label": "Cut",
+          "says": "How high the shoe comes: a flat open over the top of the foot, a low shoe under the ankle bones, a high-top over them, a boot to the ankle, mid-calf or the knee, or a court shoe, open over the toes and low at the sides.",
+          "values": [
+            [
+              "flat",
+              "Flat",
+              {
+                "top": {
+                  "at": "floor",
+                  "by": 0.032,
+                  "heel": 0.018,
+                  "front": 0,
+                  "throat": 0.075
+                }
+              }
+            ],
+            [
+              "low",
+              "Low",
+              {
+                "top": {
+                  "at": "floor",
+                  "by": 0.055,
+                  "heel": 0.015,
+                  "front": 0.025,
+                  "throat": 0.13
+                }
+              }
+            ],
+            [
+              "high_top",
+              "High-top",
+              {
+                "top": {
+                  "at": "ankle",
+                  "by": 0.035,
+                  "heel": 0,
+                  "front": 0,
+                  "throat": null
+                }
+              }
+            ],
+            [
+              "ankle_boot",
+              "Ankle boot",
+              {
+                "top": {
+                  "at": "ankle",
+                  "by": 0.065,
+                  "heel": 0,
+                  "front": 0,
+                  "throat": null
+                }
+              }
+            ],
+            [
+              "mid_calf",
+              "Mid-calf boot",
+              {
+                "top": {
+                  "between": ["ankle", "knee"],
+                  "share": 0.45,
+                  "heel": 0,
+                  "front": 0,
+                  "throat": null
+                }
+              }
+            ],
+            [
+              "knee",
+              "Knee-high boot",
+              {
+                "top": {
+                  "at": "knee",
+                  "by": -0.05,
+                  "heel": 0,
+                  "front": 0,
+                  "throat": null
+                }
+              }
+            ],
+            [
+              "court",
+              "Court shoe",
+              {
+                "top": {
+                  "at": "floor",
+                  "by": 0.03,
+                  "heel": 0.028,
+                  "front": 0,
+                  "throat": 0.08
+                }
+              }
+            ]
+          ]
+        },
+        "sole": {
+          "label": "Sole",
+          "says": "How thick the sole is: thin, as a flat's or a dress shoe's, or thick, as a trainer's or a boot's.",
+          "values": [
+            [
+              "thick",
+              "Thick",
+              {
+                "base": "thick",
+                "finish": {
+                  "sole": "sole_thick"
+                },
+                "sole": {
+                  "at": "floor",
+                  "by": -0.023
+                }
+              }
+            ],
+            [
+              "thin",
+              "Thin",
+              {
+                "base": "thin",
+                "finish": {
+                  "sole": "sole_thin"
+                },
+                "sole": {
+                  "at": "floor",
+                  "by": -0.01
+                }
+              }
+            ]
+          ]
+        },
+        "style": {
+          "label": "Style",
+          "says": "How it's made: plain, stitched round over the sole; a trainer, with a toe cap, laces up the instep and a padded collar; or a boot, with a toe cap and a seam up the back.",
+          "values": [
+            [
+              "sneaker",
+              "Trainer",
+              {
+                "picture": "sneaker",
+                "finish": {
+                  "top": "padded_collar"
+                }
+              }
+            ],
+            [
+              "plain",
+              "Plain",
+              {
+                "picture": "plain",
+                "finish": {
+                  "top": "shoe_edge"
+                }
+              }
+            ],
+            [
+              "boot",
+              "Boot",
+              {
+                "picture": "boot",
+                "finish": {
+                  "top": "boot_top"
+                }
+              }
+            ]
+          ]
+        },
+        "heel": {
+          "label": "Heel",
+          "says": "A heel under the back of the shoe: none, low (5 cm) or high (9 cm). In a heel the foot stands on its toes, its heel lifted.",
+          "values": [
+            [
+              "none",
+              "No heel",
+              {
+                "heel": {
+                  "height": 0
+                }
+              }
+            ],
+            [
+              "low",
+              "Low (5 cm)",
+              {
+                "heel": {
+                  "height": 0.05
+                }
+              }
+            ],
+            [
+              "high",
+              "High (9 cm)",
+              {
+                "heel": {
+                  "height": 0.09
+                }
+              }
+            ]
+          ]
+        },
+        "heelShape": {
+          "label": "Heel shape",
+          "says": "A block heel, broad all the way down, or a stiletto, narrowing to a point.",
+          "onlyWith": {
+            "heel": ["low", "high"]
+          },
+          "values": [
+            [
+              "block",
+              "Block",
+              {
+                "heel": {
+                  "shape": "block"
+                }
+              }
+            ],
+            [
+              "stiletto",
+              "Stiletto",
+              {
+                "heel": {
+                  "shape": "stiletto"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "outer": {
+      "fits": true,
+      "hangs": true,
+      "slot": "outer",
+      "layer": 3,
+      "built": {
+        "neck": {
+          "type": "level",
+          "at": "shoulder",
+          "by": 0.055,
+          "dip": 0.045,
+          "dipWide": 0.1
+        },
+        "arm": {
+          "sleeve": 0.475
+        },
+        "hem": {
+          "at": "crotch",
+          "by": -0.17
+        },
+        "front": {
+          "open": 0
+        }
+      },
+      "edges": {
+        "neck": {
+          "type": "neckline",
+          "label": "Neckline",
+          "shape": "round",
+          "front": 0.15,
+          "back": 0.04,
+          "width": 0.078,
+          "square": 2.2
+        },
+        "arm": {
+          "type": "sleeve",
+          "label": "Cuffs and armholes",
+          "sleeve": 0.46,
+          "strap": 0.05,
+          "drop": 0.04
+        },
+        "hem": {
+          "type": "level",
+          "label": "Hem",
+          "at": "hips",
+          "by": -0.02,
+          "keep": "above"
+        },
+        "front": {
+          "type": "front",
+          "label": "Front",
+          "open": 0.0008
+        },
+        "face": {
+          "type": "hood",
+          "label": "Hood's edge"
+        }
+      },
+      "finish": {
+        "neck": "narrow_rib",
+        "arm": "rib",
+        "hem": "rib",
+        "front": "button_band",
+        "face": "drawstring"
+      },
+      "picture": "plain",
+      "options": {
+        "style": {
+          "label": "Edges",
+          "says": "How its edges are finished: ribbed cuffs and hem (a sweatshirt), a wide ribbed collar too (a bomber), knitted bands (a cardigan), sewn-on bands topstitched (a denim jacket), or deep hems turned under (a leather jacket).",
+          "values": [
+            [
+              "ribbed",
+              "Ribbed cuffs and hem",
+              {
+                "finish": {
+                  "neck": "narrow_rib",
+                  "arm": "rib",
+                  "hem": "rib",
+                  "front": "button_band"
+                }
+              }
+            ],
+            [
+              "bomber",
+              "Ribbed collar, cuffs and hem",
+              {
+                "finish": {
+                  "neck": "collar_rib",
+                  "arm": "rib",
+                  "hem": "rib",
+                  "front": "button_band"
+                }
+              }
+            ],
+            [
+              "knit",
+              "Knitted bands",
+              {
+                "finish": {
+                  "neck": "button_band",
+                  "arm": "rib",
+                  "hem": "rib",
+                  "front": "button_band"
+                }
+              }
+            ],
+            [
+              "tailored",
+              "Sewn-on bands",
+              {
+                "finish": {
+                  "neck": "placket",
+                  "arm": "cuff",
+                  "hem": "jacket_band",
+                  "front": "placket"
+                }
+              }
+            ],
+            [
+              "clean",
+              "Turned under",
+              {
+                "finish": {
+                  "neck": "blind_hem",
+                  "arm": "blind_hem",
+                  "hem": "blind_hem",
+                  "front": "blind_hem"
+                }
+              }
+            ]
+          ]
+        },
+        "front": {
+          "label": "Front",
+          "says": "How it closes down the front: pulled on over the head, zipped up, unzipped and hanging open, buttoned (metal or horn buttons), or open with nothing to close it.",
+          "values": [
+            [
+              "zip",
+              "Zipped",
+              {
+                "front": {
+                  "open": 0.0008
+                },
+                "finish": {
+                  "front": "zip"
+                },
+                "fasten": "zip"
+              }
+            ],
+            [
+              "unzipped",
+              "Unzipped, open",
+              {
+                "front": {
+                  "open": 0.04
+                },
+                "finish": {
+                  "front": "zip"
+                },
+                "fasten": "zip_low"
+              }
+            ],
+            [
+              "buttons",
+              "Metal buttons",
+              {
+                "front": {
+                  "open": 0.0008
+                },
+                "fasten": "button"
+              }
+            ],
+            [
+              "flat_buttons",
+              "Buttons",
+              {
+                "front": {
+                  "open": 0.0008
+                },
+                "fasten": "flat"
+              }
+            ],
+            [
+              "open",
+              "Open",
+              {
+                "front": {
+                  "open": 0.045
+                }
+              }
+            ],
+            [
+              "pullover",
+              "Pullover",
+              {
+                "front": {
+                  "open": 0
+                }
+              }
+            ]
+          ]
+        },
+        "neck": {
+          "label": "Neckline",
+          "says": "Its neckline: round, a V, a deep V (a cardigan's), or a collar standing up round the neck.",
+          "values": [
+            [
+              "crew",
+              "Crew",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.15,
+                  "back": 0.04,
+                  "width": 0.078,
+                  "square": 2.2
+                }
+              }
+            ],
+            [
+              "v",
+              "V",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.24,
+                  "back": 0.05,
+                  "width": 0.085,
+                  "square": 1.15
+                }
+              }
+            ],
+            [
+              "deep_v",
+              "Deep V",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.3,
+                  "back": 0.055,
+                  "width": 0.09,
+                  "square": 1.1
+                }
+              }
+            ],
+            [
+              "stand",
+              "Stand-up collar",
+              {
+                "neck": {
+                  "type": "level",
+                  "at": "shoulder",
+                  "by": 0.045,
+                  "dip": 0.045,
+                  "dipWide": 0.1
+                }
+              }
+            ]
+          ]
+        },
+        "length": {
+          "label": "Length",
+          "says": "Where the hem is. Under the hips it hangs straight down from them, over the thighs.",
+          "values": [
+            [
+              "cropped",
+              "Cropped at the waist",
+              {
+                "hem": {
+                  "at": "waist",
+                  "by": -0.01
+                }
+              }
+            ],
+            [
+              "short",
+              "Short, over the hip bones",
+              {
+                "hem": {
+                  "at": "navel",
+                  "by": -0.085
+                }
+              }
+            ],
+            [
+              "hip",
+              "To the hips",
+              {
+                "hem": {
+                  "at": "hips",
+                  "by": -0.02
+                }
+              }
+            ],
+            [
+              "long",
+              "Long, over the seat",
+              {
+                "hem": {
+                  "at": "crotch",
+                  "by": -0.06
+                }
+              }
+            ],
+            [
+              "thigh",
+              "To mid-thigh",
+              {
+                "hem": {
+                  "at": "crotch",
+                  "by": -0.16
+                }
+              }
+            ]
+          ]
+        },
+        "sleeves": {
+          "label": "Sleeves",
+          "says": "Sleeves of a length, or none (a vest), the armholes cut deep for what's worn under it.",
+          "values": [
+            [
+              "long",
+              "Long sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.46
+                }
+              }
+            ],
+            [
+              "three_quarter",
+              "Three-quarter sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.33
+                }
+              }
+            ],
+            [
+              "short",
+              "Short sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.16
+                }
+              }
+            ],
+            [
+              "sleeveless",
+              "Sleeveless",
+              {
+                "arm": {
+                  "sleeve": 0,
+                  "strap": 0.05,
+                  "drop": 0.04
+                }
+              }
+            ]
+          ]
+        },
+        "pockets": {
+          "label": "Seams and pockets",
+          "says": "What's sewn on it: plain seams, a kangaroo pocket across the front (shown to the hips' length), or a denim jacket's yoke, panel seams and flapped chest pockets, all topstitched.",
+          "values": [
+            [
+              "plain",
+              "Plain seams",
+              {
+                "picture": "plain"
+              }
+            ],
+            [
+              "pouch",
+              "Kangaroo pocket",
+              {
+                "picture": "pouch"
+              }
+            ],
+            [
+              "trucker",
+              "Yoke and chest pockets",
+              {
+                "picture": "trucker"
+              }
+            ]
+          ]
+        },
+        "metal": {
+          "label": "Metal",
+          "says": "The colour of its zip or its metal buttons. Horn buttons stay as they are.",
+          "onlyWith": {
+            "front": ["zip", "unzipped", "buttons"]
+          },
+          "values": [
+            [
+              "brass",
+              "Brass",
+              {
+                "metal": "brass"
+              }
+            ],
+            [
+              "silver",
+              "Silver",
+              {
+                "metal": "silver"
+              }
+            ],
+            [
+              "gold",
+              "Gold",
+              {
+                "metal": "gold"
+              }
+            ],
+            [
+              "antique",
+              "Antique brass",
+              {
+                "metal": "antique"
+              }
+            ],
+            [
+              "copper",
+              "Copper",
+              {
+                "metal": "copper"
+              }
+            ],
+            [
+              "gunmetal",
+              "Gunmetal",
+              {
+                "metal": "gunmetal"
+              }
+            ],
+            [
+              "black",
+              "Black",
+              {
+                "metal": "black"
+              }
+            ]
+          ]
+        },
+        "hood": {
+          "label": "Hood",
+          "says": "A hood sewn into the neckline: none, down (lying on the back, its lining showing inside its edge), or up over the head (the hair goes under it). Its face edge has a drawstring channel. With the crew neck, and plain seams or a kangaroo pocket.",
+          "onlyWith": {
+            "neck": ["crew"],
+            "pockets": ["plain", "pouch"]
+          },
+          "values": [
+            ["none", "None", {}],
+            [
+              "down",
+              "Down",
+              {
+                "hood": "down",
+                "finish": {
+                  "neck": "neckband"
+                }
+              }
+            ],
+            [
+              "up",
+              "Up",
+              {
+                "hood": "up",
+                "finish": {
+                  "neck": "neckband"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "onepiece": {
+      "fits": true,
+      "slot": "top",
+      "layer": 1,
+      "built": {
+        "neck": {
+          "shape": "round",
+          "front": 0.06,
+          "back": 0.022,
+          "width": 0.068,
+          "square": 2.2
+        },
+        "arm": {
+          "sleeve": 0.465
+        },
+        "legs": {
+          "at": "ankle",
+          "by": 0.025
+        }
+      },
+      "edges": {
+        "neck": {
+          "type": "neckline",
+          "label": "Neckline",
+          "shape": "round",
+          "front": 0.19,
+          "back": 0.08,
+          "width": 0.09,
+          "square": 3
+        },
+        "arm": {
+          "type": "sleeve",
+          "label": "Armholes or sleeves",
+          "sleeve": 0,
+          "strap": 0.037,
+          "drop": 0.025
+        },
+        "legs": {
+          "type": "opening",
+          "down": 0,
+          "string": false,
+          "gusset": 0.017,
+          "front": 0.35,
+          "back": 0.9,
+          "backGusset": 0.025,
+          "side": 0.1,
+          "drop": 0.04,
+          "label": "Leg openings"
+        }
+      },
+      "finish": {
+        "neck": "bonded",
+        "arm": "bonded",
+        "legs": "bonded"
+      },
+      "picture": "plain",
+      "base": "fitted",
+      "bases": {
+        "fitted": {},
+        "wide": {
+          "thigh": 0.105,
+          "knee": 0.105,
+          "hem": 0.115
+        }
+      },
+      "options": {
+        "style": {
+          "label": "Edges",
+          "says": "How its edges are finished: cut clean and bonded, as a swimsuit's; a soft elastic, as a bodysuit's; knit bands and turned hems, as a romper's; or a binding in the trim colour.",
+          "values": [
+            [
+              "swim",
+              "Bonded",
+              {
+                "finish": {
+                  "neck": "bonded",
+                  "arm": "bonded",
+                  "legs": "bonded"
+                }
+              }
+            ],
+            [
+              "elastic",
+              "Elastic",
+              {
+                "finish": {
+                  "neck": "elastic",
+                  "arm": "elastic",
+                  "legs": "elastic"
+                }
+              }
+            ],
+            [
+              "jersey",
+              "Bands and hems",
+              {
+                "finish": {
+                  "neck": "neckband",
+                  "arm": "hem",
+                  "legs": "hem"
+                }
+              }
+            ],
+            [
+              "bound",
+              "Binding",
+              {
+                "finish": {
+                  "neck": "binding",
+                  "arm": "binding",
+                  "legs": "binding"
+                }
+              }
+            ]
+          ]
+        },
+        "sleeves": {
+          "label": "Sleeves",
+          "says": "Straps of a width, or sleeves of a length. The straps are what's left over the shoulder between the neckline and the armhole.",
+          "values": [
+            [
+              "thin_straps",
+              "Thin straps",
+              {
+                "arm": {
+                  "sleeve": 0,
+                  "strap": 0.012,
+                  "drop": 0.03
+                }
+              }
+            ],
+            [
+              "straps",
+              "Straps",
+              {
+                "arm": {
+                  "sleeve": 0,
+                  "strap": 0.037,
+                  "drop": 0.025
+                }
+              }
+            ],
+            [
+              "wide_straps",
+              "Wide straps",
+              {
+                "arm": {
+                  "sleeve": 0,
+                  "strap": 0.05,
+                  "drop": 0.02
+                }
+              }
+            ],
+            [
+              "cap",
+              "Cap sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.085
+                }
+              }
+            ],
+            [
+              "short",
+              "Short sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.15
+                }
+              }
+            ],
+            [
+              "elbow",
+              "Elbow sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.23
+                }
+              }
+            ],
+            [
+              "three_quarter",
+              "Three-quarter sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.33
+                }
+              }
+            ],
+            [
+              "long",
+              "Long sleeves",
+              {
+                "arm": {
+                  "sleeve": 0.45
+                }
+              }
+            ]
+          ]
+        },
+        "neck": {
+          "label": "Neckline",
+          "says": "Its shape and depth. Strapless leaves the shoulders and arms bare whatever the sleeves; off the shoulders runs level across the upper arms.",
+          "values": [
+            [
+              "crew",
+              "Crew",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.16,
+                  "back": 0.045,
+                  "width": 0.075,
+                  "square": 2.2
+                }
+              }
+            ],
+            [
+              "scoop",
+              "Scoop",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.19,
+                  "back": 0.08,
+                  "width": 0.09,
+                  "square": 3
+                }
+              }
+            ],
+            [
+              "v",
+              "V",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.23,
+                  "back": 0.06,
+                  "width": 0.08,
+                  "square": 1.15
+                }
+              }
+            ],
+            [
+              "deep_v",
+              "Deep V",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.28,
+                  "back": 0.07,
+                  "width": 0.085,
+                  "square": 1.1
+                }
+              }
+            ],
+            [
+              "square",
+              "Square",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.2,
+                  "back": 0.08,
+                  "width": 0.085,
+                  "square": 7
+                }
+              }
+            ],
+            [
+              "boat",
+              "Boat",
+              {
+                "neck": {
+                  "shape": "round",
+                  "front": 0.16,
+                  "back": 0.055,
+                  "width": 0.12,
+                  "square": 3
+                }
+              }
+            ],
+            [
+              "strapless",
+              "Strapless",
+              {
+                "neck": {
+                  "shape": "level",
+                  "at": "bust",
+                  "by": 0.065
+                },
+                "arm": {
+                  "sleeve": 0,
+                  "strap": 0.037
+                }
+              }
+            ],
+            [
+              "off_shoulder",
+              "Off the shoulders",
+              {
+                "neck": {
+                  "shape": "level",
+                  "at": "armpit",
+                  "by": 0.045
+                }
+              }
+            ]
+          ]
+        },
+        "legs": {
+          "label": "Legs",
+          "says": "Where the legs end: cut high over the hips, as a swimsuit's; cheeky or brief, as a bodysuit's; boy shorts; or shorts, to the knee, three-quarter or full length, as a romper's or a jumpsuit's.",
+          "values": [
+            [
+              "high_cut",
+              "High-cut",
+              {
+                "legs": {
+                  "type": "opening",
+                  "down": 0,
+                  "string": false,
+                  "gusset": 0.017,
+                  "front": 0.35,
+                  "back": 0.9,
+                  "backGusset": 0.025,
+                  "side": 0.1,
+                  "drop": 0.04
+                }
+              }
+            ],
+            [
+              "cheeky",
+              "Cheeky",
+              {
+                "legs": {
+                  "type": "opening",
+                  "down": 0,
+                  "string": false,
+                  "gusset": 0.018,
+                  "front": 0.5,
+                  "back": 0.7,
+                  "backGusset": 0.03,
+                  "side": 0.065,
+                  "drop": 0.04
+                }
+              }
+            ],
+            [
+              "brief",
+              "Brief",
+              {
+                "legs": {
+                  "type": "opening",
+                  "down": 0,
+                  "string": false,
+                  "gusset": 0.02,
+                  "front": 0.6,
+                  "back": 1.8,
+                  "backGusset": 0.04,
+                  "side": 0.045,
+                  "drop": 0.04
+                }
+              }
+            ],
+            [
+              "boyshorts",
+              "Boy shorts",
+              {
+                "legs": {
+                  "type": "leg",
+                  "at": "crotch",
+                  "by": -0.045,
+                  "side": 0,
+                  "front": 0,
+                  "back": 0
+                }
+              }
+            ],
+            [
+              "shorts",
+              "Shorts",
+              {
+                "legs": {
+                  "type": "leg",
+                  "at": "crotch",
+                  "by": -0.11,
+                  "side": 0,
+                  "front": 0,
+                  "back": 0
+                }
+              }
+            ],
+            [
+              "knee",
+              "To the knee",
+              {
+                "legs": {
+                  "type": "leg",
+                  "at": "knee",
+                  "by": 0.045,
+                  "side": 0,
+                  "front": 0,
+                  "back": 0
+                }
+              }
+            ],
+            [
+              "capri",
+              "Three-quarter",
+              {
+                "legs": {
+                  "type": "leg",
+                  "between": ["knee", "ankle"],
+                  "share": 0.45,
+                  "side": 0,
+                  "front": 0,
+                  "back": 0
+                }
+              }
+            ],
+            [
+              "full",
+              "Full length",
+              {
+                "legs": {
+                  "type": "leg",
+                  "at": "ankle",
+                  "by": 0.035,
+                  "side": 0,
+                  "front": 0,
+                  "back": 0
+                }
+              }
+            ]
+          ]
+        },
+        "legShape": {
+          "label": "Leg shape",
+          "says": "Close all the way down, or wide from the thigh.",
+          "onlyWith": {
+            "legs": ["shorts", "knee", "capri", "full"]
+          },
+          "values": [
+            [
+              "fitted",
+              "Fitted",
+              {
+                "base": "fitted"
+              }
+            ],
+            [
+              "wide",
+              "Wide",
+              {
+                "base": "wide"
+              }
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "kinds": [
+    {
+      "name": "top",
+      "label": "Top",
+      "says": "A fitted top: tank tops, crop tops, camis, tube tops, T-shirts, a knotted top and more, with choices of sleeves, neckline, length and split.",
+      "presets": [
+        "tank_top",
+        "crop_top",
+        "knotted_top",
+        "cami",
+        "tube_top",
+        "fitted_tee",
+        "vneck_tee",
+        "long_sleeve_top",
+        "square_neck_top",
+        "off_shoulder_top"
+      ]
+    },
+    {
+      "name": "loose_tshirt",
+      "label": "Loose T-shirt",
+      "says": "A loose T-shirt with natural folds, worn as it was made.",
+      "presets": ["tshirt"]
+    },
+    {
+      "name": "onepiece",
+      "label": "Swimsuits and bodysuits",
+      "says": "One-pieces that lie on the body: a swimsuit, a leotard, a bodysuit and a lace bodysuit, with choices of neckline, sleeves and legs.",
+      "presets": ["swimsuit", "leotard", "bodysuit", "lace_bodysuit"]
+    },
+    {
+      "name": "jumpsuit",
+      "label": "Rompers and jumpsuits",
+      "says": "One-pieces with legs: a romper, a jumpsuit and a boiler suit, with choices of neckline, sleeves, leg length and shape.",
+      "presets": ["romper", "jumpsuit", "boiler_suit"]
+    },
+    {
+      "name": "dress",
+      "label": "Dress",
+      "says": "Dresses from mini to maxi, with choices of sleeves, neckline, length, skirt cut and split.",
+      "presets": [
+        "minidress",
+        "slip_dress",
+        "tshirt_dress",
+        "sundress",
+        "maxi_dress",
+        "long_sleeve_dress",
+        "pleated_midi_dress",
+        "strapless_dress",
+        "off_shoulder_dress"
+      ]
+    },
+    {
+      "name": "leggings",
+      "label": "Leggings",
+      "says": "Close-fitting leggings and shorts: high-waisted, seamless, capri, bike shorts, booty shorts and dolphin shorts, with choices of rise, length and split.",
+      "presets": [
+        "leggings",
+        "high_leggings",
+        "seamless_leggings",
+        "capri_leggings",
+        "flared_leggings",
+        "bike_shorts",
+        "booty_shorts",
+        "dolphin_shorts"
+      ]
+    },
+    {
+      "name": "jeans",
+      "label": "Jeans",
+      "says": "Jeans and leather pants, skinny, straight, bootcut or wide, and denim shorts.",
+      "presets": ["skinny_jeans", "leather_pants", "denim_shorts", "straight_jeans", "bootcut_jeans", "wide_leg_jeans"]
+    },
+    {
+      "name": "trousers",
+      "label": "Trousers",
+      "says": "Tailored trousers: slant pockets, welt pockets behind, a flat button, any leg shape.",
+      "presets": ["tailored_trousers", "plaid_trousers"]
+    },
+    {
+      "name": "cargo",
+      "label": "Cargo pants",
+      "says": "Cargo pants and shorts: bellows pockets with flaps on the thighs.",
+      "presets": ["cargo_pants", "cargo_shorts"]
+    },
+    {
+      "name": "overalls",
+      "label": "Overalls",
+      "says": "Bib overalls (dungarees) and shortalls, worn over a top: a bib and straps, buttoned side openings, full length to shorts.",
+      "presets": ["denim_overalls", "shortalls", "black_overalls"]
+    },
+    {
+      "name": "skirt",
+      "label": "Skirt",
+      "says": "Skirts from micro to maxi: straight, A-line or pleated, with choices of rise, length and split.",
+      "presets": [
+        "miniskirt",
+        "micro_skirt",
+        "pleated_miniskirt",
+        "pencil_skirt",
+        "aline_skirt",
+        "pleated_midi_skirt",
+        "maxi_skirt"
+      ]
+    },
+    {
+      "name": "joggers",
+      "label": "Joggers",
+      "says": "Loose joggers with natural folds, worn as they were made.",
+      "presets": ["joggers"]
+    },
+    {
+      "name": "socks",
+      "label": "Socks and stockings",
+      "says": "Socks from no-show to thigh-high, and sheer stockings: plain, with a lace top, or seamed.",
+      "presets": [
+        "no_show_socks",
+        "ankle_socks",
+        "crew_socks",
+        "knee_socks",
+        "over_knee_socks",
+        "thigh_highs",
+        "stockings",
+        "lace_top_stockings",
+        "seamed_stockings",
+        "knee_highs"
+      ]
+    },
+    {
+      "name": "shoes",
+      "label": "Shoes and boots",
+      "says": "Trainers, high-tops, flats, loafers, and boots to the ankle, mid-calf or the knee.",
+      "presets": [
+        "trainers",
+        "canvas_trainers",
+        "high_tops",
+        "ballet_flats",
+        "loafers",
+        "ankle_boots",
+        "mid_calf_boots",
+        "knee_boots"
+      ]
+    },
+    {
+      "name": "heels",
+      "label": "Heels",
+      "says": "Court shoes on a stiletto or a block heel, and heeled boots to the ankle or the knee.",
+      "presets": ["pumps", "block_heels", "heeled_ankle_boots", "heeled_knee_boots"]
+    },
+    {
+      "name": "bra",
+      "label": "Bra",
+      "says": "Bras from plunge to sports, with choices of cups, band, straps and edges.",
+      "presets": [
+        "bra",
+        "balconette_bra",
+        "demi_bra",
+        "full_cup_bra",
+        "triangle_bra",
+        "bralette",
+        "bandeau",
+        "strapless_bra",
+        "sports_bra",
+        "longline_bra"
+      ]
+    },
+    {
+      "name": "panties",
+      "label": "Panties",
+      "says": "Panties from a G-string to boxer briefs, with choices of cut, rise, waistband, sides and edges.",
+      "presets": [
+        "panties",
+        "bikini_panties",
+        "lace_panties",
+        "thong",
+        "high_cut_panties",
+        "briefs",
+        "boyshorts",
+        "boxer_briefs",
+        "string_bikini",
+        "g_string",
+        "tanga",
+        "brazilian",
+        "hipster"
+      ]
+    },
+    {
+      "name": "sweatshirt",
+      "label": "Sweatshirt",
+      "says": "A fleece sweatshirt worn over a top: pulled over the head or zipped up, with ribbed cuffs and hem, with a hood or without.",
+      "presets": ["zip_sweatshirt", "sweatshirt", "unzipped_sweatshirt", "hoodie", "zip_hoodie"]
+    },
+    {
+      "name": "cardigan",
+      "label": "Cardigan",
+      "says": "A knitted cardigan worn over a top: buttoned with a V neck, or long and open.",
+      "presets": ["cardigan", "long_cardigan"]
+    },
+    {
+      "name": "jacket",
+      "label": "Jacket",
+      "says": "A jacket worn over a top: a denim jacket, a bomber, a leather jacket or a denim vest.",
+      "presets": ["denim_jacket", "bomber_jacket", "leather_jacket", "denim_vest"]
+    }
+  ],
+  "presets": [
+    {
+      "name": "bra",
+      "label": "Plunge bra",
+      "family": "bra",
+      "options": {
+        "cup": "plunge",
+        "straps": "thin"
+      },
+      "fabric": "satin",
+      "colour": "#1c1b22",
+      "says": "A plunge bra: cups cut low between them, a band under them and thin straps."
+    },
+    {
+      "name": "balconette_bra",
+      "label": "Balconette bra",
+      "family": "bra",
+      "options": {
+        "cup": "balconette"
+      },
+      "fabric": "satin",
+      "colour": "#7a1f2b",
+      "says": "A balconette bra: its cups cut straight across the top, straps set wide."
+    },
+    {
+      "name": "demi_bra",
+      "label": "Demi bra",
+      "family": "bra",
+      "options": {
+        "cup": "demi",
+        "style": "elastic"
+      },
+      "fabric": "satin",
+      "colour": "#d8c8c0",
+      "says": "A demi bra: cups cut low over the bust, with a soft elastic edge."
+    },
+    {
+      "name": "full_cup_bra",
+      "label": "Full cup bra",
+      "family": "bra",
+      "options": {
+        "cup": "full"
+      },
+      "fabric": "jersey",
+      "colour": "#e9dcd2",
+      "says": "A full cup bra covering the bust, with regular straps."
+    },
+    {
+      "name": "triangle_bra",
+      "label": "Triangle bra",
+      "family": "bra",
+      "options": {
+        "cup": "triangle",
+        "straps": "thin"
+      },
+      "fabric": "jersey",
+      "colour": "#c23a5a",
+      "says": "Triangle cups on thin straps."
+    },
+    {
+      "name": "bralette",
+      "label": "Bralette",
+      "family": "bra",
+      "options": {
+        "cup": "triangle",
+        "style": "lace",
+        "straps": "thin"
+      },
+      "fabric": "lace",
+      "colour": "#3a2f4a",
+      "says": "A soft bralette of triangle cups with a lace edge."
+    },
+    {
+      "name": "bandeau",
+      "label": "Bandeau",
+      "family": "bra",
+      "options": {
+        "cup": "bandeau",
+        "straps": "none",
+        "style": "bonded"
+      },
+      "fabric": "stretch",
+      "colour": "#24303f",
+      "says": "A straight band of cloth round the bust, strapless."
+    },
+    {
+      "name": "strapless_bra",
+      "label": "Strapless bra",
+      "family": "bra",
+      "options": {
+        "cup": "balconette",
+        "straps": "none"
+      },
+      "fabric": "satin",
+      "colour": "#111114",
+      "says": "A balconette bra with no straps."
+    },
+    {
+      "name": "sports_bra",
+      "label": "Sports bra",
+      "family": "bra",
+      "options": {
+        "cup": "sports",
+        "straps": "racerback",
+        "style": "bonded"
+      },
+      "fabric": "stretch",
+      "colour": "#2a2a30",
+      "says": "A sports bra: a high front, wide racerback straps."
+    },
+    {
+      "name": "longline_bra",
+      "label": "Longline bra",
+      "family": "bra",
+      "options": {
+        "cup": "plunge",
+        "band": "longline"
+      },
+      "fabric": "satin",
+      "colour": "#1c1b22",
+      "says": "A plunge bra with a longline band down the ribs."
+    },
+    {
+      "name": "panties",
+      "label": "Cheeky panties",
+      "family": "panties",
+      "options": {
+        "style": "elastic",
+        "rise": "low",
+        "cut": "cheeky",
+        "waistband": "straight",
+        "sides": "band"
+      },
+      "fabric": "satin",
+      "colour": "#1c1b22",
+      "says": "Low-rise panties that leave the lower buttocks bare."
+    },
+    {
+      "name": "bikini_panties",
+      "label": "Bikini panties",
+      "family": "panties",
+      "options": {
+        "style": "elastic",
+        "rise": "low",
+        "cut": "bikini",
+        "waistband": "curved",
+        "sides": "band"
+      },
+      "fabric": "jersey",
+      "colour": "#e8d8d0",
+      "says": "Low-rise bikini panties: the leg line along the crease to the hip, the buttocks covered."
+    },
+    {
+      "name": "lace_panties",
+      "label": "Lace-trimmed panties",
+      "family": "panties",
+      "options": {
+        "style": "lace",
+        "rise": "mid",
+        "cut": "cheeky",
+        "waistband": "curved",
+        "sides": "band"
+      },
+      "fabric": "jersey",
+      "colour": "#1f4a3a",
+      "says": "Cheeky panties with a scalloped lace band at the waist and legs."
+    },
+    {
+      "name": "thong",
+      "label": "Thong",
+      "family": "panties",
+      "options": {
+        "style": "elastic",
+        "rise": "low",
+        "cut": "thong",
+        "waistband": "hips",
+        "sides": "band"
+      },
+      "fabric": "satin",
+      "colour": "#7a1f2b",
+      "says": "A thong: a narrow strip behind, high at the sides."
+    },
+    {
+      "name": "high_cut_panties",
+      "label": "High-cut panties",
+      "family": "panties",
+      "options": {
+        "style": "bonded",
+        "rise": "mid",
+        "cut": "high_cut",
+        "waistband": "hips",
+        "sides": "band"
+      },
+      "fabric": "stretch",
+      "colour": "#2a2a30",
+      "says": "Panties cut high at the hip, with clean bonded edges."
+    },
+    {
+      "name": "briefs",
+      "label": "Briefs",
+      "family": "panties",
+      "options": {
+        "style": "elastic",
+        "rise": "high",
+        "cut": "brief",
+        "waistband": "straight",
+        "sides": "band"
+      },
+      "fabric": "jersey",
+      "colour": "#d8c8c0",
+      "says": "High-waisted briefs, the buttocks fully covered."
+    },
+    {
+      "name": "boyshorts",
+      "label": "Boyshorts",
+      "family": "panties",
+      "options": {
+        "style": "lace",
+        "rise": "low",
+        "cut": "boyshort",
+        "waistband": "straight",
+        "sides": "band"
+      },
+      "fabric": "jersey",
+      "colour": "#3a2f4a",
+      "says": "Boyshorts: round the top of each thigh, under the buttocks."
+    },
+    {
+      "name": "boxer_briefs",
+      "label": "Boxer briefs",
+      "family": "panties",
+      "options": {
+        "style": "elastic",
+        "rise": "mid",
+        "cut": "boxer",
+        "waistband": "straight",
+        "sides": "band"
+      },
+      "fabric": "stretch",
+      "colour": "#24303f",
+      "says": "Boxer briefs with short legs down the thighs."
+    },
+    {
+      "name": "string_bikini",
+      "label": "String bikini panties",
+      "family": "panties",
+      "options": {
+        "style": "elastic",
+        "rise": "low",
+        "waistband": "hips",
+        "cut": "bikini",
+        "sides": "string"
+      },
+      "fabric": "jersey",
+      "colour": "#c23a5a",
+      "says": "Bikini panties on strings at the hips."
+    },
+    {
+      "name": "g_string",
+      "label": "G-string",
+      "family": "panties",
+      "options": {
+        "style": "elastic",
+        "rise": "low",
+        "waistband": "hips",
+        "cut": "thong",
+        "sides": "string"
+      },
+      "fabric": "satin",
+      "colour": "#111114",
+      "says": "A thong on strings at the hips."
+    },
+    {
+      "name": "tanga",
+      "label": "Tanga",
+      "family": "panties",
+      "options": {
+        "style": "lace",
+        "rise": "low",
+        "waistband": "curved",
+        "cut": "tanga",
+        "sides": "band"
+      },
+      "fabric": "satin",
+      "colour": "#5a2a3a",
+      "says": "Between a bikini and a thong behind, with a lace trim."
+    },
+    {
+      "name": "brazilian",
+      "label": "Brazilian panties",
+      "family": "panties",
+      "options": {
+        "style": "elastic",
+        "rise": "mid",
+        "waistband": "curved",
+        "cut": "brazilian",
+        "sides": "band"
+      },
+      "fabric": "jersey",
+      "colour": "#7a2a3a",
+      "says": "Cut half way across the buttocks behind."
+    },
+    {
+      "name": "hipster",
+      "label": "Hipster panties",
+      "family": "panties",
+      "options": {
+        "style": "elastic",
+        "rise": "low",
+        "waistband": "straight",
+        "cut": "hipster",
+        "sides": "band"
+      },
+      "fabric": "jersey",
+      "colour": "#c89a8a",
+      "says": "Low on the hips with wide sides and full cover behind."
+    },
+    {
+      "name": "tank_top",
+      "label": "Tank top",
+      "family": "top",
+      "options": {
+        "style": "jersey",
+        "sleeves": "straps",
+        "neck": "scoop",
+        "length": "hip"
+      },
+      "fabric": "jersey",
+      "colour": "#f1efe9",
+      "says": "A fitted tank top with a scoop neck, down to the hips."
+    },
+    {
+      "name": "crop_top",
+      "label": "Crop top",
+      "family": "top",
+      "options": {
+        "style": "ribbed",
+        "sleeves": "wide_straps",
+        "neck": "scoop",
+        "length": "underbust"
+      },
+      "fabric": "jersey",
+      "colour": "#2b2b30",
+      "says": "A fitted sleeveless crop top ending under the bust."
+    },
+    {
+      "name": "knotted_top",
+      "label": "Knotted top",
+      "family": "top",
+      "options": {
+        "style": "jersey",
+        "sleeves": "short",
+        "neck": "v",
+        "length": "midriff",
+        "knot": "front"
+      },
+      "fabric": "jersey",
+      "colour": "#f2ede4",
+      "says": "A cropped T-shirt with its hem tied in a knot in front, under the bust."
+    },
+    {
+      "name": "cami",
+      "label": "Cami",
+      "family": "top",
+      "options": {
+        "style": "bound",
+        "sleeves": "thin_straps",
+        "neck": "v",
+        "length": "hip"
+      },
+      "fabric": "satin",
+      "colour": "#c9a7a0",
+      "says": "A camisole on thin straps, with a shallow V neck."
+    },
+    {
+      "name": "tube_top",
+      "label": "Tube top",
+      "family": "top",
+      "options": {
+        "style": "ribbed",
+        "sleeves": "straps",
+        "neck": "strapless",
+        "length": "midriff"
+      },
+      "fabric": "stretch",
+      "colour": "#1d1d22",
+      "says": "A strapless stretch top, cropped above the navel."
+    },
+    {
+      "name": "fitted_tee",
+      "label": "Fitted T-shirt",
+      "family": "top",
+      "options": {
+        "style": "jersey",
+        "sleeves": "short",
+        "neck": "crew",
+        "length": "hip"
+      },
+      "fabric": "jersey",
+      "colour": "#e9e6df",
+      "says": "A close-fitting T-shirt with a crew neck."
+    },
+    {
+      "name": "vneck_tee",
+      "label": "V-neck T-shirt",
+      "family": "top",
+      "options": {
+        "style": "jersey",
+        "sleeves": "short",
+        "neck": "v",
+        "length": "hip"
+      },
+      "fabric": "jersey",
+      "colour": "#3a4a5c",
+      "says": "A close-fitting T-shirt with a V neck."
+    },
+    {
+      "name": "long_sleeve_top",
+      "label": "Long-sleeved top",
+      "family": "top",
+      "options": {
+        "style": "ribbed",
+        "sleeves": "long",
+        "neck": "crew",
+        "length": "hip"
+      },
+      "fabric": "stretch_knit",
+      "colour": "#5b3a4a",
+      "says": "A fitted ribbed top with long sleeves."
+    },
+    {
+      "name": "square_neck_top",
+      "label": "Square-neck top",
+      "family": "top",
+      "options": {
+        "style": "bonded",
+        "sleeves": "wide_straps",
+        "neck": "square",
+        "length": "waist"
+      },
+      "fabric": "stretch",
+      "colour": "#f3f0ea",
+      "says": "A fitted top with a square neck and wide straps, to the waist."
+    },
+    {
+      "name": "off_shoulder_top",
+      "label": "Off-shoulder top",
+      "family": "top",
+      "options": {
+        "style": "ribbed",
+        "sleeves": "elbow",
+        "neck": "off_shoulder",
+        "length": "midriff"
+      },
+      "fabric": "stretch_knit",
+      "colour": "#d8d2c6",
+      "says": "A cropped top worn off the shoulders, with elbow sleeves."
+    },
+    {
+      "name": "tshirt",
+      "label": "T-shirt",
+      "family": "tshirt",
+      "fabric": "jersey",
+      "colour": "#7d8fa6",
+      "says": "A short-sleeved crew-neck T-shirt with a relaxed fit."
+    },
+    {
+      "name": "minidress",
+      "label": "Minidress",
+      "family": "dress",
+      "options": {
+        "style": "jersey",
+        "sleeves": "straps",
+        "neck": "scoop",
+        "length": "mini",
+        "cut": "straight"
+      },
+      "fabric": "stretch",
+      "colour": "#8e1f2f",
+      "says": "A fitted minidress with straps and a scoop neck."
+    },
+    {
+      "name": "slip_dress",
+      "label": "Slip dress",
+      "family": "dress",
+      "options": {
+        "style": "clean",
+        "sleeves": "thin_straps",
+        "neck": "v",
+        "length": "midi",
+        "cut": "straight"
+      },
+      "fabric": "satin",
+      "colour": "#c7a89a",
+      "says": "A satin dress on thin straps with a V neck, to mid-calf."
+    },
+    {
+      "name": "tshirt_dress",
+      "label": "T-shirt dress",
+      "family": "dress",
+      "options": {
+        "style": "jersey",
+        "sleeves": "short",
+        "neck": "crew",
+        "length": "above_knee",
+        "cut": "straight"
+      },
+      "fabric": "jersey",
+      "colour": "#7d8a99",
+      "says": "A jersey dress with a crew neck and short sleeves, to above the knee."
+    },
+    {
+      "name": "sundress",
+      "label": "Sundress",
+      "family": "dress",
+      "options": {
+        "style": "bound",
+        "sleeves": "wide_straps",
+        "neck": "square",
+        "length": "knee",
+        "cut": "aline"
+      },
+      "fabric": "check",
+      "colour": "#d9a441",
+      "says": "An A-line dress with wide straps and a square neck, to the knee."
+    },
+    {
+      "name": "maxi_dress",
+      "label": "Maxi dress",
+      "family": "dress",
+      "options": {
+        "style": "jersey",
+        "sleeves": "straps",
+        "neck": "deep_v",
+        "length": "maxi",
+        "cut": "aline"
+      },
+      "fabric": "jersey",
+      "colour": "#2f4a6b",
+      "says": "A flowing dress with straps and a deep V, to the ankles."
+    },
+    {
+      "name": "long_sleeve_dress",
+      "label": "Long-sleeved dress",
+      "family": "dress",
+      "options": {
+        "style": "clean",
+        "sleeves": "long",
+        "neck": "crew",
+        "length": "knee",
+        "cut": "straight"
+      },
+      "fabric": "fine_knit",
+      "colour": "#1d1d22",
+      "says": "A fitted knit dress with long sleeves and a crew neck, to the knee."
+    },
+    {
+      "name": "pleated_midi_dress",
+      "label": "Pleated midi dress",
+      "family": "dress",
+      "options": {
+        "style": "clean",
+        "sleeves": "elbow",
+        "neck": "boat",
+        "length": "midi",
+        "cut": "pleated"
+      },
+      "fabric": "satin",
+      "colour": "#6b3a5c",
+      "says": "A dress with elbow sleeves and a boat neck over a pleated skirt to mid-calf."
+    },
+    {
+      "name": "strapless_dress",
+      "label": "Strapless dress",
+      "family": "dress",
+      "options": {
+        "style": "clean",
+        "sleeves": "straps",
+        "neck": "strapless",
+        "length": "above_knee",
+        "cut": "aline"
+      },
+      "fabric": "satin",
+      "colour": "#101820",
+      "says": "A strapless A-line dress to above the knee."
+    },
+    {
+      "name": "off_shoulder_dress",
+      "label": "Off-shoulder dress",
+      "family": "dress",
+      "options": {
+        "style": "jersey",
+        "sleeves": "short",
+        "neck": "off_shoulder",
+        "length": "mini",
+        "cut": "aline"
+      },
+      "fabric": "stretch",
+      "colour": "#b8323f",
+      "says": "A short A-line dress worn off the shoulders."
+    },
+    {
+      "name": "leggings",
+      "label": "Leggings",
+      "family": "pants",
+      "options": {
+        "rise": "regular",
+        "length": "full",
+        "style": "plain"
+      },
+      "fabric": "stretch",
+      "colour": "#1d1d22",
+      "says": "Leggings with a wide waistband just under the navel, down to the ankles."
+    },
+    {
+      "name": "high_leggings",
+      "label": "High-waisted leggings",
+      "family": "pants",
+      "options": {
+        "rise": "high",
+        "length": "full",
+        "style": "plain"
+      },
+      "fabric": "stretch",
+      "colour": "#1d1d22",
+      "says": "Leggings with a wide waistband up at the waist, down to the ankles."
+    },
+    {
+      "name": "seamless_leggings",
+      "label": "Seamless leggings",
+      "family": "pants",
+      "options": {
+        "rise": "high",
+        "length": "full",
+        "style": "seamless"
+      },
+      "fabric": "stretch",
+      "colour": "#6a7fd8",
+      "says": "High-waisted seamless knit leggings: a ribbed waistband, a scrunch seam behind and knit zones."
+    },
+    {
+      "name": "capri_leggings",
+      "label": "Capri leggings",
+      "family": "pants",
+      "options": {
+        "rise": "high",
+        "length": "capri",
+        "style": "plain"
+      },
+      "fabric": "stretch",
+      "colour": "#3a3d48",
+      "says": "High-waisted leggings to mid-calf."
+    },
+    {
+      "name": "flared_leggings",
+      "label": "Flared leggings",
+      "family": "pants",
+      "options": {
+        "rise": "high",
+        "length": "full",
+        "legs": "flare",
+        "style": "plain"
+      },
+      "fabric": "stretch",
+      "colour": "#26262c",
+      "says": "High-waisted leggings, close to the knee and flaring out to the hem."
+    },
+    {
+      "name": "bike_shorts",
+      "label": "Bike shorts",
+      "family": "pants",
+      "options": {
+        "rise": "high",
+        "length": "bike",
+        "style": "plain"
+      },
+      "fabric": "stretch",
+      "colour": "#1d1d22",
+      "says": "High-waisted shorts to mid-thigh."
+    },
+    {
+      "name": "booty_shorts",
+      "label": "Booty shorts",
+      "family": "pants",
+      "options": {
+        "rise": "regular",
+        "length": "cheeky",
+        "style": "seamless"
+      },
+      "fabric": "stretch",
+      "colour": "#1d1d22",
+      "says": "Very short seamless shorts cut high over the buttocks."
+    },
+    {
+      "name": "dolphin_shorts",
+      "label": "Dolphin shorts",
+      "family": "pants",
+      "options": {
+        "rise": "high",
+        "length": "micro",
+        "style": "sport",
+        "split": "arch",
+        "splitAt": "left+right"
+      },
+      "fabric": "satin",
+      "colour": "#2457d6",
+      "trims": {
+        "leg": "#f4f4f2"
+      },
+      "says": "High-waisted short shorts split up each side, with contrast binding.",
+      "splitHeight": 0.2
+    },
+    {
+      "name": "skinny_jeans",
+      "label": "Skinny jeans",
+      "family": "pants",
+      "options": {
+        "rise": "regular",
+        "length": "full",
+        "style": "jeans"
+      },
+      "fabric": "denim",
+      "colour": "#3c5478",
+      "says": "Skinny jeans: a fly and button, front and back pockets, a yoke, belt loops and gold topstitching."
+    },
+    {
+      "name": "leather_pants",
+      "label": "Leather pants",
+      "family": "pants",
+      "options": {
+        "rise": "high",
+        "length": "full",
+        "style": "jeans"
+      },
+      "fabric": "leather",
+      "colour": "#1a1a1c",
+      "says": "High-waisted skin-tight leather pants made like jeans."
+    },
+    {
+      "name": "straight_jeans",
+      "label": "Straight-leg jeans",
+      "family": "pants",
+      "options": {
+        "rise": "regular",
+        "length": "full",
+        "legs": "straight",
+        "style": "jeans"
+      },
+      "fabric": "denim_washed",
+      "colour": "#4a6a94",
+      "says": "Straight-leg jeans: the same width from the knee down, with a fly and button, front and back pockets and belt loops."
+    },
+    {
+      "name": "bootcut_jeans",
+      "label": "Bootcut jeans",
+      "family": "pants",
+      "options": {
+        "rise": "regular",
+        "length": "full",
+        "legs": "bootcut",
+        "style": "jeans"
+      },
+      "fabric": "denim",
+      "colour": "#2f4566",
+      "says": "Bootcut jeans, opening a little from the knee down to the hem."
+    },
+    {
+      "name": "wide_leg_jeans",
+      "label": "Wide-leg jeans",
+      "family": "pants",
+      "options": {
+        "rise": "high",
+        "length": "full",
+        "legs": "wide",
+        "style": "jeans"
+      },
+      "fabric": "denim_washed",
+      "colour": "#7d97b8",
+      "says": "High-waisted wide-leg jeans, loose from the thigh down."
+    },
+    {
+      "name": "denim_shorts",
+      "label": "Denim shorts",
+      "family": "pants",
+      "options": {
+        "rise": "regular",
+        "length": "shorts",
+        "style": "jeans"
+      },
+      "fabric": "denim",
+      "colour": "#5a78a3",
+      "says": "Short denim shorts made like jeans."
+    },
+    {
+      "name": "tailored_trousers",
+      "label": "Tailored trousers",
+      "family": "pants",
+      "options": {
+        "rise": "high",
+        "length": "full",
+        "legs": "straight",
+        "style": "trousers",
+        "crease": "pressed"
+      },
+      "fabric": "suiting_fine",
+      "colour": "#2c2e35",
+      "says": "High-waisted tailored trousers with straight legs, slant pockets, welt pockets behind and a flat button."
+    },
+    {
+      "name": "plaid_trousers",
+      "label": "Plaid trousers",
+      "family": "pants",
+      "options": {
+        "rise": "high",
+        "length": "full",
+        "legs": "wide",
+        "style": "trousers",
+        "crease": "pressed"
+      },
+      "fabric": "check",
+      "colour": "#7b6a55",
+      "says": "High-waisted wide-leg trousers in a check."
+    },
+    {
+      "name": "cargo_pants",
+      "label": "Cargo pants",
+      "family": "pants",
+      "options": {
+        "rise": "regular",
+        "length": "full",
+        "legs": "straight",
+        "style": "cargo"
+      },
+      "fabric": "twill",
+      "colour": "#55573a",
+      "says": "Cargo pants: bellows pockets with flaps on the thighs, flapped back pockets, slant pockets in front."
+    },
+    {
+      "name": "cargo_shorts",
+      "label": "Cargo shorts",
+      "family": "pants",
+      "options": {
+        "rise": "regular",
+        "length": "knee",
+        "legs": "wide",
+        "style": "cargo"
+      },
+      "fabric": "twill",
+      "colour": "#a08c63",
+      "says": "Knee-length cargo shorts with bellows pockets on the thighs."
+    },
+    {
+      "name": "denim_overalls",
+      "label": "Denim overalls",
+      "family": "overalls",
+      "options": {
+        "length": "full",
+        "straps": "crossed",
+        "style": "denim",
+        "metal": "silver"
+      },
+      "fabric": "denim_washed",
+      "colour": "#4a6a94",
+      "says": "Classic denim dungarees: a bib with a pocket, straps crossed behind and buttoned at the bib's corners, buttoned side openings, straight legs to the ankles."
+    },
+    {
+      "name": "shortalls",
+      "label": "Shortalls",
+      "family": "overalls",
+      "options": {
+        "length": "shorts",
+        "straps": "straight",
+        "style": "denim",
+        "metal": "brass"
+      },
+      "fabric": "denim",
+      "colour": "#6f8db6",
+      "says": "Denim overalls cut as shorts, the straps running straight down the back."
+    },
+    {
+      "name": "black_overalls",
+      "label": "Black overalls",
+      "family": "overalls",
+      "options": {
+        "length": "cropped",
+        "straps": "straight",
+        "style": "plain",
+        "metal": "gunmetal"
+      },
+      "fabric": "twill",
+      "colour": "#222226",
+      "says": "Black cotton twill overalls cropped above the ankle, single topstitching and gunmetal buttons."
+    },
+    {
+      "name": "miniskirt",
+      "label": "Miniskirt",
+      "family": "skirt",
+      "options": {
+        "rise": "mid",
+        "length": "mini",
+        "cut": "aline",
+        "style": "jeans"
+      },
+      "fabric": "denim",
+      "colour": "#4a6890",
+      "says": "A short A-line jeans skirt sitting just under the navel."
+    },
+    {
+      "name": "micro_skirt",
+      "label": "Micro skirt",
+      "family": "skirt",
+      "options": {
+        "rise": "low",
+        "length": "micro",
+        "cut": "straight",
+        "style": "tailored"
+      },
+      "fabric": "stretch",
+      "colour": "#1d1d22",
+      "says": "A very short straight skirt, low on the hips."
+    },
+    {
+      "name": "pleated_miniskirt",
+      "label": "Pleated miniskirt",
+      "family": "skirt",
+      "options": {
+        "rise": "high",
+        "length": "mini",
+        "cut": "pleated",
+        "style": "tailored"
+      },
+      "fabric": "check",
+      "colour": "#2b3a5c",
+      "says": "A high-waisted miniskirt in knife pleats."
+    },
+    {
+      "name": "pencil_skirt",
+      "label": "Pencil skirt",
+      "family": "skirt",
+      "options": {
+        "rise": "high",
+        "length": "knee",
+        "cut": "straight",
+        "style": "tailored"
+      },
+      "fabric": "scuba",
+      "colour": "#26262b",
+      "says": "A high-waisted straight skirt to the knee."
+    },
+    {
+      "name": "aline_skirt",
+      "label": "A-line skirt",
+      "family": "skirt",
+      "options": {
+        "rise": "high",
+        "length": "above_knee",
+        "cut": "aline",
+        "style": "tailored"
+      },
+      "fabric": "leather_smooth",
+      "colour": "#8a3b2e",
+      "says": "A high-waisted A-line skirt to above the knee."
+    },
+    {
+      "name": "pleated_midi_skirt",
+      "label": "Pleated midi skirt",
+      "family": "skirt",
+      "options": {
+        "rise": "high",
+        "length": "midi",
+        "cut": "pleated",
+        "style": "elastic"
+      },
+      "fabric": "satin",
+      "colour": "#c9a96e",
+      "says": "A pleated skirt to mid-calf with an elastic waist."
+    },
+    {
+      "name": "maxi_skirt",
+      "label": "Maxi skirt",
+      "family": "skirt",
+      "options": {
+        "rise": "mid",
+        "length": "maxi",
+        "cut": "aline",
+        "style": "elastic"
+      },
+      "fabric": "jersey",
+      "colour": "#5d6b4a",
+      "says": "A flowing A-line skirt to the ankles with an elastic waist."
+    },
+    {
+      "name": "joggers",
+      "label": "Joggers",
+      "family": "joggers",
+      "fabric": "fleece",
+      "colour": "#8a8a8e",
+      "says": "Relaxed joggers with cuffed ankles."
+    },
+    {
+      "name": "no_show_socks",
+      "label": "No-show socks",
+      "family": "socks",
+      "options": {
+        "length": "no_show",
+        "style": "knit",
+        "cuff": "ribbed"
+      },
+      "fabric": "fine_knit",
+      "colour": "#f2f0ea",
+      "says": "Low socks that hide inside a shoe."
+    },
+    {
+      "name": "ankle_socks",
+      "label": "Ankle socks",
+      "family": "socks",
+      "options": {
+        "length": "ankle",
+        "style": "knit",
+        "cuff": "ribbed"
+      },
+      "fabric": "fine_knit",
+      "colour": "#f4f3ef",
+      "says": "Sports socks to just over the ankle."
+    },
+    {
+      "name": "crew_socks",
+      "label": "Crew socks",
+      "family": "socks",
+      "options": {
+        "length": "crew",
+        "style": "knit",
+        "cuff": "ribbed"
+      },
+      "fabric": "fine_knit",
+      "colour": "#26262b",
+      "says": "Everyday socks to mid-calf."
+    },
+    {
+      "name": "knee_socks",
+      "label": "Knee socks",
+      "family": "socks",
+      "options": {
+        "length": "knee",
+        "style": "knit",
+        "cuff": "ribbed"
+      },
+      "fabric": "fine_knit",
+      "colour": "#1d1d22",
+      "says": "Socks to just under the knee."
+    },
+    {
+      "name": "over_knee_socks",
+      "label": "Over-the-knee socks",
+      "family": "socks",
+      "options": {
+        "length": "over_knee",
+        "style": "knit",
+        "cuff": "ribbed"
+      },
+      "fabric": "stretch_knit",
+      "colour": "#e9e6e0",
+      "says": "Long knitted socks to over the knee."
+    },
+    {
+      "name": "thigh_highs",
+      "label": "Thigh-highs",
+      "family": "socks",
+      "options": {
+        "length": "thigh",
+        "style": "knit",
+        "cuff": "ribbed"
+      },
+      "fabric": "stretch_knit",
+      "colour": "#1b1b20",
+      "says": "Knitted socks up the thigh."
+    },
+    {
+      "name": "stockings",
+      "label": "Stockings",
+      "family": "socks",
+      "options": {
+        "length": "thigh",
+        "style": "sheer",
+        "cuff": "welt"
+      },
+      "fabric": "nylon",
+      "colour": "#2a2422",
+      "says": "Sheer stockings to the thigh with a welt at the top."
+    },
+    {
+      "name": "lace_top_stockings",
+      "label": "Lace-top stockings",
+      "family": "socks",
+      "options": {
+        "length": "thigh",
+        "style": "sheer",
+        "cuff": "lace"
+      },
+      "fabric": "nylon",
+      "colour": "#1a1718",
+      "says": "Sheer stay-ups with a deep lace band."
+    },
+    {
+      "name": "seamed_stockings",
+      "label": "Seamed stockings",
+      "family": "socks",
+      "options": {
+        "length": "thigh",
+        "style": "seamed",
+        "cuff": "welt"
+      },
+      "fabric": "nylon",
+      "colour": "#2b2220",
+      "says": "Sheer stockings with a seam up the back and a Cuban heel."
+    },
+    {
+      "name": "knee_highs",
+      "label": "Sheer knee-highs",
+      "family": "socks",
+      "options": {
+        "length": "knee",
+        "style": "sheer",
+        "cuff": "welt"
+      },
+      "fabric": "nylon",
+      "colour": "#6b5546",
+      "says": "Sheer nylon to under the knee."
+    },
+    {
+      "name": "trainers",
+      "label": "Trainers",
+      "family": "shoes",
+      "options": {
+        "cut": "low",
+        "sole": "thick",
+        "style": "sneaker"
+      },
+      "fabric": "leather_smooth",
+      "colour": "#f1f0ec",
+      "says": "White leather trainers on a white sole.",
+      "trims": {
+        "sole": "#f6f5f1"
+      }
+    },
+    {
+      "name": "canvas_trainers",
+      "label": "Canvas trainers",
+      "family": "shoes",
+      "options": {
+        "cut": "low",
+        "sole": "thick",
+        "style": "sneaker"
+      },
+      "fabric": "twill",
+      "colour": "#22283a",
+      "says": "Navy canvas trainers on a white sole.",
+      "trims": {
+        "sole": "#f3f1ea"
+      }
+    },
+    {
+      "name": "high_tops",
+      "label": "High-tops",
+      "family": "shoes",
+      "options": {
+        "cut": "high_top",
+        "sole": "thick",
+        "style": "sneaker"
+      },
+      "fabric": "twill",
+      "colour": "#a3262c",
+      "says": "Canvas trainers over the ankle.",
+      "trims": {
+        "sole": "#f3f1ea"
+      }
+    },
+    {
+      "name": "ballet_flats",
+      "label": "Ballet flats",
+      "family": "shoes",
+      "options": {
+        "cut": "flat",
+        "sole": "thin",
+        "style": "plain"
+      },
+      "fabric": "leather_smooth",
+      "colour": "#1c1a1e",
+      "says": "Flats open over the top of the foot.",
+      "trims": {
+        "sole": "#231f1d"
+      }
+    },
+    {
+      "name": "loafers",
+      "label": "Loafers",
+      "family": "shoes",
+      "options": {
+        "cut": "low",
+        "sole": "thin",
+        "style": "plain"
+      },
+      "fabric": "leather_smooth",
+      "colour": "#5b3523",
+      "says": "Brown leather loafers.",
+      "trims": {
+        "sole": "#2a1d16"
+      }
+    },
+    {
+      "name": "ankle_boots",
+      "label": "Ankle boots",
+      "family": "shoes",
+      "options": {
+        "cut": "ankle_boot",
+        "sole": "thick",
+        "style": "boot"
+      },
+      "fabric": "leather_smooth",
+      "colour": "#2a211c",
+      "says": "Leather boots to over the ankle.",
+      "trims": {
+        "sole": "#17120f"
+      }
+    },
+    {
+      "name": "mid_calf_boots",
+      "label": "Mid-calf boots",
+      "family": "shoes",
+      "options": {
+        "cut": "mid_calf",
+        "sole": "thick",
+        "style": "boot"
+      },
+      "fabric": "leather_pebbled",
+      "colour": "#4a3123",
+      "says": "Pebbled leather boots to mid-calf.",
+      "trims": {
+        "sole": "#1c1511"
+      }
+    },
+    {
+      "name": "knee_boots",
+      "label": "Knee-high boots",
+      "family": "shoes",
+      "options": {
+        "cut": "knee",
+        "sole": "thin",
+        "style": "boot"
+      },
+      "fabric": "leather_smooth",
+      "colour": "#151317",
+      "says": "Smooth leather boots to the knee.",
+      "trims": {
+        "sole": "#141215"
+      }
+    },
+    {
+      "name": "pumps",
+      "label": "Pumps",
+      "family": "shoes",
+      "options": {
+        "cut": "court",
+        "sole": "thin",
+        "style": "plain",
+        "heel": "high",
+        "heelShape": "stiletto"
+      },
+      "fabric": "leather_smooth",
+      "colour": "#141216",
+      "says": "Black court shoes on a high stiletto heel.",
+      "trims": {
+        "sole": "#101012"
+      }
+    },
+    {
+      "name": "block_heels",
+      "label": "Block heels",
+      "family": "shoes",
+      "options": {
+        "cut": "court",
+        "sole": "thin",
+        "style": "plain",
+        "heel": "low",
+        "heelShape": "block"
+      },
+      "fabric": "leather_smooth",
+      "colour": "#b98b6e",
+      "says": "Tan court shoes on a low block heel.",
+      "trims": {
+        "sole": "#5a3b2a"
+      }
+    },
+    {
+      "name": "heeled_ankle_boots",
+      "label": "Heeled ankle boots",
+      "family": "shoes",
+      "options": {
+        "cut": "ankle_boot",
+        "sole": "thin",
+        "style": "boot",
+        "heel": "low",
+        "heelShape": "block"
+      },
+      "fabric": "leather_smooth",
+      "colour": "#2a211c",
+      "says": "Leather boots to over the ankle on a low block heel.",
+      "trims": {
+        "sole": "#17120f"
+      }
+    },
+    {
+      "name": "heeled_knee_boots",
+      "label": "Heeled knee boots",
+      "family": "shoes",
+      "options": {
+        "cut": "knee",
+        "sole": "thin",
+        "style": "boot",
+        "heel": "high",
+        "heelShape": "stiletto"
+      },
+      "fabric": "leather_smooth",
+      "colour": "#151317",
+      "says": "Smooth leather boots to the knee on a high stiletto heel.",
+      "trims": {
+        "sole": "#141215"
+      }
+    },
+    {
+      "name": "zip_sweatshirt",
+      "label": "Zip-up sweatshirt",
+      "family": "outer",
+      "options": {
+        "style": "ribbed",
+        "front": "zip",
+        "neck": "crew",
+        "length": "hip",
+        "sleeves": "long",
+        "pockets": "pouch",
+        "metal": "silver"
+      },
+      "fabric": "fleece",
+      "colour": "#77797e",
+      "says": "A grey fleece sweatshirt zipped up the front, with a kangaroo pocket and ribbed cuffs and hem."
+    },
+    {
+      "name": "sweatshirt",
+      "label": "Sweatshirt",
+      "family": "outer",
+      "options": {
+        "style": "ribbed",
+        "front": "pullover",
+        "neck": "crew",
+        "length": "hip",
+        "sleeves": "long",
+        "pockets": "plain"
+      },
+      "fabric": "fleece",
+      "colour": "#b9b0a2",
+      "says": "A crew-neck fleece sweatshirt pulled on over the head, with ribbed cuffs and hem."
+    },
+    {
+      "name": "unzipped_sweatshirt",
+      "label": "Unzipped sweatshirt",
+      "family": "outer",
+      "options": {
+        "style": "ribbed",
+        "front": "unzipped",
+        "neck": "crew",
+        "length": "hip",
+        "sleeves": "long",
+        "pockets": "pouch",
+        "metal": "silver"
+      },
+      "fabric": "fleece",
+      "colour": "#2b2d33",
+      "says": "A zip-up fleece sweatshirt worn unzipped and hanging open."
+    },
+    {
+      "name": "cardigan",
+      "label": "Cardigan",
+      "family": "outer",
+      "options": {
+        "style": "knit",
+        "front": "flat_buttons",
+        "neck": "v",
+        "length": "hip",
+        "sleeves": "long",
+        "pockets": "plain"
+      },
+      "fabric": "sweater",
+      "colour": "#c8b393",
+      "says": "A V-neck knitted cardigan buttoned down the front, with ribbed cuffs and hem."
+    },
+    {
+      "name": "long_cardigan",
+      "label": "Long open cardigan",
+      "family": "outer",
+      "options": {
+        "style": "knit",
+        "front": "open",
+        "neck": "deep_v",
+        "length": "thigh",
+        "sleeves": "long",
+        "pockets": "plain"
+      },
+      "fabric": "chunky_knit",
+      "colour": "#8b8780",
+      "says": "A long chunky-knit cardigan worn open, to mid-thigh."
+    },
+    {
+      "name": "denim_jacket",
+      "label": "Denim jacket",
+      "family": "outer",
+      "options": {
+        "style": "tailored",
+        "front": "buttons",
+        "neck": "stand",
+        "length": "short",
+        "sleeves": "long",
+        "pockets": "trucker",
+        "metal": "copper"
+      },
+      "fabric": "denim",
+      "colour": "#4d6d96",
+      "says": "A denim jacket with a yoke, panel seams and flapped chest pockets, topstitched in gold, buttoned with metal buttons."
+    },
+    {
+      "name": "bomber_jacket",
+      "label": "Bomber jacket",
+      "family": "outer",
+      "options": {
+        "style": "bomber",
+        "front": "zip",
+        "neck": "stand",
+        "length": "short",
+        "sleeves": "long",
+        "pockets": "plain",
+        "metal": "gunmetal"
+      },
+      "fabric": "satin",
+      "colour": "#454d38",
+      "trims": {
+        "neck": "#1e1f1d",
+        "arm": "#1e1f1d",
+        "hem": "#1e1f1d"
+      },
+      "says": "A zipped bomber jacket in shiny satin, with a ribbed collar, cuffs and hem."
+    },
+    {
+      "name": "leather_jacket",
+      "label": "Leather jacket",
+      "family": "outer",
+      "options": {
+        "style": "clean",
+        "front": "zip",
+        "neck": "stand",
+        "length": "short",
+        "sleeves": "long",
+        "pockets": "plain",
+        "metal": "silver"
+      },
+      "fabric": "leather_smooth",
+      "colour": "#1d1b1b",
+      "says": "A smooth leather jacket zipped up to its stand-up collar, its edges turned under."
+    },
+    {
+      "name": "denim_vest",
+      "label": "Denim vest",
+      "family": "outer",
+      "options": {
+        "style": "tailored",
+        "front": "buttons",
+        "neck": "crew",
+        "length": "short",
+        "sleeves": "sleeveless",
+        "pockets": "trucker",
+        "metal": "copper"
+      },
+      "fabric": "denim",
+      "colour": "#5a7aa3",
+      "says": "A sleeveless denim jacket, its armholes cut deep, buttoned with metal buttons."
+    },
+    {
+      "name": "swimsuit",
+      "label": "Swimsuit",
+      "family": "onepiece",
+      "options": {
+        "style": "swim",
+        "sleeves": "straps",
+        "neck": "scoop",
+        "legs": "high_cut",
+        "legShape": "fitted"
+      },
+      "fabric": "sport",
+      "colour": "#1d3557",
+      "says": "A one-piece swimsuit, cut high over the hips."
+    },
+    {
+      "name": "leotard",
+      "label": "Leotard",
+      "family": "onepiece",
+      "options": {
+        "style": "swim",
+        "sleeves": "long",
+        "neck": "scoop",
+        "legs": "high_cut",
+        "legShape": "fitted"
+      },
+      "fabric": "stretch",
+      "colour": "#5b2a4a",
+      "says": "A long-sleeved leotard, cut high over the hips."
+    },
+    {
+      "name": "bodysuit",
+      "label": "Bodysuit",
+      "family": "onepiece",
+      "options": {
+        "style": "elastic",
+        "sleeves": "long",
+        "neck": "crew",
+        "legs": "cheeky",
+        "legShape": "fitted"
+      },
+      "fabric": "stretch",
+      "colour": "#141416",
+      "says": "A long-sleeved bodysuit with a cheeky cut."
+    },
+    {
+      "name": "lace_bodysuit",
+      "label": "Lace bodysuit",
+      "family": "onepiece",
+      "options": {
+        "style": "elastic",
+        "sleeves": "thin_straps",
+        "neck": "v",
+        "legs": "high_cut",
+        "legShape": "fitted"
+      },
+      "fabric": "lace",
+      "colour": "#1a1718",
+      "says": "A strappy lace bodysuit."
+    },
+    {
+      "name": "romper",
+      "label": "Romper",
+      "family": "onepiece",
+      "options": {
+        "style": "jersey",
+        "sleeves": "straps",
+        "neck": "square",
+        "legs": "shorts",
+        "legShape": "wide"
+      },
+      "fabric": "jersey",
+      "colour": "#e7d8b4",
+      "says": "A romper with wide shorts and straps.",
+      "fit": "relaxed"
+    },
+    {
+      "name": "jumpsuit",
+      "label": "Jumpsuit",
+      "family": "onepiece",
+      "options": {
+        "style": "jersey",
+        "sleeves": "straps",
+        "neck": "v",
+        "legs": "full",
+        "legShape": "wide"
+      },
+      "fabric": "satin",
+      "colour": "#2c2c34",
+      "says": "A V-neck jumpsuit with wide legs.",
+      "fit": "relaxed"
+    },
+    {
+      "name": "boiler_suit",
+      "label": "Boiler suit",
+      "family": "onepiece",
+      "options": {
+        "style": "jersey",
+        "sleeves": "long",
+        "neck": "crew",
+        "legs": "full",
+        "legShape": "fitted"
+      },
+      "fabric": "twill",
+      "colour": "#5b6b4a",
+      "says": "A long-sleeved boiler suit, close to the legs.",
+      "fit": "relaxed"
+    },
+    {
+      "name": "hoodie",
+      "label": "Hoodie",
+      "family": "outer",
+      "options": {
+        "style": "ribbed",
+        "front": "pullover",
+        "neck": "crew",
+        "length": "hip",
+        "sleeves": "long",
+        "pockets": "pouch",
+        "hood": "down"
+      },
+      "fabric": "fleece",
+      "colour": "#3f4a5c",
+      "says": "A fleece hoodie pulled on over the head, its hood down, with a kangaroo pocket and ribbed cuffs and hem."
+    },
+    {
+      "name": "zip_hoodie",
+      "label": "Zip-up hoodie",
+      "family": "outer",
+      "options": {
+        "style": "ribbed",
+        "front": "zip",
+        "neck": "crew",
+        "length": "hip",
+        "sleeves": "long",
+        "pockets": "pouch",
+        "metal": "silver",
+        "hood": "down"
+      },
+      "fabric": "fleece",
+      "colour": "#8a2f35",
+      "says": "A fleece hoodie zipped up the front, its hood down, with a kangaroo pocket and ribbed cuffs and hem."
+    }
+  ]
+}
