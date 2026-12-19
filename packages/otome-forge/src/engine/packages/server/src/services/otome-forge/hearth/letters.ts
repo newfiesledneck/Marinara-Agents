@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the letters guests leave at her home, and their drawings (#2542)
-// ──────────────────────────────────────────────
 // At most one letter a local day waits at home (S/hearth/hearth.ts waitingLetter: who left it, and when none does). It
 // is not written until she opens it:
 // - openLetter (POST .../hearth/letters/open) writes today's waiting letter with ONE model call on the chat job
@@ -22,6 +20,16 @@
 //   ended meanwhile stops it unpaid), saved only onto its own record; a tap while it paints waits for that paint, a
 //   ready one is answered as it is, and a failure waits for a tap. So no tap pays twice.
 // - The state keeps the newest HEARTH_LETTERS_KEPT letters. One that leaves takes its drawing's gallery image with it.
+// - #2572: letterMemorySources makes each kept letter a `chat` memory source with `audience: [li]`, titled private as a
+//   Kitty Cards game is: only his own readers and scenes he is in recall it, never the shared overview. Its text is
+//   the letter as kept, and what he drew with it. A letter that waits has no text and is no source; one that leaves
+//   the state leaves his memory with it. Its text is his own words to her, and only its title says so: a prompt that
+//   sends one memory without its title never takes a letter (S/memory/memory.ts `untitled`: the Home note, Read Him,
+//   Read Me, and a new letter's own prompt, which lists his newest letters itself).
+// - #2572: a letter kept is new canon for his memory, so openLetter queues the upkeep (as a finished Read Him set
+//   does). A summary being written while the letter lands is not saved (the kit's rule for sources that change under
+//   it), and without that upkeep nothing wrote it again until a later prompt's recall.
+import type { ForgeMemorySource } from "@forge-kit/story-memory.mjs";
 import { forgeDayKey } from "@forge-kit/time-zone-server.mjs";
 import { z, type ZodType } from "zod";
 import type { Paint, RunState } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
@@ -48,12 +56,14 @@ import {
 } from "../art/paint.js";
 import { generateJson, readOrGenerate } from "../generation.js";
 import { type NoteDeps, noteDay, recalledLine } from "../home/note.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, runNotFound, liNotFound, notFound, conflict, noConnection } from "../http.js";
 import { runDocTarget, stateId, worldId } from "../ids.js";
+import { orderOf } from "../minigames/claw.js";
 import { type ImagePrompt, LOOK_SIZE, hearthDrawingPrompt, letterMessages, ownView } from "../prompts.js";
 import { clipText, keepNewest, normalizeState, readRun } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
-import { assertNotEnded, assertUnlocked, hearthOf, waitingLetter } from "./hearth.js";
+import type { OtomeStore } from "../store.js";
+import { assertNotEnded, assertUnlocked, guestNames, hearthOf, waitingLetter } from "./hearth.js";
 
 export type LetterDeps = ItemArtDeps & Pick<NoteDeps, "memory">;
 
@@ -63,12 +73,13 @@ export const LETTER_WORDS_KEPT = 200;
 /** Names a drawing's prompt override and its gallery file. */
 const DRAWING_NAME = "Drawing";
 
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-const letterNotFound = () => new OtomeForgeError(404, "No such letter.", "not-found");
 const stateTarget = (runId: string) => runDocTarget("state", stateId(runId));
 const activeOf = (deps: ItemArtDeps) => () => !deps.art || deps.art.active();
+/** A kept letter's memory source id (letterMemorySources), and whether a memory source is one. */
+const LETTER_SOURCE = "letter:";
+export const isLetterSource = (id: string) => id.startsWith(LETTER_SOURCE);
 
-// ── The reply ──
+// The reply
 
 export interface LetterReply {
   text: string;
@@ -117,7 +128,7 @@ export function checkLetter(recent: readonly string[], images: boolean) {
   };
 }
 
-// ── Opening today's letter ──
+// Opening today's letter
 
 /** POST /runs/:run/hearth/letters/open: today's letter, written by the day's first call and read back after. */
 export async function openLetter(
@@ -138,8 +149,8 @@ export async function openLetter(
     const waiting = waitingLetter(run.state, dayKey);
     if (!waiting) throw new OtomeForgeError(404, "No letter is waiting today.", "not-found");
     const unit = run.units.find((entry) => entry.id === waiting.li);
-    if (!unit) throw new OtomeForgeError(404, "No such love interest.", "not-found");
-    if (!unit.bible) throw new OtomeForgeError(409, `${unit.name}'s bible is not written yet.`, "conflict");
+    if (!unit) throw liNotFound();
+    if (!unit.bible) throw conflict(`${unit.name}'s bible is not written yet.`);
     const { liState, offscreen, bondPlayed } = ownView(run.state, unit.id);
     const recent = hearthOf(run.state)
       .letters.filter((letter) => letter.li === unit.id && !!letter.text)
@@ -188,12 +199,14 @@ export async function openLetter(
       return { ...current, hearth: { ...hearth, letters: keepNewest(letters, HEARTH_LETTERS_KEPT) } };
     });
     if (!saved) throw runNotFound();
+    // #2572: a kept letter is new canon for his memory (see the header).
+    void Promise.resolve(deps.memory?.maintain({ runId, debugMode })).catch(() => undefined);
     for (const old of dropped) await releaseReplacedImage(deps, old.drawing?.art, undefined);
     return hearthOf(saved).letters.find((kept) => kept.day === dayKey) ?? letter;
   });
 }
 
-// ── A letter's drawing ──
+// A letter's drawing
 
 /** The live-paint owner of a letter's drawing. */
 export const drawingOwner = (id: string): PaintOwner => `hearth:${id}`;
@@ -214,7 +227,7 @@ async function readDrawn(deps: Pick<ItemArtDeps, "store">, runId: string, id: st
   const state = await deps.store.readDoc(stateId(runId), normalizeState);
   if (!state) throw runNotFound();
   const letter = letterIn(state, id);
-  if (!letter?.drawing) throw letterNotFound();
+  if (!letter?.drawing) throw notFound("letter");
   return { state, letter, drawing: letter.drawing };
 }
 
@@ -335,7 +348,7 @@ export async function paintDrawingNow(
       const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
       if (!world) throw runNotFound();
       const connectionId = world.images.connectionId;
-      if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+      if (!connectionId) throw noConnection();
       const at = new Date().toISOString();
       const claim = await updateIfChanged(deps.store, stateTarget(runId), normalizeState, (current) =>
         withDrawingArt(current, id, (now) => (now?.state === "ready" ? undefined : { state: "pending", at })),
@@ -345,4 +358,40 @@ export async function paintDrawingNow(
       return shown();
     },
   );
+}
+
+// His private memory of each letter
+
+/**
+ * Each opened letter of a love interest the run still has, as a `chat` memory source only he recalls (see the header),
+ * in story order by when it was opened (the day it was left, for one that kept no time).
+ */
+export async function letterMemorySources(
+  store: Pick<OtomeStore, "readDoc">,
+  runId: string,
+  state: RunState,
+): Promise<ForgeMemorySource[]> {
+  const letters = hearthOf(state).letters.filter((letter) => letter.text?.trim());
+  const names = await guestNames(
+    store,
+    runId,
+    state,
+    letters.map((letter) => letter.li),
+  );
+  return letters.flatMap((letter) => {
+    const name = names.get(letter.li);
+    if (!name) return [];
+    const drawing = letter.drawing?.tags.trim();
+    return [
+      {
+        id: `${LETTER_SOURCE}${letter.id}`,
+        kind: "chat" as const,
+        // Private, as a Kitty Cards game is titled: a scene with others in it recalls it as theirs alone.
+        title: `A letter ${name} left at the protagonist's home (private: only ${name} and the protagonist know what it says)`,
+        content: [letter.text!, drawing ? `${name} drew with it: ${drawing}` : ""].filter(Boolean).join("\n"),
+        order: orderOf(state, letter.opened ?? letter.day),
+        audience: [letter.li],
+      },
+    ];
+  });
 }

@@ -1,13 +1,15 @@
-// ──────────────────────────────────────────────
-// Otome Forge: what P20, the banner plan, sends back, and how a banner is written from it (plan M4 "P20 banner-plan")
-// ──────────────────────────────────────────────
-// One structured call per banner, when the banner is created (Wish open); the prompt is in
+// Otome Hearth: what P20, the banner plan, sends back, and how a banner is written from it
+// One Planning call for a rotation's missing banners and one for a welcome banner; the prompt is in
 // S/prompts.ts. normalizeBannerPlan reads the reply as the banner (love interests named by id or by name, every text
-// clipped to its document's limit) or names what is wrong for the repair turn. Pulls never call a model.
+// clipped to its document's limit) or names what is wrong. Pulls never call a model.
 // #2542: the plan also writes one piece for her home (`home`, SH/hearth.ts): a wallpaper on the Memories banner, a
 // furniture piece on any other. It is read apart from the rest (cleanHome): a reply without one that reads still makes
 // its banner, with no piece, and never costs a repair turn.
+// #2584: a newcomer's welcome banner has a plan of its own shape (WelcomePlanSchema, normalizeWelcomePlan): a Memory and
+// a look (its two 5★s), a Moment and a look (its 4★s), two everyday looks and two Snapshots, every one the newcomer's
+// whatever the reply names, and no piece for her home.
 import { z } from "zod";
+import { isRecord } from "@helper-kit/readers";
 import type { Unit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { sameName } from "../../../../../client/src/features/otome-forge/shared/faces.js";
 import {
@@ -25,21 +27,34 @@ import {
   BANNER_SIZES,
   DATE_SCENES,
   WARDROBE_LOOKS3,
+  WELCOME_SIZES,
   snapshotsOf,
-  type BannerKind,
   type ItemLook,
+  type RotationKind,
 } from "../../../../../client/src/features/otome-forge/shared/wish.js";
-import { isRecord } from "../schemas/common.js";
 import { ITEM_LIMITS } from "../schemas/wish.js";
 
 export const BANNER_PLAN_TOKENS = 3000;
 
-// ── The reply ──
+// The reply
 
 const Look = z.object({ name: z.string().min(1), outfitLine: z.string().min(1) });
 /** #2303: a pulled date's place (its name in the world's language, English picture tags) and its number of scenes. */
 const Place = z.object({ name: z.string().min(1), tags: z.string().min(1) });
 const Scenes = z.number().nullable().optional();
+
+/** A look with its own title: a wardrobe banner's 3★ look (#2303), each of a welcome banner's looks (#2584). */
+const TitledLook = z.object({ title: z.string().min(1), look: Look });
+const Snapshot = z.object({
+  li: z.string().min(1),
+  title: z.string().optional(),
+  text: z.string().min(1),
+  cgBrief: z.string().optional(),
+  cgCast: z.array(z.string()).optional(),
+});
+
+// Read each requested kind separately so one malformed plan cannot discard the others.
+export const RotationPlanSchema = z.record(z.string(), z.unknown());
 
 export const BannerPlanSchema = z.object({
   featured: z.object({
@@ -64,20 +79,31 @@ export const BannerPlanSchema = z.object({
     }),
   ),
   /** #2303: a wardrobe banner's 3★ looks. */
-  looks: z.array(z.object({ title: z.string().min(1), look: Look })).optional(),
-  snapshots: z.array(
-    z.object({
-      li: z.string().min(1),
-      title: z.string().optional(),
-      text: z.string().min(1),
-      cgBrief: z.string().optional(),
-      cgCast: z.array(z.string()).optional(),
-    }),
-  ),
+  looks: z.array(TitledLook).optional(),
+  snapshots: z.array(Snapshot),
   /** #2542: the piece for her home, read by cleanHome; anything here parses, so it never fails a banner. */
   home: z.unknown().optional(),
 });
 export type BannerPlanReply = z.infer<typeof BannerPlanSchema>;
+
+/**
+ * #2584: a welcome banner's plan. A Snapshot's `li` may be left out or name anyone: every one is the newcomer's
+ * (normalizeWelcomePlan).
+ */
+export const WelcomePlanSchema = z.object({
+  featured: z.object({
+    title: z.string().min(1),
+    premise: z.string().optional(),
+    cgBrief: z.string().optional(),
+    cgCast: z.array(z.string()).optional(),
+  }),
+  look5: TitledLook,
+  moment: z.object({ title: z.string().min(1), premise: z.string().optional() }),
+  look4: TitledLook,
+  looks: z.array(TitledLook),
+  snapshots: z.array(Snapshot.extend({ li: z.string().optional() })),
+});
+export type WelcomePlanReply = z.infer<typeof WelcomePlanSchema>;
 
 /** #2542: a banner's home piece as its plan wrote it; the banner gives it its id (SH/hearth.ts hearthPieceId). */
 export type PlannedHome = Omit<HomePiece, "id" | "banner">;
@@ -112,6 +138,26 @@ export interface BannerPlan {
   home?: PlannedHome;
 }
 
+/** A Memory's premise and key image, as its item keeps them. */
+interface PlannedMemory {
+  premise: string;
+  cg: { brief: string; cast: string[] };
+}
+
+/** #2584: a welcome banner's plan as it is written from: every item the newcomer's, every text clipped. */
+export interface WelcomePlan {
+  /** The Memory, the banner's featured item. */
+  featured: { title: string } & PlannedMemory;
+  /** The 5★ look, with a first-wear scene. */
+  look5: BannerPlan["looks"][number];
+  moment: { title: string; premise: string };
+  look4: BannerPlan["looks"][number];
+  /** The WELCOME_SIZES.looks3 everyday looks. */
+  looks: BannerPlan["looks"];
+  /** The WELCOME_SIZES.snapshots Snapshots, each with the newcomer as its `li`. */
+  snapshots: BannerPlan["snapshots"];
+}
+
 const clip = (value: string, max: number) => {
   const text = value.replace(/\s+/g, " ").trim();
   return [...text].length <= max
@@ -126,6 +172,57 @@ const cleanLook = (look: { name: string; outfitLine: string }): ItemLook => ({
   name: clip(look.name, ITEM_LIMITS.title),
   outfitLine: clip(look.outfitLine, ITEM_LIMITS.line),
 });
+
+const titledLook = (entry: z.infer<typeof TitledLook>) => ({
+  title: clip(entry.title, ITEM_LIMITS.title),
+  look: cleanLook(entry.look),
+});
+
+/**
+ * A Memory's premise and key image as kept, or what is missing. The featured love interest is always in the key image,
+ * first; anyone else only when the planner put them in.
+ */
+function cleanMemory(
+  top: { premise?: string; cgBrief?: string; cgCast?: string[] },
+  featured: Unit,
+): PlannedMemory | string {
+  if (!top.premise?.trim()) return "featured.premise is missing";
+  if (!top.cgBrief?.trim()) return "featured.cgBrief is missing";
+  const others = (top.cgCast ?? []).map((name) => name.trim()).filter((name) => name && !sameName(name, featured.name));
+  return {
+    premise: clip(top.premise, ITEM_LIMITS.premise),
+    cg: { brief: clip(top.cgBrief, ITEM_LIMITS.brief), cast: [featured.name, ...new Set(others)].slice(0, 3) },
+  };
+}
+
+/** A Snapshot of `li` as kept: its vignette, a title, and its illustration's brief with `li` and (when named) her. */
+function cleanSnapshot(
+  entry: { title?: string; text: string; cgBrief?: string; cgCast?: string[] },
+  li: Unit,
+  playerName?: string,
+): BannerPlan["snapshots"][number] {
+  const text = clip(entry.text, ITEM_LIMITS.snapshot);
+  // A missing title takes the Snapshot's first words, or its first characters when it has no spaces (as in Japanese).
+  const title =
+    entry.title?.trim() ||
+    `${/\s/.test(text) ? text.split(/\s+/).slice(0, 5).join(" ") : [...text].slice(0, 12).join("")}…`;
+  return {
+    li: li.id,
+    title: clip(title, ITEM_LIMITS.title),
+    text,
+    ...(entry.cgBrief?.trim()
+      ? {
+          cg: {
+            brief: entry.cgBrief.trim(),
+            cast: [
+              li.name,
+              ...(playerName && entry.cgCast?.some((name) => sameName(name, playerName)) ? [playerName] : []),
+            ],
+          },
+        }
+      : {}),
+  };
+}
 
 /** #2303: a date's place and scenes as kept, its scenes held to `range` (a missing or odd count takes the middle). */
 function cleanDate(
@@ -150,7 +247,7 @@ function cleanDate(
  * the banner; a shape that is none of its kind's takes the one its words name, else the kind's default; colours that
  * are not six hex digits take the defaults; missing tags take the shape's own word.
  */
-export function cleanHome(raw: unknown, kind: BannerKind): PlannedHome | undefined {
+export function cleanHome(raw: unknown, kind: RotationKind): PlannedHome | undefined {
   if (!isRecord(raw)) return undefined;
   const words = (value: unknown, max: number) => (typeof value === "string" ? clip(value, max) : "");
   const name = words(raw.name, ITEM_LIMITS.homeName);
@@ -188,7 +285,7 @@ export function cleanHome(raw: unknown, kind: BannerKind): PlannedHome | undefin
 }
 
 /**
- * The reply as a BannerPlan, or a string naming what is wrong (the generation core's one repair turn). `units` is the
+ * The reply as a BannerPlan, or a string naming what is wrong. `units` is the
  * cast; a love interest may be named by id or by name.
  */
 export function normalizeBannerPlan(
@@ -200,7 +297,7 @@ export function normalizeBannerPlan(
     playerName,
     moments = false,
   }: {
-    kind: BannerKind;
+    kind: RotationKind;
     units: readonly Unit[];
     featured: Unit;
     playerName?: string;
@@ -222,12 +319,7 @@ export function normalizeBannerPlan(
     featured: { title: clip(top.title, ITEM_LIMITS.title) },
     four: [],
     snapshots: [],
-    looks: looks3
-      ? reply.looks!.slice(0, WARDROBE_LOOKS3).map((entry) => ({
-          title: clip(entry.title, ITEM_LIMITS.title),
-          look: cleanLook(entry.look),
-        }))
-      : [],
+    looks: looks3 ? reply.looks!.slice(0, WARDROBE_LOOKS3).map(titledLook) : [],
   };
   if (kind === "dates") {
     if (!top.premise?.trim()) return "featured.premise is missing";
@@ -235,17 +327,9 @@ export function normalizeBannerPlan(
     if (typeof date === "string") return date;
     Object.assign(plan.featured, { premise: clip(top.premise, ITEM_LIMITS.premise), ...date });
   } else if (kind === "memories") {
-    if (!top.premise?.trim()) return "featured.premise is missing";
-    if (!top.cgBrief?.trim()) return "featured.cgBrief is missing";
-    // The featured love interest is always in the key image, first; anyone else only when the planner put them in.
-    const others = (top.cgCast ?? [])
-      .map((name) => name.trim())
-      .filter((name) => name && !sameName(name, featured.name));
-    plan.featured.premise = clip(top.premise, ITEM_LIMITS.premise);
-    plan.featured.cg = {
-      brief: clip(top.cgBrief, ITEM_LIMITS.brief),
-      cast: [featured.name, ...new Set(others)].slice(0, 3),
-    };
+    const memory = cleanMemory(top, featured);
+    if (typeof memory === "string") return memory;
+    Object.assign(plan.featured, memory);
   } else {
     if (!top.look) return "featured.look is missing";
     plan.featured.look = cleanLook(top.look);
@@ -301,29 +385,55 @@ export function normalizeBannerPlan(
   for (const [index, entry] of reply.snapshots.slice(0, snapshots).entries()) {
     const li = liOf(entry.li);
     if (!li) return `snapshots[${index}].li is not one of the love interest ids given`;
-    const text = clip(entry.text, ITEM_LIMITS.snapshot);
-    // A missing title takes the Snapshot's first words, or its first characters when it has no spaces (as in Japanese).
-    const title =
-      entry.title?.trim() ||
-      `${/\s/.test(text) ? text.split(/\s+/).slice(0, 5).join(" ") : [...text].slice(0, 12).join("")}…`;
-    plan.snapshots.push({
-      li: li.id,
-      title: clip(title, ITEM_LIMITS.title),
-      text,
-      ...(entry.cgBrief?.trim()
-        ? {
-            cg: {
-              brief: entry.cgBrief.trim(),
-              cast: [
-                li.name,
-                ...(playerName && entry.cgCast?.some((name) => sameName(name, playerName)) ? [playerName] : []),
-              ],
-            },
-          }
-        : {}),
-    });
+    plan.snapshots.push(cleanSnapshot(entry, li, playerName));
   }
   const home = cleanHome(reply.home, kind);
   if (home) plan.home = home;
   return plan;
+}
+
+/**
+ * #2584: the reply as a WelcomePlan, or a string naming what is wrong. Everything on a welcome
+ * banner is `featured`'s, the newcomer: the Memory's key image holds them first, and every Snapshot is theirs whatever
+ * `li` the reply gave.
+ */
+export function normalizeWelcomePlan(
+  reply: WelcomePlanReply,
+  { featured, playerName }: { featured: Unit; playerName?: string },
+): WelcomePlan | string {
+  const { looks3, snapshots } = WELCOME_SIZES;
+  if (reply.looks.length < looks3) return `"looks" needs ${looks3} entries`;
+  if (reply.snapshots.length < snapshots) return `"snapshots" needs ${snapshots} entries`;
+  const memory = cleanMemory(reply.featured, featured);
+  if (typeof memory === "string") return memory;
+  if (!reply.moment.premise?.trim()) return "moment.premise is missing";
+  // The schema's required texts pass as whitespace, which clips to nothing (a look with no outfit, a Snapshot with no
+  // vignette): the first such one is reported.
+  const looks: Array<[string, z.infer<typeof TitledLook>]> = [
+    ["look5", reply.look5],
+    ["look4", reply.look4],
+    ...reply.looks.slice(0, looks3).map((entry, index): [string, typeof entry] => [`looks[${index}]`, entry]),
+  ];
+  const blank = [
+    ["featured.title", reply.featured.title],
+    ["moment.title", reply.moment.title],
+    ...looks.flatMap(([at, { title, look }]) => [
+      [`${at}.title`, title],
+      [`${at}.look.name`, look.name],
+      [`${at}.look.outfitLine`, look.outfitLine],
+    ]),
+    ...reply.snapshots.slice(0, snapshots).map((entry, index) => [`snapshots[${index}].text`, entry.text]),
+  ].find(([, text]) => !text!.trim());
+  if (blank) return `${blank[0]} is missing`;
+  return {
+    featured: { title: clip(reply.featured.title, ITEM_LIMITS.title), ...memory },
+    look5: titledLook(reply.look5),
+    moment: {
+      title: clip(reply.moment.title, ITEM_LIMITS.title),
+      premise: clip(reply.moment.premise, ITEM_LIMITS.premise),
+    },
+    look4: titledLook(reply.look4),
+    looks: reply.looks.slice(0, looks3).map(titledLook),
+    snapshots: reply.snapshots.slice(0, snapshots).map((entry) => cleanSnapshot(entry, featured, playerName)),
+  };
 }

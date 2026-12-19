@@ -1,26 +1,33 @@
-// Otome Forge's dates (M5; #2303, won from Wish and played with whoever the player takes): a date of three scenes is
-// one plan call and three beats (4 model calls); each date beat has one choice scored by option index, the scores
-// never reach the client before the date ends, and a date never ends on a big choice; the outcome follows the total of
-// the first-play picks; every outcome pays within the day's caps, once (a replay pays nothing); a date is written once
+// Otome Hearth's dates (#2303, won from Wish and played with whoever the player takes): a date of three scenes is one
+// plan call and three beats (4 model calls); each date beat has one choice scored by option index, the scores never
+// reach the client before the date ends, and a date never ends on a big choice; the outcome follows the total of the
+// first-play picks; every outcome pays once (a replay pays nothing), its Starlight within the day's cap and its
+// affection in full (#2608), never counted toward the games' daily cap; a date is written once
 // per love interest: the same company again is refused, and a company with someone new writes a new playthrough whose
 // affection is split among its first-timers; a date taken with several has them in every scene, is scored for them
 // together and is remembered by each of them; a pulled date goes to its item's place with its item's scenes, and a 5★
 // date's scene before its last holds its key image; a Date Night evening saved before #2303 still plays, mends a
 // rupture on a good or great outcome when it was Make it right, and pays; a pulled date is never Make it right; a date
 // is its love interest's own memory (a `character-story` source, titled private) that another love interest's prompts
-// never see beyond the overview; P26 and the date's scenes see the state as its love interest may know it (M3's
-// ownView); starting twice plans once; and the keepsake paints only on request, once, through the image client.
+// never see beyond the overview; P26 and the date's scenes see the state as its love interest may know it
+// (ownView); starting twice plans once; and the keepsake paints only on request, once, through the image client.
 // #2128: a gift from the Shop is spent once, by the write that saves a new date (never by a resumed one, a refused one
 // or a failed plan), refused before anything is asked of the model when she has none (or for the aphrodisiac under
 // SFW Heat), given in the date's first scene as P26 plans it and each scene's own task says, never written on the
 // relationship ledger (where Home, Read Him and Read Me would read it), and pays its own affection once, uncapped; a
 // date without one keeps every prompt as it was.
+// #2933: a date she plans herself takes each love interest once a local week (from Monday), counted by the write that
+// saves it (a refused or failed plan takes nobody), pays as a won date does with its affection split among everyone
+// on it, goes where she picked (never "they choose"), and reaches P26 with her words in the three approved lines only
+// when she wrote some.
+// #2939: a won date or his invitation's, cancelled before the write that saves it, spends no gift, keeps no date and
+// leaves his invitation waiting; one cancelled while that write lands is returned (and his invitation accepted).
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
 import type { CapabilityLanguageModelMessage } from "@marinara-engine/shared";
 import { forgeKnowledgeBoundary } from "@forge-kit/story-memory-integration.mjs";
-import { forgeDayKey } from "@forge-kit/time-zone-server.mjs";
+import { forgeDayKey, forgeWeekKey } from "@forge-kit/time-zone-server.mjs";
 import type {
   ChapterNode,
   Grievance,
@@ -35,7 +42,10 @@ import {
   dateOutcome,
   type DatePlan,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/dates.ts";
-import { ACTIVITY_STARLIGHT_DAILY_CAP } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/economy.ts";
+import {
+  ACTIVITY_STARLIGHT_DAILY_CAP,
+  OUTSIDE_AFFECTION_DAILY_CAP,
+} from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/economy.ts";
 import type { GiftId } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/shop.ts";
 import type { Item } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/wish.ts";
 import type {
@@ -64,6 +74,10 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
 import { normalizeItem } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/wish.ts";
+import {
+  DatePlanReplySchema,
+  normalizeDatePlanReply,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/date-night.ts";
 import { registerClawRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/claw.ts";
 import { registerDateRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/dates.ts";
 import { registerStoryRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/story.ts";
@@ -100,6 +114,7 @@ import {
   storyWorld,
   withMireillesPrivateRows,
 } from "./fixtures/otome-forge-story.ts";
+import { AGE_WORDS, cgWriterCalls } from "./fixtures/otome-forge-fakes.ts";
 
 // #2066: a story prompt opens with the shared story context, then its own instructions: both are system messages.
 const system = (messages: CapabilityLanguageModelMessage[]) =>
@@ -192,7 +207,7 @@ function fakeImages() {
   };
   const client: ImageClient = {
     generatePortrait: paint,
-    // The keepsake is a scene of the two of them (2026-11-03), painted as a story CG is.
+    // The keepsake is a scene of the two of them, painted as a story CG is.
     generateBannerArt: (request) => paint(request as unknown as PortraitRequest),
     async styleProfile() {
       return { styleText: "", positiveTags: "", negativeTags: "" };
@@ -207,7 +222,7 @@ function fakeImages() {
     async personaAvatar() {
       return "";
     },
-    // Only an outfit's cut-out (the fake cutter's) loads, so a keepsake sends it (0.36.5).
+    // Only an outfit's cut-out (the fake cutter's) loads, so a keepsake sends it.
     async cardAvatarImage(path) {
       return path.endsWith(".cut.png") ? { mime: "image/png", base64: "iVBORw0KGgo=" } : null;
     },
@@ -296,7 +311,7 @@ async function dateWorld(
     }));
   }
   const art = fakeImages();
-  // A free cut-out as the Engine's sprite cleanup makes it: a keepsake sends each person's outfit cut out (0.36.5).
+  // A free cut-out as the Engine's sprite cleanup makes it: a keepsake sends each person's outfit cut out.
   const cutouts: CutoutClient = {
     cutOut: async (url) => ({ url: `${url}.cut.png`, id: `cut-${url}` }),
     deleteGalleryImage: async () => true,
@@ -604,6 +619,33 @@ test("a date is 4 model calls, pays once whatever the outcome, and keeps its ans
   assert.equal((await t.state()).timeline.filter((entry) => entry.kind === "first-date").length, 1);
 });
 
+test("a date keeps its Explicit narration cue on the server without a hand-off", async () => {
+  const t = await dateWorld("r-dateheat-aa0001", {
+    content: { ...defaultContent(), heat: "explicit" },
+    plan: () =>
+      datePlan({ beats: [{ guide: "They arrive." }, { guide: "They stay.", sex: true }, { guide: "Dawn." }] }),
+  });
+  const started = await startDate(t);
+  const chapter = (await t.store.readDoc(chapterId(t.runId, started.date.key), normalizeChapter))!;
+  assert.deepEqual(
+    chapter.nodes.map((node) => node.intimate),
+    [undefined, true, undefined],
+  );
+  assert.ok(chapter.nodes.every((node) => !node.sex));
+  assert.ok(!JSON.stringify(started).includes('"intimate"'));
+});
+
+test("a date respects a stricter custom copy of a built-in tag", () => {
+  const content = defaultContent();
+  content.limits.gore = "allow";
+  content.custom = [{ text: "Gore", level: "line" }];
+  const reply = DatePlanReplySchema.parse(datePlan({ tags: ["gore"] }));
+  const plan = () => normalizeDatePlanReply(reply, { world: { content }, liState: defaultLiState() });
+  assert.match(String(plan()), /the date reaches for a Line \(gore\)/);
+  content.custom[0]!.level = "veil";
+  assert.equal(typeof plan(), "object");
+});
+
 test("#2303: a date taken with several has them all in every scene, scores for them together, and pays its first-timers", async () => {
   // No level gate: whoever she has met may come, from affection level 1.
   const t = await dateWorld("r-dategrp-aaaaaa");
@@ -673,24 +715,39 @@ test("#2303: a date taken with several has them all in every scene, scores for t
   assert.deepEqual([replay.status, replay.body.code], [409, "conflict"]);
 });
 
-test("the day's caps limit what a date pays, never whether it is played and counted", async () => {
+test("#2608: past the games' daily cap a date still pays all its affection, split among its first-timers", async () => {
   const t = await dateWorld("r-mg5date-aa0002");
+  // The games have used today's affection with all three of them.
+  const games = Object.fromEntries([KAI, MIR, SOL].map((li) => [li, OUTSIDE_AFFECTION_DAILY_CAP]));
   await t.store.mutateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
     ...state,
     // 50 short of the day's activity Starlight: the date pays only that.
-    daily: { dayKey: forgeDayKey(Date.now()), starlight: ACTIVITY_STARLIGHT_DAILY_CAP - 50, affection: { [KAI]: 300 } },
+    daily: { dayKey: forgeDayKey(Date.now()), starlight: ACTIVITY_STARLIGHT_DAILY_CAP - 50, affection: games },
   }));
   const { date } = await startDate(t);
   await playDate(t, date.key, [2, 2, 2]);
   const done = await finish(t, date.key);
   assert.equal(done.body.outcome, "good");
   assert.equal(done.body.counted, true);
-  assert.deepEqual(done.body.grants, [{ source: "date", starlight: 50 }]);
+  assert.deepEqual(done.body.grants, [
+    { source: "date", starlight: 50 },
+    { source: "date", li: KAI, affection: 100 },
+  ]);
   assert.equal(done.body.date.state, "finished");
+  // Mireille and Sol, both new to it: half each, and no Starlight left today.
+  const group = await startDate(t, { ...START, cast: [MIR, SOL] });
+  await playDate(t, group.date.key, [1, 1, 1]);
+  assert.deepEqual((await finish(t, group.date.key)).body.grants, [
+    { source: "date", li: MIR, affection: 50 },
+    { source: "date", li: SOL, affection: 50 },
+  ]);
+  const state = await t.state();
+  assert.deepEqual([state.lis[KAI]!.points, state.lis[MIR]!.points, state.lis[SOL]!.points], [100, 50, 50]);
+  assert.deepEqual(state.daily.affection, games, "the dates leave the games' cap as it was");
 });
 
 test("a date is planned with the Story connection, even when the story has its own Planning connection", async () => {
-  // The maintainer's, 2026-11-05: dates, banner scenes and Character Stories are written with the Story connection.
+  // Dates, banner scenes and Character Stories are written with the Story connection.
   const t = await dateWorld("r-mg5date-story1");
   await t.store.mutateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
     ...world,
@@ -813,10 +870,12 @@ test("#2509: a date dresses her in the look picked for it, for the date only; he
   assert.doesNotMatch(second, /chose what to wear/, "only the first scene asks");
   assert.equal((await finish(t, "date-1")).status, 200);
   const keepsake = (await t.call("POST", "/runs/:run/art/keepsake/prompt", { key: "date-1" })).body.prompt as string;
-  assert.match(keepsake, /Kai: tall man, salt-white hair, grey eyes; HIS-LOOK: navy greatcoat, brass buttons/);
-  assert.match(keepsake, /HER-LOOK: amber silk dress/);
-  assert.doesNotMatch(keepsake, /dark keeper's coat/, "never his everyday coat over the date look");
-  // 0.36.5: each reference is the look they wear, so it dresses them too.
+  // #2719: the keepsake's prompt is written like a story CG's, from each look.
+  const looks = cgWriterCalls(t.calls).at(-1)!.user;
+  assert.match(looks, /^Kai: tall man, salt-white hair, grey eyes; HIS-LOOK: navy greatcoat, brass buttons$/m);
+  assert.match(looks, /^Ines: [^\n]*HER-LOOK: amber silk dress$/m);
+  assert.doesNotMatch(looks, /dark keeper's coat/, "never his everyday coat over the date look");
+  // Each reference is the look they wear, so it dresses them too.
   assert.match(keepsake, /face, hair, build and clothing, never/);
 });
 
@@ -932,8 +991,9 @@ test("#2303: an earlier Date Night double date is remembered by both who went on
   // Its keepsake brief was written for two, so the picture still draws its first love interest with her, as before.
   const keepsake = (await t.call("POST", "/runs/:run/art/keepsake/prompt", { key: "date-1" })).body.prompt as string;
   assert.match(keepsake, /two people, romantic date/);
-  assert.match(keepsake, /Kai: /);
-  assert.doesNotMatch(keepsake, /Mireille: /);
+  const people = cgWriterCalls(t.calls).at(-1)!.user;
+  assert.match(people, /^Kai: /m);
+  assert.doesNotMatch(people, /Mireille/);
 });
 
 test("a date is his own memory: a Character Story source for its love interest, in no one else's prompt", async () => {
@@ -945,9 +1005,9 @@ test("a date is his own memory: a Character Story source for its love interest, 
   const sources = await readStorySources(t.store, t.runId, await t.state(), "Ines");
   const source = sources.find((item) => item.id === date.key);
   assert.ok(source);
-  // GF's bond chapter (0.6.17): summarized and folded into the overview, recalled in detail only by its love interest.
+  // GF's bond chapter: summarized and folded into the overview, recalled in detail only by its love interest.
   assert.equal(source.kind, "character-story");
-  // Private, as M3 titles a love interest's own chapter: a scene with others in it knows nobody else was there.
+  // Private, as a love interest's own chapter is titled: a scene with others in it knows nobody else was there.
   assert.equal(
     source.title,
     'Kai\'s own date chapter "Jellyfish Hour" (private: only the people in its scenes know what happened in it)',
@@ -1090,22 +1150,28 @@ test("the keepsake paints only when asked, once the date is over, and never twic
 
   const prompt = await t.call("POST", "/runs/:run/art/keepsake/prompt", { key });
   assert.equal(prompt.status, 200);
-  assert.ok(prompt.body.prompt.includes(appearance), "the entire current Appearance reaches a keepsake too");
+  // #2719: the keepsake's prompt is written like a story CG's, from the plan's brief and each look.
+  const writer = cgWriterCalls(t.calls).at(-1)!.user;
+  assert.ok(writer.includes(appearance), "the entire current Appearance reaches a keepsake too");
+  assert.match(writer, /^>>> [^\n]*silhouette before the jellyfish tank/m);
+  assert.ok(writer.includes("Kai: tall man, salt-white hair"));
   assert.ok(prompt.body.prompt.includes("silhouette before the jellyfish tank"));
-  assert.ok(prompt.body.prompt.includes("Kai: tall man, salt-white hair"));
   assert.ok(prompt.body.prompt.includes("safe for work"));
   assert.ok(prompt.body.prompt.includes("adult man"));
   assert.ok(prompt.body.prompt.includes("adult person"), "the protagonist is drawn as an adult too");
-  assert.ok(prompt.body.negativePrompt.includes("underage"));
+  assert.ok(prompt.body.negativePrompt.includes("nudity, nsfw, sexual content"));
+  assert.doesNotMatch(prompt.body.negativePrompt, AGE_WORDS);
   assert.equal(prompt.body.negativePrompt.includes("extra people"), false);
   assert.equal(t.art.paid.length, 0);
 
   // A failed paint is saved as failed and waits for another tap.
+  const writes = cgWriterCalls(t.calls).length;
   t.art.control.fail = true;
   const failed = await paint();
   assert.equal(failed.body.paint.state, "failed");
   assert.equal(t.art.paid.length, 1);
-  assert.ok(t.art.paid[0]!.prompt.includes(appearance), "the actual image request keeps its tail as well as its start");
+  assert.equal(t.art.paid[0]!.prompt, prompt.body.prompt, "the paint sends the prompt the review showed");
+  assert.equal(cgWriterCalls(t.calls).length, writes, "written once for the review and the paint");
   // Both of them are drawn, from the pictures there are, each named: before, it sent two pictures of him and none of
   // her. This world's Kai has no card or portrait, so only her persona is sent, and only she is named.
   const units = (t.art.paid[0] as unknown as { units: Array<{ personaId?: string }> }).units;
@@ -1276,7 +1342,7 @@ test("a gift is spent once, given in the date's first scene, remembered, and pay
   const view = await t.call("GET", "/runs/:run/dates");
   assert.equal(view.body.dates[0].gift, "flowers");
 
-  // At the day's caps the date pays nothing more, and the gift still pays all of its own.
+  // At the day's caps the date pays no Starlight, and its affection (#2608) and the gift's in full.
   await t.store.mutateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
     ...state,
     daily: { dayKey: forgeDayKey(Date.now()), starlight: 400, affection: { [KAI]: 300 } },
@@ -1288,8 +1354,11 @@ test("a gift is spent once, given in the date's first scene, remembered, and pay
   await playDate(t, second.date.key, [2, 2, 2]);
   const capped = await finish(t, second.date.key);
   assert.equal(capped.body.counted, true);
-  assert.deepEqual(capped.body.grants, [{ source: "gift", li: KAI, affection: 40 }]);
-  assert.equal((await t.state()).lis[KAI]!.points, 180);
+  assert.deepEqual(capped.body.grants, [
+    { source: "date", li: KAI, affection: 100 },
+    { source: "gift", li: KAI, affection: 40 },
+  ]);
+  assert.equal((await t.state()).lis[KAI]!.points, 280);
 });
 
 test("a gift she does not have is refused before anything is asked of the model, and a failed plan spends nothing", async () => {
@@ -1374,37 +1443,48 @@ test("the aphrodisiac is refused under SFW Heat; under Fade or Explicit desire b
 
 // What a date's prompts sent before #2128 (staging 0.8.10, sha256 of the messages as JSON), for datePrompts() below
 // with no gift: a date without one is planned and written exactly as before.
-// 0.18.1: the canon writing rule now names an existing world's characters, so every date prompt's bytes moved.
-// 2026-11-10: betweenYou's slow burn holds back love, not attraction, and carries the affection level, so these moved.
-// 2026-11-11: a chapter's last scene hands an open decision to the player, and no scene assumes a choice never made.
-// 0.23.0: the affection line reads "of 20" (the bond ranks), so these moved again.
-// 0.26.0: the writing rules ask for plain prose and dialogue in each speaker's own register, so these moved.
-// 0.33.3: the writing rules add the maintainer's lines on narration, spoken dialogue and echoing, so these moved.
-// 0.36.3: the writing rules no longer ask for what the protagonist feels in their body, so these moved.
-// 0.36.4 (#2384): the writing rules drop the dialogue rule, and scenes ask for spoken lines in its place, so these moved.
-// 0.36.9: the writing rules ask not to fall into patterns, so every prompt that carries them moved.
-// 0.38.2: the writing rules, the spoken-line rule and the pacing line are reworded for plainer speech, narration and plot, so every prompt that carries them moved.
-// 2026-11-23: the story context names the central mystery, and the affection line asks for tension, then smaller intimate scenes past level 10, so these moved.
-// 2026-11-23 (dialogue): spoken lines run like real conversation, narration goes in whole sentences in order, the
-// protagonist may be silly or wrong, faces contradict words only now and then, and the built-in sentence patterns are
-// banned in narration only, so every prompt with them moved.
-// 2026-11-27 (#2513): whole sentences are narration's alone, speech is said on the spot, two stiff patterns are banned
-// everywhere and flourishes of speech join the tells, so every prompt with the writing rules or the spoken-line rule moved.
-// 2026-11-28 (#2521): the writing rules' voice line is the maintainer's paragraph on distinct, natural voices, and the
-// spoken-line rule loses the clause it covers, so every prompt with the writing rules or the spoken-line rule moved.
-// 2026-11-29 (0.49.4): the voice line is back to how people's lives make them speak, with a sentence on clever people,
-// and the spoken-line rule gets its clause back, so the same prompts moved again.
-// 0.50.0: the scene writer writes no cg brief (a key image's prompt is written from the scene), so its language line
+// The canon writing rule now names an existing world's characters, so every date prompt's bytes moved.
+// betweenYou's slow burn holds back love, not attraction, and carries the affection level, so these moved.
+// A chapter's last scene hands an open decision to the player, and no scene assumes a choice never made.
+// The affection line reads "of 20" (the bond ranks), so these moved again.
+// The writing rules ask for plain prose and dialogue in each speaker's own register, so these moved.
+// The writing rules add lines on narration, spoken dialogue and echoing, so these moved.
+// The writing rules no longer ask for what the protagonist feels in their body, so these moved.
+// #2384: the writing rules drop the dialogue rule, and scenes ask for spoken lines in its place, so these moved.
+// The writing rules ask not to fall into patterns, so every prompt that carries them moved.
+// The writing rules, the spoken-line rule and the pacing line are reworded for plainer speech, narration and plot, so
+// every prompt that carries them moved.
+// The story context names the central mystery, and the affection line asks for tension, then smaller intimate scenes past level 10, so these moved.
+// Spoken lines run like real conversation, narration goes in whole sentences in order, the protagonist may be silly or
+// wrong, faces contradict words only now and then, and the built-in sentence patterns are banned in narration only, so
+// every prompt with them moved.
+// #2513: whole sentences are narration's alone, speech is said on the spot, two stiff patterns are banned everywhere
+// and flourishes of speech join the tells, so every prompt with the writing rules or the spoken-line rule moved.
+// #2521: the writing rules' voice line is a paragraph on distinct, natural voices, and the spoken-line rule loses the
+// clause it covers, so every prompt with the writing rules or the spoken-line rule moved.
+// The voice line is back to how people's lives make them speak, with a sentence on clever people, and the spoken-line
+// rule gets its clause back, so the same prompts moved again.
+// The scene writer writes no cg brief (a key image's prompt is written from the scene), so its language line
 // asks for "tags in English" only, and every scene moved.
+// #2577: a love interest's bible holds no sample lines, so the plan's full bible lost its empty `samples` and the plan
+// moved by that alone.
+// #2629: the writing rules say an open grievance shows in how its holder treats the other, and the scenes' choice
+// effects ask for options that can hurt a love interest, so the plan and every scene moved.
+// #2720: the writing rules gain a line on people's motives, so the plan and every scene moved.
+// #2726: the affection line says it never caps a scene and the intimacy choice rule is reworded, so the plan and every
+// scene moved.
+// #2735: story prompts open with the writer's role and the content contract's school-role sentence allows a university
+// student, so the plan and every scene moved.
+// Chapter prose changes the three narrated scenes. The separate date plan stays byte-identical.
 const BEFORE_GIFTS: Record<string, string> = {
-  plan: "9501917e4af5b62c",
-  scene1: "a411ec8d7e5e20bb",
-  scene2: "4122bce62063cb42",
-  scene3: "efdd0f6e67669d62",
+  plan: "3c4dffc2d753d1a5",
+  scene1: "599a63e2253c62a9",
+  scene2: "7b0ec4bd28def1ca",
+  scene3: "a40009e8a5a9a0a2",
 };
 
-/** P26 and the three scenes of one date, from fixed documents, with or without a gift. */
-function datePrompts(gift?: GiftId) {
+/** P26 and the three scenes of one date, from fixed documents, with or without a gift (#2933: or what she planned). */
+function datePrompts(gift?: GiftId, planned?: string) {
   const world = normalizeWorld({
     title: "The Lantern Court",
     setting: "A harbour city lit by lanterns that must never go out.",
@@ -1436,7 +1516,17 @@ function datePrompts(gift?: GiftId) {
   const scene = (node: ChapterNode) =>
     beatMessages({ world, player, units, state, chapter, node, storySoFar: [], memory: "" });
   return {
-    plan: datePlanMessages({ world, player, unit: kai, state, place: "aquarium", makeItRight: null, memory: "", gift }),
+    plan: datePlanMessages({
+      world,
+      player,
+      unit: kai,
+      state,
+      place: "aquarium",
+      makeItRight: null,
+      memory: "",
+      gift,
+      ...(planned === undefined ? {} : { planned }),
+    }),
     scene1: scene(nodes[0]!),
     scene2: scene(nodes[1]!),
     scene3: scene(nodes[2]!),
@@ -1593,4 +1683,384 @@ test("his date invitation: refused for no such invitation, an answered one, or w
   }));
   const answered = await t.call("POST", "/runs/:run/dates/invited", { li: KAI, message: INVITED, herLook: "base" });
   assert.deepEqual([answered.status, answered.body.code], [409, "conflict"]);
+});
+
+// ── #2933: a date she plans herself, each love interest once a week ──
+
+const PLANNED = { cast: [KAI], place: "aquarium", herLook: "base" };
+const thisWeek = () => forgeWeekKey(Date.now());
+
+async function planOwnDate(t: DateWorld, body: Record<string, unknown> = PLANNED) {
+  const planned = await t.call("POST", "/runs/:run/dates/planned", body);
+  assert.equal(planned.status, 200, JSON.stringify(planned.body));
+  return planned.body;
+}
+
+const freeThisWeek = async (t: DateWorld) => (await t.call("GET", "/runs/:run/dates")).body.free as string[];
+
+/** Her record of this week's planned dates, moved back a week: what a new Monday finds. */
+async function nextMonday(t: DateWorld) {
+  const lastWeek = forgeWeekKey(Date.now() - 7 * 86_400_000);
+  await t.store.mutateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+    ...state,
+    plannedWeekly: { days: { [lastWeek]: state.plannedWeekly!.days[thisWeek()]! } },
+  }));
+}
+
+test("#2933: each love interest comes on one date she plans a week; the others stay free, and Monday frees them all", async () => {
+  const t = await dateWorld("r-plandate-aa0001");
+  assert.deepEqual(await freeThisWeek(t), [KAI, MIR, SOL]);
+  // Two taps at once plan one date: the second is refused inside the run's queue, before its model call.
+  const [one, two] = await Promise.all([
+    t.call("POST", "/runs/:run/dates/planned", PLANNED),
+    t.call("POST", "/runs/:run/dates/planned", PLANNED),
+  ]);
+  assert.deepEqual([one.status, two.status].sort(), [200, 409]);
+  assert.equal(t.calls.length, 1);
+  const first = (one.status === 200 ? one : two).body;
+  assert.deepEqual(
+    [first.date.key, first.date.planned, first.date.cast, first.date.state, first.resumed],
+    ["date-1", true, [KAI], "reading", false],
+  );
+  const chapter = (await t.store.readDoc(chapterId(t.runId, "date-1"), normalizeChapter))!;
+  assert.deepEqual(
+    [chapter.date!.planned, chapter.date!.place, chapter.date!.cast, chapter.date!.item, chapter.date!.newcomers],
+    [true, "aquarium", [KAI], undefined, undefined],
+  );
+  assert.equal(chapter.nodes.length, 3);
+  assert.deepEqual((await t.state()).plannedWeekly, { days: { [thisWeek()]: { attempts: 1, wrote: [KAI] } } });
+  // Only Kai is taken: Mireille and Sol are still free this week.
+  assert.deepEqual(await freeThisWeek(t), [MIR, SOL]);
+
+  // Kai again, alone or with someone free: refused before any model call, and nothing more is recorded.
+  for (const cast of [[KAI], [MIR, KAI]]) {
+    const again = await t.call("POST", "/runs/:run/dates/planned", { ...PLANNED, cast });
+    assert.deepEqual([again.status, again.body.code], [409, "conflict"], JSON.stringify(cast));
+  }
+  assert.equal(t.calls.length, 1);
+  assert.deepEqual((await t.state()).plannedWeekly, { days: { [thisWeek()]: { attempts: 1, wrote: [KAI] } } });
+
+  // Mireille and Sol together: then nobody is free until Monday.
+  const second = await planOwnDate(t, { ...PLANNED, cast: [MIR, SOL] });
+  assert.deepEqual([second.date.key, second.date.cast], ["date-2", [MIR, SOL]]);
+  assert.deepEqual(await freeThisWeek(t), []);
+  for (const li of [KAI, MIR, SOL]) {
+    const locked = await t.call("POST", "/runs/:run/dates/planned", { ...PLANNED, cast: [li] });
+    assert.deepEqual([locked.status, locked.body.code], [409, "conflict"]);
+  }
+  // A date won from Wish neither counts toward it nor takes the week.
+  await startDate(t, { ...START, cast: [KAI] });
+  assert.deepEqual((await t.state()).plannedWeekly!.days[thisWeek()], { attempts: 2, wrote: [KAI, MIR, SOL] });
+
+  // On a new Monday everyone is free again, though both dates are still open, and last week's record goes.
+  await nextMonday(t);
+  assert.deepEqual(await freeThisWeek(t), [KAI, MIR, SOL]);
+  await planOwnDate(t, { ...PLANNED, cast: [SOL] });
+  assert.deepEqual((await t.state()).plannedWeekly, { days: { [thisWeek()]: { attempts: 1, wrote: [SOL] } } });
+  assert.deepEqual(await freeThisWeek(t), [KAI, MIR]);
+});
+
+test("#2933: a planned date is refused before anything is planned, and a refused or failed plan takes nobody's week", async () => {
+  // A plan that never has the three scenes the date needs fails after its repair turn.
+  const t = await dateWorld("r-plandate-aa0002", { plan: () => datePlan({ beats: [{ guide: "Only one scene." }] }) });
+  for (const [body, status] of [
+    [{ ...PLANNED, cast: [] }, 400],
+    [{ ...PLANNED, cast: [KAI, KAI] }, 400],
+    [{ ...PLANNED, cast: ["li-nobody-zz99"] }, 404],
+    // She always picks the place: never "they choose", nor a won date's.
+    [{ ...PLANNED, place: "partner-choice" }, 400],
+    [{ ...PLANNED, place: "pulled" }, 400],
+    [{ ...PLANNED, place: "story" }, 400],
+    [{ ...PLANNED, place: "story", storyPlace: "nowhere" }, 400],
+    [{ ...PLANNED, plan: "x".repeat(301) }, 400],
+    [{ ...PLANNED, herLook: "gown" }, 404],
+    // A gift she has none of.
+    [{ ...PLANNED, gift: "flowers" }, 409],
+  ] as const) {
+    const refused = await t.call("POST", "/runs/:run/dates/planned", body);
+    assert.equal(refused.status, status, JSON.stringify([body, refused.body]));
+  }
+  assert.equal(t.calls.length, 0, "no model call for a refused plan");
+
+  const failed = await t.call("POST", "/runs/:run/dates/planned", PLANNED);
+  assert.equal(failed.status, 502, JSON.stringify(failed.body));
+  assert.ok(t.calls.length > 0);
+  assert.equal(t.fake.rows.has(`${t.runId}:chapter:date-1`), false);
+  assert.equal((await t.state()).plannedWeekly, undefined, "a failed plan takes nobody's week");
+  assert.deepEqual(await freeThisWeek(t), [KAI, MIR, SOL]);
+
+  // He holds a grievance with her (#2156): his dates wait, refused as locked before anything is planned.
+  const calls = t.calls.length;
+  await t.store.mutateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+    ...state,
+    lis: {
+      ...state.lis,
+      [KAI]: {
+        ...state.lis[KAI]!,
+        grievances: [
+          { id: "g-y", li: KAI, by: "li", text: "She lied.", severity: "rupture", opened: "main-1/1", status: "open" },
+        ],
+        rupture: { grievanceId: "g-y", since: "2026-11-20T08:00:00.000Z", space: 0 },
+      },
+    },
+  }));
+  const held = await t.call("POST", "/runs/:run/dates/planned", { ...PLANNED, cast: [MIR, KAI] });
+  assert.deepEqual([held.status, held.body.code], [409, "locked"]);
+  assert.equal(t.calls.length, calls);
+  assert.equal((await t.state()).plannedWeekly, undefined);
+});
+
+test("#2933: a planned date pays as a won date: Starlight within the day's cap, uncapped affection for everyone on it, once", async () => {
+  const t = await dateWorld("r-plandate-aa0003");
+  await giveGifts(t, { flowers: 1 });
+  // The games have used today's affection with Kai and Mireille, and today's Starlight but 50.
+  const games = Object.fromEntries([KAI, MIR].map((li) => [li, OUTSIDE_AFFECTION_DAILY_CAP]));
+  await t.store.mutateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+    ...state,
+    daily: { dayKey: forgeDayKey(Date.now()), starlight: ACTIVITY_STARLIGHT_DAILY_CAP - 50, affection: games },
+  }));
+  const planned = await planOwnDate(t, { ...PLANNED, cast: [KAI, MIR], gift: "flowers" });
+  // The gift is spent by the same write that saves the date and takes the week.
+  assert.deepEqual((await t.state()).owned.gifts, {});
+  assert.equal((await finish(t, planned.date.key)).status, 409, "not before its last scene is read");
+  await playDate(t, planned.date.key, [1, 1, 1]);
+  const done = await finish(t, planned.date.key);
+  assert.equal(done.status, 200, JSON.stringify(done.body));
+  assert.deepEqual(done.body.grants, [
+    { source: "date", starlight: 50 },
+    { source: "date", li: KAI, affection: 50 },
+    { source: "date", li: MIR, affection: 50 },
+    { source: "gift", li: KAI, affection: 20 },
+    { source: "gift", li: MIR, affection: 20 },
+  ]);
+  let state = await t.state();
+  assert.deepEqual([state.lis[KAI]!.points, state.lis[MIR]!.points], [70, 70]);
+  assert.deepEqual(state.daily.affection, games, "the date leaves the games' cap as it was");
+  assert.deepEqual(
+    state.timeline.filter((entry) => entry.kind === "first-date").map((entry) => entry.li),
+    [KAI, MIR],
+  );
+  // A replay answers the same outcome and pays nothing more.
+  const replay = await finish(t, planned.date.key);
+  assert.deepEqual([replay.body.counted, replay.body.grants, replay.body.outcome], [false, [], done.body.outcome]);
+  assert.deepEqual([(await t.state()).lis[KAI]!.points, (await t.state()).wallet], [70, state.wallet]);
+  const view = (await t.call("GET", "/runs/:run/dates")).body;
+  assert.deepEqual(
+    [view.dates[0].key, view.dates[0].planned, view.dates[0].cast, view.open],
+    [planned.date.key, true, [KAI, MIR], []],
+  );
+
+  // Next week, with Kai again: he is paid his share though he has been on a date before; only Sol's is a first date.
+  await nextMonday(t);
+  const next = await planOwnDate(t, { ...PLANNED, cast: [KAI, SOL] });
+  await playDate(t, next.date.key, [2, 2, 2]);
+  const second = await finish(t, next.date.key);
+  assert.deepEqual(second.body.grants, [
+    { source: "date", li: KAI, affection: 50 },
+    { source: "date", li: SOL, affection: 50 },
+  ]);
+  state = await t.state();
+  assert.deepEqual([state.lis[KAI]!.points, state.lis[SOL]!.points], [120, 50]);
+  assert.deepEqual(
+    state.timeline.filter((entry) => entry.kind === "first-date").map((entry) => entry.li),
+    [KAI, MIR, SOL],
+  );
+});
+
+test("#2933: what she plans reaches P26 in the three approved lines; with none the prompt is as before, and she picks the place", async () => {
+  const without = datePrompts();
+  // Nothing written (or only spaces): byte for byte the prompt of a date at that place with that cast and gift.
+  assert.deepEqual(datePrompts(undefined, "").plan, without.plan);
+  assert.deepEqual(datePrompts(undefined, "  ").plan, without.plan);
+  assert.deepEqual(datePrompts("flowers", "").plan, datePrompts("flowers").plan);
+  const words = "Take him to the lantern festival and teach him to fold a paper boat.";
+  const planned = datePrompts(undefined, `  ${words}  `).plan;
+  const lines = [
+    "WHAT THE PROTAGONIST PLANNED (the player's own words)",
+    JSON.stringify(words),
+    "Ines planned this date for Kai and chose what they do; the date keeps to it.",
+  ].join("\n");
+  assert.equal(planned[0]!.content, without.plan[0]!.content, "the instructions are unchanged");
+  assert.ok(planned[1]!.content.includes(`\n\n${lines}\n\nPlan the date with Kai`));
+  assert.equal(planned[1]!.content.replace(`\n\n${lines}`, ""), without.plan[1]!.content, "nothing else changes");
+
+  // Through the route: with several, the line names them all; the place is hers, never his choice.
+  const t = await dateWorld("r-plandate-aa0004");
+  const lighthouse = { name: "The Old Lighthouse", tags: "lighthouse, night sea, lamp room" };
+  await t.store.mutateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    places: { ...world.places, [placeKey(lighthouse.name)]: lighthouse },
+  }));
+  const group = await planOwnDate(t, {
+    ...PLANNED,
+    cast: [KAI, MIR],
+    place: "story",
+    storyPlace: placeKey(lighthouse.name),
+    plan: `  ${words}  `,
+  });
+  const plan = t.calls.find((call) => isDatePlanner(call.messages))!.messages;
+  const task = plan.at(-1)!.content;
+  assert.ok(
+    task.includes(
+      `\n\nWHAT THE PROTAGONIST PLANNED (the player's own words)\n${JSON.stringify(words)}\nInes planned this date for Kai and Mireille and chose what they do; the date keeps to it.\n\n`,
+    ),
+  );
+  assert.ok(
+    task.includes(
+      '"The Old Lighthouse", a place in this world (lighthouse, night sea, lamp room). The date goes there: keep that name for it.',
+    ),
+  );
+  assert.equal(
+    /chooses where to take them|won from Wish/.test(plan.map((message) => message.content).join("\n")),
+    false,
+  );
+  // The date keeps the painted place's own name, whatever the plan called it.
+  assert.equal(group.date.placeName, "The Old Lighthouse");
+
+  // With the box left empty, P26 has no such lines, and a Date Night place goes in as its spirit.
+  const calls = t.calls.length;
+  await planOwnDate(t, { ...PLANNED, cast: [SOL] });
+  const alone = t.calls
+    .slice(calls)
+    .find((call) => isDatePlanner(call.messages))!
+    .messages.at(-1)!.content;
+  assert.equal(alone.includes("WHAT THE PROTAGONIST PLANNED"), false);
+  assert.ok(alone.includes("a night aquarium after closing: blue light through the tanks"));
+  assert.equal(alone.includes("chooses where to take them"), false);
+});
+
+test("#2933: a plan begun last week and saved this week takes them for this week, and is refused for someone taken in it", async () => {
+  // P26 answers in the week after the plan began, as a plan begun late on a Sunday is saved after midnight.
+  const now = Date.now;
+  const aWeekAgo = () => now() - 7 * 86_400_000;
+  const t = await dateWorld("r-plandate-aa0005", {
+    plan: () => {
+      Date.now = now;
+      return datePlan();
+    },
+  });
+  try {
+    Date.now = aWeekAgo;
+    await planOwnDate(t);
+    assert.deepEqual((await t.state()).plannedWeekly, { days: { [thisWeek()]: { attempts: 1, wrote: [KAI] } } });
+    assert.deepEqual(await freeThisWeek(t), [MIR, SOL]);
+    // Begun last week again, when Kai was free: the week it is saved in already has him, so its save refuses him.
+    Date.now = aWeekAgo;
+    const again = await t.call("POST", "/runs/:run/dates/planned", PLANNED);
+    assert.deepEqual([again.status, again.body.code], [409, "conflict"], JSON.stringify(again.body));
+    assert.equal(t.fake.rows.has(chapterId(t.runId, "date-2")), false);
+    assert.deepEqual((await t.state()).plannedWeekly, { days: { [thisWeek()]: { attempts: 1, wrote: [KAI] } } });
+  } finally {
+    Date.now = now;
+  }
+});
+
+test("#2933: a planned date closed before its save takes nobody's week nor its gift; one closed as it saves is kept", async () => {
+  const t = await dateWorld("r-plandate-aa0006");
+  await giveGifts(t, { flowers: 1 });
+  const { create, update } = t.fake.documents;
+  try {
+    // She closes the plan while its chapter is written, before the write that takes the week and the gift.
+    t.fake.documents.create = async (input) => {
+      if (input.id === chapterId(t.runId, "date-1")) t.deps.cancellation!.cancel(t.runId);
+      return create(input);
+    };
+    const closed = await t.call("POST", "/runs/:run/dates/planned", { ...PLANNED, gift: "flowers" });
+    await t.settle();
+    assert.deepEqual([closed.status, closed.body.code], [409, "conflict"], JSON.stringify(closed.body));
+    assert.equal(t.fake.rows.has(chapterId(t.runId, "date-1")), false);
+    let state = await t.state();
+    assert.deepEqual(
+      [state.plannedWeekly, state.owned.gifts, state.chapters["date-1"]],
+      [undefined, { flowers: 1 }, undefined],
+    );
+    assert.deepEqual(await freeThisWeek(t), [KAI, MIR, SOL]);
+    t.fake.documents.create = create;
+
+    // She closes it while the write that saves it is landing: the date is kept, so she gets it, not a refusal.
+    t.fake.documents.update = async (input) => {
+      if (input.id === stateId(t.runId) && (input.data as RunState).plannedWeekly) {
+        t.deps.cancellation!.cancel(t.runId);
+      }
+      return update(input);
+    };
+    const kept = await t.call("POST", "/runs/:run/dates/planned", { ...PLANNED, gift: "flowers" });
+    await t.settle();
+    assert.equal(kept.status, 200, JSON.stringify(kept.body));
+    assert.deepEqual([kept.body.date.key, kept.body.date.planned], ["date-1", true]);
+    state = await t.state();
+    assert.deepEqual(
+      [state.plannedWeekly, state.owned.gifts, !!state.chapters["date-1"]],
+      [{ days: { [thisWeek()]: { attempts: 1, wrote: [KAI] } } }, {}, true],
+    );
+    assert.deepEqual(await freeThisWeek(t), [MIR, SOL]);
+  } finally {
+    Object.assign(t.fake.documents, { create, update });
+  }
+});
+
+// ── #2939: a won date or his invitation closed while it is planned ──
+
+/**
+ * Runs `plan` with Cancel pressed while date-1's chapter is written (`chapter`: before the write that saves the date)
+ * or while that write lands (`save`), then lets the plan stop.
+ */
+async function cancelledWhile<T>(t: DateWorld, when: "chapter" | "save", plan: () => Promise<T>): Promise<T> {
+  const { create, update } = t.fake.documents;
+  const cancel = () => t.deps.cancellation!.cancel(t.runId);
+  if (when === "chapter") {
+    t.fake.documents.create = async (input) => {
+      if (input.id === chapterId(t.runId, "date-1")) cancel();
+      return create(input);
+    };
+  } else {
+    t.fake.documents.update = async (input) => {
+      if (input.id === stateId(t.runId) && (input.data as RunState).chapters["date-1"]) cancel();
+      return update(input);
+    };
+  }
+  try {
+    const answer = await plan();
+    await t.settle();
+    return answer;
+  } finally {
+    Object.assign(t.fake.documents, { create, update });
+  }
+}
+
+test("#2939: a won date cancelled before its save spends no gift and keeps nothing; one cancelled as it saves is returned", async () => {
+  const t = await dateWorld("r-wondate-aa0001");
+  await giveGifts(t, { flowers: 1 });
+  const cancelled = await cancelledWhile(t, "chapter", () => t.call("POST", "/runs/:run/dates/pulled", GIFTED));
+  assert.deepEqual([cancelled.status, cancelled.body.code], [409, "conflict"], JSON.stringify(cancelled.body));
+  assert.equal(t.fake.rows.has(chapterId(t.runId, "date-1")), false);
+  let state = await t.state();
+  assert.deepEqual([state.owned.gifts, state.chapters["date-1"]], [{ flowers: 1 }, undefined]);
+
+  // The write that saves it was landing: the date is kept, so she gets it, not a refusal.
+  const kept = await cancelledWhile(t, "save", () => t.call("POST", "/runs/:run/dates/pulled", GIFTED));
+  assert.equal(kept.status, 200, JSON.stringify(kept.body));
+  assert.deepEqual([kept.body.date.key, kept.body.resumed], ["date-1", false]);
+  state = await t.state();
+  assert.deepEqual([state.owned.gifts, !!state.chapters["date-1"]], [{}, true]);
+});
+
+test("#2939: his invitation cancelled before its date is saved still waits and spends no gift; one cancelled as it saves is accepted", async () => {
+  const t = await dateWorld("r-invdate-aa0003");
+  await inviteFromKai(t);
+  await giveGifts(t, { flowers: 1 });
+  const body = { li: KAI, message: INVITED, herLook: "base", gift: "flowers" };
+  const cancelled = await cancelledWhile(t, "chapter", () => t.call("POST", "/runs/:run/dates/invited", body));
+  assert.deepEqual([cancelled.status, cancelled.body.code], [409, "conflict"], JSON.stringify(cancelled.body));
+  assert.equal(t.fake.rows.has(chapterId(t.runId, "date-1")), false);
+  let state = await t.state();
+  assert.deepEqual([state.owned.gifts, state.chapters["date-1"]], [{ flowers: 1 }, undefined]);
+  assert.deepEqual((await thread(t))!.messages.at(-1)!.invite, { status: "pending", kind: "date" });
+
+  const kept = await cancelledWhile(t, "save", () => t.call("POST", "/runs/:run/dates/invited", body));
+  assert.equal(kept.status, 200, JSON.stringify(kept.body));
+  assert.deepEqual([kept.body.date.key, kept.body.resumed], ["date-1", false]);
+  state = await t.state();
+  assert.deepEqual([state.owned.gifts, !!state.chapters["date-1"]], [{}, true]);
+  assert.deepEqual((await thread(t))!.messages.at(-1)!.invite, { status: "accepted", kind: "date", scene: "date-1" });
 });

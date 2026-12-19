@@ -1,4 +1,4 @@
-// Otome Forge's arcs (M2b): the stage table is pinned; a route chapter opens at its affection level and never during a
+// Otome Hearth's arcs: the stage table is pinned; a route chapter opens at its affection level and never during a
 // rupture; its plan keeps the shape (4–6 nodes, him in each, the gate last, a stage-4 gate reveals his secret, a
 // stage-5 chapter holds a confrontation and its gate a big choice); the stage moves only when the gate is first read
 // to its end, once, with its timeline entry and the route chapter's grants; a rupture locks route chapters until a
@@ -298,7 +298,7 @@ test("a route chapter opens at its level, plans once, and only its gate moves th
     [{ li: KAI, kind: "stage-2", ref: key }],
   );
   assert.equal(state.wallet.starlight, 2000 + 4 * 30 + 300, "four beats and the route chapter's 300");
-  // No confrontation in this route chapter: its Lead earns the tie (the maintainer's, 2026-11-13; it was 150).
+  // No confrontation in this route chapter: its Lead earns the tie (it was 150).
   assert.equal(state.lis[KAI]!.points, POINTS_FOR_LEVEL(3) + 100, "the route chapter's 100 affection");
   assert.equal(state.lis[MIR]!.points, 0, "no Foil is paid");
   const after = await t.call("GET", "/runs/:run/story");
@@ -644,7 +644,7 @@ test("a repair plan keeps its shape; a rupture that moves on is offered its own 
     await t.call("POST", beatPath, {}, { key, i: String(i) });
     await t.call("POST", `${beatPath}/read`, { segment: 99 }, { key, i: String(i) });
   }
-  // 0.20.2: the repair plan opens with the story context its scenes cache, marked, so the first scene reads it.
+  // The repair plan opens with the story context its scenes cache, marked, so the first scene reads it.
   const scene = t.calls.find((call) => /Narrate node 1 of/u.test(call.messages.at(-1)!.content))!;
   const plan = calls(t, "repair planner").at(-1)!;
   assert.equal(plan.messages[0]!.content, scene.messages[0]!.content, "the plan's story context is the scenes'");

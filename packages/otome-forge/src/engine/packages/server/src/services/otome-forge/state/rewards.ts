@@ -1,11 +1,10 @@
-// ──────────────────────────────────────────────
-// Otome Forge: Starlight and affection grants (plan §1.11, M2a "Rewards")
-// ──────────────────────────────────────────────
+// Otome Hearth: Starlight and affection grants
 // grant() is the one place Starlight and affection are added, but for a side-with pick's gain (#2046), which lands with
 // its pick (S/state/relationship.ts), and a repair's clearing (#2156, payClearing below). Story earnings (a beat, a chapter, and the chapter's Lead and Foil) are never
-// capped. Activity earnings are capped per local day: Starlight at 400 in all, affection at 150 per
-// love interest. The day is forgeDayKey(Date.now()) in the request's time zone (every route runs inside
-// forgeTimeZoneRoutes), so it ends at the player's own midnight. Choice losses are separate from earnings and never
+// capped. Activity earnings are capped per local day: Starlight at 300 in all, affection at 150 per
+// love interest. #2608: the affection a date pays a love interest is never capped and never counts toward that 150;
+// its Starlight is capped, and a hangout's friendship keeps the cap. The day is forgeDayKey(Date.now()) in the
+// request's time zone (every route runs inside forgeTimeZoneRoutes), so it ends at the player's own midnight. Choice losses are separate from earnings and never
 // refund those caps; the affection level already reached is their floor. #2156: while his grievance with her stands
 // (SH/dates.ts heldAgainst) he earns no affection from anything; Starlight is paid as ever.
 //
@@ -70,8 +69,9 @@ const whole = (value: number | undefined) =>
   value !== undefined && Number.isFinite(value) ? Math.max(0, Math.trunc(value)) : 0;
 
 /**
- * Adds Starlight to the wallet and affection points to `li`, within the day's caps for an activity. `dayKey` defaults
- * to today in the request's time zone. This earning-only path ignores negative amounts.
+ * Adds Starlight to the wallet and affection points to `li`, within the day's caps for an activity (a date's affection
+ * for a love interest has none, #2608). `dayKey` defaults to today in the request's time zone. This earning-only path
+ * ignores negative amounts.
  */
 export function grant(
   state: RunState,
@@ -84,6 +84,9 @@ export function grant(
   // #2458: one of her friends earns as a love interest does, within the same daily cap, kept in `state.friends`.
   const friend = !li && request.li && state.friends[request.li] ? request.li : null;
   const who = li ?? friend;
+  // #2608: a date always pays a love interest's affection, whatever the games have earned today. A
+  // hangout pays her friends through the same source and keeps the cap, the only limit on what hangouts pay.
+  const uncapped = story || (!!li && request.source === "date");
   const starlight = story
     ? whole(request.starlight)
     : Math.min(whole(request.starlight), Math.max(0, ACTIVITY_STARLIGHT_DAILY_CAP - daily.starlight));
@@ -91,7 +94,7 @@ export function grant(
   const affection =
     !who || (li && heldAgainst(state.lis[li])) || (friend && friendHeld(state.friends[friend]))
       ? 0
-      : story
+      : uncapped
         ? whole(request.affection)
         : Math.min(whole(request.affection), Math.max(0, OUTSIDE_AFFECTION_DAILY_CAP - earned));
   if (!starlight && !affection) return { state, granted: { starlight: 0, affection: 0 } };
@@ -115,7 +118,8 @@ export function grant(
         : {
             dayKey,
             starlight: daily.starlight + starlight,
-            affection: who && affection ? { ...daily.affection, [who]: earned + affection } : daily.affection,
+            affection:
+              who && affection && !uncapped ? { ...daily.affection, [who]: earned + affection } : daily.affection,
           },
     },
     granted: { starlight, affection },
@@ -139,7 +143,7 @@ export interface ReadOutcome {
 /**
  * Completion pay per chapter kind. A repair chapter pays a main one's Starlight (proposal: the plan names no number for
  * it), and the repair of a grievance he holds its clearing in place of the Lead's affection (#2156, payClearing). A
- * Character Story (M4) pays only for its beats, and a date (M5) pays as an activity from its own route, so neither is
+ * Character Story pays only for its beats, and a date pays as an activity from its own route, so neither is
  * here.
  */
 const COMPLETION: Partial<Record<ChapterKind, { source: RewardSource; starlight: number }>> = {
@@ -157,14 +161,17 @@ const LEAD_BY_ENDING: Readonly<Record<ClimaxEnding, number>> = {
   shut: LEAD_AFFECTION.lost,
 };
 
-/** A date's beats are part of the date, which is paid as a capped activity. The prologue pays its beat, and no affection. */
+/** A date's beats are part of the date, which is paid as an activity. The prologue pays its beat, and no affection. */
 const PAYS_BEATS: ReadonlySet<ChapterKind> = new Set<ChapterKind>(["prologue", "main", "route", "repair", "story"]);
 
-/** The newest main chapter number the state has finished, or 0 (a conflict planted outside a main chapter). */
-function latestMain(state: RunState): number {
+/**
+ * The newest main chapter number the state has finished, or 0 (a conflict planted outside a main chapter); #2673 with
+ * `by`, the newest finished by then (a promise's chapter, S/memory/memory.ts, whose summary may run later).
+ */
+export function latestMain(state: Pick<RunState, "chapters">, by?: string): number {
   let latest = 0;
   for (const [key, progress] of Object.entries(state.chapters)) {
-    const number = progress.completed ? mainChapterNumber(key) : null;
+    const number = progress.completed && (!by || progress.completed <= by) ? mainChapterNumber(key) : null;
     if (number && number > latest) latest = number;
   }
   return latest;
@@ -191,6 +198,7 @@ function saveLedger(state: RunState, chapter: ReadChapter): RunState {
     ...state,
     lis,
     ledgers: {
+      ...state.ledgers,
       relationship: keepNewest([...state.ledgers.relationship, ...lines(ledger.relationship)], STATE_LIMITS.ledger),
       conflicts: keepNewest(conflicts, STATE_LIMITS.ledger),
       offscreen: keepNewest([...state.ledgers.offscreen, ...lines(ledger.offscreen)], STATE_LIMITS.ledger),
@@ -324,7 +332,8 @@ export function readBeatToEnd(
     } else if (friendly.kind === "clear-air" && id && friend?.asked) {
       next = { ...next, friends: { ...next.friends, [id]: { ...friend, asked: null } } };
     } else if (friendly.kind === "hangout") {
-      // A hangout pays as a date does, within the day's caps: Starlight once, affection split among those who came.
+      // A hangout pays a date's Starlight and affection within the day's caps: Starlight once, affection split among
+      // those who came (its friendship stays capped where a date's affection is not, #2608).
       pay("chapter", { source: "date", starlight: STARLIGHT_EARNINGS.date });
       const shares = splitEvenly(AFFECTION_EARNINGS.date, friendly.friends.length);
       friendly.friends.forEach((friendId, index) =>

@@ -1,5 +1,46 @@
 # Quartermaster changelog
 
+## 0.3.0 — 2026-12-18 [quiet]
+- With "replace persona's real avatar on equip" on, Marinara now saves the copy of the outfit
+  portrait that becomes the persona's avatar, and removes it again. Quartermaster no longer writes into
+  Marinara's avatars folder itself, and the setting works as before.
+- A chat's copy from before this update stays in data/avatars/npc, because Marinara removes only
+  the copies it saved for Quartermaster.
+- Needs a Marinara release after 2.5.3 (Capability API 1.867). Older versions of Marinara keep
+  the Quartermaster they have.
+
+## 0.2.0 — 2026-12-17
+- Item images and outfit portraits move to Quartermaster's own folder in Marinara's data folder,
+  `data/package-data/quartermaster`. The first start after the update copies them there from
+  `data/gallery/quartermaster`, checks every copy, and leaves the old folder as it was.
+- If that copy fails, 0.2.0 doesn't start and the old folder stays as it was. Marinara then goes
+  back to the Quartermaster you had, or shows the reason in **Agent Organizer**. If the reason
+  names a file, rename or move that file before you try again.
+- Image packs now go in `data/package-data/quartermaster/items`. Quartermaster no longer reads
+  `data/gallery/quartermaster`, which stays as it was.
+- Needs a Marinara release after 2.5.3. Older versions of Marinara keep Quartermaster 0.1.38.
+
+## 0.1.38 — 2026-12-16
+- On Marinara 2.5.1 and later, Quartermaster's dialogs open in Marinara's own dialog: the item and
+  outfit editors, Save Current Outfit, Add Item, Build Wardrobe, the image dialog and the Pending
+  Item Changes popup. Escape closes only the dialog on top. On a phone they open as a sheet on
+  Marinara 2.5.3 and later, and as a panel in the middle of the screen on 2.5.1 and 2.5.2.
+- Older versions of Marinara keep Quartermaster's own dialogs.
+
+## 0.1.37 — 2026-12-16
+- On Marinara 2.5.3 and later, Quartermaster's dropdowns and checkboxes are Marinara's own. A
+  dropdown opens Marinara's picker, which is a sheet on a phone.
+- On Marinara 2.5.1 and later, Delete, removing an outfit portrait, Import… and Restore Inventory
+  ask in Marinara's confirm dialog.
+- Older versions of Marinara keep the browser's controls.
+
+## 0.1.36 — 2026-12-15
+- No changes you'll notice: the server makes ids with the web-standard crypto API instead of
+  Node's, and two code comments were corrected.
+
+## 0.1.35 — 2026-12-15
+- No changes you'll notice: code comments were tidied and unused code was removed.
+
 ## 0.1.34 — 2026-11-17
 - Item and outfit pictures paint when Marinara was installed with its Android app. The Engine
   there refused Quartermaster's requests with "401: Android local authentication required"; they

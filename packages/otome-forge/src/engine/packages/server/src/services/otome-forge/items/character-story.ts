@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
-// Otome Forge: an item's own chapter `story-<itemId>` (plan M4 "First open"): a Memory's Character Story, a Moment, or
+// Otome Hearth: an item's own chapter `story-<itemId>`: a Memory's Character Story, a Moment, or
 // a look's first-wear beat
-// ──────────────────────────────────────────────
 // Written on the item's first open (S/items/open.ts), against the canon of that day, and then read like any chapter:
-// the M2a beat engine writes each node with P6 and its Character Story framing (P22; P23 for a single node), the
+// the beat engine writes each node with P6 and its Character Story framing (P22; P23 for a single node), the
 // reader plays it, and each beat read to its end pays its Starlight (S/state/rewards.ts: a story chapter pays only for
 // its beats). It has no gate and moves no stage.
 // - memory5: P21 plans 3–5 nodes and the voiced line the Memory's card plays (one structured call).
@@ -11,6 +9,9 @@
 // - his-look5: one node, the first time he wears the look, with no planning call.
 // - her-look5: the same for the protagonist's 5★ look, with the love interest whose look it is a couple set with (the
 //   item's `li`, the wearer of the his-look5 it names), who sees it first.
+// - #2583, a costume bought in the Shop (S/items/costume.ts): a his-look5 or a her-look5 as above, written on the
+//   purchase once its look is; the protagonist's own is seen first by the love interest picked for it (its `li`), and
+//   is no couple set.
 // - #2128, a figurine bought in the Shop: one node, `story-figurine-<li>` (SH/shop.ts figurineSceneKey), written on
 //   the purchase with no planning call and no banner item behind it: the love interest finds out about the figurine.
 // - #2153, a birthday celebrated from Remind Me: one node, `story-birthday-<li>-<year>` (SH/birthdays.ts), built the
@@ -22,6 +23,12 @@
 // own prompts and scenes he is in (S/story/canon.ts), like a route chapter. Writing it is idempotent: planning runs
 // in the run's foreground queue, which reads the chapter again first, so two opens plan once, and the item's `story`
 // (and `voicedLine`, which the chapter keeps) are filled from the chapter that was saved, by any later open too.
+// #2615: P21 chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts), by the item's title
+// and premise, him, and how the previous chapter ended, among those every scene of it may know (shared, or his own),
+// and saves them (`recalled`) for its scenes. A Moment or a first-wear scene, written with no planning call, chooses
+// them in its first scene (S/story/beats.ts); a figurine, birthday, clear-the-air or home scene chooses none. #2676:
+// once P21 names its places, one the story has been to chooses them again, and that
+// list is saved when it differs (S/story/canon.ts recallAtPlaces).
 import type {
   Chapter,
   ChapterNode,
@@ -30,6 +37,7 @@ import type {
   Unit,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { birthdaySceneKey } from "../../../../../client/src/features/otome-forge/shared/birthdays.js";
+import { sexHandoff } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import { clearAirSceneKey } from "../../../../../client/src/features/otome-forge/shared/dates.js";
 import { homeSceneKey, type HearthMood } from "../../../../../client/src/features/otome-forge/shared/hearth.js";
 import {
@@ -41,12 +49,12 @@ import { NOTICED_WORDS_MAX } from "../../../../../client/src/features/otome-forg
 import type { Item } from "../../../../../client/src/features/otome-forge/shared/wish.js";
 import { updateIfChanged } from "../art/paint.js";
 import { generateJson, readOrGenerate } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { notFound } from "../http.js";
 import { chapterId, itemId, itemStoryKey, runDocTarget } from "../ids.js";
 import { readRun } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
 import { normalizeItem } from "../schemas/wish.js";
-import { recallText } from "../story/canon.js";
+import { recallAtPlaces, recallText, type RecallTextOptions } from "../story/canon.js";
 import { clean, planLedger, planNodes, planTags, type ChapterDeps, type PlannedChapter } from "../story/chapters.js";
 import { clearAirText, storyPlanMessages } from "../prompts.js";
 import {
@@ -61,24 +69,25 @@ import {
 /** The item kinds whose first open writes a chapter. */
 export const STORY_KINDS: ReadonlySet<Item["kind"]> = new Set(["memory5", "moment4", "his-look5", "her-look5"]);
 
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
-
 export interface StoryPlanContext {
   units: ReadonlyArray<Pick<Unit, "id" | "name">>;
   state: RunState;
   world: Parameters<typeof planTags>[1];
   li: LiId;
   key: string;
+  /** #2728: whether the player selected a separate writer for these scenes at plan time (sexHandoff). */
+  sex?: boolean;
 }
 
 /**
  * A side story's nodes and tags (a Memory's Character Story, or an extra story: S/items/prestige.ts), or the first rule
  * they break: 3–5 nodes of beats or moments, every one holding him alone (another love interest named in a node is
- * left out), no key image (a Memory has its own) and nothing resolved in passing, and tags without a Line.
+ * left out), no key image (a Memory has its own) and nothing resolved in passing, and tags without a Line. Both
+ * kinds of narration marks follow planNodes.
  */
 export function sideStoryNodes(
   reply: Pick<StoryPlanReply, "nodes" | "tags">,
-  context: Pick<StoryPlanContext, "units" | "state" | "world" | "li">,
+  context: Pick<StoryPlanContext, "units" | "state" | "world" | "li" | "sex">,
 ): { nodes: ChapterNode[]; tags: string[] } | string {
   const { li } = context;
   if (reply.nodes.length < STORY_NODES_MIN || reply.nodes.length > STORY_NODES_MAX) {
@@ -86,13 +95,15 @@ export function sideStoryNodes(
   }
   if (reply.nodes.some((node) => node.kind === "confrontation")) return "a Character Story has no confrontation node";
   if (reply.nodes.some((node) => node.kind === "closer")) return "a Character Story has no closer node";
-  const nodes: ChapterNode[] = planNodes(reply, context).map(({ i, kind, moment, guide, place }) => ({
+  const nodes: ChapterNode[] = planNodes(reply, context).map(({ i, kind, moment, guide, place, sex, intimate }) => ({
     i,
     kind,
     ...(moment ? { moment } : {}),
     guide,
     cast: [li],
     ...(place ? { place } : {}),
+    ...(sex ? { sex } : {}),
+    ...(intimate ? { intimate } : {}),
   }));
   if (nodes.some((node) => !node.guide)) return "every node needs a guide";
   const tags = planTags(reply, context.world);
@@ -383,14 +394,30 @@ export async function ensureItemStory(
     signal?.throwIfAborted();
     // Read again in the queue: the state the story is written against is the one of this moment.
     const now = (await readRun(deps.store, runId)) ?? run;
-    const memory = await recallText(deps, runId, {
+    const recallOptions: RecallTextOptions = {
       job: "narration",
       cast: [li],
+      // #2643: continues his own character chapters (his previous Character Story or route/repair chapter in full,
+      // his own last Character Story if different, and his earlier character chapters prioritized in recall).
+      continues: { story: li },
+      lastStory: true,
       query: { plan: item.premise ?? item.title, speakers: [unit.name] },
+      // #2615, long-term recall (S/story/canon.ts): the earlier chapters this story is about, among those every scene of
+      // it may know (shared, or his own), saved below for its scenes.
+      recallFor: { li },
+      chooseBy: [item.title, item.premise ?? "", unit.name],
       signal,
       debugMode,
-    });
-    const context: StoryPlanContext = { units: now.units, state: now.state, world: now.world, li, key };
+    };
+    const memory = await recallText(deps, runId, recallOptions);
+    const context: StoryPlanContext = {
+      units: now.units,
+      state: now.state,
+      world: now.world,
+      li,
+      key,
+      sex: sexHandoff(now.world),
+    };
     const { value, connectionId } = await generateJson(deps, {
       runId,
       job: "narration",
@@ -416,6 +443,14 @@ export async function ensureItemStory(
     });
     signal?.throwIfAborted();
     const plan = normalizeStoryPlan(value, context) as Exclude<ReturnType<typeof normalizeStoryPlan>, string>;
+    // #2676: its scenes recall by its places too (S/story/canon.ts recallAtPlaces).
+    const placed = await recallAtPlaces(
+      deps,
+      runId,
+      recallOptions,
+      memory,
+      plan.nodes.map((node) => node.place),
+    );
     return saveStory(deps, runId, item.id, {
       key,
       kind: "story",
@@ -426,6 +461,7 @@ export async function ensureItemStory(
       title: item.title || plan.title,
       plannedAt: new Date().toISOString(),
       connectionId,
+      ...(placed.recalled ? { recalled: placed.recalled } : {}),
     });
   });
 }
