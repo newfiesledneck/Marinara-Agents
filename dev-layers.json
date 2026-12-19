@@ -1,0 +1,9 @@
+{
+  "quartermaster": {
+    "branch": "feat/quartermaster-image-styles",
+    "commit": "d4ce4c97d6aae2ad6804e17413d82b3a26ece6fa",
+    "ids": [
+      "quartermaster"
+    ]
+  }
+}

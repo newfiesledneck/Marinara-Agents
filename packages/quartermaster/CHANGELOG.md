@@ -1,5 +1,23 @@
 # Quartermaster changelog
 
+## 0.5.0 — 2026-12-18
+- New Image style picker in Settings → Image Generation: Marinara's image style presets, applied
+  to item and outfit pictures.
+- New Rewrite with AI buttons on a picture prompt: Prose or Tags, with undo.
+
+## 0.4.0 — 2026-12-18 [quiet]
+- Other packages can keep their own Quartermaster sheets (say one per game world), open the dock
+  on them, read what is worn, run the tracker, and link a chat they start to a world's sheet. A
+  chat nobody links works exactly as before.
+- Safer handling of the ids in Quartermaster's addresses.
+
+## 0.3.1 — 2026-12-18
+- Build Wardrobe keeps its result if you close the dock while it works; the review opens by itself.
+- Only one outfit shows as equipped when several share the same items, and the appearance feed and
+  the avatar swap follow the same one.
+- Item and outfit names sit on their own row, so long names are readable. Click, tap, Enter or
+  Space unfolds a long name.
+
 ## 0.3.0 — 2026-12-18 [quiet]
 - With "replace persona's real avatar on equip" on, Marinara now saves the copy of the outfit
   portrait that becomes the persona's avatar, and removes it again. Quartermaster no longer writes into
