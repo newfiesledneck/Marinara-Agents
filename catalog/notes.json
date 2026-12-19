@@ -1004,13 +1004,13 @@
     "quartermaster": {
       "versions": [
         {
-          "version": "0.3.3",
+          "version": "0.5.0",
           "date": "2026-12-18",
-          "notes": "- New **Image style** picker in Settings → Image Generation: your Engine's image style presets,\n  applied to item and outfit pictures.\n- New **Rewrite with AI** buttons on a picture prompt: Prose or Tags, with undo.",
-          "highlight": false
+          "notes": "- New Image style picker in Settings → Image Generation: Marinara's image style presets, applied\n  to item and outfit pictures.\n- New Rewrite with AI buttons on a picture prompt: Prose or Tags, with undo.",
+          "highlight": true
         },
         {
-          "version": "0.3.2",
+          "version": "0.4.0",
           "date": "2026-12-18",
           "notes": "- Other packages can keep their own Quartermaster sheets (say one per game world), open the dock\n  on them, read what is worn, run the tracker, and link a chat they start to a world's sheet. A\n  chat nobody links works exactly as before.\n- Safer handling of the ids in Quartermaster's addresses.",
           "highlight": false

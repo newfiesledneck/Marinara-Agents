@@ -1,7 +1,8 @@
-// Quartermaster 0.3.3 — Marinara Engine roleplay-tracker capability (single-file client bundle)
+// Quartermaster 0.5.0 — Marinara Engine roleplay-tracker capability (single-file client bundle)
 // Built from packages/quartermaster/src (12 modules) by scripts/build-quartermaster-package.mjs. Do not edit; edit src/ and rebuild.
 (() => {
 "use strict";
+const QM_VERSION = "0.5.0";
 // ===== sources/helper-kit/host-controls.js =====
 // The Engine's controls for plain-DOM package clients. A builder that joins a package's source files into one client.js
 // with no bundler puts this file first, so the package renders the Engine's own components with the Engine's own React
@@ -3484,7 +3485,7 @@ QM.dock = {
     styleSelect.disabled = true;
     styleSelect.addEventListener("change", () => QM.state.updateImageStyleId(styleSelect.value));
     this.imageStyleSelect = styleSelect;
-    styleRow.append(styleLabel, styleSelect);
+    styleRow.append(styleLabel, QM.hostControl(styleSelect, "Image style"));
     const styleNote = document.createElement("p");
     Object.assign(styleNote.style, { margin: "0", fontSize: "11px", color: "var(--muted-foreground, currentcolor)" });
     const styleOption = (value, text) => {
@@ -8537,7 +8538,7 @@ if (!customElements.get(QUARTERMASTER_TAG)) customElements.define(QUARTERMASTER_
 // ===== 95-host.js =====
 // Quartermaster — the public client API for other packages: window.Quartermaster.
 // A package on the Home tab (or anywhere with no chat) opens the dock on a sheet
-// of its own, a scope "<package id>:<key>" (README, "For other packages").
+// of its own, a scope "<package id>:<key>" (docs/development/for-other-packages.md).
 //
 // The client bundle is only loaded by the Engine once a chat slot mounts it, so
 // a host loads it first:
@@ -8559,9 +8560,10 @@ QM.hostReturnChatId = null;
 // A host's look for the dock while its sheet is open: the title, and values
 // for the CSS variables the dock already reads (--popover, --primary, …) set
 // on the dock's own root, so nothing reaches the rest of the Engine.
-// ponytail: the dock window only. The editors and menus it opens are separate
-// elements and keep the Engine's theme; a host reaches them with its own
-// stylesheet through [data-qm-host] until they take the theme too.
+// ponytail: the dock window only. The editors and dialogs open in the Engine's
+// Modal (or the dock's own shell on an older Engine), outside the dock's root, so
+// they keep the Engine's theme. Upgrade path: set the same variables on the
+// content node _openDialog hands to the Modal.
 let qmHostThemeProperties = [];
 function qmApplyHostLook(root, { title, theme } = {}) {
   qmClearHostLook(root);
