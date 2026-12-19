@@ -454,7 +454,7 @@ async function loadSlotIconBuffer(slot) {
   }
 }
 
-// ── Sheet keys ──────────────────────────────────────────────────────────────
+// Sheet keys
 // A sheet belongs to a chat (":chatId" is a real chat id) or to a scope another
 // package makes up, "<packageId>:<key>" (say "wanderworld:world-12"), for a
 // sheet with no chat behind it. The ":" is what tells them apart: a chat id
@@ -507,7 +507,7 @@ function normalizeHostOwner(value) {
   return Object.values(owner).some((entry) => entry !== null) ? owner : null;
 }
 
-// ── Linked chats ────────────────────────────────────────────────────────────
+// Linked chats
 // A chat can be linked to a scope's sheet (a scene started from a host's world):
 // while it is, everything the chat does with its inventory, the dock, the
 // tracker Agent and the narrator feed included, happens on that one sheet.
@@ -596,6 +596,10 @@ const QM_SETTING_KEYS = [
 ];
 const pickSettings = (state) => Object.fromEntries(QM_SETTING_KEYS.map((key) => [key, state[key]]));
 // The tracker Agent's own prompt and settings, for a host that calls the model itself.
+// ponytail: this and readPackageVersion read files beside server.mjs with node:fs,
+// as the slot icons do. Ceiling: an Engine that runs packages without Node.
+// Upgrade path: the build writes the version and the agent prompt into server.mjs,
+// or the host hands packages their own manifest.
 let qmTrackerAgent;
 async function readTrackerAgent() {
   if (qmTrackerAgent === undefined) {
@@ -1158,6 +1162,9 @@ async function resolveImageConnection(preferredConnectionId) {
 // and later), read from where its own image routes read them: the "ui"
 // settings blob. Purely a read. An older Engine, or one whose presets were
 // never saved, simply has none to offer.
+// ponytail: the "ui" blob's shape is the Engine's own storage, not a package
+// API, so it can change without notice. Upgrade path: a host API that lists
+// image style presets.
 const cleanStyleText = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
 async function loadImageStyles(logger) {
   try {
@@ -2576,7 +2583,7 @@ export async function activate({ api }) {
         json({ links: await scopeLinks(params.scope) }),
       );
 
-      // ── For other packages (README, "For other packages") ────────────────
+      // For other packages (docs/development/for-other-packages.md)
       route("GET", "/status", async () =>
         json({
           packageId: PACKAGE_ID,
@@ -2596,7 +2603,7 @@ export async function activate({ api }) {
         }),
       );
 
-      // ── Outputs, for a chat's sheet or a scope's ──────────────────────────
+      // Outputs, for a chat's sheet or a scope's
       // What is worn, as the appearance macro would hold it. "?mode=" picks a
       // Feed mode for this call; without it the sheet's own setting is used
       // (and "off" gives an empty text). `equipped` is always the full list.
@@ -2640,7 +2647,7 @@ export async function activate({ api }) {
         return json({ settings: pickSettings(state), defaults: pickSettings(defaults) });
       });
 
-      // ── The tracker without the chat pipeline ─────────────────────────────
+      // The tracker without the chat pipeline
       // A host calls the model itself: /tracker/context is what the Agent is
       // shown and asked, /tracker/apply takes the model's JSON and applies it
       // exactly as a chat turn would (hidden items, ask-first, pending).

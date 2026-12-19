@@ -1,6 +1,6 @@
 // Quartermaster — the public client API for other packages: window.Quartermaster.
 // A package on the Home tab (or anywhere with no chat) opens the dock on a sheet
-// of its own, a scope "<package id>:<key>" (README, "For other packages").
+// of its own, a scope "<package id>:<key>" (docs/development/for-other-packages.md).
 //
 // The client bundle is only loaded by the Engine once a chat slot mounts it, so
 // a host loads it first:
@@ -22,9 +22,10 @@ QM.hostReturnChatId = null;
 // A host's look for the dock while its sheet is open: the title, and values
 // for the CSS variables the dock already reads (--popover, --primary, …) set
 // on the dock's own root, so nothing reaches the rest of the Engine.
-// ponytail: the dock window only. The editors and menus it opens are separate
-// elements and keep the Engine's theme; a host reaches them with its own
-// stylesheet through [data-qm-host] until they take the theme too.
+// ponytail: the dock window only. The editors and dialogs open in the Engine's
+// Modal (or the dock's own shell on an older Engine), outside the dock's root, so
+// they keep the Engine's theme. Upgrade path: set the same variables on the
+// content node _openDialog hands to the Modal.
 let qmHostThemeProperties = [];
 function qmApplyHostLook(root, { title, theme } = {}) {
   qmClearHostLook(root);

@@ -1510,7 +1510,7 @@ QM.dock = {
     styleSelect.disabled = true;
     styleSelect.addEventListener("change", () => QM.state.updateImageStyleId(styleSelect.value));
     this.imageStyleSelect = styleSelect;
-    styleRow.append(styleLabel, styleSelect);
+    styleRow.append(styleLabel, QM.hostControl(styleSelect, "Image style"));
     const styleNote = document.createElement("p");
     Object.assign(styleNote.style, { margin: "0", fontSize: "11px", color: "var(--muted-foreground, currentcolor)" });
     const styleOption = (value, text) => {
