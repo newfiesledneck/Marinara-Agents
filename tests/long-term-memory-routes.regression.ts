@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { chmod, mkdir, mkdtemp, readdir, readFile, rm, utimes, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readdir, readFile, realpath, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { ltmPackageFiles, ltmStoreRoot } from "./long-term-memory-package-files.ts";
 import { runRegressionToCompletion } from "./regression-helpers.ts";
 
 export type RouteScenario = "all" | "imports" | "scope-identity" | "backup";
@@ -63,6 +64,7 @@ const EXPECTED_ROUTES = [
   "POST /api/long-term-memory/import/preview",
   "POST /api/long-term-memory/import/source-details",
   "POST /api/long-term-memory/import/source-notes",
+  "POST /api/long-term-memory/import/source-visibility",
   "POST /api/long-term-memory/links/apply",
   "POST /api/long-term-memory/links/preview",
   "POST /api/long-term-memory/notes",
@@ -83,6 +85,8 @@ const EXPECTED_ROUTES = [
   "POST /api/long-term-memory/settings/reset",
   "POST /api/long-term-memory/story-dates/apply",
   "POST /api/long-term-memory/story-dates/preview",
+  "POST /api/long-term-memory/tidy-sections/apply",
+  "POST /api/long-term-memory/tidy-sections/preview",
   "POST /api/long-term-memory/tidy/apply",
   "POST /api/long-term-memory/tidy/preview",
   "PUT /api/long-term-memory/extraction-settings",
@@ -90,12 +94,41 @@ const EXPECTED_ROUTES = [
 ];
 
 async function main(routeScenario: RouteScenario) {
+  if (routeScenario === "all") {
+    // The router hands handlers what Fastify did: a repeated query key as all its values, and a JSON body that does
+    // not parse answered with 400 before the handler runs.
+    const { createLtmRouter } =
+      await import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/routes/router.ts");
+    const router = createLtmRouter();
+    const bodies: unknown[] = [];
+    router.get("/echo", async (request) => request.query);
+    router.post("/echo", async (request) => {
+      bodies.push(request.body);
+      return { ok: true };
+    });
+    const [echoQuery, echoBody] = router.routes;
+    const query = await echoQuery!.handler(
+      new Request("http://localhost/echo?scopeChatIds=chat-a&scopeChatIds=chat-b&one=1"),
+      { params: {} },
+    );
+    assert.deepEqual(await query.json(), { scopeChatIds: ["chat-a", "chat-b"], one: "1" });
+    const post = (body: string, type: string) =>
+      echoBody!.handler(
+        new Request("http://localhost/echo", { method: "POST", body, headers: { "content-type": type } }),
+        { params: {} },
+      );
+    const malformed = await post("{nope", "application/json");
+    assert.equal(malformed.status, 400);
+    assert.deepEqual(await malformed.json(), { error: "Invalid JSON body" });
+    assert.equal((await post("plain words", "text/plain")).status, 200);
+    assert.deepEqual(bodies, ["plain words"], "a malformed JSON body must never reach the handler");
+  }
   const engineRoot =
     process.env.MARINARA_ENGINE_ROOT ?? join(dirname(fileURLToPath(import.meta.url)), "../../Marinara-Engine");
   const Fastify = (
     await import(pathToFileURL(join(engineRoot, "packages/server/node_modules/fastify/fastify.js")).href)
   ).default;
-  const { registerCapabilityPrivilegedRoutes } = await import(
+  const { registerCapabilityWebRoutes } = await import(
     pathToFileURL(
       join(engineRoot, "packages/server/src/services/capability-packages/capability-route-registration.service.ts"),
     ).href
@@ -151,7 +184,13 @@ async function main(routeScenario: RouteScenario) {
     }
     return errorHandler(error, request, reply);
   });
-  const dataDir = await mkdtemp(join(tmpdir(), "marinara-ltm-routes-"));
+  // The package keeps its memory in the long-term-memory folder of its own folder (api.files) and keys its locks and
+  // caches by that relative path resolved against the working folder. The test reaches the same folder by its full
+  // path, so it works from the package's folder (the real path: macOS's temporary folder is behind a link).
+  const dataDir = await realpath(await mkdtemp(join(tmpdir(), "marinara-ltm-routes-")));
+  const ltmStore = ltmStoreRoot(dataDir);
+  await mkdir(ltmStore, { recursive: true });
+  const testCwd = process.cwd();
   const packageManifest = JSON.parse(
     await readFile(join(dirname(fileURLToPath(import.meta.url)), "../packages/long-term-memory/manifest.json"), "utf8"),
   );
@@ -204,7 +243,7 @@ async function main(routeScenario: RouteScenario) {
     ]);
     assert.equal(installed.manifest.permissions.includes("network"), false);
     await assert.rejects(
-      registerCapabilityPrivilegedRoutes(
+      registerCapabilityWebRoutes(
         app,
         {
           ...installed,
@@ -213,7 +252,7 @@ async function main(routeScenario: RouteScenario) {
             permissions: installed.manifest.permissions.filter((permission) => permission !== "routes"),
           },
         } as any,
-        async () => {},
+        [],
         { prefix: "/api/permission-fixture" },
       ),
       /must declare the routes permission/,
@@ -351,8 +390,8 @@ async function main(routeScenario: RouteScenario) {
       lastMessageAt: null,
       updatedAt: "2026-07-17T01:00:00.000Z",
     });
+    process.chdir(ltmStore);
     cleanup = await activate({
-      dataDir,
       api: {
         runtime: {
           isDebugAgentsEnabled() {
@@ -557,13 +596,14 @@ async function main(routeScenario: RouteScenario) {
           },
         },
         registerService: () => () => undefined,
-        registerPrivilegedRoutes: (routes: any, options: { prefix: string }) =>
-          registerCapabilityPrivilegedRoutes(app, installed as any, routes, options),
+        files: ltmPackageFiles(dataDir),
+        registerRoutes: (routes: any, options: { prefix: string }) =>
+          registerCapabilityWebRoutes(app, installed as any, routes, options),
       },
     });
     await app.ready();
     // Direct handles on the vault the package activated; other packages get only a filtered note list.
-    const ltmRoot = join(dataDir, "long-term-memory");
+    const ltmRoot = join(ltmStore, "long-term-memory");
     storageService = {
       root: ltmRoot,
       storage: new LongTermMemoryStorage(ltmRoot),
@@ -737,6 +777,24 @@ async function main(routeScenario: RouteScenario) {
           payload: { rows: [] },
         });
         assert.equal(badApply.statusCode, 400, badApply.body);
+        // Tidy's count takes the Vault list's scope as JSON in the query; anything else in it is refused.
+        const tidyScopeUrl = (scope: string) => `/api/long-term-memory/tidy/scope?${new URLSearchParams({ scope })}`;
+        const tidyChatScope = await app.inject({
+          method: "GET",
+          url: tidyScopeUrl(JSON.stringify({ chatId: "chat-a", chatIds: ["chat-a"] })),
+          headers,
+        });
+        assert.equal(tidyChatScope.statusCode, 200, tidyChatScope.body);
+        assert.equal(typeof tidyChatScope.json().count, "number");
+        for (const bad of [
+          "not json",
+          JSON.stringify({ chatIds: "chat-a" }),
+          JSON.stringify({ chat: "chat-a" }),
+          "{}",
+        ]) {
+          const refused = await app.inject({ method: "GET", url: tidyScopeUrl(bad), headers });
+          assert.equal(refused.statusCode, 400, refused.body);
+        }
         // Preview needs a model connection; without one it says so and calls nothing.
         const callsBeforePreview = modelCalls;
         noModelConnection = true;
@@ -1049,6 +1107,7 @@ async function main(routeScenario: RouteScenario) {
         readFromOverride: null,
         reading: false,
         hidden: null,
+        destinationScope: null,
       });
       chats[1].metadata = { longTermMemoryChatMemories: "review", longTermMemoryChatReadFrom: "summaries" };
       assert.deepEqual((await chatMemoriesFor("chat-b")).json(), {
@@ -1057,6 +1116,7 @@ async function main(routeScenario: RouteScenario) {
         readFromOverride: "summaries",
         reading: false,
         hidden: null,
+        destinationScope: null,
       });
       // The global "Read from" is what a chat with no choice reads; a stored choice still wins.
       const savedReadFrom = await app.inject({
@@ -1078,12 +1138,20 @@ async function main(routeScenario: RouteScenario) {
         readFromOverride: null,
         reading: false,
         hidden: null,
+        destinationScope: null,
       });
       const chatAMetadata = chats[0].metadata;
       chats[0].metadata = { longTermMemoryChatReadFrom: "bogus" };
       assert.deepEqual(
         (await chatMemoriesFor("chat-a")).json(),
-        { chatMemories: null, readFrom: "summaries", readFromOverride: null, reading: false, hidden: null },
+        {
+          chatMemories: null,
+          readFrom: "summaries",
+          readFromOverride: null,
+          reading: false,
+          hidden: null,
+          destinationScope: null,
+        },
         "an invalid stored Read from follows the global default",
       );
       chats[0].metadata = chatAMetadata;
@@ -1112,9 +1180,24 @@ async function main(routeScenario: RouteScenario) {
       chats[1].metadata = JSON.stringify({ longTermMemoryChatMemories: "everything" });
       assert.deepEqual(
         (await chatMemoriesFor("chat-b")).json(),
-        { chatMemories: null, readFrom: "messages", readFromOverride: null, reading: false, hidden: null },
+        {
+          chatMemories: null,
+          readFrom: "messages",
+          readFromOverride: null,
+          reading: false,
+          hidden: null,
+          destinationScope: null,
+        },
         "an unknown stored choice reads as the global default",
       );
+      // "Save new memories to": a stored write scope is returned as is; a global, empty or invalid one reads as none.
+      const storedDestination = { characterIds: ["character-a"], chatIds: ["chat-b"], chatId: "chat-b" };
+      chats[1].metadata = { longTermMemoryChatDestination: storedDestination };
+      assert.deepEqual((await chatMemoriesFor("chat-b")).json().destinationScope, storedDestination);
+      for (const invalid of [{}, null, "chat-b", { chatIds: "chat-b" }]) {
+        chats[1].metadata = { longTermMemoryChatDestination: invalid };
+        assert.equal((await chatMemoriesFor("chat-b")).json().destinationScope, null, JSON.stringify(invalid));
+      }
       chats[1].metadata = {};
       assert.equal((await chatMemoriesFor("missing-chat")).statusCode, 404);
       // Retry is for a chat that reads its messages on its own; the default here is manual.
@@ -1362,6 +1445,47 @@ async function main(routeScenario: RouteScenario) {
         },
       });
       assert.equal(validCharacter.statusCode, 201, validCharacter.body);
+      // Tidy sections: an unusable model reply, a stale revision and a missing memory are refused without a write.
+      const beforeSectionTidy = await storageService.storage.getNote("char_route_subject");
+      const sectionTidyPreview = await app.inject({
+        method: "POST",
+        url: "/api/long-term-memory/tidy-sections/preview",
+        headers,
+        payload: { noteId: "char_route_subject" },
+      });
+      assert.equal(sectionTidyPreview.statusCode, 400, sectionTidyPreview.body);
+      assert.equal(sectionTidyPreview.json().code, "ltm_model_output_unusable");
+      const staleSectionTidy = await app.inject({
+        method: "POST",
+        url: "/api/long-term-memory/tidy-sections/apply",
+        headers,
+        payload: { noteId: "char_route_subject", revision: "0".repeat(64), sections: { facts: "Mara is careful." } },
+      });
+      assert.equal(staleSectionTidy.statusCode, 409, staleSectionTidy.body);
+      assert.equal(staleSectionTidy.json().code, "ltm_section_tidy_changed");
+      // A rewrite as long as the preview allows reaches apply: 20,000 Hangul characters are 60 KB of UTF-8.
+      const longSectionTidy = await app.inject({
+        method: "POST",
+        url: "/api/long-term-memory/tidy-sections/apply",
+        headers,
+        payload: { noteId: "char_route_subject", revision: "0".repeat(64), sections: { facts: "마".repeat(20_000) } },
+      });
+      assert.equal(longSectionTidy.statusCode, 409, longSectionTidy.body);
+      const badSectionTidy = await app.inject({
+        method: "POST",
+        url: "/api/long-term-memory/tidy-sections/apply",
+        headers,
+        payload: { noteId: "char_route_subject", revision: "stale", sections: {} },
+      });
+      assert.equal(badSectionTidy.statusCode, 400, badSectionTidy.body);
+      const missingSectionTidy = await app.inject({
+        method: "POST",
+        url: "/api/long-term-memory/tidy-sections/preview",
+        headers,
+        payload: { noteId: "char_route_missing" },
+      });
+      assert.equal(missingSectionTidy.statusCode, 404, missingSectionTidy.body);
+      assert.deepEqual(await storageService.storage.getNote("char_route_subject"), beforeSectionTidy);
       const invalidCharacterPatch = await app.inject({
         method: "PATCH",
         url: "/api/long-term-memory/notes/char_route_subject",
@@ -1419,7 +1543,7 @@ async function main(routeScenario: RouteScenario) {
       assert.deepEqual(Object.keys(renamed.json().note.sections), ["details", "history"]);
       assert.equal(renamed.json().note.sections.details.text, "The cobalt key is beneath the observatory.");
       assert.equal(renamed.json().rebuild.status, "complete");
-      const rebuildPath = join(dataDir, "long-term-memory", "indexes", "recall.json");
+      const rebuildPath = join(ltmStore, "long-term-memory", "indexes", "recall.json");
       await rm(rebuildPath, { force: true });
       await mkdir(rebuildPath);
       const savedWithStaleRecall = await app.inject({
@@ -1577,7 +1701,7 @@ async function main(routeScenario: RouteScenario) {
         // suggestion does, marks the index dirty without rebuilding it. The check clears that, and only that.
         const { markLtmIndexesBuilding, markLtmIndexesClean, markLtmIndexesDirty } =
           await import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/index-state.ts");
-        const ltmRoot = join(dataDir, "long-term-memory");
+        const ltmRoot = join(ltmStore, "long-term-memory");
         const get = async (path: string) =>
           (await app.inject({ method: "GET", url: `/api/long-term-memory/${path}`, headers })).json();
         await markLtmIndexesDirty(ltmRoot);
@@ -1607,7 +1731,7 @@ async function main(routeScenario: RouteScenario) {
           await import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/package-runtime.ts");
         const { readLtmHiddenMessages, writeLtmHiddenMessages } =
           await import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/hidden-messages.ts");
-        const ltmRoot = join(dataDir, "long-term-memory");
+        const ltmRoot = join(ltmStore, "long-term-memory");
         const originalHost = getPackageRuntime();
         const owned = { "chat-a": { "note-a": ["message-a1"] } };
         let savedWithJammedHost: Awaited<ReturnType<typeof app.inject>> | undefined;
@@ -2954,6 +3078,23 @@ async function main(routeScenario: RouteScenario) {
       assert.equal(sourceDetails.statusCode, 200, sourceDetails.body);
       assert.match(sourceDetails.json().details[0].content, /Mara seals the observatory gate/u);
       assert.deepEqual(sourceDetails.json().missingSourceIds, ["missing-summary"]);
+      // #2731: "Hide from list" covers chat messages, chat summaries and characters, at most 100 rows a request.
+      const sourceVisibility = (payload: Record<string, unknown>) =>
+        app.inject({ method: "POST", url: "/api/long-term-memory/import/source-visibility", headers, payload });
+      for (const payload of [
+        { source: "lorebooks", sourceIds: ["book:entry"], hidden: true },
+        { source: "chats", sourceIds: Array.from({ length: 101 }, (_, index) => `chat-a:s-${index}`), hidden: true },
+      ]) {
+        const rejected = await sourceVisibility(payload);
+        assert.equal(rejected.statusCode, 400, rejected.body);
+        assert.equal(rejected.json().code, "ltm_invalid_request", rejected.body);
+      }
+      const hideSummary = await sourceVisibility({ source: "chats", sourceIds: ["chat-a:summary-a"], hidden: true });
+      assert.equal(hideSummary.statusCode, 200, hideSummary.body);
+      assert.deepEqual(hideSummary.json(), { source: "chats", hidden: true, changed: 1 });
+      // The preview's hidden split is proven in the source-pagination regression.
+      const showSummary = await sourceVisibility({ source: "chats", sourceIds: ["chat-a:summary-a"], hidden: false });
+      assert.deepEqual(showSummary.json(), { source: "chats", hidden: false, changed: 1 });
       assert.equal(
         scopeTargets.json().characters.some((character: any) => character.id === "character-nyra"),
         false,
@@ -4338,6 +4479,8 @@ async function main(routeScenario: RouteScenario) {
       // The Review tab counts the memories waiting in the suggestions, not the suggestions.
       assert.equal(pendingCount.mutations, extracted.json().draft.mutations.length);
       assert.equal(pendingCount.mutations > 0, true);
+      // Sources checks the pending drafts alone, without sources that only have dropped memories.
+      assert.equal(pendingCount.drafts, 1);
       assert.equal(modelCalls > 1, true);
       const autoApplied = await app.inject({
         method: "POST",
@@ -4548,7 +4691,9 @@ async function main(routeScenario: RouteScenario) {
       // keeps the newest three and always keeps its own.
       const staleBackupNames = ["stale-1", "stale-2", "stale-3", "stale-4"];
       for (const [position, name] of staleBackupNames.entries()) {
+        // The package's folder keeps no empty folders, so each backup holds its manifest.
         await mkdir(join(identityBackupsRoot, name), { recursive: true });
+        await writeFile(join(identityBackupsRoot, name, "manifest.json"), "{}");
         const stamp = new Date(Date.UTC(2001, 0, position + 1));
         await utimes(join(identityBackupsRoot, name), stamp, stamp);
       }
@@ -5280,7 +5425,8 @@ async function main(routeScenario: RouteScenario) {
       const { configurePackageRuntime } =
         await import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/package-runtime.ts");
       releaseRuntimeOverride = configurePackageRuntime({
-        dataDir,
+        root: join(ltmStore, "long-term-memory"),
+        files: ltmPackageFiles(dataDir),
         logger: {
           debug() {},
           info() {},
@@ -6783,9 +6929,10 @@ async function main(routeScenario: RouteScenario) {
         sections: { facts: { text: "The gate is sealed.", updatedAt: "2026-07-17T00:00:00.000Z" } },
       });
       const attributionAttemptId = "00000000-0000-4000-8000-000000000121";
-      await mkdir(join(dataDir, "long-term-memory", "events", "runtime-receipts"), { recursive: true });
+      await mkdir(join(ltmStore, "long-term-memory", "events", "runtime-receipts"), { recursive: true });
+      await mkdir(join(ltmStore, "long-term-memory", "events", "receipts"), { recursive: true });
       await writeFile(
-        longTermMemoryAttemptPath("chat-attribution", join(dataDir, "long-term-memory")),
+        longTermMemoryAttemptPath("chat-attribution", join(ltmStore, "long-term-memory")),
         JSON.stringify({
           version: 1,
           chatId: "chat-attribution",
@@ -6798,7 +6945,7 @@ async function main(routeScenario: RouteScenario) {
         }),
       );
       await writeFile(
-        longTermMemoryInjectionReceiptPath("chat-attribution", join(dataDir, "long-term-memory")),
+        longTermMemoryInjectionReceiptPath("chat-attribution", join(ltmStore, "long-term-memory")),
         JSON.stringify({
           version: 1,
           chatId: "chat-attribution",
@@ -7333,21 +7480,29 @@ async function main(routeScenario: RouteScenario) {
         assert.equal(applied.draft?.status, "auto_applied", JSON.stringify(applied));
         assert.equal(applied.appliedMutationIds!.length > 0, true, "the kept memory still applies");
         assert.deepEqual(await droppedCodes("applied"), ["invalid_evidence_unit_format"]);
-        assert.deepEqual(await countFor("applied"), { count: 1, mutations: 1 });
+        assert.deepEqual(await countFor("applied"), { count: 1, mutations: 1, drafts: 0 });
 
         const placeholder = await readWithDrop("placeholder", "None.", true);
         assert.equal(placeholder.draft?.status, "auto_applied", JSON.stringify(placeholder));
         assert.deepEqual(await droppedCodes("placeholder"), ["placeholder_text"]);
-        assert.deepEqual(await countFor("placeholder"), { count: 0, mutations: 0 });
+        assert.deepEqual(await countFor("placeholder"), { count: 0, mutations: 0, drafts: 0 });
 
         // A source with a pending draft and a dropped memory is one source, with both memories waiting.
         const pending = await readWithDrop("pending", "Willow booked the van.", false);
         assert.equal(pending.draft?.status, "pending", JSON.stringify(pending));
-        assert.deepEqual(await countFor("pending"), { count: 1, mutations: pending.draft!.mutations.length + 1 });
+        assert.deepEqual(await countFor("pending"), {
+          count: 1,
+          mutations: pending.draft!.mutations.length + 1,
+          drafts: 1,
+        });
 
         // An unreadable rejected-suggestion list must not hide the drafts that are waiting.
         await writeFile(ltmRejectedSuggestionsPath(storageService.root), "{}");
-        assert.deepEqual(await countFor("pending"), { count: 1, mutations: pending.draft!.mutations.length });
+        assert.deepEqual(await countFor("pending"), {
+          count: 1,
+          mutations: pending.draft!.mutations.length,
+          drafts: 1,
+        });
       }
       await cleanup();
       cleanup = undefined;
@@ -7381,6 +7536,7 @@ async function main(routeScenario: RouteScenario) {
     } catch (error) {
       cleanupError ??= error;
     }
+    process.chdir(testCwd);
     try {
       await rm(dataDir, { recursive: true, force: true });
     } catch (error) {

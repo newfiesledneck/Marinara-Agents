@@ -1,12 +1,11 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the `${R}:unit:${li}` document (a love interest, with his hidden bible)
-// ──────────────────────────────────────────────
+// Otome Hearth: the `${R}:unit:${li}` document (a love interest, with his hidden bible)
 // BibleSchema is the structural check for a bible the model wrote or the player edited (age 18 or over, 3–5 mask
-// tells). S/setup/bible.ts's checkBible adds what needs the whole bible (no school or student role, a secret revealed
+// tells). S/setup/bible.ts's checkBible adds what needs the whole bible (no school role, a secret revealed
 // at stage 4); the bible step and POST .../bible both run it after the schema. The limits live in SH/bible.ts, which
 // the bible editor checks too.
 // A stored bible is read field by field (readFields), so one damaged field keeps its default and not the whole bible.
 import { z, type ZodType } from "zod";
+import { isRecord } from "@helper-kit/readers";
 import type {
   BibleAlternateForm,
   BibleIntimacy,
@@ -44,7 +43,6 @@ import {
   PronounsSchema,
   defaultPronouns,
   field,
-  isRecord,
   normalizePaints,
   normalizeCutouts,
   readFields,
@@ -75,7 +73,7 @@ export const IntimacySchema: ZodType<BibleIntimacy> = z.object({
 
 const INTIMACY_ITEM_MAX = 120;
 
-/** A bond rank's reveal (0.23.0); the list holds one per rank 11-20. */
+/** A bond rank's reveal; the list holds one per rank 11-20. */
 const BOND_LEVELS = 10;
 
 export const BondSchema: ZodType<BibleBond> = z.object({ level: z.number().int().min(11).max(20), truth: text() });
@@ -295,7 +293,7 @@ export function normalizeBible(data: unknown): Bible | null {
   return isRecord(data) ? readFields<Bible>(BIBLE_FIELDS, defaultBible, data) : null;
 }
 
-// ── Home lines and cut-outs (M3) ──
+// Home lines and cut-outs
 
 /** A stored line: what P15's checks let through, with room for a hand edit. */
 const LineList = z.array(z.string().min(1).max(300)).max(12);
@@ -323,11 +321,11 @@ export const StageLinesSchema: ZodType<StageLines> = z.object({
 export const FixedLinesSchema: ZodType<FixedLines> = z.object({
   comfort: LineList,
   claw: z.object({ cheer: LineList, cheat: LineList, win: LineList, miss: LineList, plush: LineList }),
-  // 0.35.0: optional, so a pack written before Kitty Cards still reads.
+  // Optional, so a pack written before Kitty Cards still reads.
   kitty: z
     .object({ start: LineList, good: LineList, cheat: LineList, caught: LineList, win: LineList, lose: LineList })
     .optional(),
-  // 0.66.0: optional, so a pack written before Pinball's lines still reads.
+  // Optional, so a pack written before Pinball's lines still reads.
   pinball: z
     .object({
       start: LineList,
@@ -340,6 +338,10 @@ export const FixedLinesSchema: ZodType<FixedLines> = z.object({
       lose: LineList,
       draw: LineList,
     })
+    .optional(),
+  // #2722: optional, so a pack written before Cook together's lines still reads.
+  cook: z
+    .object({ start: LineList, hit: LineList, miss: LineList, burnt: LineList, fine: LineList, delicious: LineList })
     .optional(),
   at: z.string(),
   contract: z.string().max(40).optional(),
@@ -443,7 +445,7 @@ export function normalizeUnit(data: unknown): Unit {
       plushArt: normalizePlushArt,
       figurine: PaintSchema.optional(),
       stickers: normalizeStickerSet,
-      // 0.35.0: absent until GET /play is read with images on (S/art/kittens.ts).
+      // Absent until GET /play is read with images on (S/art/kittens.ts).
       kitten: PaintSchema.optional(),
       // #2458: a friend's unit only.
       friend: normalizeFriendBible,
@@ -451,8 +453,9 @@ export function normalizeUnit(data: unknown): Unit {
     defaultUnit,
     isRecord(data) ? data : undefined,
   );
-  // An LI with no pack yet has no `lines` key at all, as before M3; one with no plush drawn, no `plushArt`; one whose
-  // figurine was never set to paint, no `figurine` (#2138; a 0.9.0 SVG `figurineArt` is not read, so it is dropped).
+  // An LI with no pack yet has no `lines` key at all, as in an older story; one with no plush drawn, no `plushArt`; one
+  // whose figurine was never set to paint, no `figurine` (#2138; a 0.9.0 SVG `figurineArt` is not read, so it is
+  // dropped).
   if (!unit.lines) delete unit.lines;
   if (!unit.plushArt) delete unit.plushArt;
   if (!unit.figurine) delete unit.figurine;

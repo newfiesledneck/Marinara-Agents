@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Hearth: Pinball's server side (0.65.0): a game's pay, the best scores, and what the love interests know
-// ──────────────────────────────────────────────
+// Otome Hearth: Pinball's server side: a game's pay, the best scores, and what the love interests know
 // The table runs in the client (C/lib/pinball-physics.ts), which also plays his balls. Nothing here calls a model or
 // paints an image, and the route never starts memory upkeep: as a Kitty Cards game's (S/minigames/kitty.ts), a game's
 // memory is written by us, and the kit records a `chat` source as it stands on the next upkeep.
@@ -37,7 +35,7 @@ import {
   type PinballRound,
   type PinballState,
 } from "../../../../../client/src/features/otome-forge/shared/pinball.js";
-import { OtomeForgeError } from "../http.js";
+import { conflict } from "../http.js";
 import { clipText, keepClawRounds } from "../schemas/state.js";
 import { grant } from "../state/rewards.js";
 import { orderOf } from "./claw.js";
@@ -73,7 +71,7 @@ export function finishPinballGame(
   const pinball = pinballOf(state);
   const kept = pinball.rounds.find((round) => round.id === input.round);
   if (kept) {
-    if (kept.li !== input.li) throw new OtomeForgeError(409, "That game was played with someone else.", "conflict");
+    if (kept.li !== input.li) throw conflict("That game was played with someone else.");
     return { state, result: resultFor(kept, state, true) };
   }
   const starlight = pinballStarlight(input.me);
@@ -101,7 +99,7 @@ export function finishPinballGame(
   return { state: next, result: resultFor(round, next, false) };
 }
 
-// ── What they know ──
+// What they know
 
 const points = (count: number) => `${count.toLocaleString("en-US")} ${count === 1 ? "point" : "points"}`;
 

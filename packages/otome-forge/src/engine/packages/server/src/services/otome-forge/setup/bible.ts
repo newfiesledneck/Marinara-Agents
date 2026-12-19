@@ -1,21 +1,20 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the checks a love interest's bible must pass (plan M1 "Bible")
-// ──────────────────────────────────────────────
+// Otome Hearth: the checks a love interest's bible must pass
 // BibleSchema (S/schemas/unit.ts) checks the shape; checkBible checks what needs the whole bible. It is generateJson's
 // `normalize` for the bible step, so a failure there sends the one repair turn and then fails the step, and the bible
-// editor route runs it on every edit. Love interests are always adults and never in a school or student role.
+// editor route runs it on every edit. Love interests are always adults and never in a school role (#2735: a university student is fine).
 // saveBible is the one write of a bible that is already there, with what follows it on the unit, in the state and in
 // the Wardrobe: the editor route's, and the story's own change once an arc has ended (#2689, S/story/growth.ts).
 import type { Bible, LiId, Pronouns, Unit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import { isBibleFileKey } from "../../../../../client/src/features/otome-forge/shared/bible-file.js";
 import {
   MASK_TELLS_MIN,
   MIN_AGE,
-  SCHOOL_ROLE,
+  isSchoolRole,
   WOUND_STAGE,
 } from "../../../../../client/src/features/otome-forge/shared/bible.js";
 import type { ItemArtDeps } from "../art/outfits.js";
 import { updateIfChanged } from "../art/paint.js";
-import { OtomeForgeError } from "../http.js";
+import { conflict } from "../http.js";
 import { runDocTarget, stateId, unitId } from "../ids.js";
 import { syncAlternateFormItem } from "../items/alternate-form.js";
 import { normalizeState, remapLearnedTells } from "../schemas/state.js";
@@ -24,8 +23,12 @@ import { normalizeAlternateForm, normalizeIntimacy, normalizeUnit, type BibleRep
 export interface BibleContext {
   /** The pronouns the player picked for him; the bible always carries these. */
   pronouns?: Pronouns;
-  /** The run's other love interests: web rows are kept only for these, keyed by id (a row keyed by name is moved). */
-  others?: ReadonlyArray<{ id: LiId; name: string }>;
+  /**
+   * The run's other love interests: web rows are kept only for these, keyed by id. A row keyed by name moves to that
+   * id. #2925: a row keyed by a place in a Bibles file ("#2") moves only to the love interest taken from that place
+   * (`key`), and is dropped when nobody was; it is never read as a name.
+   */
+  others?: ReadonlyArray<{ id: LiId; name: string; key?: string }>;
   /** False for a new bible in a story that may not have intimacy preferences (#1936): any the model wrote are dropped. */
   intimacy?: boolean;
 }
@@ -36,8 +39,8 @@ export function checkBible(
   { pronouns, others, intimacy = true }: BibleContext = {},
 ): Bible | string {
   if (!(bible.age >= MIN_AGE)) return `age must be ${MIN_AGE} or older; this love interest is an adult`;
-  if (SCHOOL_ROLE.test(bible.role)) {
-    return `role must be an adult role, never a school or student role (got "${bible.role.slice(0, 80)}")`;
+  if (isSchoolRole(bible.role)) {
+    return `role must be an adult role, never a school role; a student must be a university or college student (got "${bible.role.slice(0, 80)}")`;
   }
   // Counted as the editor saves them (trimmed, blank ones dropped); the schema already caps how many there are.
   const tells = bible.mask.tells.map((tell) => tell.trim()).filter(Boolean);
@@ -57,10 +60,11 @@ export function checkBible(
   let web = bible.web;
   if (others) {
     const byName = new Map(others.map((other) => [other.name.trim().toLowerCase(), other.id]));
+    const byKey = new Map(others.flatMap((other) => (other.key ? [[other.key, other.id] as const] : [])));
     const known = new Set(others.map((other) => other.id));
     web = {};
     for (const [key, row] of Object.entries(bible.web)) {
-      const id = known.has(key) ? key : byName.get(key.trim().toLowerCase());
+      const id = known.has(key) ? key : isBibleFileKey(key) ? byKey.get(key) : byName.get(key.trim().toLowerCase());
       if (id && !web[id]) web[id] = row;
     }
   }
@@ -110,7 +114,7 @@ export async function saveBible(
   let tellsBefore: readonly string[] = [];
   let altBefore: Bible["alternateForm"];
   const unit = await deps.store.updateDoc(runDocTarget("unit", unitId(runId, li)), normalizeUnit, (current) => {
-    if (!current.bible) throw new OtomeForgeError(409, "This bible is still being written.", "conflict");
+    if (!current.bible) throw conflict("This bible is still being written.");
     const bible = write(current.bible);
     tellsBefore = current.bible.mask.tells;
     altBefore = current.bible.alternateForm;

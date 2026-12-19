@@ -1,18 +1,17 @@
-// ──────────────────────────────────────────────
-// Otome Forge Settings → Connections: the story's text connection for each job ("Same as story" by default), how many
+// Otome Hearth Settings → Connections: the story's text connection for each job ("Same as story" by default), how many
 // love interests may write first each day, each once (#2044, S/phone/daily.ts; 0, the default, is off), how many times
 // a day they may squabble in the group chat on their own (#2154, S/phone/group.ts; 0, the default, is off), how many
 // times a week one may ask her on a date (#2424, S/phone/invite.ts; 0, the default, is off), all three the setup's
 // fields (setup/ConnectionsStep.tsx MessageNumbers), and the story
 // memory's status with its Retry (Debug's MemorySection), next to the connection that writes the summaries. Opened by
 // the memory banner for a failed summary, it shows that connection (Memory, under More connections), focused.
-// Memory recall embeddings (0.19.0, S/memory/recall-index.ts): the model that indexes the chapter summaries for
+// Memory recall embeddings (S/memory/recall-index.ts): the model that indexes the chapter summaries for
 // long-term recall, Built-in (local) by default, or a connection with an embedding model of its own, which only an
 // Engine with capability API 1.818 offers (the index's status says); the server checks it on save. The index's status
 // and Retry indexing are in the memory section.
 // Memory size (#2571, SH/memory.ts): how many tokens of each story prompt memory may use, stepped by minus and plus
 // between its two ends and saved with the rest of the tab; the server condenses the timeline when it is lowered.
-// Saved summaries (#2675, the maintainer's, 2026-12-08: "allow the user to open the saved summaries and edit them. No
+// Saved summaries (#2675: "allow the user to open the saved summaries and edit them. No
 // pinning"), at the end of the memory section: the condensed story so far and each chapter's summary (S/routes/memory.ts),
 // read only while open, each titled as the Story screen titles its chapter (ReaderControls' chapterEyebrowKey and
 // chapterTitle) with whose it is when it is a love interest's own; Edit opens one as text with Save and Cancel, as the
@@ -21,7 +20,9 @@
 // one that would make the story so far too long to keep (400: the form sends no empty or overlong text, so that is the
 // one 400 it can get). While a save is pending its text is read only and no other Edit opens (aria-disabled), and its
 // outcome closes or marks only the editor it was sent from.
-// ──────────────────────────────────────────────
+// #2728: under NSFW Heat (Fade or Explicit) only, a switch hands sex scenes to another connection, picked below it while
+// it is on (S/story/beats.ts). Under SFW Heat neither shows and what the story saved is kept; switched off, the picked
+// connection is kept for next time.
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -35,7 +36,7 @@ import { useSaveSettings, type SaveSettings } from "../../hooks/use-run";
 import type { Connections, RunView, SavedSummaryView } from "../../shared/api-types";
 import { ConnectionControls, MessageNumbers } from "../setup/ConnectionsStep";
 import { messageNumbersOf, savedConnections, wholeOf, type DraftConnections, type DraftMessages } from "../setup/draft";
-import { ConnectionSelect, TextField } from "../setup/parts";
+import { ConnectionSelect, Switch, TextField } from "../setup/parts";
 import { DATE_INVITES_MAX } from "../../shared/home";
 import {
   MEMORY_TOKENS_DEFAULT,
@@ -45,6 +46,7 @@ import {
   SUMMARY_HEAD_KEY,
   SUMMARY_TEXT_MAX,
 } from "../../shared/memory";
+import { intimacyOpen } from "../../shared/content";
 import { useOtomeProps } from "../../props";
 import { NoStory, SaveBar, storedKey } from "./ContentSettings";
 import { embeddingOptions } from "../../lib/recall-choice";
@@ -157,12 +159,19 @@ function StoryConnections({
   const storedMemory = run.world.memoryTokens ?? MEMORY_TOKENS_DEFAULT;
   const [memoryTokens, setMemoryTokens] = useState(storedMemory);
   const memoryMoved = memoryTokens !== storedMemory;
+  // #2728: the sex scene hand-off and its connection.
+  const storedSexScenes = run.world.sexScenes === true;
+  const storedSex = run.world.connections.sex ?? "";
+  const [sexScenes, setSexScenes] = useState(storedSexScenes);
+  const [sex, setSex] = useState(storedSex);
+  const sexChanged = sexScenes !== storedSexScenes || sex !== storedSex;
   const connectionsChanged =
     JSON.stringify(savedConnections(form, storedEmbeddings)) !==
     JSON.stringify(savedConnections(toForm(run.world.connections), storedEmbeddings));
   const embeddingsChanged = embeddings !== storedEmbeddings;
   const changed =
     connectionsChanged ||
+    sexChanged ||
     embeddingsChanged ||
     !numbers ||
     moved("dailyMessages") ||
@@ -198,6 +207,25 @@ function StoryConnections({
         revealMemory={revealMemory}
         onMemoryRevealed={onMemoryRevealed}
       />
+      {intimacyOpen(run.world.content) ? (
+        <>
+          <Switch
+            label={t("ui.otomeForge.setup.connectionSexHandoff")}
+            hint={t("ui.otomeForge.setup.connectionSexHandoffHint")}
+            checked={sexScenes}
+            onChange={setSexScenes}
+          />
+          {sexScenes ? (
+            <ConnectionSelect
+              label={t("ui.otomeForge.setup.connectionSex")}
+              hint={t("ui.otomeForge.setup.connectionSexHint")}
+              value={sex}
+              connections={connections.text}
+              onChange={setSex}
+            />
+          ) : null}
+        </>
+      ) : null}
       <ConnectionSelect
         label={t("ui.otomeForge.settings.embeddingsLabel")}
         hint={t(olderEngine ? "ui.otomeForge.settings.embeddingsOlderEngine" : "ui.otomeForge.settings.embeddingsHint")}
@@ -235,13 +263,14 @@ function StoryConnections({
           // The connections' note is about scenes; the embedding model, the memory size and each number get their own.
           void settings.save(
             {
-              connections: savedConnections(form, embeddings),
+              connections: { ...savedConnections(form, embeddings), ...(sex ? { sex } : {}) },
+              sexScenes,
               ...numbers,
               ...friendNumbers,
               ...(memoryMoved ? { memoryTokens } : {}),
             },
             t(
-              connectionsChanged
+              connectionsChanged || sexChanged
                 ? "ui.otomeForge.settings.saved"
                 : embeddingsChanged
                   ? "ui.otomeForge.settings.embeddingsSaved"

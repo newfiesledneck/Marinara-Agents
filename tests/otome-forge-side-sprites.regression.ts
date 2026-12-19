@@ -1,4 +1,4 @@
-// Otome Hearth 0.20.0: side characters who come back get a sprite (S/story/side-cast.ts, S/art/side-sprites.ts).
+// Otome Hearth: side characters who come back get a sprite (S/story/side-cast.ts, S/art/side-sprites.ts).
 // - A beat read to its end records its named side speakers by their name's core words, never a love interest or the
 //   protagonist (however they are named), several people at once, a thought or an option not picked; with no call.
 // - Someone qualifies after speaking in two different chapters, or at once when one Engine card matches their name; two
@@ -10,7 +10,7 @@
 //   Retry, never paid twice for one tap; cut out for free, and GET .../art/scene carries it for the speaker. Repaint
 //   paints a ready one again, keeping the old sprite on screen while it paints and if that fails.
 // - Toggle off: nothing is called, matched or painted, and the scene carries no sprite.
-// - 0.50.0: a known character's look carries `canon` (her name with its work); her sprite's prompt names her by it, as
+// - A known character's look carries `canon` (her name with its work); her sprite's prompt names her by it, as
 //   written for a sentence model and as a lowercase tag for a tag model, unless Settings → Images turns that off. A
 //   look written before 0.50.0 (no `canon`) is written again once, on the Messages connection, on the next paint tap or
 //   prompt review; two taps pay for one rewrite, and a rewrite that fails leaves the old look for the paint.
@@ -67,6 +67,7 @@ import {
   tendSideCast,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/side-cast.ts";
 import { beat, fakeImages, setImages, until, type PaidCall } from "./fixtures/otome-forge-art.ts";
+import { AGE_WORDS } from "./fixtures/otome-forge-fakes.ts";
 import { KAI, MIR, at, json, storyWorld } from "./fixtures/otome-forge-story.ts";
 
 const ARLE_LOOK = {
@@ -267,7 +268,7 @@ test("a scene read to its end records its side speakers by their core name, neve
 
 test("someone qualifies in a second chapter: one look call, logged, with the contract; then one sprite, cut out", async () => {
   const t = await sideWorld("r-side02-bbbbbb", { images: {}, replies: [json(ARLE_LOOK)] });
-  // The standalone art calls run on the Messages connection (the maintainer's, 2026-11-10), never Planning.
+  // The standalone art calls run on the Messages connection, never Planning.
   await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
     ...world,
     connections: { narration: "conn-text", structured: "conn-plan", chat: "conn-chat" },
@@ -402,13 +403,17 @@ test("a unique Engine card match qualifies at once and sends the card; a namesak
   assert.equal(t.lookCalls().length, 0, "a card's own Appearance stands in for the look call");
   assert.equal(t.paid.length, 1, "her sprite only");
   const request = t.paid[0]!.request;
+  // #2982: one likeness (her full body, else her avatar), as one figure: a card whose two pictures show two forms
+  // was painted as both, side by side.
   assert.deepEqual(
     request.unit,
-    { kind: "character", cardId: "card-arle", who: "Lady Arlecchino" },
-    "the card's likeness",
+    { kind: "character", cardId: "card-arle", who: "Lady Arlecchino", oneLikeness: true },
+    "the card's likeness, one picture of it",
   );
   assert.match(request.prompt, /CARD-APPEARANCE: white hair, red eyes/u);
   assert.match(request.prompt, /adult woman/u, "drawn as her voice says");
+  assert.match(request.prompt, /solo, single character, /u, "framed as one figure");
+  assert.match(request.negativePrompt, /two people, multiple characters, side by side/u);
 });
 
 test("a card without an Appearance gets a written look, named and drawn with the card's likeness", async () => {
@@ -428,7 +433,11 @@ test("a card without an Appearance gets a written look, named and drawn with the
   assert.equal(t.lookCalls().length, 1, "her card has no Appearance, so her look is written");
   assert.equal(collei.look!.canon, "Collei (Genshin Impact)");
   const request = t.paid[0]!.request;
-  assert.deepEqual(request.unit, { kind: "character", cardId: "card-collei", who: "Collei" }, "the card's likeness");
+  assert.deepEqual(
+    request.unit,
+    { kind: "character", cardId: "card-collei", who: "Collei", oneLikeness: true },
+    "the card's likeness",
+  );
   assert.match(request.prompt, /^Collei \(Genshin Impact\), short green hair, amber eyes/u, "named, from her look");
 
   // A story painted before 0.59.1 has her card and no look: Repaint writes her look first, then paints from it.
@@ -803,7 +812,8 @@ test("a child side character is painted safe for work at any rating, as themselv
   assert.equal((await t.sides()).arlecchino!.look!.child, false, "a look without the field is not a child");
   const adult = await t.call("POST", "/runs/:run/art/side/prompt", { key: "arlecchino" });
   assert.match(adult.body.prompt, /adult woman/u, "an adult keeps the adult tags");
-  assert.match(adult.body.negativePrompt, /childlike/u);
+  assert.match(adult.body.negativePrompt, /nudity, explicit sexual activity/u);
+  assert.doesNotMatch(adult.body.negativePrompt, AGE_WORDS, "#2739: no negative names an age");
 
   // A look written by 0.50.0 (canon, no `child`) is written again on the review, which marks her a child.
   await t.store.updateDoc(runDocTarget("sides", sideCastId(t.runId)), normalizeSideCast, (sides) => {

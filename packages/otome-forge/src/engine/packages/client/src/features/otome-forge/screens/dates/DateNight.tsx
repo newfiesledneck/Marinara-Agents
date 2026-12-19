@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
-// Otome Forge: a date (plan M5; #2303, dates won from Wish). Who's coming, and what she wears; the date's scenes in the
+// Otome Hearth: a date (#2303, dates won from Wish). Who's coming, and what she wears; the date's scenes in the
 // reader (one choice each, scored in secret against what they like); then how it went: what landed with them, their
 // last words, what it earned, and a keepsake that paints only when the player asks for it.
-// ──────────────────────────────────────────────
 // #2303: Date Night is no longer started. A date is won on Wish's Dates banner (an item: its title, premise, place and
 // scenes) and opened here from Wish, or from the Album's Dates tab, as `{item}`; an earlier date, of either kind, is
 // opened as `{key}` to go on with it or count it. For a won date the player picks whom to take: one love interest or
@@ -15,6 +13,7 @@
 // also offers Bring a gift; the gift is spent when the date is planned, and the ending names it.
 // #2424: a date he asked her on in Messages opens as `{invite}` at its looks step (it is only him, and he chooses the
 // place and what they do): Begin plans it (POST /dates/invited), which accepts his invitation, and Back leaves.
+// #2933: a date she planned (Album → Dates) opens here as `{key}`, as an earlier date does.
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -76,7 +75,7 @@ export function useDates(runKey: string) {
     queryFn: () => otome.get<DatesView>(`${runPath(runKey)}/dates`),
     // A plan left mid-write can still finish on the server, so a list cached earlier may miss that date.
     refetchOnMount: "always",
-    // 0.34.8: a won date's place painting in the background (Album → Dates, Paint it) is read again until it lands.
+    // A won date's place painting in the background (Album → Dates, Paint it) is read again until it lands.
     refetchInterval: (query) =>
       query.state.data?.pulled?.some(({ item }) => item.art?.state === "pending") ? 4_000 : false,
   });
@@ -199,10 +198,7 @@ export function DateNight({
   }, [herWorn]);
   // #2128: the gifts she can bring (owned, and offered under the story's Heat), and the one picked while she has it.
   const [gift, setGift] = useState<GiftId | null>(null);
-  const gifts = giftsFor(view.world.content).flatMap((id) => {
-    const count = wardrobe.data?.gifts?.[id] ?? 0;
-    return count > 0 ? [{ id, count }] : [];
-  });
+  const gifts = giftsToBring(view.world.content, wardrobe.data?.gifts);
   const given = gifts.some((entry) => entry.id === gift) ? gift : null;
 
   const pulled = "item" in open ? (dates.data?.pulled.find((entry) => entry.item.id === open.item) ?? null) : null;
@@ -631,7 +627,7 @@ function CompanyPicker({ view, playedBy, held, value, onChange }: CompanyPickerP
   const id = useId();
   return (
     // A group with a heading, not a fieldset: Safari keeps a legend on the card's top border in a flex fieldset
-    // (.of-section), with the glass painted above it (0.34.8).
+    // (.of-section), with the glass painted above it.
     <div
       role="group"
       className="of-section of-glass of-partners"
@@ -755,6 +751,17 @@ export function PlaysList({
       </ul>
     </section>
   );
+}
+
+/** #2128: the gifts she can bring (owned, and offered under the story's Heat), each with how many she has. */
+export function giftsToBring(
+  content: RunView["world"]["content"],
+  owned: Partial<Record<GiftId, number>> | undefined,
+): Array<{ id: GiftId; count: number }> {
+  return giftsFor(content).flatMap((id) => {
+    const count = owned?.[id] ?? 0;
+    return count > 0 ? [{ id, count }] : [];
+  });
 }
 
 interface GiftPickerProps {
@@ -1002,7 +1009,7 @@ function DateEnding({
         <p className="of-eyebrow">
           {mend
             ? t("ui.otomeForge.dateNight.makeItRight")
-            : date.item
+            : date.item || date.planned
               ? t("ui.otomeForge.dateNight.pulledTitle")
               : t("ui.otomeForge.dateNight.title")}{" "}
           · {date.placeName || t(PLACE_NAME_KEYS[date.place], { name: partner.name })}

@@ -1,6 +1,6 @@
 // Memory Nag and Long-Term Memory read a persona's `name` (and Long-Term Memory its `comment`) from
-// api.runtime.resources.listPersonas(). Engines before Pasta-Devs/Marinara-Engine#10015's D2 hand `data` as the flat
-// persona row; from D2 on it is the character card, with `comment` on the record. Both packages read these through
+// api.runtime.resources.listPersonas(). Engines before Pasta-Devs/Marinara-Engine#10015 hand `data` as the flat
+// persona row; since then it is the character card, with `comment` on the record. Both packages read these through
 // code that already accepts both shapes, so they needed no change (Pasta-Devs/Marinara-Agents#2554). This pins it.
 // Run: npx tsx tests/persona-card-or-flat.regression.ts
 import assert from "node:assert/strict";
@@ -11,6 +11,7 @@ import { loadTrustedLtmSubjectCatalog } from "../packages/long-term-memory/src/e
 import { configurePackageRuntime } from "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/package-runtime.ts";
 import { configureMemoryNagRuntime } from "../packages/memory-nag/src/engine/packages/server/src/services/memory-nag/package-runtime.ts";
 import { contributeMemoryNags } from "../packages/memory-nag/src/engine/packages/server/src/services/memory-nag/prompt-context.ts";
+import { ltmTestRuntime } from "./long-term-memory-package-files.ts";
 
 const flat = { id: "persona-flat", data: { id: "persona-flat", name: "Ines Flat", comment: "flat row", tags: "[]" } };
 const card = {
@@ -65,7 +66,7 @@ async function main() {
   const releaseLtm = configurePackageRuntime({
     isDebugAgentsEnabled: () => false,
     logger: silent,
-    dataDir,
+    ...ltmTestRuntime(dataDir),
     resources: { listCharacters: async () => [], listPersonas, listLorebooks: async () => [] },
     persistence: { getChat: async () => null, listChats: async () => [], updateChatMetadata: async () => {} },
   } as never);

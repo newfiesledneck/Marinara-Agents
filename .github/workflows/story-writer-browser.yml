@@ -7,8 +7,14 @@ on:
       - ".github/workflows/story-writer-browser.yml"
       - "artifacts/story-writer-*.zip"
       - "packages/story-writer/**"
+      - "scripts/catalog-incomplete.mjs"
+      - "scripts/install-package-browser-fixture.mjs"
+      - "scripts/run-package-browser-tests.mjs"
+      - "scripts/start-package-browser-servers.mjs"
       - "tests/story-writer-*"
+      - "tests/package-browser-warmup.ts"
       - "tests/package-story-writer*.e2e.ts"
+      - "tests/playwright.package.config.ts"
 
 concurrency:
   group: story-writer-browser-pr-${{ github.event.pull_request.number }}
@@ -32,7 +38,9 @@ jobs:
       - name: Checkout Marinara Agents
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Old commits hold every zip ever committed: fetch their history, and only the files this job reads.
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
 
       - name: Checkout Marinara Engine staging
@@ -74,6 +82,13 @@ jobs:
         env:
           MARINARA_ENGINE_ROOT: ${{ github.workspace }}/engine
         run: npm run test:browser:story-writer -- --project ${{ matrix.project }}
+
+      # Pull Request Checks installs no browser, so the reader pictures regression runs here, in one project's job.
+      - name: Test reader pictures in Chromium and WebKit
+        if: matrix.project == 'desktop-chromium'
+        run: |
+          npx playwright install --with-deps webkit
+          npx tsx tests/story-writer-reader-pictures.regression.ts
 
       # A failed run's traces, screenshots and videos (the suite keeps them on failure only).
       - name: Upload Story Writer browser proof

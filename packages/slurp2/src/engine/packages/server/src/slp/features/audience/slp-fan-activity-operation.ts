@@ -79,7 +79,7 @@ export function slpCreatorFanActivityRunLimit(
   settings: Pick<SlurpSettings, "fanActivityRunsPerDay" | "modelBudget"> &
     Partial<Pick<SlurpSettings, "platformEvents" | "extWorld">>,
   at = slurpWorldNow(),
-  /** Occurrences, so a started manual event counts and a dismissed one does not (R1-112). */
+  /** Occurrences, so a started manual event counts and a dismissed one does not. */
   story: SlurpInfluenceStory = {},
 ) {
   // Occasions may raise or lower audience activity ("audience.activity"); the budget cap still wins.
@@ -401,13 +401,13 @@ export async function runCreatorFanActivity(input: {
       // Fan activity has its own on switch, and a scheduled run is what that switch asked for. Sent as
       // "background", every run was refused under the default "present" budget mode — nothing
       // detects presence — so automatic audience activity never ran. The daily caps still apply.
-      // A run the player started ("Refresh now", Stir's "Run audience") never spends the budget (0.3.6).
+      // A run the player started ("Refresh now", Stir's "Run audience") never spends the budget.
       const world = input.mode !== "manual";
       const workerContext = "present";
       if (world && !slurpModelWorkerAllows(settings.modelBudget, workerContext))
         return { status: "ai_off", created: 0 };
       // Look without spending: the call is claimed below, once the run has somebody to write for,
-      // so a run with no eligible posts no longer uses a call (R1-113).
+      // so a run with no eligible posts no longer uses a call.
       if (
         world &&
         !spendSlurpModelBudget(settings.modelBudget, await getSlurpModelBudgetLedger(input.db, at), "thread")
@@ -550,7 +550,7 @@ export async function getCreatorFanActivityStatus(db: DB, at = slurpWorldNow()) 
     usedRuns: automaticRuns.filter((run) => run.status !== "scheduled" && run.status !== "skipped").length,
     runLimit: slpCreatorFanActivityRunLimit(settings, at, await noodle.platformInfluenceStory()),
     lastRun,
-    // The next automatic run today, for Pulse's "Coming up" (task C).
+    // The next automatic run today, for Pulse's "Coming up".
     nextRunAt:
       automaticRuns
         .filter((run) => run.status === "scheduled" && Date.parse(run.scheduledAt) > at.getTime())

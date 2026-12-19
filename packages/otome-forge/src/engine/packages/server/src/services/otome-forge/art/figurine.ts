@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: a love interest's Shop figurine, painted once it is bought (#2138)
-// ──────────────────────────────────────────────
 // A figurine is one paid image (figurinePrompt): a small collectible figure of them in their standard outfit, on a
 // round display base, full figure on a look's chroma matte and at a look's size, with their likeness as a look gets it
 // (generateOutfit: their card or portrait, never a look they wear). Its record is `unit.figurine`, with the item art's
@@ -18,7 +16,7 @@
 // Opening the Shop or Home never paints one.
 import type { LiId, Paint, Unit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import type { FigurinePicture } from "../../../../../client/src/features/otome-forge/shared/shop.js";
-import { OtomeForgeError } from "../http.js";
+import { notFound, locked, noConnection } from "../http.js";
 import { runDocTarget, stateId, unitId, worldId } from "../ids.js";
 import { type ImagePrompt, LOOK_SIZE, figurinePrompt } from "../prompts.js";
 import { normalizeState } from "../schemas/state.js";
@@ -51,7 +49,6 @@ export interface FigurineDeps extends ItemArtDeps {
 /** The live-paint owner of a love interest's figurine. */
 export const figurineOwner = (li: LiId): PaintOwner => `figurine:${li}`;
 
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
 const unitTarget = (runId: string, li: LiId) => runDocTarget("unit", unitId(runId, li));
 const activeOf = (deps: FigurineDeps) => () => !deps.art || deps.art.active();
 const readUnit = (deps: Pick<FigurineDeps, "store">, runId: string, li: LiId) =>
@@ -86,7 +83,7 @@ async function readBought(deps: Pick<FigurineDeps, "store">, runId: string, li: 
   if (!state) throw notFound("Otome Hearth story");
   if (!unit?.bible || !state.lis[li]) throw notFound("love interest");
   if (!state.owned.figurines[li]) {
-    throw new OtomeForgeError(409, "This figurine has not been bought yet.", "locked");
+    throw locked("This figurine has not been bought yet.");
   }
   return unit;
 }
@@ -247,7 +244,7 @@ export async function paintFigurineNow(
       const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
       if (!world) throw notFound("Otome Hearth story");
       const connectionId = world.images.connectionId;
-      if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+      if (!connectionId) throw noConnection();
       const at = new Date().toISOString();
       const claimed = await updateIfChanged(deps.store, unitTarget(runId, li), normalizeUnit, (current) => {
         if (current.figurine?.state === "ready" && !(repaint && painted && samePicture(current.figurine, first))) {

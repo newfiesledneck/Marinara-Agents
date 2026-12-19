@@ -1,4 +1,4 @@
-// Otome Forge in the Engine's Home tab: the setup wizard (with stubbed /api/otome-forge routes, connections, personas
+// Otome Hearth in the Engine's Home tab: the setup wizard (with stubbed /api/otome-forge routes, connections, personas
 // and cards), the 18+ gate when Explicit is picked, forging with Retry and paint consent, the stage at desktop and phone
 // sizes, and one visit to the real package server (beside Gacha Forge when MARINARA_PACKAGE_IDS installs it).
 // #2570: Content comes before You; a protagonist made new with the quiz and the sheet (on a 360 px phone too), whose
@@ -6,7 +6,8 @@
 // kept through a tap outside, Escape and a reload until a bible is written (#2576). What is typed while a bible edit
 // saves stays to be saved, and a picture saved meanwhile neither takes another nor drops the bible. #2594: on the real
 // server, a provider that refuses Surprise me (no credit left) is shown with its reason and the connection's name, and
-// the forge's failed step shows a provider's refusal the same way.
+// the forge's failed step shows a provider's refusal the same way. #2925: Remove the file drops a Bibles file still
+// being read, so it never comes back once it arrives.
 // Run: node scripts/run-package-browser-tests.mjs otome-forge tests/package-otome-forge.e2e.ts
 import { expectCustomLimitFits } from "./fixtures/otome-forge-limits.ts";
 import { expect, test, type Locator, type Page } from "./fixtures/package-browser.ts";
@@ -60,7 +61,7 @@ const playerBible = (): Json => ({
 });
 
 /**
- * The M1 routes, answered in memory. One step fails once, so Retry is exercised: a love interest's bible, or (#2570,
+ * The setup and forge routes, answered in memory. One step fails once, so Retry is exercised: a love interest's bible, or (#2570,
  * `failPlayerBible`) the protagonist's own, which then holds the world plan and everything after it. `older` makes the
  * story one from before #2570: its forge has no `player-bible` step and its protagonist no bible.
  */
@@ -148,7 +149,7 @@ function createOtomeStub({ failPlayerBible = false, older = false } = {}) {
           content: setup.content,
           images: setup.images,
           connections: setup.connections,
-          // The server's world view always carries its audio settings (normalizeWorld); 0.34.0's haptics read them.
+          // The server's world view always carries its audio settings (normalizeWorld); the haptics read them.
           audio: {},
           forge,
         },
@@ -343,10 +344,59 @@ test("Otome Forge: the wizard makes a world, asks the 18+ gate for Explicit, and
   await expect(gate).toBeHidden();
   await expect(root.getByRole("radio", { name: /NSFW: Explicit/ })).toBeChecked();
   expect(stub.index.ageGate?.confirmedAt).toEqual(expect.any(String));
-  // Your own limits take Allow, Veil or Line, as the built-in ones do; a new one starts at Line.
-  await root.getByRole("button", { name: "Add your own", exact: true }).click();
+  // A repeated name shows the stricter level. Editing the built-in limit resolves the duplicate.
+  const gore = root.getByRole("group", { name: "Gore", exact: true });
+  const addOwn = root.getByRole("button", { name: "Add your own", exact: true });
   const ownText = root.getByRole("textbox", { name: "Your limit 1", exact: true });
+  // An explicit choice that matches today's default still applies under tomorrow's defaults.
+  await pick(root, "Gentle");
+  await addOwn.click();
+  await ownText.fill("gore");
+  await ownText.blur();
+  await pick(root, "Dark romance");
+  await expect(gore.getByRole("radio", { name: "Line" })).toBeChecked();
+  await pick(root, "Angst");
+  await pick(gore, "Allow");
+  await addOwn.click();
+  await ownText.fill("Gore");
+  await ownText.blur();
+  await expect(gore.getByRole("radio", { name: "Line" })).toBeChecked();
+  await pick(gore, "Veil");
+  await expect(gore.getByRole("radio", { name: "Veil" })).toBeChecked();
+  await expect(ownText).toHaveCount(0);
+
+  // A duplicate Line also changes the Dark romance notice and survives a round trip through SFW.
+  await pick(root, "Dark romance");
+  const consent = root.getByRole("group", { name: "Non-consent", exact: true });
+  await pick(root.getByRole("group", { name: "Dubious consent", exact: true }), "Line");
+  await pick(consent, "Allow");
+  await expect(root.getByText(/may not take no for an answer/)).toBeVisible();
+  await addOwn.click();
+  await ownText.fill("Non-consent");
+  await expect(consent.getByRole("radio", { name: "Line" })).toBeChecked();
+  await expect(root.getByText(/the story honours what you pick/)).toBeVisible();
+  await pick(root, /^SFW/);
+  await pick(root, "NSFW: Explicit");
+  await expect(consent.getByRole("radio", { name: "Line" })).toBeChecked();
+  await expect(ownText).toHaveCount(0);
+  // A new custom Line during a temporary lock must supersede the earlier Allow.
+  await pick(consent, "Allow");
+  await pick(root, /^SFW/);
+  await addOwn.click();
+  await ownText.fill("Non-consent");
+  await ownText.blur();
+  await pick(root, "NSFW: Explicit");
+  await expect(consent.getByRole("radio", { name: "Line" })).toBeChecked();
+  await expect(root.getByText(/the story honours what you pick/)).toBeVisible();
+  await pick(root, "Angst");
+
+  // A matching prefix must leave the field focused so the player can finish a longer name.
+  await addOwn.click();
   await expect(ownText).toHaveAttribute("placeholder", "Name a theme…");
+  await ownText.fill("gore");
+  await page.keyboard.type(" in flashbacks");
+  await expect(ownText).toHaveValue("gore in flashbacks");
+  await expect(gore.getByRole("radio", { name: "Veil" })).toBeChecked();
   await ownText.fill("Infidelity");
   const own = root.getByRole("group", { name: "Level of your limit 1", exact: true });
   await expect(own.locator(".of-pill")).toHaveText(["Allow", "Veil", "Line"]);
@@ -354,6 +404,27 @@ test("Otome Forge: the wizard makes a world, asks the 18+ gate for Explicit, and
   await pick(own, "Allow");
   await expect(own.getByRole("radio", { name: "Allow", exact: true })).toBeChecked();
   await expectCustomLimitFits(page, root.locator(".of-custom-limit"), (name) => testInfo.outputPath(name));
+  // A looser custom entry cannot show Allow for a built-in Line, even before the input loses focus.
+  const second = root.getByRole("textbox", { name: "Your limit 2", exact: true });
+  const secondLevel = root.getByRole("group", { name: "Level of your limit 2", exact: true });
+  await pick(gore, "Line");
+  await addOwn.click();
+  await pick(secondLevel, "Allow");
+  await second.fill("gore");
+  await expect(secondLevel.getByRole("radio", { name: "Line" })).toBeChecked();
+  await second.blur();
+  await expect(second).toHaveCount(0);
+  await expect(gore.getByRole("radio", { name: "Line" })).toBeChecked();
+
+  // Two custom rows also collapse to their stricter level on blur.
+  await addOwn.click();
+  await pick(secondLevel, "Veil");
+  await second.fill("Infidelity");
+  await expect(own.getByRole("radio", { name: "Veil" })).toBeChecked();
+  await second.blur();
+  await expect(second).toHaveCount(0);
+  await expect(ownText).toHaveValue("Infidelity");
+  await expect(own.getByRole("radio", { name: "Veil" })).toBeChecked();
   await root.getByRole("button", { name: "Next" }).click();
 
   // 3. You: a persona and pronouns the player chooses; Heat is NSFW, so Kinks and turn-ons is offered too (#2570).
@@ -410,7 +481,12 @@ test("Otome Forge: the wizard makes a world, asks the 18+ gate for Explicit, and
       { source: "card", cardId: "card-ilvar", pronouns: { subject: "he", object: "him", possessive: "his" } },
       { source: "card", cardId: "card-dottore", pronouns: { subject: "he", object: "him", possessive: "his" } },
     ],
-    content: { heat: "explicit", darkness: "angst", custom: [{ text: "Infidelity", level: "allow" }] },
+    content: {
+      heat: "explicit",
+      darkness: "angst",
+      limits: { gore: "line" },
+      custom: [{ text: "Infidelity", level: "veil" }],
+    },
     images: { connectionId: "conn-image", rating: "sfw", ask: true },
     connections: { narration: "conn-text" },
   });
@@ -744,6 +820,51 @@ test("Otome Hearth: a story from before the protagonist's bible offers Create yo
   expect(pageErrors).toEqual([]);
 });
 
+test("Otome Hearth: Remove the file drops a Bibles file still being read (#2925)", async ({ page }) => {
+  test.setTimeout(120_000);
+  const stub = createOtomeStub();
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  await stubEngine(page, stub);
+  // POST /bibles/read answers with the file it was sent (the server checks it whole); the second waits to be let go.
+  let reads = 0;
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/api/otome-forge/bibles/read", async (route) => {
+    reads += 1;
+    if (reads === 2) await held;
+    await route.fulfill({ json: { bibles: route.request().postDataJSON().file } });
+  });
+  const he = { subject: "he", object: "him", possessive: "his" };
+  const biblesFile = (names: string[]) => ({
+    name: `${names[0]}.json`,
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        format: "otome-hearth-bibles",
+        version: 1,
+        lis: names.map((name) => ({ name, pronouns: he, bible: {} })),
+      }),
+    ),
+  });
+  const root = await openOtomeForge(page);
+  await root.getByRole("button", { name: "Begin a new story" }).click();
+  const input = root.locator('input[type="file"][accept="application/json,.json"]');
+  await input.setInputFiles(biblesFile(["Ilse", "Rook"]));
+  await expect(root.getByText("Imported 2 love interests.")).toBeVisible();
+
+  await input.setInputFiles(biblesFile(["Cass", "Dorian", "Emil"]));
+  await expect(root.getByText("Reading the file…")).toBeVisible();
+  await root.getByRole("button", { name: "Remove the file" }).click();
+  await expect(root.getByText("Imported 2 love interests.")).toBeHidden();
+  release();
+  await expect(root.getByText("Reading the file…")).toBeHidden();
+  await expect(root.getByText(/^Imported \d love interests\.$/u)).toHaveCount(0);
+  await expect(root.getByRole("button", { name: "Remove the file" })).toHaveCount(0);
+  expect(reads).toBe(2);
+  expect(pageErrors).toEqual([]);
+});
+
 test("Otome Forge opens on its real server, beside Gacha Forge when that is installed", async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   const failures: string[] = [];
@@ -755,7 +876,7 @@ test("Otome Forge opens on its real server, beside Gacha Forge when that is inst
   const withGachaForge = (process.env.MARINARA_PACKAGE_IDS ?? "").split(",").includes("gacha-forge");
   if (withGachaForge) {
     // Gacha Forge keeps its run index in the unprefixed `index` document, and a first visit alone never writes it:
-    // marking a guide seen does. Otome Forge then writes `otome-forge:index` beside it on the real Engine.
+    // marking a guide seen does. Otome Hearth then writes `otome-forge:index` beside it on the real Engine.
     const seeded = await page.request.post("/api/gacha-forge/guide/seen", { data: { id: "welcome" } });
     expect(seeded.ok()).toBe(true);
     expect(await seeded.json()).toMatchObject({ ok: true, guidesSeen: expect.arrayContaining(["welcome"]) });

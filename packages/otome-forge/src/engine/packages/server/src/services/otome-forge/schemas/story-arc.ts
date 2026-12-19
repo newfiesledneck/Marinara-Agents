@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the `${R}:arc:<n>` document (story arcs, #1980): a long-term plan for a run of main chapters.
-// ──────────────────────────────────────────────
+// Otome Hearth: the `${R}:arc:<n>` document (story arcs, #1980): a long-term plan for a run of main chapters.
 // One document per arc, read only by the arc path and storyView, never sent raw. The hidden story lives here (goal, the
 // big event, the reveal schedule, the antagonist), so only toArcView may describe it, and only with the few fields a
 // player may see. Outside the story, only Tarot night's roadAhead (S/minigames/tarot.ts) reads it: the covering arc's
@@ -13,6 +11,7 @@
 // normalizeArcPlan stamps `from + index - 1`. Off-by-one in a twelve-chapter schedule is the likeliest structural
 // failure, and this removes it. The prompt asks for one short sentence per purpose; a longer one is kept, not refused.
 import { z, type ZodType } from "zod";
+import { isRecord } from "@helper-kit/readers";
 import type {
   ArcJudgment,
   LiId,
@@ -20,7 +19,7 @@ import type {
   StoryArcView,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 export type { StoryArc, StoryArcView };
-import { isRecord, readFields, validItems } from "./common.js";
+import { readFields, validItems } from "./common.js";
 
 /** The chapters a story arc covers, and a breathing arc's. */
 export const ARC_LENGTH_MIN = 8;
@@ -36,7 +35,7 @@ export const ARC_PURPOSE_WORDS = 20;
  */
 const PURPOSE = 1200;
 
-/** The three ways a player may ask for the next arc (S/story/arcs #1983 M2). */
+/** The three ways a player may ask for the next arc (S/story/arcs #1983). */
 export const ARC_CHOICES = ["continue", "breathe", "newcomer"] as const;
 
 /** How many arcs a run may hold (each is 8–12 chapters, so this is far beyond any played story). */
@@ -47,7 +46,7 @@ export const JUDGMENT_QUESTION = 300;
 export const JUDGMENT_ANSWER = 160;
 
 const text = (max = 600) => z.string().max(max);
-/** The longest an arc's directions are kept (0.51.0): one or two short sentences, cut here when a reply runs on. */
+/** The longest an arc's directions are kept: one or two short sentences, cut here when a reply runs on. */
 const DIRECTIONS_MAX = 400;
 
 /**
@@ -171,26 +170,6 @@ export function normalizeArc(data: unknown): StoryArc | null {
   return arc;
 }
 
-export interface ArcPlanReply {
-  kind: "story" | "breathing";
-  label: string;
-  theme: string;
-  goal: string;
-  /** 0.51.0, optional: general direction for the arc's writers (StoryArc.directions). */
-  directions?: string | null;
-  /** One short sentence each, in play order; the server stamps the chapter numbers. */
-  chapters: string[];
-  /** How the arc ends, as one short sentence, and its 1-based position in `chapters` (0: the last). */
-  endsWith: { what: string; chapter?: number | null };
-  /** A piece or the truth, with the 1-based position of the chapter that reveals it. */
-  reveals: Array<{ chapter: number; kind: "piece" | "truth"; li?: string | null; what: string }>;
-  antagonist: { name: string; want: string; whyNow: string } | null;
-  /** When a newcomer arrives, the one sentence naming the scene they are met in. */
-  newcomer?: { how: string } | null;
-  /** #2047, optional: a question the protagonist may answer wrong, its 2–4 answers, and the 1-based chapters it fits. */
-  judgment?: { question: string; answers: string[]; chapters: number[] } | null;
-}
-
 export const ArcPlanSchema = z.object({
   kind: z.enum(["story", "breathing"]),
   label: text(200).min(1),
@@ -233,7 +212,7 @@ export interface ArcPlanContext {
   truthTold: boolean;
   /** True when the world has no central mystery: drop any stray reveals from a story arc without validating them. */
   noReveals?: boolean;
-  /** The newcomer this arc brings in (#1983 M3), when the player asked for one. */
+  /** The newcomer this arc brings in (#1983), when the player asked for one. */
   newcomer?: { id: LiId; how?: string } | null;
   /** How the player asked for this arc. */
   choice?: StoryArc["choice"]["kind"];

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: celebrating a love interest's birthday (#2153), from Remind Me
-// ──────────────────────────────────────────────
 // - Offers (birthdayOffers): once the story is forged and a chapter after the prologue is read (the phone's "met" rule,
 //   S/phone/daily.ts), each love interest's bible birthday can be celebrated on the day and for BIRTHDAY_LATE_DAYS
 //   after it (SH/birthdays.ts birthdayWindow), in the request's time zone, as the Home note and the calendar count
@@ -26,7 +24,7 @@ import {
   type BirthdayOffer,
 } from "../../../../../client/src/features/otome-forge/shared/birthdays.js";
 import type { GiftId } from "../../../../../client/src/features/otome-forge/shared/shop.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, runNotFound } from "../http.js";
 import { PROLOGUE_KEY, chapterId, runDocTarget, stateId } from "../ids.js";
 import { birthdayStoryChapter } from "../items/character-story.js";
 import { giveGift } from "../minigames/date-night.js";
@@ -35,7 +33,6 @@ import { normalizeChapter } from "../schemas/story.js";
 import type { OtomeStore } from "../store.js";
 import { todayKey } from "./note.js";
 
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 const noBirthday = () => new OtomeForgeError(404, "No birthday to celebrate.", "not-found");
 
 /** The birthdays that can be celebrated on the local day `today` (see the header), in cast order. */

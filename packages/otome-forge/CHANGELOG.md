@@ -1,5 +1,121 @@
 # Otome Hearth release notes
 
+## 0.83.4 — 2026-12-18
+
+- Story and chapter plans now use your allowed tags even at SFW Heat. If you enter the same limit twice, the stricter setting wins. Dark romance plans carry betrayals forward. Under Explicit Heat, the narrator gets a reminder for each planned sex scene, even when Story writes it. (#3015)
+
+## 0.83.3 — 2026-12-18
+
+- Wish now writes all four banners in one call on your Planning connection. If a banner fails, you can retry just the missing banners. A welcome banner still has its own Planning call. Both use Story if you left Planning unset. (#3013)
+
+## 0.83.2 — 2026-12-18
+
+- Nothing changes in play: comments in the shipped files were tidied. (#3010)
+
+## 0.83.1 — 2026-12-18
+
+- Nothing changes in play. The comments in Otome Hearth's stylesheet no longer carry dates or plan names. (#3005)
+
+## 0.83.0 — 2026-12-17
+
+- Export Bibles in Your cast now saves your friends’ bibles too, each with their portrait, and sits at the end of Your cast, under the Friends list. A friend whose bible isn’t written yet is left out. Import Bibles in a new story’s setup still brings in the love interests and you; friends in the file aren’t imported, since a story’s friends join it one per arc. (#2984)
+
+## 0.82.0 — 2026-12-17
+
+- Planning the next arc or chapter no longer holds up the game: go Home, reply to messages, play games or lock your phone, and the plan still finishes and is saved. Its dialog can be closed meanwhile, and the Story screen shows what is being planned, with Cancel. Coming back after closing the app shows the plan still going, or its error with Retry. (#2982)
+- A scene the chapter plan marks as reaching sex (with Sex scenes on) now gets a key image whenever the story has an image connection. Under Explicit Heat and the Explicit rating it is explicit, so the Explicit pictures connection paints it. (#2982)
+- A side character from a character card no longer appears twice in one sprite when the card's Full Body sprite and avatar show different forms: their sprite sends one of them and asks for a single figure, Repaint too. (#2982)
+
+## 0.81.0 — 2026-12-17
+
+- New in Your cast: Export Bibles saves every love interest’s bible and your own in one file, with each portrait it can read. A card doesn’t always become the same bible twice, so the file lets you, or anyone you share it with, start a story with the same cast. Only bibles and portraits go into it; affection, memories and chapters stay in the story. A story made before 0.54.0 has no bible for you, so its file leaves you out until you choose Create your bible on your card.
+- New in setup: Import Bibles, at the end of the Story step, starts a new story from such a file. Its love interests fill the Cast step and its protagonist, if the file has one, is a third choice in You. You still pick their pronouns and can add or remove anyone. Nobody from the file gets a new bible, anyone whose portrait came with them keeps it instead of being painted, and the world is planned around their bibles. (#2925)
+
+## 0.80.0 — 2026-12-17
+
+- Two new image styles for Pony-family SDXL models, Pony and Pony (AutismMix), in Image prompt style under Settings → Images and in setup's Connections step. Pony starts every picture's prompt with score_9, score_8_up, score_7_up, masterpiece, best quality, absurdres, and adds score_5 to score_1 with the usual quality negatives to the negative prompt. Pony (AutismMix) starts with the same score tags, and its own negatives are only text, watermark, logo and signature, since its author says generic quality negatives make pictures worse. Otome Hearth still adds the negatives it uses for framing and ratings with either style. The score tags come before your own Image style, except on a NovelAI connection, which keeps NovelAI's own tag order. Thanks to Teashrock for the request. (#2938)
+
+## 0.79.1 — 2026-12-16
+
+- Pressing Cancel just as a won date or a date invitation finished planning could still use the gift, keep the date and accept the invitation. A Cancel before the date is saved now keeps nothing: the gift isn't used and the invitation stays open. Close on a hangout at that moment no longer leaves the hangout behind either. A Cancel or Close that comes while the date or hangout is being saved is too late: it is kept, with its gift spent, and waits in the Album. (#2939)
+
+## 0.79.0 — 2026-12-16
+
+- Album → Dates has Invite on a date, above your won dates. Choose who comes, where you go (one of Date Night's places or a place your story has painted), what you wear, a gift and, if you like, what you do there. Each love interest can come on one date you plan a week, counted from Monday, and once you've invited everyone the button waits until Monday. It pays as a new date from Wish does, with its affection shared by everyone on it, and the dates you planned are listed under Dates you planned. (#2933)
+
+## 0.78.1 — 2026-12-16
+
+- Each main chapter's planner is now told to word its questions in Before this chapter so they give away nothing that happens in the chapter, and to ask something no earlier chapter asked. It reads your 12 newest answers from earlier chapters, with their questions, to know what was asked. (#2932)
+
+## 0.78.0 — 2026-12-16
+
+- New in the reader: **Edit lines**, a pencil beside Rewrite and Ease off (and beside a line in the Backlog). Change the words of a line you have read and who says it: any love interest or friend, anyone already speaking in the scene, narration, or someone's thoughts. Saving makes no model call. The next scenes and the story's memory follow your lines, and chapter summaries already written stay as they are. If the next scene was already written ahead, it is written again from your lines (1 call) and its key moment, if it has one, is painted again. (#2924)
+
+## 0.77.0 — 2026-12-16
+
+- Settings → Images has a new Explicit pictures connection, shown under NSFW: Explicit Heat with the Explicit image rating. Pick one and it paints the story CGs and selfies that show nudity or sex, while every other picture stays on the connection it uses now. Until you pick one, Scene art paints them as before. If that connection can't paint one, the picture says so and offers Retry. (#2923)
+
+## 0.76.8 — 2026-12-16
+
+- Nothing changes in play. Otome Hearth's server now makes the errors it sends with one shared set of helpers instead of copies in each part, and the last copy of a value check in its screens uses the shared one. (#2869)
+
+## 0.76.7 — 2026-12-16
+
+- Nothing changes in play. Story memory now makes its ids with the web's standard function instead of Node's own, a step toward running without Node. (#2861)
+
+## 0.76.6 — 2026-12-15
+
+- Nothing changes in play. Otome Hearth's server now makes its random ids and picks with the web's standard random numbers instead of Node's own, a step toward running without Node. (#2854)
+
+## 0.76.5 — 2026-12-15
+
+- Nothing changes in play. Otome Hearth's code was tidied: it shares one value check with other packages, keeps one copy of each error it sends, and drops code nothing used. (#2842)
+
+## 0.76.4 — 2026-12-15 [highlight]
+
+- Accepting a friend's invitation to hang out in Messages no longer reloads the page on an iPhone in a story that has been to many places. The invitation opens Plan a hangout with "they choose" already picked. That card's glow, together with the shadow under each of the story's place icons, made the iPhone give every one of the story's places its own graphics layer, and a card lifting under your finger did the same for a moment. The story's place icons no longer cast that shadow, and a card now lifts without the cost. Picking "they choose" yourself in Plan a hangout from the Album had the same problem and is fixed too.
+
+## 0.76.3 — 2026-12-14 [highlight]
+
+- Plan a hangout no longer reloads the page on an iPhone in a story that has been to many places. Each of the story's own places in its Where list drew its icon on blurred glass, and every blur took graphics memory: a story with 400 places ran out. Those icons now sit on a solid circle. Photo Shoot's list of places gets the same fix.
+
+## 0.76.2 — 2026-12-13 [highlight]
+
+- A story that has been to as many places as it may keep no longer loses the ones its new scenes are set in. When the story is full, a place a scene names now makes room for itself by dropping the oldest place that scene does not name (an unpainted one first). Before, it was left out of the story, so its scene showed no background and Paint answered "That isn't here any more."
+- Opening a scene whose place had already gone records it again, so its background can be painted. A lost place stays lost no more.
+
+## 0.76.1 — 2026-12-12
+
+- Negative prompts no longer list age words, which NanoGPT image models such as Nano Banana 3, Seedream and Grok Imagine may have read as a reason to refuse place and background pictures with a content policy error. The rating words that keep SFW and Suggestive pictures clothed stay, and so do the adult tags in image prompts and the word list that drops minor words from prompts above SFW.
+- At SFW, a place picture now asks only for "safe for work", no longer "fully clothed" or "adults only", since nobody is in it.
+
+## 0.76.0 — 2026-12-12
+
+- Love interests can now be university or college students, so a story can be a campus romance between fellow students. School pupils and teenagers still never are, and everyone in a romance is still 18 or older.
+- Story prompts now open by telling the model it is the game's uncensored writer. NSFW stories no longer begin their content rules with the line about complying with the adult fiction content policy.
+
+## 0.75.0 — 2026-12-12
+
+- New in Settings → Connections under Fade or Explicit Heat: Hand sex scenes to another connection (off by default). Turn it on and pick a Sex scenes connection, and the scenes that reach sex in chapters planned from then on are written there, while every other scene stays with your Story connection. It helps when your Story model won’t write sex.
+
+## 0.74.2 — 2026-12-12
+
+- A love interest's affection level no longer reads as a limit on how far a scene goes: your Heat and content settings alone decide that. A scene already planned to turn intimate now offers choices about how it goes, not a way out the scene can't honour. Choices about whether intimacy happens still let you decline, and Ease off still stops any scene.
+
+## 0.74.1 — 2026-12-11
+
+- Date keepsakes, hangout mementos and Photo Shoot photos now have their prompt written the way a story key image's is, in 1 call on the Image prompts connection (Messages unless you chose another). On NovelAI V4 or newer, each person in them gets a character prompt of their own with their look, expression and pose, what must not show on them, and where they stand, so the people in a picture no longer trade hair, eyes or clothes. A Memory, a couple portrait or a Tarot card with two people in it also puts each person's look in a character prompt of their own. Prompt review shows each person's prompt as a paragraph of its own, which you can edit.
+- The Photo Shoot made no model call before. It now writes each photo's prompt from your picks, prompt review shows that prompt, and the photo is painted from the one you review.
+
+## 0.74.0 — 2026-12-11
+
+- Each Cook together step is now a game of its own: tap the board to chop, circle the pot with your finger or mouse to stir, hold to pour the seasoning and let go in the bright band, press in the bright zone to cook (the old game), and drag the dish onto a sliding plate. Flip is now Cook. Every step says what to do and plays by keyboard and screen reader too. Under reduced motion the meters move in steps and the plate stands still. Fine and delicious dishes need the same number of good steps, and the pay is unchanged.
+- Your love interest reacts in Cook together with their own lines, written ahead with their other lines and read aloud with voices on. In a story from before this version, opening your Hearth writes them in the background, 1 call per love interest who can be home with you; until then they say stock lines. The game also has Sound and Vibration switches.
+
+## 0.73.2 — 2026-12-11
+
+- The writing rules every story prompt follows now ask for people with depth: motives aren't simplified to make the plot or a relationship easier to write, everyone acts on their own motives, needs and desires, and people can be hypocritical, illogical and unreasonable to a degree.
+
 ## 0.73.1 — 2026-12-10
 
 - Scenes, Confrontations and Closers say a few things once instead of twice. When dubious consent or non-consent isn't one of your Lines, the rule that a refusal is the protagonist's own and binds only them is now stated once; the romance and dark-romance lines no longer repeat it. The expression rule no longer repeats the writing rule that a face may contradict the words. A banned phrase you typed that is already on the built-in list is sent once.

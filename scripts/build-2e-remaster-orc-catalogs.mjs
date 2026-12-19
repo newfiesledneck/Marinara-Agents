@@ -3,7 +3,10 @@
 //
 //   packages/ruleset-2e-remaster-orc/ruleset.json
 //   packages/ruleset-2e-remaster-orc/catalogs/<id>.json   (one per source file that has entries; the feats and
-//                                                          spells catalogs come from feats/*.json and spells/*.json)
+//                                                          spells catalogs come from feats/*.json and spells/*.json,
+//                                                          the weapons, armor and gear item catalogs from items/*.json)
+//
+// rules.json's items block gets the class kits of items/kits.json as its startingGear (see Items, below).
 //
 // The manifest, artifact and catalog entry are not written here: `npm run build:rulesets` derives
 // them from these files. The build is deterministic, so a rebuild leaves the tree byte-identical.
@@ -314,6 +317,17 @@ const ATTACKS = {
 };
 const DEFENSES = { unarmored: "unarmored defense", light: "light armor", medium: "medium armor", heavy: "heavy armor" };
 const ARMOR_TIERS = { light: 1, medium: 2, heavy: 3 };
+// The weapon categories with a rank field of their own (weapon_rank_<category>), which Strikes read. The favored
+// weapon is one weapon, not a category: it stays a training row.
+const WEAPON_RANK_CATEGORIES = ["unarmed", "simple", "martial", "advanced"];
+/** The weapon_rank_<category> sets for the categories given a rank. */
+const weaponRankSets = (ranks) =>
+  Object.fromEntries(
+    WEAPON_RANK_CATEGORIES.filter((each) => ranks[each] !== undefined).map((each) => [
+      `weapon_rank_${each}`,
+      ranks[each],
+    ]),
+  );
 
 /** The armor_trained and martial_trained fields Armor Proficiency and Weapon Proficiency read, for the
  *  categories a class or doctrine trains: the heaviest armor type, and 1 for martial weapons. */
@@ -399,6 +413,9 @@ function classEntry(source, skillLabels) {
         class: id,
         class_hp: hp,
         class_dc_rank: classDc,
+        // every class is at least trained in unarmored defense; the advancement entries raise it (Armor Class)
+        armor_rank: "trained",
+        ...weaponRankSets(attacks),
         ...(keyAbility.length === 1 ? { key_ability: keyAbility[0] } : {}),
         spellcasting_ability: spellcasting?.ability ?? "none",
         spellcasting_rank: spellcasting?.rank ?? "untrained",
@@ -470,6 +487,15 @@ function rankEntry({ id, label, level, rank, increases, filters, spellcaster }) 
     rows.push(
       ...trainingRows(Object.fromEntries(weaponsOrArmor.map((each) => [each, rank])), { ...ATTACKS, ...DEFENSES }),
     );
+    // an increase in armor or unarmored defense raises the armor rank Armor Class reads (a class entry already
+    // sets trained; the highest rank a class reaches is the one that sticks because the last entry applied per
+    // class writes it, and the ruffian regression pins that order, since ruffian ids do not sort by level)
+    if (rank !== "trained" && weaponsOrArmor.some((each) => DEFENSES[each])) sets.armor_rank = rank;
+    // a whole weapon category's increase writes its rank field the same way: the class entry writes the starting
+    // ranks, and the entries apply in id order, which is level order within a class or a doctrine (a class's own
+    // ids sort before its doctrines'; no doctrine raises a category its class also raises). The fighter regression
+    // pins the order. A trained-rank entry writes too: a warpriest's martial weapons at 3rd level.
+    Object.assign(sets, weaponRankSets(Object.fromEntries(weaponsOrArmor.map((each) => [each, rank]))));
     // a doctrine that trains armor or martial weapons (a warpriest's) raises what Armor and Weapon Proficiency read
     if (rank === "trained")
       for (const [id, value] of Object.entries(trainingSets(weaponsOrArmor))) sets[id] = Math.max(sets[id] ?? 0, value);
@@ -486,6 +512,77 @@ function rankEntry({ id, label, level, rank, increases, filters, spellcaster }) 
     ...(Object.keys(grants).length ? { grants } : {}),
     ...(rows.length ? { rows } : {}),
   });
+}
+
+/**
+ * Weapon specialization on the sheet, from classes.json's progression.weaponSpecialization ({ level, greater? }):
+ * strike_spec_<category> is the damage it adds to that category's Strikes, 2 at expert, 3 at master and 4 at
+ * legendary, from the class's level, doubled from its greater level; 0 for a class that never gets it.
+ * ponytail: one class-to-shift table lines every class's level up with the earliest one, so a single step table
+ * reads the level; a class whose greater level sits a different gap after its level (or one without greater that
+ * would reach the shared greater level by the top level) makes this throw. Past that ceiling, give each distinct
+ * { level, greater } a step table on the level and multiply it by the class's flag.
+ */
+function weaponSpecializationDerived(classes, maxLevel) {
+  const specs = classes.map(({ id, progression }) => {
+    const { level, greater } = progression?.weaponSpecialization ?? {};
+    if (!Number.isInteger(level) || (greater !== undefined && !(Number.isInteger(greater) && greater > level)))
+      throw new Error(`classes.json entry ${id} needs progression.weaponSpecialization { level, greater? after it }`);
+    return { id, level, greater };
+  });
+  if (!specs.length) return [];
+  const first = Math.min(...specs.map((each) => each.level));
+  const greaterAt = [...new Set(specs.flatMap((each) => (each.greater ? [each.greater - each.level + first] : [])))];
+  if (greaterAt.length > 1)
+    throw new Error(`weapon specialization: greater comes a different number of levels after it for some classes`);
+  for (const each of specs)
+    if (!each.greater && greaterAt.length && maxLevel - each.level + first >= greaterAt[0])
+      throw new Error(`weapon specialization: ${each.id} would reach greater weapon specialization on the sheet`);
+  const spec = (entry) => ({ ...entry, hideWhen: HIDDEN });
+  return [
+    spec({
+      id: "strike_spec_shift",
+      label: "Weapon specialization level shift",
+      op: "enumTable",
+      from: { field: "class" },
+      table: Object.fromEntries(specs.map((each) => [each.id, first - each.level])),
+      // no class: never
+      default: -100,
+    }),
+    spec({
+      id: "strike_spec_level",
+      label: "Weapon specialization level",
+      op: "sum",
+      of: [{ field: "level" }, { derived: "strike_spec_shift" }],
+    }),
+    spec({
+      id: "strike_spec_times",
+      label: "Weapon specialization multiple",
+      op: "stepTable",
+      from: { derived: "strike_spec_level" },
+      table: [[0, 0], [first, 1], ...greaterAt.map((at) => [at, 2])],
+    }),
+    ...WEAPON_RANK_CATEGORIES.flatMap((category) => [
+      spec({
+        id: `strike_spec_rank_${category}`,
+        label: `Weapon specialization by rank (${ATTACKS[category]})`,
+        op: "stepTable",
+        from: { derived: `strike_flat_${category}` },
+        table: [
+          [0, 0],
+          [4, 2],
+          [6, 3],
+          [8, 4],
+        ],
+      }),
+      spec({
+        id: `strike_spec_${category}`,
+        label: `Weapon specialization (${ATTACKS[category]})`,
+        op: "multiply",
+        of: [{ derived: `strike_spec_rank_${category}` }, { derived: "strike_spec_times" }],
+      }),
+    ]),
+  ];
 }
 
 /** Rank increases grouped by level and rank, in level order. */
@@ -1049,7 +1146,7 @@ const ENUM_PREREQUISITES = {
   sanctification: ["sanctification", ["holy", "unholy"]],
 };
 const ROW_TEXT_MAX = 1000;
-// Never shown: key_ability always holds one of the six attributes. The 0.1.0 helpers hide the same way.
+// Never shown: key_ability always holds one of the six attributes. The sheet's other helpers hide the same way.
 const HIDDEN = { field: "key_ability", in: Object.keys(ATTRIBUTE_NAMES) };
 const snake = (id) => id.replace(/-/gu, "_");
 const sentence = (text) => `${text.trim().replace(/\.$/u, "")}.`;
@@ -2502,6 +2599,287 @@ function spellParts(sourceSpells, context, definition, tools) {
   return { entries, steps };
 }
 
+// ── Items: the weapons, armor and gear catalogs, and the class kits ──
+
+// An item in items/weapons.json, items/armor.json or items/gear.json (each file an array):
+//   { id, label, category, rarity?, tags?, stats, slots?, stack?, cost: { amount, unit: "cp" | "sp" | "gp" | "pp" },
+//     service?, requires?, worn?, summary }
+// category, rarity, tags, stats and slots name rules.json's items block. The generator adds three hidden stats an
+// armor's Armor Class and Speed read (the Engine has no subtraction): category_neg (minus armor_category), strength_neg
+// (minus strength) and, on a body-slot item with a speed_penalty, speed_relief 5 (what meeting its Strength takes
+// off). The source never writes them. summary is at most 300 characters. requires and worn go into the item as
+// written (the Engine checks them). Item ids are unique across the three files, because a kit names an item alone.
+//
+// A kit in items/kits.json is starting gear: { id, label, class?, lines, choices?: [{ label, options: [{ label,
+// lines }] }] }, each line { item | coins | oneOf, count?, equip? } with item ids, a coin id, or 2 to 48 item ids.
+// A kit with a class fits that class (is_class_<id>) and one without fits anyone (buy your own); all of them share
+// the group "kit", so a character takes one. Kits put the Gear step (strict) before the skills step; with no kits
+// there is no starting gear and no Gear step. An item file with no entries makes no catalog.
+const ITEM_FILES = [
+  { file: "weapons", id: "weapons", label: "Weapons" },
+  { file: "armor", id: "armor", label: "Armor and shields" },
+  { file: "gear", id: "gear", label: "Adventuring gear and services" },
+];
+const ITEM_KEYS = new Set([
+  "id",
+  "label",
+  "category",
+  "rarity",
+  "tags",
+  "stats",
+  "slots",
+  "stack",
+  "cost",
+  "service",
+  "requires",
+  "worn",
+  "summary",
+]);
+const ITEM_HELPER_STATS = new Set(["category_neg", "strength_neg", "speed_relief"]);
+const KIT_KEYS = new Set(["id", "label", "class", "lines", "choices"]);
+const KIT_LINE_KEYS = new Set(["item", "coins", "oneOf", "count", "equip"]);
+const ITEM_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+
+function checkKeys(object, allowed, where) {
+  if (!object || typeof object !== "object" || Array.isArray(object)) throw new Error(`${where} is not an object`);
+  for (const key of Object.keys(object)) if (!allowed.has(key)) throw new Error(`${where} has unknown key "${key}"`);
+}
+
+/** One item source entry as the catalog entry the Engine reads, checked against the items block. */
+function itemEntry(source, where, items) {
+  const {
+    id,
+    label,
+    category,
+    rarity,
+    tags,
+    stats = {},
+    slots,
+    stack,
+    cost,
+    service,
+    requires,
+    worn,
+    summary,
+  } = source;
+  const named = (list, value) => (list ?? []).some((each) => each.id === value);
+  if (typeof label !== "string" || !label.trim()) throw new Error(`${where} needs a label`);
+  if (!named(items.categories, category)) throw new Error(`${where} has an unknown category "${category}"`);
+  if (rarity !== undefined && !named(items.rarities, rarity))
+    throw new Error(`${where} has an unknown rarity "${rarity}"`);
+  if (tags !== undefined && (!Array.isArray(tags) || new Set(tags).size !== tags.length))
+    throw new Error(`${where}: tags is a list of distinct tag ids`);
+  for (const tag of tags ?? []) if (!named(items.tags, tag)) throw new Error(`${where} has an unknown tag "${tag}"`);
+  for (const [stat, value] of Object.entries(stats)) {
+    if (ITEM_HELPER_STATS.has(stat)) throw new Error(`${where} sets ${stat}, which the generator works out`);
+    const declared = items.stats.find((each) => each.id === stat);
+    if (!declared) throw new Error(`${where} has an unknown stat "${stat}"`);
+    const fits =
+      declared.type === "number"
+        ? typeof value === "number" &&
+          value >= declared.min &&
+          value <= declared.max &&
+          (declared.integer === false || Number.isInteger(value))
+        : declared.type === "enum"
+          ? declared.values.includes(value)
+          : declared.type === "text"
+            ? typeof value === "string" && value.length <= declared.maxLength
+            : /^\d+d\d+$/u.test(value);
+    if (!fits) throw new Error(`${where} has a ${stat} its stat cannot hold: ${JSON.stringify(value)}`);
+  }
+  for (const [slot, count] of Object.entries(slots ?? {})) {
+    const declared = items.slots.find((each) => each.id === slot);
+    if (!declared) throw new Error(`${where} has an unknown slot "${slot}"`);
+    if (!Number.isInteger(count) || count < 1 || count > declared.count)
+      throw new Error(`${where} takes ${count} of slot ${slot}, which has ${declared.count}`);
+  }
+  if (stack !== undefined && (!Number.isInteger(stack) || stack < 1 || stack > 999999))
+    throw new Error(`${where} has a stack of ${stack}, not 1 to 999999`);
+  if (!Number.isInteger(cost?.amount) || cost.amount < 0) throw new Error(`${where} needs a cost with a whole amount`);
+  if (!items.currencies.some((family) => family.units.some((unit) => unit.id === cost.unit)))
+    throw new Error(`${where} has an unknown coin unit "${cost.unit}"`);
+  if (service !== undefined && service !== true) throw new Error(`${where}: service is true or left out`);
+  if (service && (slots || stack !== undefined || requires || worn))
+    throw new Error(`${where} is a service, which takes no slots, stack, requires or worn`);
+  if (typeof summary !== "string" || !summary.trim()) throw new Error(`${where} needs a summary`);
+  if (summary.length > SUMMARY_MAX)
+    throw new Error(`${where}'s summary is ${summary.length} characters, over ${SUMMARY_MAX}`);
+  // the helper stats the Armor Class and Speed derived values read (a value of 0 is the itemStat default)
+  const worked = { ...stats };
+  if (stats.armor_category > 0) worked.category_neg = -stats.armor_category;
+  if (stats.strength > 0) worked.strength_neg = -stats.strength;
+  if (stats.speed_penalty < 0 && slots?.body) worked.speed_relief = 5;
+  return {
+    id,
+    label,
+    summary,
+    item: {
+      category,
+      ...(rarity !== undefined ? { rarity } : {}),
+      ...(tags?.length ? { tags } : {}),
+      ...(Object.keys(worked).length ? { stats: worked } : {}),
+      ...(slots ? { slots } : {}),
+      ...(stack !== undefined ? { stack } : {}),
+      cost: { amount: cost.amount, unit: cost.unit },
+      ...(service ? { service } : {}),
+      ...(requires !== undefined ? { requires } : {}),
+      ...(worn !== undefined ? { worn } : {}),
+    },
+  };
+}
+
+/** A kit's line, its item ids named as <catalog>/<entry>. */
+function kitLine(line, where, catalogOf, items) {
+  checkKeys(line, KIT_LINE_KEYS, `${where}'s line`);
+  const kinds = ["item", "coins", "oneOf"].filter((key) => line[key] !== undefined);
+  if (kinds.length !== 1)
+    throw new Error(`${where} has a line that names none or more than one of item, coins and oneOf`);
+  const ref = (id) => {
+    const catalog = catalogOf.get(id);
+    if (!catalog) throw new Error(`${where} names item "${id}", which no item file has`);
+    if (catalog.service) throw new Error(`${where} names "${id}", a service, which is never carried`);
+    return `${catalog.id}/${id}`;
+  };
+  if (line.count !== undefined && (!Number.isInteger(line.count) || line.count < 1 || line.count > 999))
+    throw new Error(`${where} has a count of ${line.count}, not 1 to 999`);
+  if (line.equip !== undefined && (line.equip !== true || line.coins !== undefined))
+    throw new Error(`${where}: equip is true, on an item or a oneOf line`);
+  if (
+    line.coins !== undefined &&
+    !items.currencies.some((family) => family.units.some((unit) => unit.id === line.coins))
+  )
+    throw new Error(`${where} has an unknown coin unit "${line.coins}"`);
+  if (line.oneOf !== undefined && (!Array.isArray(line.oneOf) || line.oneOf.length < 2 || line.oneOf.length > 48))
+    throw new Error(`${where}: oneOf lists 2 to 48 items`);
+  return {
+    ...(line.item !== undefined ? { item: ref(line.item) } : {}),
+    ...(line.coins !== undefined ? { coins: line.coins } : {}),
+    ...(line.oneOf !== undefined ? { oneOf: line.oneOf.map(ref) } : {}),
+    ...(line.count !== undefined ? { count: line.count } : {}),
+    ...(line.equip ? { equip: true } : {}),
+  };
+}
+
+/**
+ * A weapon's Strike, in the Engine's item attack shape, or undefined for a weapon the Engine can't swing as the
+ * book does. To hit: Str, the better of Str and Dex for finesse, Dex for a ranged weapon, plus the category's
+ * proficiency bonus off the sheet. Damage: the weapon's dice, Str for a melee or thrown weapon, and the
+ * category's weapon specialization. Agile takes the lighter multiple attack penalty, a reach weapon reaches
+ * 10 feet, and a ranged weapon carries its first range increment only (the Engine's long range is not 2e's -2
+ * an increment). A melee weapon is never thrown: the Engine throws with the swing's abilities and 2e throws with
+ * Dex alone. Two-Hand keeps the one-handed die: the Engine's bigger die needs no grip change. Reload 1 is a
+ * clip of one; the heavy crossbow's reload 2 has no such action, so it has no Strike, and nor does a shield
+ * boss or spikes, which take no hand of their own.
+ */
+function weaponAttack(source, where, derivedIds) {
+  const tags = source.tags ?? [];
+  const stats = source.stats ?? {};
+  if (tags.includes("attached") || stats.reload > 1) return undefined;
+  const kinds = WEAPON_RANK_CATEGORIES.filter((each) => tags.includes(each));
+  if (kinds.length !== 1) throw new Error(`${where}: a weapon is tagged with exactly one of ${WEAPON_RANK_CATEGORIES}`);
+  const [kind] = kinds;
+  for (const id of [`strike_bonus_${kind}`, `strike_spec_${kind}`])
+    if (!derivedIds.has(id)) throw new Error(`${where}: the sheet has no ${id} for its Strike`);
+  const traits = stats.traits ?? "";
+  const ranged = tags.includes("ranged");
+  const finesse = tags.includes("finesse");
+  const thrown = /\bThrown\b/u.test(traits);
+  if (ranged === tags.includes("melee")) throw new Error(`${where}: a weapon is tagged melee or ranged`);
+  if (ranged && !(stats.range > 0)) throw new Error(`${where}: a ranged weapon has a range`);
+  // The blowgun is the one weapon without a damage die: it deals a flat 1. Any other weapon needs its die.
+  if (stats.damage === undefined && source.id !== "blowgun") throw new Error(`${where}: a weapon has a damage die`);
+  return {
+    budget: "actions",
+    toHit: {
+      abilities: ranged ? ["dex"] : finesse ? ["str", "dex"] : ["str"],
+      sheetBonus: { derived: `strike_bonus_${kind}` },
+    },
+    damage: {
+      ...(stats.damage !== undefined ? { dice: { stat: "damage" } } : { bonus: 1 }),
+      ...(!ranged || thrown ? { abilities: ["str"] } : {}),
+      type: { stat: "damage_type" },
+      sheetBonus: { derived: `strike_spec_${kind}` },
+    },
+    ...(ranged ? { range: { normal: { stat: "range" } } } : { reach: tags.includes("reach") ? 10 : 5 }),
+    ...(tags.includes("agile") ? { lighter: true } : {}),
+    ...(stats.reload === 1 ? { clip: { max: 1, reload: "actions" } } : {}),
+  };
+}
+
+/**
+ * The item catalogs (only those with entries) and the starting gear, from items/*.json. `classIds` are the
+ * classes a kit may name; `derivedIds` the sheet's derived values, for each kit's is_class_<id>.
+ */
+function itemParts(files, kits, items, classIds, derivedIds) {
+  const catalogs = [];
+  const catalogOf = new Map();
+  for (const { file, id: catalogId, label } of ITEM_FILES) {
+    const entries = (files[file] ?? []).map((source) => {
+      const where = `items/${file}.json entry ${source?.id}`;
+      checkKeys(source, ITEM_KEYS, where);
+      if (typeof source.id !== "string" || !ITEM_ID.test(source.id))
+        throw new Error(`${where}: an item id is lowercase words joined by dashes`);
+      if (catalogOf.has(source.id)) throw new Error(`${where} repeats an item id`);
+      catalogOf.set(source.id, { id: catalogId, service: source.service === true });
+      const entry = itemEntry(source, where, items);
+      const attack = source.category === "weapon" ? weaponAttack(source, where, derivedIds) : undefined;
+      if (attack) entry.item.attack = attack;
+      return entry;
+    });
+    if (entries.length)
+      catalogs.push({
+        catalog: {
+          $comment: `Generated by scripts/build-2e-remaster-orc-catalogs.mjs from items/${file}.json.`,
+          id: catalogId,
+          label,
+          holds: "items",
+        },
+        entries,
+      });
+  }
+  const gearIds = new Set();
+  const startingGear = kits.map((kit) => {
+    const where = `items/kits.json entry ${kit?.id}`;
+    checkKeys(kit, KIT_KEYS, where);
+    if (typeof kit.id !== "string" || !ITEM_ID.test(kit.id))
+      throw new Error(`${where}: a kit id is lowercase words joined by dashes`);
+    const id = snake(kit.id);
+    if (gearIds.has(id)) throw new Error(`${where} repeats a kit id`);
+    gearIds.add(id);
+    if (typeof kit.label !== "string" || !kit.label.trim()) throw new Error(`${where} needs a label`);
+    if (kit.class !== undefined && !classIds.has(kit.class))
+      throw new Error(`${where} names unknown class "${kit.class}"`);
+    if (kit.class !== undefined && !derivedIds.has(`is_class_${kit.class}`))
+      throw new Error(`${where}: the sheet has no is_class_${kit.class} for its fit`);
+    const lines = (kit.lines ?? []).map((line) => kitLine(line, where, catalogOf, items));
+    const choices = (kit.choices ?? []).map((choice) => {
+      checkKeys(choice, new Set(["label", "options"]), `${where}'s choice`);
+      if (!Array.isArray(choice.options) || choice.options.length < 2 || choice.options.length > 6)
+        throw new Error(`${where}'s choice "${choice.label}" has 2 to 6 options`);
+      return {
+        label: choice.label,
+        options: choice.options.map((option) => {
+          checkKeys(option, new Set(["label", "lines"]), `${where}'s option`);
+          if (!option.lines?.length) throw new Error(`${where}'s option "${option.label}" has no lines`);
+          return { label: option.label, lines: option.lines.map((line) => kitLine(line, where, catalogOf, items)) };
+        }),
+      };
+    });
+    if (choices.length > 8) throw new Error(`${where} has ${choices.length} choices, over 8`);
+    if (!lines.length && !choices.length) throw new Error(`${where} gives nothing: no lines or choices`);
+    return {
+      id,
+      label: kit.label,
+      group: "kit",
+      ...(kit.class !== undefined ? { fits: { value: { derived: `is_class_${kit.class}` }, atLeast: 1 } } : {}),
+      lines,
+      ...(choices.length ? { choices } : {}),
+    };
+  });
+  if (startingGear.length > 40) throw new Error(`${startingGear.length} kits, over the 40 starting gear allowed`);
+  return { catalogs, startingGear };
+}
+
 /** The catalog entries one source file builds, with what each transform needs from the others. */
 function catalogEntries(name, entries, context) {
   switch (name) {
@@ -2593,6 +2971,22 @@ function renderGmReference(parts, dcByLevel, steps) {
   return parts.map((part) => (part === "$dcTable" ? table : part)).join(" ");
 }
 
+// threat.json gives one row a creature level, -1 first and none skipped; each becomes a tier named by its level.
+function threatScale({ wildLevels, tiers }) {
+  if (!Array.isArray(tiers)) throw new Error("threat.json needs a tiers array");
+  return {
+    wildLevels,
+    tiers: tiers.map(({ level, ...numbers }, index) => {
+      if (level !== index - 1) throw new Error(`threat.json's row ${index} should be level ${index - 1}`);
+      return {
+        id: level < 0 ? `level_m${-level}` : `level_${level}`,
+        label: `Level ${level < 0 ? `\u2212${-level}` : level}`,
+        ...numbers,
+      };
+    }),
+  };
+}
+
 async function writeOut(path, text) {
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, text);
@@ -2610,6 +3004,7 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
   }
   body.license.attribution = `${ORC_ATTRIBUTION} ${ORC_RESERVED_NOTICE}`;
   const ruleset = { schemaVersion: 1, ...body, gmReference: renderGmReference(gmReference, $dcByLevel, $dcSteps) };
+  ruleset.combat.threat = threatScale(await readSource(sourceDir, "threat"));
   ruleset.catalogs = [];
   const catalogs = {};
   const files = [];
@@ -2619,6 +3014,27 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
     heritageSources: [],
     classSources: [],
     ancestryLabels: new Map(),
+  };
+
+  /** Adds one catalog: its declaration to the ruleset, and its file, entries sorted by id. */
+  const addCatalog = (where, catalog, entries) => {
+    const ids = new Set();
+    for (const entry of entries) {
+      if (typeof entry?.id !== "string") throw new Error(`${where} has an entry with no id`);
+      if (ids.has(entry.id)) throw new Error(`${where} repeats the id ${entry.id}`);
+      ids.add(entry.id);
+    }
+    // the id becomes a file name under the package, so it may hold nothing that leaves the catalogs folder
+    if (!/^[a-z0-9][a-z0-9-]*$/u.test(catalog.id))
+      throw new Error(`${where}'s catalog id must be lowercase letters, digits and dashes: ${catalog.id}`);
+    const asset = `catalogs/${catalog.id}.json`;
+    ruleset.catalogs.push({ ...catalog, asset });
+    catalogs[catalog.id] = {
+      schemaVersion: 1,
+      catalog: catalog.id,
+      entries: sortKeys([...entries].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))),
+    };
+    files.push([asset, catalogs[catalog.id]]);
   };
 
   // The feat parts come first: a background names the feats entry it grants, and the flags the sheet reads of it.
@@ -2633,6 +3049,9 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
     if (name === "backgrounds") context.backgroundSources = listed ?? [];
   }
   context.advancementRules = await readSource(sourceDir, "advancement");
+  // weapon specialization reads the Strike rank amounts rules.json works out, so it comes after them
+  const levelField = ruleset.sheet.fields.find((each) => each.id === "level");
+  ruleset.sheet.derived.push(...weaponSpecializationDerived(context.classSources, levelField?.max ?? 20));
   // the spell ids come first: a feat or subclass pick that grants a spell names it
   const sourceSpells = await readSpells(sourceDir);
   SPELL_IDS = new Set(sourceSpells.map(([, spell]) => spell?.id));
@@ -2712,23 +3131,34 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
     if (!catalog?.id || !Array.isArray(entries))
       throw new Error(`${name}.json needs a "catalog" with an id and an "entries" array`);
     if (entries.length === 0 && name !== "feats" && name !== "spells") continue;
-    const ids = new Set();
-    for (const entry of entries) {
-      if (typeof entry?.id !== "string") throw new Error(`${name}.json has an entry with no id`);
-      if (ids.has(entry.id)) throw new Error(`${name}.json repeats the id ${entry.id}`);
-      ids.add(entry.id);
-    }
-    // the id becomes a file name under the package, so it may hold nothing that leaves the catalogs folder
-    if (!/^[a-z0-9][a-z0-9-]*$/u.test(catalog.id))
-      throw new Error(`${name}.json's catalog id must be lowercase letters, digits and dashes: ${catalog.id}`);
-    const asset = `catalogs/${catalog.id}.json`;
-    ruleset.catalogs.push({ ...catalog, asset });
-    catalogs[catalog.id] = {
-      schemaVersion: 1,
-      catalog: catalog.id,
-      entries: sortKeys([...entries].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))),
-    };
-    files.push([asset, catalogs[catalog.id]]);
+    addCatalog(`${name}.json`, catalog, entries);
+  }
+  // The item catalogs and the class kits (see Items): the kits' Gear step goes just before the skills step, after
+  // the feat and Spells steps.
+  const itemFiles = {};
+  for (const file of [...ITEM_FILES.map((each) => each.file), "kits"]) {
+    const path = join(sourceDir, "items", `${file}.json`);
+    const list = JSON.parse(await readFile(path, "utf8"));
+    if (!Array.isArray(list)) throw new Error(`items/${file}.json must be an array`);
+    assertStringsClean(list, `items/${file}.json`);
+    itemFiles[file] = list;
+  }
+  const itemsMade = itemParts(
+    itemFiles,
+    itemFiles.kits,
+    ruleset.items,
+    new Set(context.classSources.map((each) => each.id)),
+    new Set(ruleset.sheet.derived.map((each) => each.id)),
+  );
+  for (const { catalog, entries } of itemsMade.catalogs) addCatalog(`items/${catalog.id}.json`, catalog, entries);
+  if (itemsMade.startingGear.length) {
+    ruleset.items.startingGear = itemsMade.startingGear;
+    const steps = ruleset.sheet.builder.steps;
+    steps.splice(
+      steps.findIndex((step) => step.id === "skills"),
+      0,
+      { id: "gear", label: "Gear", kind: "startingGear", strict: true },
+    );
   }
   if (ruleset.catalogs.length === 0) delete ruleset.catalogs;
   if (files.length > MAX_CATALOGS) throw new Error(`${files.length} catalogs, over the limit of ${MAX_CATALOGS}`);

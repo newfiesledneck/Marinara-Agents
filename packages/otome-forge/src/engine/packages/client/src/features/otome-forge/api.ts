@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: requests to the package's routes, through the Engine's own API client
-// ──────────────────────────────────────────────
+// Otome Hearth: requests to the package's routes, through the Engine's own API client
 // Every request carries `timeZone` and `debugMode` (in the query for GET, in the body for POST), so the server can work
 // out the player's local day and log prompts in debug mode. Every request also says when the player reviews image
 // prompts before they are sent, so the paints a story write (or a read of the run, #2044's stickers) starts wait for
@@ -13,14 +11,14 @@ import { useTranslation } from "react-i18next";
 import { api, ApiError } from "../../lib/api-client";
 import { useConnectionNames } from "./hooks/use-engine-resources";
 import { useOtomeProps } from "./props";
-import type { OtomeErrorCode, OtomeProviderFailure } from "./shared/api-types";
+import type { GenerationJob, OtomeErrorBody, OtomeErrorCode, OtomeProviderFailure } from "./shared/api-types";
 
 const ROUTE_PREFIX = "/otome-forge";
 
 export interface RequestContext {
   timeZone: string;
   debugMode: boolean;
-  /** The Engine's reviewImagePromptsBeforeSend (M2b): sent only when on. */
+  /** The Engine's reviewImagePromptsBeforeSend: sent only when on. */
   reviewImagePrompts?: boolean;
 }
 
@@ -76,10 +74,24 @@ const CONNECTION_LABEL_KEYS: Record<OtomeProviderFailure["job"], string> = {
   chat: "ui.otomeForge.setup.connectionChat",
   compress: "ui.otomeForge.setup.connectionCompress",
   imagePrompts: "ui.otomeForge.setup.connectionImagePrompts",
+  sex: "ui.otomeForge.setup.connectionSex",
   image: "ui.otomeForge.errors.providerImageConnection",
 };
 
 type Translate = (key: string, values?: Record<string, string>) => string;
+
+/**
+ * #2728: the job whose connection a failed model call used (a `declined` or `bad-format` reply's `job`, a `provider`
+ * failure's own), or null when the route named none.
+ */
+export function otomeErrorJob(error: unknown): GenerationJob | null {
+  if (!(error instanceof ApiError)) return null;
+  const payload = (error.payload ?? {}) as { job?: unknown; provider?: { job?: unknown } };
+  const job = payload.job ?? payload.provider?.job;
+  return typeof job === "string" && job !== "image" && Object.prototype.hasOwnProperty.call(CONNECTION_LABEL_KEYS, job)
+    ? (job as GenerationJob)
+    : null;
+}
 
 /** A `provider` failure's details as the route sent them, or null when they are not in that shape. */
 function providerFailureOf(value: unknown): OtomeProviderFailure | null {
@@ -121,6 +133,9 @@ export function forgeStepErrorKey(error: string | undefined): string {
   if (isErrorCode(error)) return ERROR_MESSAGE_KEYS[error];
   return error === "stopped" ? "ui.otomeForge.setup.forgeStepStopped" : "ui.otomeForge.errors.unknown";
 }
+
+/** #2982: a failure the server kept (StoryView.plan), as the error its route would have thrown here. */
+export const routeError = (status: number, body: OtomeErrorBody) => new ApiError(status, body.error, body);
 
 /** The route's error code, or null for a failure without one (network, host gate, a route that threw). */
 export function otomeErrorCode(error: unknown): OtomeErrorCode | null {

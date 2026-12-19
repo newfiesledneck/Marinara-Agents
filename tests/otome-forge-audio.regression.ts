@@ -1,4 +1,4 @@
-// Otome Forge M2b: music briefs (P14), generated tracks, the audio settings (S/audio/music.ts, S/routes/audio.ts), the
+// Otome Hearth: music briefs (P14), generated tracks, the audio settings (S/audio/music.ts, S/routes/audio.ts), the
 // stock cue each story cue falls back on, whose voice reads each line (C/lib/audio.ts lineVoice, over the kit's
 // forgeSpeakerVoice), and (#2585) when a narration line's sound cue plays and which cues are the same sound. #2587:
 // Goodnight's playthrough (C/lib/goodnight.ts) with a fake voice, fake sounds and a fake clock: the lines in order, each
@@ -672,6 +672,17 @@ test("a line made ahead is sent as it is played: same text, voice, speaker and c
     undefined,
     "a comfort line has no cache key",
   );
+  // #2924: each saved edit of a line gives its voice a key of its own, so a replay never says the old words.
+  assert.equal(
+    lineVoiceRequest("run-1", "ch1/0r0/2", { ...segment, edited: 2 }, kai, "kai-voice", { emotionCues: true }).cacheKey,
+    "otome-forge:run-1:ch1/0r0/2~edit2~cues",
+  );
+  assert.equal(
+    lineVoiceRequest("run-1", "ch1/0r0/2", { speaker: "Kai", text: "Go.", edited: 1 }, kai, "kai-voice", {
+      emotionCues: false,
+    }).cacheKey,
+    "otome-forge:run-1:ch1/0r0/2~edit1",
+  );
 });
 
 test("#2448: hesitation and rhythm cues never reach the voice, which would say the words twice", () => {
@@ -761,7 +772,7 @@ test("a scene's voices are made ahead one at a time, in order; a newer list repl
     await finish();
     assert.equal(asked().at(-1), "m");
 
-    // #2561: a failure drops only the lines still waiting. Before 0.52.4 it stopped every later scene and chapter for
+    // #2561: a failure drops only the lines still waiting. It used to stop every later scene and chapter for
     // the rest of the visit, until the voice settings changed.
     prep.set(["n", "o"].map(line));
     await flush();

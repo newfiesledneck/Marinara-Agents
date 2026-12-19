@@ -2,7 +2,7 @@ import { slpAutomaticGenerationAllowed, slpIsGenerationHoursClosed } from "../..
 /**
  * Generate and store one creator reply in a direct-message thread.
  *
- * Mirrors `slurp-creator-reply.operation.ts`: claim, resolve a connection, generate, store, and
+ * Mirrors `slp-creator-reply-operation.ts`: claim, resolve a connection, generate, store, and
  * release after the visible bubble plus delayed batch are durable. The claim is what stops the live
  * send path and the offline scheduler from both answering the same message.
  */
@@ -118,7 +118,7 @@ export async function replyToSlurpMessage(
   // Slurp Support's own thread: the one writing is Slurp's staff, named as the thread names them.
   const support = isSlurpSupportThread(thread);
   const listedViewer = await resolveSlurpReplyViewer(db, thread, creator, input.operatorDraft === true);
-  // An AI fan (no persona, not Support) is answered unattended about one time in four (task E);
+  // An AI fan (no persona, not Support) is answered unattended about one time in four;
   // once answered, the fan keeps the conversation while the thread lives. The rest expire unanswered.
   const aiFanTrigger =
     !listedViewer && !input.operatorDraft && input.background && creator
@@ -151,7 +151,7 @@ export async function replyToSlurpMessage(
   // Busy in a scene, with this fan or another: nothing is answered until it ends.
   if (await slurpCreatorInScene(db, creator.id)) return { status: "in_scene" };
 
-  // The same availability the Prompt details view reads (R1-011).
+  // The same availability the Prompt details view reads.
   const {
     settings: settingsForDelays,
     replyDelays,
@@ -181,9 +181,6 @@ export async function replyToSlurpMessage(
 
   // Momentum can extend the stored conversation window, but it must not override a schedule that
   // says the Creator is offline. Only an online Creator can open or extend that window.
-
-  // REMOVED: Busy check for pending replies - let fans send during Creator typing
-  // if (await replyQueue.hasPending(thread.id)) return { status: "busy" };
 
   // A request can receive one guarded first answer. Storing that Creator answer promotes the
   // thread to active, because replying is itself a clear acceptance; after that, schedule and
@@ -252,7 +249,7 @@ export async function replyToSlurpMessage(
       Math.round(5000 + Math.random() * 25000),
     ); // 5-30 seconds
     // With "Answer while you are away" off nothing answers a queued message later, so it must not
-    // promise that; "owed" keeps "Get reply now" on screen (R1-014).
+    // promise that; "owed" keeps "Get reply now" on screen.
     if (!input.background && !settingsForDelays.messagesAwayRepliesEnabled) return { status: "owed" };
     return { status: "queued", pacing };
   }
@@ -412,7 +409,7 @@ export async function replyToSlurpMessage(
           (reply.sharedPost.access !== "public" && slurpRapportDoorTier(thread.rapport) !== "whale" && !subscribed);
         const sharedMetadata = (await slurp.getNoodlerPostById(reply.sharedPost.id))?.metadata as
           Record<string, unknown> | undefined;
-        const sharedSize = slpStoredMediaSize(sharedMetadata?.noodlerMediaPath);
+        const sharedSize = await slpStoredMediaSize(sharedMetadata?.noodlerMediaPath);
         stored =
           (await messagesStore.appendMessage(thread.id, {
             senderAccountId: thread.creatorAccountId,
@@ -433,7 +430,7 @@ export async function replyToSlurpMessage(
               authorHandle: creator.handle,
               authorAvatarUrl: creator.avatarUrl ?? null,
               price: slpCreatorUnlockPriceFromMetadata(sharedMetadata),
-              // The card reserves the post's own picture ratio (V).
+              // The card reserves the post's own picture ratio.
               ...(sharedSize ? { imageWidth: sharedSize.width, imageHeight: sharedSize.height } : {}),
             },
           })) ?? stored;
@@ -511,6 +508,12 @@ export async function replyToSlurpMessage(
           : "unavailable";
         if (drawn === "unavailable") await releaseSextingPicture();
         if (drawn !== "unavailable") {
+          // Written before the row that names it, so a stored picture message always has its file. A failed write
+          // counts as a failed drawing.
+          await drawn.promote().catch(async (error: unknown) => {
+            await releaseSextingPicture();
+            throw error;
+          });
           const price = demanded ? 0 : offer.price;
           const imageMessage = await messagesStore.appendMessage(thread.id, {
             senderAccountId: thread.creatorAccountId,
@@ -527,9 +530,8 @@ export async function replyToSlurpMessage(
           });
           if (!imageMessage) {
             await releaseSextingPicture();
-            drawn.compensate();
+            await drawn.compensate();
           } else {
-            drawn.promote();
             await messagesStore.setMessageMedia(
               imageMessage.id,
               slurpMessageMediaUrl(imageMessage.id),
@@ -567,7 +569,7 @@ export async function replyToSlurpMessage(
           desk: reply.desk,
         }).catch((error: unknown) => logger.warn(error, "[slurp-message] Could not apply the desk talk"));
       }
-      // Two pages agreed on a joint post in this chat: the replying Creator hosts it (7b-c).
+      // Two pages agreed on a joint post in this chat: the replying Creator hosts it.
       if (stored && reply.agreedCollab)
         await agreeSlurpCollabInDm(db, { hostId: thread.creatorAccountId, ...reply.agreedCollab }).catch(
           (error: unknown) => logger.warn(error, "[slurp-message] Could not record the collab agreed in this chat"),
@@ -722,7 +724,7 @@ export async function replyToSlurpMessage(
         // Said plainly to the player: "away" hid that the AI budget, not the Creator, was the reason.
         return input.background ? { status: "queued", pacing } : { status: "budget", retryAt, pacing };
       }
-      // Its own status: "X is not answering this conversation" blamed the Creator (R1-013).
+      // Its own status: "X is not answering this conversation" blamed the Creator.
       return { status: "ai_off" };
     }
     logger.error(error, "[slurp-message] Reply generation failed for thread %s", thread.id);
@@ -740,7 +742,7 @@ function slurpSupportTalkStore(
   return {
     recordThreadOutcome: (threadId, outcome) => createSlurpMessagesStorage(db).recordReplyOutcome(threadId, outcome),
     readSteering: (creatorAccountId) => readSlurpCreatorSteering(db, creatorAccountId),
-    // W: the reply carries the plan; the thread shows it as Stir cards to confirm. A world wish is
+    // The reply carries the plan; the thread shows it as Stir cards to confirm. A world wish is
     // planned once here (the "Plans" row), so the cards never cost a call when the thread is read.
     propose: async (replyMessageId, proposal) => {
       const planned = proposal.stir
@@ -781,7 +783,7 @@ function slurpSupportTalkStore(
  * Act on what the creator decided.
  *
  * `normal` and `curt` are tone and need nothing done to the thread: the words already carry them.
- * The other two change the thread's state, and only `slurp-stance.ts` can produce them — which is
+ * The other two change the thread's state, and only `slp-stance.ts` can produce them — which is
  * where the tone dial caps what is reachable at all.
  */
 async function applyBoundary(

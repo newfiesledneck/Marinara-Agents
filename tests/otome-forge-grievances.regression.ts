@@ -26,6 +26,7 @@ import {
   GRIEVANCE_SPACE_CHAPTERS,
   WALKOUT_RUPTURE_TRUST,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/arcs.ts";
+import { defaultContent } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/content.ts";
 import {
   LEAD_AFFECTION,
   GRIEVANCE_CLEARED_AFFECTION,
@@ -113,7 +114,7 @@ const system = (messages: Messages) =>
     .filter((message) => message.role === "system")
     .map((message) => message.content)
     .join("\n\n");
-// 0.20.2: P17's user part is two messages, the cached one and the thread now with the task.
+// P17's user part is two messages, the cached one and the thread now with the task.
 const user = (messages: Messages) =>
   messages
     .filter((message) => message.role === "user")
@@ -380,6 +381,7 @@ test("he is never offered or accepted as a Lead while it stands; with every one 
     { nodes: [{ kind: "beat", guide: "", cast: ["Kai"], resolves: ["g-main-1-2-0", "g-other"] }] } as never,
     {
       units: CAST,
+      world: { content: defaultContent() },
       state: fresh({
         [KAI]: {
           ...held(0),

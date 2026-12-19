@@ -28,6 +28,7 @@ import {
 import { LinkedMemories } from "./LinkedMemories";
 import { familyColour, FamilyFilterChips, kindIcon, MemoryNodeDisc, NODE_STYLE } from "./memory-node";
 import { StoryDateLine } from "./StoryDateLine";
+import { Select } from "../../../components/ui/Select";
 import {
   bandAtFraction,
   bandAtScrollFraction,
@@ -128,7 +129,8 @@ const TIMELINE_STYLE = `
   outline: 2px solid var(--primary);
   outline-offset: -2px;
 }
-[data-ltm-timeline-order] {
+/* The field class is full width; Order keeps to its longest option, on the Engine's dropdown and the native one. */
+[data-ltm-timeline-order] > :is(select, button) {
   width: auto;
 }
 [data-ltm-timeline-divider] {
@@ -609,7 +611,7 @@ export type MemoryTimelineProps = {
   /** Opens the Find story dates dialog. */
   onFindStoryDates: () => void;
   /** A story date was typed or cleared here: the Vault stores the saved memory and refreshes. */
-  onStoryDateSaved: (note: LtmNote) => Promise<void> | void;
+  onStartStoryDateSave: () => (note: LtmNote) => Promise<void> | void;
   /** Opens a memory in the List's editor. */
   onOpenInEditor: (noteId: string) => void;
   /** Opens a memory in the editor at its links. */
@@ -733,7 +735,7 @@ export function MemoryTimeline({
   memoryLabel,
   busy,
   onFindStoryDates,
-  onStoryDateSaved,
+  onStartStoryDateSave,
   onOpenInEditor,
   onOpenLinks,
 }: MemoryTimelineProps) {
@@ -1174,7 +1176,12 @@ export function MemoryTimeline({
             })}
           </p>
           <div className="text-sm" data-ltm-timeline-story-date>
-            <StoryDateLine key={pickedNote.id} noteId={pickedNote.id} vaultBusy={busy} onSaved={onStoryDateSaved} />
+            <StoryDateLine
+              key={pickedNote.id}
+              noteId={pickedNote.id}
+              vaultBusy={busy}
+              startSave={onStartStoryDateSave}
+            />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -1225,20 +1232,35 @@ export function MemoryTimeline({
         aria-label={localizeUi("ui.longTermMemory.memorygraph.timelineFilters")}
         data-ltm-timeline-filters
       >
-        <label className="flex items-center gap-2 text-xs font-medium">
+        <label className="flex items-center gap-2 text-xs font-medium" data-ltm-timeline-order>
           <span className="text-[var(--muted-foreground)]">{localizeUi("ui.longTermMemory.memorygraph.order")}</span>
-          <select
+          <Select<Order>
+            label={localizeUi("ui.longTermMemory.memorygraph.order")}
             className={compactInputClass}
+            fitLongestOption
             value={effectiveOrder}
-            onChange={(event) => setOrder(event.target.value as Order)}
+            onChange={setOrder}
             aria-describedby={showOrderHint ? "ltm-timeline-order-hint" : undefined}
-            data-ltm-timeline-order
-          >
-            <option value="added">{localizeUi("ui.longTermMemory.memorygraph.orderAdded")}</option>
-            <option value="story" disabled={!hasStoryDates}>
-              {localizeUi("ui.longTermMemory.memorygraph.orderStory")}
-            </option>
-          </select>
+            options={[
+              { value: "added", label: localizeUi("ui.longTermMemory.memorygraph.orderAdded") },
+              {
+                value: "story",
+                label: localizeUi("ui.longTermMemory.memorygraph.orderStory"),
+                // Off until a memory in view has a story date, with the reason as its second line.
+                ...(hasStoryDates
+                  ? {}
+                  : {
+                      disabledReason: localizeUi(
+                        storyTimeline.isSuccess
+                          ? "ui.longTermMemory.memorygraph.orderStoryHint"
+                          : storyTimeline.isError
+                            ? "ui.longTermMemory.memoryvault.storyDateLoadFailed"
+                            : "ui.longTermMemory.memorygraph.orderStoryLoading",
+                      ),
+                    }),
+              },
+            ]}
+          />
         </label>
         <span aria-hidden="true" data-ltm-timeline-divider />
         <FamilyFilterChips hidden={hiddenFamilies} counts={counts.family} onToggle={toggleFamily} />

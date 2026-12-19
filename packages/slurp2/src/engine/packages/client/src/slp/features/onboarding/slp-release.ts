@@ -1,7 +1,7 @@
 import { SLURP2_LEGACY_RELEASES } from "./slp-release-archive";
 
 // The splash screen needs the shipped version and its public notes inside the client bundle.
-export const SLURP2_VERSION = "0.4.33";
+export const SLURP2_VERSION = "0.7.1";
 
 export interface Slurp2ReleaseEntry {
   version: string;
@@ -14,6 +14,106 @@ export interface Slurp2ReleaseEntry {
  * in-universe bullets per release (technical detail lives in CHANGELOG.md).
  */
 export const SLURP2_RELEASES: Slurp2ReleaseEntry[] = [
+  {
+    version: "0.7.1",
+    date: "2026-12-18",
+    notes: ["A tidy-up behind the scenes. Nothing changes in how Slurp plays."],
+  },
+  {
+    version: "0.7.0",
+    date: "2026-12-18",
+    notes: ["A tidy-up behind the scenes. Nothing changes in how Slurp plays."],
+  },
+  {
+    version: "0.6.0",
+    date: "2026-12-17",
+    notes: [
+      "Slurp now keeps its pictures, checkpoints and backups in a folder of its own. It copies them there once, and nothing is lost.",
+    ],
+  },
+  {
+    version: "0.5.0",
+    date: "2026-12-17",
+    notes: ["The tabs on a Creator's profile now look and work like Marinara's own."],
+  },
+  {
+    version: "0.4.47",
+    date: "2026-12-17",
+    notes: ["A tidy-up behind the scenes. Nothing changes in how Slurp plays."],
+  },
+  {
+    version: "0.4.46",
+    date: "2026-12-16",
+    notes: [
+      "Two new image styles for Pony models, Pony and Pony (AutismMix), put the score tags these models expect first.",
+    ],
+  },
+  {
+    version: "0.4.45",
+    date: "2026-12-16",
+    notes: [
+      "Stir's tabs, the Creator settings sections and Slurp's search fields now look and work like Marinara's own.",
+    ],
+  },
+  {
+    version: "0.4.44",
+    date: "2026-12-16",
+    notes: [
+      "A conversation's overview, the Creator workshop's proposals and more error messages can now be translated.",
+    ],
+  },
+  {
+    version: "0.4.43",
+    date: "2026-12-16",
+    notes: ["A post's Deep details can now be translated in its Summary, Flowchart and Canvas views."],
+  },
+  {
+    version: "0.4.42",
+    date: "2026-12-16",
+    notes: [
+      "More of Slurp can now be translated, from Story Packs and Deep details to the Creator workshop and picture tools.",
+    ],
+  },
+  {
+    version: "0.4.41",
+    date: "2026-12-16",
+    notes: ["Most of Slurp's dropdowns now look and work like Marinara's own. Your settings stay as they are."],
+  },
+  {
+    version: "0.4.40",
+    date: "2026-12-16",
+    notes: ["A tidy-up behind the scenes. Nothing changes in how Slurp plays."],
+  },
+  {
+    version: "0.4.39",
+    date: "2026-12-16",
+    notes: ["A tidy-up behind the scenes. Nothing changes in how Slurp plays."],
+  },
+  {
+    version: "0.4.38",
+    date: "2026-12-16",
+    notes: ["A tidy-up behind the scenes. Nothing changes in how Slurp plays."],
+  },
+  {
+    version: "0.4.37",
+    date: "2026-12-16",
+    notes: ["A tidy-up behind the scenes. Nothing changes in how Slurp plays."],
+  },
+  {
+    version: "0.4.36",
+    date: "2026-12-16",
+    notes: ["A tidy-up behind the scenes. Nothing changes in how Slurp plays."],
+  },
+  {
+    version: "0.4.35",
+    date: "2026-12-16",
+    notes: ["A tidy-up behind the scenes. Nothing changes in how Slurp plays."],
+  },
+  {
+    version: "0.4.34",
+    date: "2026-12-15",
+    notes: ["A tidy-up behind the scenes. Nothing changes in how Slurp plays."],
+  },
   {
     version: "0.4.33",
     date: "2026-12-03",

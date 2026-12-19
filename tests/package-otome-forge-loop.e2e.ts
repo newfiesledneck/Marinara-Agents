@@ -267,8 +267,8 @@ function bible(name: string, pronouns: Json): Json {
 }
 
 /**
- * One world, answered in memory by the server's rules: the setup and forge routes (M1), the story and reader (M2a),
- * Home and the phone (M3), Wish, the Wardrobe and the Album (M4), the games (M5), and the calendar and care note (M6).
+ * One world, answered in memory by the server's rules: the setup and forge routes, the story and reader, Home and
+ * the phone, Wish, the Wardrobe and the Album, the games, and the calendar and care note.
  * Starlight moves as the server moves it, so each screen shows what the one before earned or spent.
  */
 function createLoopStub({ seeded = false } = {}) {
@@ -286,7 +286,7 @@ function createLoopStub({ seeded = false } = {}) {
   let dateDone = false;
   // The date is counted once (S/minigames/date-night.ts finishDate): asking again pays nothing.
   let dateCounted = false;
-  // Long-term recall's index (0.19.0): failed on an Engine before capability API 1.818, until Retry indexing.
+  // Long-term recall's index: failed on an Engine before capability API 1.818, until Retry indexing.
   let recall: Json = { phase: "failed", indexed: 2, total: 5, message: "FAKE-EMBEDDINGS-DOWN", choosable: false };
   const picks: Array<number | undefined> = [];
   const plush: Record<string, number> = {};
@@ -843,6 +843,7 @@ function createLoopStub({ seeded = false } = {}) {
           dates: dateDone ? [dateEntry("finished", "great")] : [],
           open: open ? [open] : [],
           pulled: [{ item: DATE_ITEM, plays: played, playedBy: played.length ? [ILVAR] : [] }],
+          free: [ILVAR, ROS],
         },
       };
     }
@@ -936,7 +937,7 @@ function createLoopStub({ seeded = false } = {}) {
     for (const step of view.forge.steps) step.state = "done";
     view.forge.phase = "ready";
     view.world.forge = view.forge;
-    // Rosalind is past her finale, with her first two bond truths written (0.24.5: the bible shows the ranks).
+    // Rosalind is past her finale, with her first two bond truths written (the bible shows the ranks).
     const ros = (view.lis as Json[]).find((entry) => entry.id === ROS)!;
     Object.assign(ros, { stage: 6, level: 11, bond: { level: 11, name: "named", played: 0, next: 12 } });
     index.runs.push({ runKey: RUN, title: view.world.title, createdAt: now(), lastPlayedAt: now() });
@@ -1024,7 +1025,7 @@ async function openOtome(page: Page): Promise<Locator> {
   return root;
 }
 
-// ── §1.12: keyboard, focus, motion ──
+// ── Keyboard, focus, motion ──
 
 interface KeyboardAudit {
   /** Controls a pointer can use that Tab never reached (a radio group or roving widget counts once, by any member). */
@@ -1620,7 +1621,7 @@ test("Otome Hearth's whole loop, by keyboard and pointer: setup, a chapter, Home
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(memory).toBeFocused();
-    // 0.36.0: the Love Timeline comes right after Cards.
+    // The Love Timeline comes right after Cards.
     await tabs.getByRole("tab", { name: "Cards", exact: true }).click();
     await page.keyboard.press("ArrowRight");
     await expect(tabs.getByRole("tab", { name: "Love Timeline" })).toHaveAttribute("aria-selected", "true");
@@ -1863,7 +1864,7 @@ test("Otome Hearth's screens around the loop, by keyboard: the cast, a bible, ev
     await auditScreen(page, root, "bible: spoiler wall");
     await root.getByRole("button", { name: "Show spoilers" }).click();
     await expect(root.getByText("Built the clock that stopped.")).toBeVisible();
-    // 0.24.5: past her finale the bible shows the bond ranks, each truth once written and a dash until then.
+    // Past her finale the bible shows the bond ranks, each truth once written and a dash until then.
     const ranks = root.locator("details").filter({ has: page.getByText("Bond ranks", { exact: true }) });
     await expect(ranks.getByText("Rank 11 · named", { exact: true })).toBeVisible();
     await expect(ranks).toContainText("Being with her is the first quiet the clocks have ever let them have.");
@@ -1911,7 +1912,7 @@ test("Otome Hearth's screens around the loop, by keyboard: the cast, a bible, ev
         await memory.getByRole("button", { name: "Retry memory upkeep" }).click();
         await expect.poll(() => posts(stub, "/memory/retry").length).toBe(1);
         const panel = root.getByRole("tabpanel");
-        // Long-term recall (0.19.0): Memory recall embeddings, Built-in only on an Engine before capability API 1.818,
+        // Long-term recall: Memory recall embeddings, Built-in only on an Engine before capability API 1.818,
         // and the index's failure beside the story memory's, with Retry indexing.
         const embeddings = panel.getByRole("combobox", { name: "Memory recall embeddings" });
         await expect(embeddings).toHaveValue("");

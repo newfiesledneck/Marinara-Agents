@@ -1,13 +1,13 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: a friend's own stories (#2458) and the epilogue (#2459), planned in one call each
-// ──────────────────────────────────────────────
 // POST /runs/:run/friends/:id/rank   → the rank story waiting for them: their next rank (2 to 5, in order) once their
 //                                      level reaches it, while no grievance of theirs stands. Level 5's is their
 //                                      finale; it also picks out a look for her (its `look`), her reward.
 // POST /runs/:run/friends/:id/mend   → their make-up story while their grievance stands and has had its space.
 // POST /runs/:run/hangouts {friends, place, herLook, topic?} → a hangout with any of her friends whose grievance does
 //                                      not stand: her look worn first, then three scenes planned (#2502: around
-//                                      what she wants to talk about, when the player says).
+//                                      what she wants to talk about, when the player says). #2939: a Cancel
+//                                      before the write that saves it keeps nothing; one while it lands answers
+//                                      with the hangout saved.
 // Each is a `story-` chapter (SH/friends.ts keys) with `friendStory`, planned by friendPlanMessages through the run's
 // foreground queue (readOrGenerate): two taps plan once, and a chapter already planned is returned as it is. Its
 // nodes hold no love interest (cast []): the friends come through the story context (S/prompts.ts friendsBlock) and
@@ -15,9 +15,9 @@
 // #2615: a friend's story's plan chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts),
 // by its rank's theme, grievance or place and topic, the friends, and how the previous chapter ended, among those every
 // scene of it may know (shared, or its first friend's own), and saves them (`recalled`), so each of its scenes sends
-// exactly those. The epilogue's (the maintainer's, 2026-12-03) chooses them too, by everyone in it and how the finale
-// ended, among the shared chapters alone: its scenes are everyone's, as a main chapter's are. #2676 (the maintainer's,
-// 2026-12-08): once the plan names its places (a hangout's asked-for place with them), one the story has been to
+// exactly those. The epilogue's chooses them too, by everyone in it and how the finale
+// ended, among the shared chapters alone: its scenes are everyone's, as a main chapter's are. #2676: once the plan
+// names its places (a hangout's asked-for place with them), one the story has been to
 // chooses them again, and that list is saved when it differs (S/story/canon.ts recallAtPlaces).
 import { z } from "zod";
 import type {
@@ -37,7 +37,7 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/friends.js";
 import { LIS_MAX } from "../../../../../client/src/features/otome-forge/shared/cast.js";
 import { generateJson, readOrGenerate } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { notFound, locked, badRequest, conflict } from "../http.js";
 import { chapterId, runDocTarget } from "../ids.js";
 import { friendPlanMessages, type FriendPlanFor } from "../prompts.js";
 import { readRun, type RunDocuments } from "../schemas/state.js";
@@ -64,9 +64,6 @@ export const FriendPlanSchema = z.object({
   memento: z.string().optional(),
 });
 type FriendPlanReply = z.infer<typeof FriendPlanSchema>;
-
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
-const locked = (message: string) => new OtomeForgeError(409, message, "locked");
 
 /** The reply as a chapter's plan, or the first rule it breaks. */
 export function normalizeFriendPlan(
@@ -231,9 +228,14 @@ export async function planFriendChapter(
       ...(placed.recalled ? { recalled: placed.recalled } : {}),
     };
     return (
-      (await deps.store.mutateDoc(runDocTarget("chapter", chapterId(runId, key)), normalizeChapter, (current) =>
-        current?.key ? current : chapter,
-      )) ?? chapter
+      (await deps.store.mutateDoc(runDocTarget("chapter", chapterId(runId, key)), normalizeChapter, (current) => {
+        if (current?.key) return current;
+        // #2939: a hangout cancelled before this write keeps nothing; once it lands, it is saved, and the route
+        // answers with it (S/story/beats.ts cancellableSave). Each hangout takes a new key, so one kept behind a
+        // Cancel would stay beside the next; the others' keys are fixed, and a plan kept is opened by the next tap.
+        if (story.friendStory?.kind === "hangout") signal?.throwIfAborted();
+        return chapter;
+      })) ?? chapter
     );
   });
 }
@@ -242,7 +244,7 @@ export async function planFriendChapter(
 async function friendRun(deps: ChapterDeps, runId: string, id: LiId) {
   const run = await readRun(deps.store, runId);
   if (!run) throw notFound("Otome Hearth story");
-  if (run.world.forge.phase !== "ready") throw new OtomeForgeError(409, "The world is still being forged.", "conflict");
+  if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
   const unit = run.friends?.find((friend) => friend.id === id);
   const state = run.state.friends[id];
   if (!unit?.friend || !state) throw notFound("friend");
@@ -321,9 +323,9 @@ export async function openMendStory(
  * many), every one of them hers (404) and holding no grievance with her (409 `locked`). 409 while the world is forged.
  */
 export function hangoutCompany(run: RunDocuments, friends: readonly LiId[]) {
-  if (run.world.forge.phase !== "ready") throw new OtomeForgeError(409, "The world is still being forged.", "conflict");
+  if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
   const company = [...new Set(friends)];
-  if (!company.length || company.length > LIS_MAX) throw new OtomeForgeError(400, "Choose who comes.", "bad-request");
+  if (!company.length || company.length > LIS_MAX) throw badRequest("Choose who comes.");
   const cards = friendCards(run, "story", true) ?? [];
   const coming = company.map((id) => cards.find((card) => card.unit.id === id));
   if (coming.some((card) => !card)) throw notFound("friend");

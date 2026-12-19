@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the Wish routes (plan M4 "Routes")
-// ──────────────────────────────────────────────
+// Otome Hearth: the Wish routes
 // GET  /runs/:run/wish                                   → WishView: the current banners, Echoes, exact pity, the
 //                                                          kinds still missing, `creating`, each Memory Selector,
 //                                                          and (#2584) `welcome`: the newcomer whose welcome banner
@@ -23,7 +21,6 @@
 import { z } from "zod";
 import { PULL_COUNTS, isItemId } from "../../../../../client/src/features/otome-forge/shared/wish.js";
 import {
-  OtomeForgeError,
   debugModeOf,
   liParam,
   parseBody,
@@ -31,9 +28,11 @@ import {
   runParam,
   type OtomeRouter,
   type RouteDeps,
+  notFound,
 } from "../http.js";
 import { bannerArtPromptFor, openWish, paintBannerArtNow, wishView } from "../wish/banners.js";
 import { claimSelector, pullWish } from "../wish/pull.js";
+import { CG_PEOPLE_MAX } from "../prompts.js";
 
 const PROMPT_MAX = 4000;
 const BannerRef = { banner: z.string().min(1).max(80) };
@@ -45,9 +44,14 @@ const PullBody = z.object({
     .regex(/^[A-Za-z0-9_-]{8,80}$/)
     .optional(),
 });
+// #2719: a reviewed prompt carries each person's NovelAI caption as a paragraph of its own (S/prompts.ts
+// withCaptionLines), so it has room for the shared prompt and one caption each.
 const ArtBody = z.object({
   ...BannerRef,
-  prompt: z.string().max(PROMPT_MAX).optional(),
+  prompt: z
+    .string()
+    .max(PROMPT_MAX * (1 + CG_PEOPLE_MAX))
+    .optional(),
   negativePrompt: z.string().max(PROMPT_MAX).optional(),
 });
 const ArtPromptBody = z.object(BannerRef);
@@ -117,7 +121,7 @@ export function registerWishRoutes(
       const { item } = parseBody(SelectorBody, request.body);
       const { runId } = runParam(request);
       const li = liParam(request);
-      if (!isItemId(item)) throw new OtomeForgeError(404, "No such Memory of theirs.", "not-found");
+      if (!isItemId(item)) throw notFound("Memory of theirs");
       return claimSelector(deps, runId, li, item);
     }),
   );

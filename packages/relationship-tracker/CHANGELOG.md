@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0 — 2026-12-17
+
+- On Marinara 2.5.3 and later, the panel's dropdowns, its two lock checkboxes and its loading spinners are Marinara's own. A dropdown opens Marinara's picker, which is a sheet on phones.
+- On phones, the Relationship Tracker button opens the web in Marinara's own dialog on Marinara 2.5.1 and later. Close it with its close button, Escape or a tap outside. Marinara's pickers now work inside it.
+- Saved relationships, perceptions, locks and settings don't change. Older versions of Marinara keep the previous controls and sheet.
+
+## 0.8.1 — 2026-12-15
+
+- Nothing changes in use. Unused code was removed from the tracker's server files.
+
 ## 0.8.0 — 2026-12-01
 
 - Click a line in the relationship web, or focus it and press Enter or Space, to open it below. A line between two characters opens in the Relationship editor, and a spoke to your persona opens in the perception editor, so its full label and description show right away. The open line stays marked in the web.

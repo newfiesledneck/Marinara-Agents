@@ -1,15 +1,15 @@
-// Otome Forge's generation core (M1): a JSON reply is parsed, checked by its schema and `normalize`, and gets exactly
-// one repair turn; a refusal is a 422; every prompt is logged through debugOverride with care lines redacted; the
-// per-run queue reads the cache again, so a request behind the writer never writes twice; and the background queue
-// requeues a job only when admission refused it, so an admitted job never calls the model twice. #2039: a prompt
-// that fits is sent as it is; on overflow its story memory gives way as GF's fitForgeMemoryPrompt has it (recalled
-// details first, then only at the reply floor the oldest uncovered summaries), and one that still cannot fit, or that
-// the Engine would trim, is a 413 `capacity` that sends nothing. A call sends its output size alone: no temperature,
-// no JSON mode, nothing else, so the connection's own saved settings are what the Engine sends. #2637: a story's
-// lorebooks go into the prompt as the LORE block after its WORLD block: always-on entries, keyword entries whose keys
-// match the prompt's story text by the entry's own Engine options (never the fixed rules), in a cached prompt after its
-// cached part; never a switched-off book, folder or entry; {{user}} as the protagonist's name; up to LORE_TOKENS of
-// whole entries, and no block when none applies.
+// Otome Hearth's generation core: a JSON reply is parsed, checked by its schema and `normalize`, and gets exactly one
+// repair turn; a refusal is a 422; every prompt is logged through debugOverride with care lines redacted; the per-run
+// queue reads the cache again, so a request behind the writer never writes twice; and the background queue requeues a
+// job only when admission refused it, so an admitted job never calls the model twice. #2039: a prompt that fits is sent
+// as it is; on overflow its story memory gives way as GF's fitForgeMemoryPrompt has it (recalled details first, then
+// only at the reply floor the oldest uncovered summaries), and one that still cannot fit, or that the Engine would
+// trim, is a 413 `capacity` that sends nothing. A call sends its output size alone: no temperature, no JSON mode,
+// nothing else, so the connection's own saved settings are what the Engine sends. #2637: a story's lorebooks go into
+// the prompt as the LORE block after its WORLD block: always-on entries, keyword entries whose keys match the prompt's
+// story text by the entry's own Engine options (never the fixed rules), in a cached prompt after its cached part; never
+// a switched-off book, folder or entry; {{user}} as the protagonist's name; up to LORE_TOKENS of whole entries, and no
+// block when none applies.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { z } from "zod";
@@ -136,7 +136,7 @@ test("a cache mark is sent as it is, through the fit and the repair turn, for an
       messages,
       "both marks reach the Engine, and the part that changes has none",
     );
-    // 0.24.1: a marked prompt asks for the five-minute cache. Its reads come within a minute or two, and the hour-long
+    // A marked prompt asks for the five-minute cache. Its reads come within a minute or two, and the hour-long
     // write costs 2x the input against the five-minute one's 1.25x, so the hour doubled every miss for little extra read.
     assert.equal((call.options as { cacheTtl?: string }).cacheTtl, "5m");
   }

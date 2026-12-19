@@ -1,5 +1,5 @@
 import { slpAutomaticGenerationAllowed, withSlpAutomaticGeneration } from "../../base/model/slp-generation-hours.js";
-import type { FastifyInstance } from "fastify";
+import type { DB } from "../../../db/connection.js";
 import { slpIsAdmissionFailure } from "../../base/host/slp-admission.js";
 import { logger } from "../../../lib/logger.js";
 import { sweepStagedImages } from "../../../services/image/image-generation.js";
@@ -20,21 +20,11 @@ const POLL_MS = 60_000;
 let pauseDepth = 0;
 let activePoll: Promise<void> = Promise.resolve();
 
-export async function withNoodleAutoPostPaused<T>(run: () => Promise<T>): Promise<T> {
-  const release = await pauseNoodleAutoPost();
-  try {
-    return await run();
-  } finally {
-    release();
-  }
-}
-
 /**
  * Hold the auto-post scheduler still and wait for any poll already running to finish.
  *
- * A backup or restore spans many seconds, which is far longer than a scoped
- * `withNoodleAutoPostPaused` block wants to be, so the pause is handed out as a release function
- * the job releases in its own `finally`.
+ * A backup or restore spans many seconds, far longer than a scoped callback should hold the pause,
+ * so the pause is handed out as a release function the job releases in its own `finally`.
  */
 export async function pauseNoodleAutoPost(): Promise<() => void> {
   pauseDepth += 1;
@@ -52,7 +42,7 @@ export function slpCreatorReservePollIsIdle(settings: { autoPostingScheduleEnabl
   return !settings.autoPostingScheduleEnabled;
 }
 
-export function startSlpAutoPostScheduler(app: FastifyInstance, registerStop?: (stop: () => Promise<void>) => void) {
+export function startSlpAutoPostScheduler(app: { db: DB }, registerStop: (stop: () => Promise<void>) => void) {
   let stopped = false;
   let running: Promise<void> = Promise.resolve();
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -132,7 +122,7 @@ export function startSlpAutoPostScheduler(app: FastifyInstance, registerStop?: (
     timer = null;
     await running.catch(() => {});
   };
-  registerStop?.(stop);
+  registerStop(stop);
 
   // Own reserve-state initialization here so upgrades begin their hold at server startup,
   // even when automatic posting is disabled. Provider work still waits for the normal delay.
@@ -145,11 +135,6 @@ export function startSlpAutoPostScheduler(app: FastifyInstance, registerStop?: (
   })().catch((error) => logger.error(error, "[slurp-autopost] Startup reconciliation failed"));
   activePoll = running;
   schedule(INITIAL_DELAY_MS);
-  app.addHook("onClose", async () => {
-    stopped = true;
-    if (timer) clearTimeout(timer);
-    await running.catch(() => {});
-  });
   logger.info("[slurp-autopost] Private reserve scheduler started");
   return { stop };
 }

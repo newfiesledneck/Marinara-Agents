@@ -1,17 +1,15 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the Dates hub's view and the Claw Machine (plan M5)
-// ──────────────────────────────────────────────
+// Otome Hearth: the Dates hub's view and the Claw Machine
 // GET  /runs/:run/play                                      → PlayView: today's capped earnings, the plush shelf, and
 //                                                             how each love interest plays (bible.play), whether a
 //                                                             rupture stands between them or holds their dates, and
-//                                                             their claw and cold lines; 0.35.0, with images on, Kitty
+//                                                             their claw and cold lines; with images on, Kitty
 //                                                             Cards' painted kittens (`kittens`, `kittensPending`)
-//                                                             and 0.65.0 Pinball's best scores and painted table
+//                                                             and Pinball's best scores and painted table
 // POST /runs/:run/claw/finish {li, round, first, caught, cheered} → ClawFinishResult {grants, newPlush, firstPlush,
 //                                                             line?, capped, replay, plush, starlight}
 // A finish never calls a model or paints an image (S/minigames/claw.ts). GET /play only queues, in the background, the
 // drawing of a love interest's own plush when they have none yet (#1954, S/minigames/plush.ts), his Kitty Cards
-// (0.35.0) and Pinball (0.66.0) lines when his fixed pack was written before them (S/home/lines.ts ensureGameLines)
+// and Pinball lines when his fixed pack was written before them (S/home/lines.ts ensureGameLines)
 // and, with images on, the kittens' paints and free cut-outs (S/art/kittens.ts); it never waits for any of them.
 // A finish is answered once per round id: the same body sent again (a lost answer, a double tap) is a replay that pays
 // nothing.
@@ -27,13 +25,14 @@ import { pinballOf } from "../minigames/pinball.js";
 import { tableView } from "../minigames/pinball-table.js";
 import { ensureGameLines } from "../home/lines.js";
 import {
-  OtomeForgeError,
   debugModeOf,
   parseBody,
   reviewModeOf,
   runParam,
   type OtomeRouter,
   type RouteDeps,
+  runNotFound,
+  liNotFound,
 } from "../http.js";
 import { isLiId, runDocTarget, stateId, unitId, worldId } from "../ids.js";
 import { finishClawRound, playView } from "../minigames/claw.js";
@@ -51,9 +50,6 @@ const FinishBody = z.object({
   caught: z.array(z.object({ prize: z.string().min(1).max(100), by: ClawPlayer })).max(CLAW_MAX_CATCHES),
   cheered: z.boolean(),
 });
-
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not-found");
 
 export function registerClawRoutes(
   router: OtomeRouter,
@@ -78,7 +74,7 @@ export function registerClawRoutes(
             error instanceof Error ? error.message : String(error),
           ),
         );
-      // A fixed pack from before Kitty Cards (0.35.0) or Pinball's lines (0.66.0) gains his lines for that game; until
+      // A fixed pack from before Kitty Cards or Pinball's lines gains his lines for that game; until
       // then the client plays the catalog's.
       if (!ended)
         for (const game of ["kitty", "pinball"] as const)
@@ -89,7 +85,7 @@ export function registerClawRoutes(
               error instanceof Error ? error.message : String(error),
             ),
           );
-      // 0.35.0: with images on, each painted kitten is cut out (free), and those owed are painted one at a time in the
+      // With images on, each painted kitten is cut out (free), and those owed are painted one at a time in the
       // background (or wait for the tap under Ask or review); nothing here waits for them.
       const shown = await queueKittenCutouts(deps, runId, run);
       const art = deps.art;

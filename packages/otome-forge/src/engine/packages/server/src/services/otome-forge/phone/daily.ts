@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
-// Otome Forge: daily messages from love interests (#2044), Settings → Connections' "Love interests who message you
+// Otome Hearth: daily messages from love interests (#2044), Settings → Connections' "Love interests who message you
 // each day" (world.dailyMessages, 0 to 24; absent or 0 is off)
-// ──────────────────────────────────────────────
 // ponytail: a port of Gacha Forge's createForgeProactiveMessages (packages/gacha-forge/src/proactive-messages-server.mjs)
 // rather than a shared kit module: GF's is bound to its index, session and roster documents, its transaction and its
 // generator, and moving it into sources/forge-kit would change GF's pinned bundle. The upgrade path is one kit module
@@ -12,7 +10,7 @@
 //   attempts a day, spaced across the time left before the local reset (capped at 2 h daily / 24 h weekly, floor 60 s,
 //   #2644) and never past the next local midnight (forgeResetIn), so remaining attempts fit before the count resets.
 //   world.phoneDaily keeps four local days, as GF does.
-// - The limit is how many love interests write first a day, not how many messages (the maintainer's, 2026-11-03):
+// - The limit is how many love interests write first a day, not how many messages:
 //   one who wrote first today is not picked again until tomorrow, and each writes one to REPLY_MESSAGES_MAX messages
 //   (S/phone/replies.ts). The day's `wrote` lists them; an attempt that sent nothing names no one. Attempts are spread
 //   by the limit or the number met, whichever is smaller, so a limit above the cast still spreads over the day.
@@ -21,7 +19,7 @@
 // - An attempt is spent when it is reserved, before any provider work, and never retried: a failed or dropped message
 //   costs that day's slot, and a crash never pays twice.
 // - The writer is picked at random (Fisher–Yates) among the love interests the player has met, never the one whose
-//   thread she has open, whose reply is being written, whose conversation is being remembered (0.47.1: nothing is
+//   thread she has open, whose reply is being written, whose conversation is being remembered (nothing is
 //   armed or spent for it, so he writes later), or whose open conversation ends on her unanswered message.
 //   ponytail: "met" is a cast member once any chapter but the prologue is read (the prologue meets no one, chapter 1
 //   brings the cast in), so a newcomer may write before the scene they are met in is read; the upgrade path is the
@@ -42,7 +40,7 @@ import type {
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import type { BackgroundQueue } from "../background-queue.js";
 import { resolveConnectionId } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, runNotFound } from "../http.js";
 import { PROLOGUE_KEY, runDocTarget, worldId } from "../ids.js";
 import { readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
@@ -198,7 +196,7 @@ export async function phoneDue(
 ): Promise<PhoneDueResult> {
   if (open !== undefined) noteOpenThread(runId, open);
   const run = await readRun(deps.store, runId);
-  if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+  if (!run) throw runNotFound();
   const latest = run.world.phoneDaily?.last ?? null;
   const result = (status: PhoneDueResult["status"]): PhoneDueResult => ({ status, latest });
   const limit = run.world.dailyMessages ?? 0;
@@ -224,7 +222,7 @@ export async function phoneDue(
       decided = dailyDecision(current.phoneDaily, { now, seen, limit: spread(current.dailyMessages ?? 0) });
       return "next" in decided ? { ...current, phoneDaily: decided.next } : current;
     });
-    if (!saved) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+    if (!saved) throw runNotFound();
     if (decided.status !== "queued") return result(decided.status);
     const order = shuffled(candidates, random);
     background.ensure({

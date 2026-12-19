@@ -1,4 +1,4 @@
-// Otome Forge's Home (M3): one message of the day per love interest per local day, across midnight in two zones and
+// Otome Hearth's Home: one message of the day per love interest per local day, across midnight in two zones and
 // under requests that arrive together; a rupture makes the note curt and the lines cold; P16 and P15 carry the `home`
 // wording (SFW whatever the Heat), the knowledge boundary, and P15 the comfort rule word for word;
 // the note recalls as his own reader; line packs are background "ensure" jobs that backfill every love interest once,
@@ -161,6 +161,14 @@ function packReply(name = "Kai") {
       win: lines(`${name} pinball win`, 3),
       lose: lines(`${name} pinball lose`, 3),
       draw: lines(`${name} pinball draw`, 2),
+    },
+    cook: {
+      start: lines(`${name} cook start`, 2),
+      hit: lines(`${name} cook hit`, 3),
+      miss: lines(`${name} cook miss`, 3),
+      burnt: lines(`${name} cook burnt`, 2),
+      fine: lines(`${name} cook fine`, 2),
+      delicious: lines(`${name} cook delicious`, 2),
     },
   };
 }
