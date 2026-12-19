@@ -243,6 +243,16 @@ QM.generateOutfitPortrait = (chatId, ownerId, outfitId, prompt) =>
     { method: "POST", body: JSON.stringify({ prompt }) },
   );
 
+// The Engine's image style presets ([{ id, name, promptMode }]), for the Image style picker.
+QM.listImageStyles = async () => (await qmRequest("/image-styles")).styles ?? [];
+
+// "Rewrite with AI" on a picture prompt; variant is "prose" or "tags". Answers { prompt }.
+QM.rewriteImagePrompt = (chatId, ownerId, prompt, variant) =>
+  qmRequest(`/inventory/${encodeURIComponent(chatId)}/${encodeURIComponent(ownerId)}/image-prompt/rewrite`, {
+    method: "POST",
+    body: JSON.stringify({ prompt, variant }),
+  });
+
 // Same-origin plain fetch straight at the Engine's own top-level route
 // (/api/connections, with qmAuthHeaders), NOT qmRequest (that's scoped to
 // /api/quartermaster/...): permissions gate what server.mjs itself can call,

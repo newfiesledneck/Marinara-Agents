@@ -1,5 +1,10 @@
 # Quartermaster changelog
 
+## 0.3.3 — 2026-12-18
+- New **Image style** picker in Settings → Image Generation: your Engine's image style presets,
+  applied to item and outfit pictures.
+- New **Rewrite with AI** buttons on a picture prompt: Prose or Tags, with undo.
+
 ## 0.3.2 — 2026-12-18
 - Other packages can keep their own Quartermaster sheets (say one per game world), open the dock
   on them, read what is worn, run the tracker, and link a chat they start to a world's sheet. A

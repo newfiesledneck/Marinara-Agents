@@ -3777,7 +3777,7 @@
         },
         "id": "quartermaster",
         "name": "Quartermaster",
-        "version": "0.3.2",
+        "version": "0.3.3",
         "description": "An RPG character sheet and inventory for Roleplay: equip gear around your persona's portrait, save outfits, get AI art for items, and let it keep everything in step with the story. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode.",
         "engine": {
           "min": "2.5.3",
@@ -3805,13 +3805,13 @@
           },
           {
             "path": "client.js",
-            "sha256": "0df9fd03f18feaa57d9c55745b416556b8d2842102bc28aaf48595ba5392d778",
-            "bytes": 370271
+            "sha256": "05416571e80321f57b445a5946c84d54f311fe27fda15dd2407e416933c4372d",
+            "bytes": 377402
           },
           {
             "path": "server.mjs",
-            "sha256": "6309d3425a42875ba9c1fdd91b2079a869f1771bb4baf457a1b79d192420fdb4",
-            "bytes": 191790
+            "sha256": "60a4b0b7d65586762627cfb6e9008320623777f78190d6814dc022b0fb70203d",
+            "bytes": 200102
           },
           {
             "path": "icons/armor_legs.webp",
@@ -3938,9 +3938,9 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/quartermaster.png",
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/quartermaster/README.md",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/quartermaster-0.3.2.zip",
-        "sha256": "51c50e38a0e9b2630d2c41325ed1c1d652f14f20b66b30b51166f3ad57862108",
-        "bytes": 606599
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/quartermaster-0.3.3.zip",
+        "sha256": "df54daf8ecea92da0c5361278fc098c5378f3043e1fd767d5b1d0fe3d0cfb583",
+        "bytes": 622042
       }
     },
     {
