@@ -152,6 +152,13 @@ Give any item — or any saved outfit — its own picture, three ways:
    then go. Uses whichever image connection you've picked in Settings → Image Generation, and both
    prompt templates (item images, outfit portraits) are fully editable there too — pre-filled with
    sensible defaults so you're editing, not writing from scratch.
+   - **Image style** (Settings → Image Generation): pick one of your Engine's own image style
+     presets and its words are added to every item and outfit prompt.
+     "None" leaves prompts as they are.
+   - **Rewrite with AI**, on the prompt review step: **Prose** rewords the prompt as one
+     descriptive paragraph, for image models that read sentences. **Tags** turns it into short
+     comma-separated tags, for tag-trained models. You can edit the result, or undo it. It uses one
+     call to the same language model Build Wardrobe uses.
 
 An image you upload or generate is **saved to the item**: it keeps that picture even if you rename
 it. Everything else is matched by name, as before: image-pack files, images uploaded before
@@ -291,6 +298,17 @@ and every bundled icon, and writes `artifacts/quartermaster-<version>.zip` — r
 overwrite an already-released version's artifact file if you forget to bump `VERSION` first.
 
 ## Changelog
+
+### 0.5.0
+- **Image style.** Settings → Image Generation has a new **Image style** picker listing Marinara's
+  image style presets. The chosen style's words are added to item and outfit prompts, and its
+  avoid-tags are sent with the picture request. It starts on "None", so prompts are unchanged until
+  you pick one.
+- **Rewrite with AI.** The prompt review step has **Prose** and **Tags** buttons that reword the
+  prompt for the kind of image model you use, and **Undo rewrite** to go back.
+- **For other packages:** `GET /image-styles` lists the presets, the picture routes take a
+  `styleId` per call, and `POST …/image-prompt/rewrite` rewrites a prompt. See
+  [Quartermaster for other packages](docs/development/for-other-packages.md).
 
 ### 0.4.0
 - **Other packages can keep their own sheets.** A package can use a scope (`<package id>:<key>`) in

@@ -9,8 +9,8 @@ do.
 
 - **Check first.** `GET /api/quartermaster/status` answers `{ packageId, version, features,
   equipSlots, appearanceFeedModes, limits }`. `features` only grows: `scopes`, `owners`,
-  `appearance`, `summary`, `settings`, `tracker-routes`, `links`, `prompt-overrides` and
-  `batch-items` today. `limits` has the longest
+  `appearance`, `summary`, `settings`, `tracker-routes`, `links`, `prompt-overrides`,
+  `batch-items`, `image-styles` and `prompt-rewrite` today. `limits` has the longest
   item and outfit names and descriptions, the portrait size, and how many changes one tracker answer
   may hold.
 - **A scope instead of a chat id.** Wherever a route takes `:chatId`, pass `<your package id>:<key>`,
@@ -56,6 +56,13 @@ do.
   `generate` routes take the finished `{ prompt }` as it is, and an optional `connectionId`, and
   answer `{ imageDataUrl }` without saving it; save it with `POST …/items/:itemId/image` or
   `POST …/outfits/:outfitId/portrait`.
+- **Image styles and rewrites.** `GET /image-styles` answers `{ styles: [{ id, name, promptMode }] }`,
+  the Engine's own style presets. The sheet's choice is the `imageStyleId` setting; send `styleId`
+  in a preview or generate body to use another for that call (`""` for none). A preview puts the
+  style's words in front of the prompt and names it in `pieces.style`; generate sends the style's
+  avoid-tags with the picture request. `POST /inventory/:scope/:ownerId/image-prompt/rewrite` with
+  `{ prompt, variant, connectionId? }` (`variant` is `prose` or `tags`) answers `{ prompt }`
+  reworded by a language model, and saves nothing.
 - **Showing pictures.** `GET …/items/:itemId/image` and `GET …/outfits/:outfitId/portrait` serve
   the files. They need the same headers as every route, so fetch them and show the result (an
   `<img>` pointed straight at them only works where no Admin Secret is needed).
