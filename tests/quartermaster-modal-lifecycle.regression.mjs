@@ -2167,6 +2167,16 @@ await test("another package keeps a sheet in its own scope, and a chat's sheet i
     body: { personaId: "persona-1", name: "Mira", appearance: "tall", avatarUrl: "https://example.com/a.png" },
   });
   assert.deepEqual(owner.body.hostOwner, { personaId: "persona-1", name: "Mira", appearance: "tall", avatarUrl: null });
+  // A browser reads each of these as another site, like "//evil.example".
+  for (const avatarUrl of [
+    "//evil.example/a.png",
+    "/\\evil.example/a.png",
+    "/\t/evil.example/a.png",
+    "/\n/evil.example/a.png",
+  ]) {
+    const sent = await server.call("PATCH", `${sheet}/owner`, { params: at(scope), body: { name: "Mira", avatarUrl } });
+    assert.equal(sent.body.hostOwner.avatarUrl, null, JSON.stringify(avatarUrl));
+  }
   await server.call("PATCH", `${sheet}/owner`, { params: at(scope), body: { name: "Mira", avatarUrl: "/api/a.png" } });
   assert.equal((await server.get(scope)).personaAvatarUrl, "/api/a.png");
   assert.equal((await server.get(scope)).items.length, 1, "naming the owner keeps the sheet");
@@ -2430,11 +2440,30 @@ await test("a linked chat works on the host's sheet, and gets its own back when 
   assert.deepEqual(await names("scene-1"), ["Old Coin"]);
   assert.deepEqual(await names(scope), ["Lantern", "Map", "Rope"]);
 
-  // Deleting the world lets go of the chats linked to it.
+  // A world whose host named no owner: the linked chat keeps its own persona.
+  const unnamed = "wanderworld:world-4";
+  await server.addItem(unnamed, { name: "Torch", location: "equipped:head", defaultSlot: "head" });
+  await link("scene-3", { scope: unnamed });
+  const ownFed = await server.narrator({ chatId: "scene-3", mode: "roleplay", chatMeta: {} });
+  assert.match(ownFed.text, /^Aria's inventory/, 'the chat\'s own persona, not "The persona"');
+  const summary = await server.call("GET", "/inventory/:chatId/:ownerId/summary", {
+    params: { chatId: "scene-3", ownerId: "persona" },
+  });
+  assert.equal(summary.body.ownerName, "Aria");
+
+  // Deleting the world lets go of the chats linked to it, and their macro says
+  // what their own sheet wears again.
+  await server.settings("scene-1", { appearanceFeedMode: "equippedNames" });
+  await server.addItem("scene-1", { name: "Cap", location: "equipped:head", defaultSlot: "head" });
   await link("scene-1", { scope });
+  const lantern = (await server.get(scope)).items.find((item) => item.name === "Lantern");
+  await server.patchItem(scope, lantern.id, { location: "equipped:head" });
+  assert.match(server.appearance("scene-1"), /Lantern/);
   await server.call("DELETE", "/scopes/:scope", { params: { scope } });
   assert.equal((await server.call("GET", "/links/:chatId", { params: { chatId: "scene-1" } })).body.link, null);
-  assert.deepEqual(await names("scene-1"), ["Old Coin"]);
+  assert.deepEqual(await names("scene-1"), ["Cap", "Old Coin"]);
+  assert.match(server.appearance("scene-1"), /Cap/);
+  assert.doesNotMatch(server.appearance("scene-1"), /Lantern/);
 });
 
 await test("a host sets picture prompts per call, adds items in one save, and carries a sheet by export", async () => {
