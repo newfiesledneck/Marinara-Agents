@@ -23,6 +23,264 @@
         }
       ]
     },
+    "3d-avatar-maker": {
+      "versions": [
+        {
+          "version": "0.1.86",
+          "date": "2026-12-01",
+          "notes": "- Hair colouring (highlights, balayage, streaks, half and half, ombré, roots, tips, peekaboo) and a length slider for each hairstyle.\n- Split at is four toggles (front, back, left, right), and the split's length is a slider up to the edge above it.\n- Sloped hems: Sloped from slopes a hem up towards any sides picked, with a height slider.\n- Skirts and dresses hang and swing between the legs as one piece.\n- Shoes shaped as shoes, with 3D Avatar Maker: Clothes 0.2.04.\n- Physics labels read \"Hair physics\" and the like, with a strength slider from stiff to loose.\n- Sections open in place, and sliders and colour pickers update the avatar once let go, so dragging doesn't lag.\n- The option pictures are redrawn: clothes on their own and centred, and presets and hair in a plain T-shirt.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.85",
+          "date": "2026-12-01",
+          "notes": "- Hoods, with 3D Avatar Maker: Clothes 0.2.03: a hoodie and a zip-up hoodie, and any crew-neck sweatshirt or cardigan can have a hood, lying down on the back or up over the head. Up, it turns with the head and the hair goes under it. Its edge is a drawstring channel, which can have a colour of its own.\n- Fixed: crew and V-neck outerwear showed a strip of cloth round the back of the neck, above the neckline.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.84",
+          "date": "2026-12-01",
+          "notes": "- Heels, with 3D Avatar Maker: Clothes: pumps, block heels, heeled ankle boots and heeled knee boots, and a court shoe's cut for any shoe. Any shoe can have a low (5 cm) or high (9 cm) heel, block or stiletto. The feet stand on their toes in them, in the preview, its animations and a saved file.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.83",
+          "date": "2026-12-01",
+          "notes": "- The overalls' straps fasten as real dungarees' do: a metal clasp hooked onto each bib button, and a slider on each strap, in the overalls' metal colour.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.82",
+          "date": "2026-12-01",
+          "notes": "- Overalls, worn over a top, with 3D Avatar Maker: Clothes 0.2.02: denim overalls, shortalls and black overalls. A bib with a pocket, straps buttoned at its corners, buttoned openings at the sides and straight legs. Each can be changed: its length, its straps (crossed or straight), its style (denim or plain) and the colour of its metal. The top stays under them, its hem inside.\n- Fixed: wide legs cut short, on pants and one-pieces, stood out in a flap at the side seams at the hem.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.81",
+          "date": "2026-12-01",
+          "notes": "- One-pieces, worn as the top, with 3D Avatar Maker: Clothes 0.2.01: a swimsuit, a leotard, a bodysuit and a lace bodysuit, and a romper, a jumpsuit and a boiler suit. Each can be changed: its edges, sleeves, neckline, legs (from high-cut to full length) and, with legs, fitted or wide.\n- Rompers and jumpsuits hang relaxed as they come, and their fit can still be changed.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.80",
+          "date": "2026-12-01",
+          "notes": "- Most clothes have moved to the 3D Avatar Maker: Clothes pack (0.2.00), which keeps the maker small. The maker keeps a few of its own for each build: a plunge bra, cheeky panties, briefs and boxer briefs, a tank top, a fitted T-shirt and a loose one, leggings, skinny jeans, joggers, a minidress, crew socks and white trainers, in seven fabrics.\n- Install the Clothes pack beside the maker and the Outfit tab offers everything as before. Without it, a saved look that wears one of the pack's garments keeps it, and the garment comes back when the pack is installed.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.79",
+          "date": "2026-12-01",
+          "notes": "- Outerwear has its own place on the Outfit tab, worn over a top or a dress: a zip-up sweatshirt, a sweatshirt, an unzipped sweatshirt, a cardigan, a long open cardigan, a denim jacket, a bomber jacket, a leather jacket and a denim vest. Each can be changed: its edges, its front (zipped, unzipped, buttoned, open or pulled on), neckline, length, sleeves, pockets and the colour of its metal.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.78",
+          "date": "2026-12-01",
+          "notes": "- Shoes and boots have their own place on the Outfit tab: trainers, canvas trainers, high-tops, ballet flats, loafers, and ankle, mid-calf and knee-high boots. Each can be changed: its cut, a thin or thick sole in a colour of its own, and its style (a trainer with laces, plain, or a boot). The avatar stands on the soles.\n- Fixed: socks had a slit up the outside of each foot, behind the little toe.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.77",
+          "date": "2026-12-01",
+          "notes": "- Socks and stockings have their own place on the Outfit tab: no-show, ankle, crew, knee, over-the-knee and thigh-high socks, sheer stockings (plain, with a lace top, or seamed), and sheer knee-highs. Each can be changed: its length, how it's knitted, and its top (a ribbed cuff, a welt or a band of lace).\n- A sheer nylon fabric, for stockings.\n- The accessory packs' socks page is now called Socks from the packs, so it isn't mistaken for the Socks place.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.76",
+          "date": "2026-11-30",
+          "notes": "- Tops can be knotted in front. A short top's hem is drawn up to a knot at the middle, its two ends hang under it, and the cloth is gathered round it. A knotted top joins the ready-made tops.\n- Pants can have a pressed crease down each leg. The tailored and plaid trousers are pressed.\n- The metal on jeans, trousers, cargo pants and jeans skirts can be silver, gold, antique brass, copper, gunmetal or black.\n- Three new fabrics: a wool suiting in a herringbone, a fine suiting and a cotton twill. The tailored trousers are now in the fine suiting, and the cargo pants and shorts in the cotton twill.\n- Fixed: the waistband of cargo pants and tailored trousers showed dark spikes along its top edge at the front.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.75",
+          "date": "2026-11-30",
+          "notes": "- With 3D Avatar Maker: Accessories 0.3.04, the Outfit tab has pages for rings, gloves, socks and stockings, vests, wings, tails, things to hold in each hand, bags and instruments.\n- A hand holding something closes round it, and the thing sits in the fist: a sword, a microphone, a tennis racket, a shopping bag hanging from its handles. A saved VRM keeps the hand open, as the Engine moves no fingers.\n- Gloves and socks fit the hands and feet and bend with the fingers. Wings sit between the shoulder blades, and the pack's tails swing as the race's tail does.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.74",
+          "date": "2026-11-30",
+          "notes": "- Piercings can be worn together: several in the ears, eyebrows, nose, lips and navel at once. Picking one again takes it off.\n- A piece made for one side, such as an eyebrow bar, a nostril ring or a bracelet, can be worn on the left, the right or both.\n- Picking an accessory on one Outfit page no longer takes off the ones picked on the others.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.73",
+          "date": "2026-11-30",
+          "notes": "- Jewellery and piercings: with 3D Avatar Maker: Accessories 0.3.02 the Outfit tab has pages for necklaces and chokers, bracelets, anklets, navel piercings and belly jewellery, and eyebrow, nose and lip piercings. Earrings gain studs, small hoops, helix rings and an industrial bar.\n- Necklaces lie on the neck and chest as they move. Bracelets turn with the forearm and anklets with the leg, and each follows the body sliders.\n- Lip and nose piercings move with the lips and nose as the face talks and smiles.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.72",
+          "date": "2026-11-30",
+          "notes": "- Hairstyles look more natural. The pixie and side part have fine, swept fringes with no band across the forehead. The undercut lies back close to the head, and the mohawk is a crest along the middle. Curly, straight and wavy hair have fuller hairlines with no stray strands. Ponytails, the braid, the bun and twin tails lie flat over the ears, with clean sideburns. Every strand narrows to a point at its root.\n- Hats: with 3D Avatar Maker: Accessories 0.3.01, the Outfit tab has 22 hats, hoods and helmets. Each keeps its own size. The hair moves to fit under it, pressed close to the head, and falls from under the brim.\n- Hoods, the veil and other close-fitting accessories that reach the neck and shoulders move with them as the head turns.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.71",
+          "date": "2026-11-30",
+          "notes": "- Accessories: with 3D Avatar Maker: Accessories 0.3.00 installed, the Outfit tab has pages for glasses and goggles, face masks, earrings and headsets, circlets and face jewellery, and antlers and animal horns. Each piece is fitted to this body and follows the head as the sliders change it. Earrings move with the ears, glasses stay on the nose, antlers grow with the head's size, and face masks move with the mouth.\n- A hood or helmet that covers the hair, such as the gas mask, leaves the hair out under it.\n- A saved avatar wearing a CC BY accessory carries its maker's credit, and its VRM asks whoever uses it to give that credit.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.70",
+          "date": "2026-11-29",
+          "notes": "- Tusks move with the lower lip as the mouth opens, talks, smiles or pouts, in the preview and in a saved VRM's expressions.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.69",
+          "date": "2026-11-29",
+          "notes": "- Horns, tusks and a tail: four horn styles (nubs, swept back, ram's curl, tall) in any colour, small or large tusks, and a long tail with a spade at its tip in the skin's colour. They're on a new Body tab page, Horns, tusks and tail. Each follows the head and body sliders, and the horns and tusks grow with the head's size. Made in Blender by ThatOneCan, free to share (CC0).\n- The tail swings as the hips move and the legs push it aside, in the preview and in a saved VRM. It has its own Movement switch and amount.\n- Tieflings have ram's horns and a tail, and half-orcs small tusks.\n- The Race page and the horn and tusk choices have pictures.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.68",
+          "date": "2026-11-29",
+          "notes": "- Races: the Body tab has a Race page with human, elf, half-elf, dwarf, halfling, gnome, half-orc and tiefling. Each sets the height, build, head, face, ears, skin colour and eyes it's known for, with the sliders and colours that are already there, so everything can still be changed. Horns, tusks and a tail are still to come.\n- A Head size slider makes the whole head larger or smaller, with its eyes, hair and anything on it.\n- Fantasy skin colours: red, crimson, purple, blue, green, grey-green, grey, ash white, gold or a colour of your own, laid over the skin on the Skin page. The skin keeps its own light and dark, and the painted underwear keeps its colour.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.67",
+          "date": "2026-11-29",
+          "notes": "- A top worn over a skirt no longer shows the skirt's waistband and belt loop through it behind.",
+          "highlight": false
+        }
+      ]
+    },
+    "3d-avatar-maker-wardrobe-accessories": {
+      "versions": [
+        {
+          "version": "0.3.04",
+          "date": "2026-11-30",
+          "notes": "- The rest of the pack fitted to 3D Avatar Maker's Realistic body: 2 rings, 3 pairs of gloves, 5 socks and stockings, 2 tactical vests, 7 pairs of wings, 2 tails, a sword, a microphone, a tennis racket, a shopping bag, a shoulder bag, a sling purse and an electric guitar. Needs 3D Avatar Maker 0.1.75 or later.",
+          "highlight": false
+        },
+        {
+          "version": "0.3.03",
+          "date": "2026-11-30",
+          "notes": "- Each piece made for one side says which, so 3D Avatar Maker 0.1.74 can wear it on the other side or on both.",
+          "highlight": false
+        },
+        {
+          "version": "0.3.02",
+          "date": "2026-11-30",
+          "notes": "- Jewellery fitted to 3D Avatar Maker's Realistic body: 7 necklaces, chokers and collars (a stethoscope among them), 4 bracelets, 5 anklets, and 4 navel and belly pieces.\n- 16 new piercings made in Blender by ThatOneCan (CC0): ear studs, small ear hoops, helix rings and an industrial bar; an eyebrow bar and ring; a nostril stud and ring, a septum ring and a bridge bar; a labret stud, a lip ring, snake bites and a medusa stud; and a navel bar and ring. Lip and nose piercings move with the face.\n- Needs 3D Avatar Maker 0.1.73 or later.",
+          "highlight": false
+        },
+        {
+          "version": "0.3.01",
+          "date": "2026-11-30",
+          "notes": "- 22 hats, hoods and helmets fitted to 3D Avatar Maker's Realistic body: a cloche, two monk's hoods, a pith helmet, a feather headdress, a veil, a maid's headband, a flat cap, two Christmas hats, a slouchy beanie, a top hat, a chef's hat, a fishing hat, a steel helmet, a knitted hat, a patrol cap, a sherpa hat, an aero cycling helmet, a swim cap, a sun visor and a riding helmet. Each keeps its own size, and the hair goes under it. Needs 3D Avatar Maker 0.1.72 or later.",
+          "highlight": false
+        },
+        {
+          "version": "0.3.00",
+          "date": "2026-11-30",
+          "notes": "- Fitted to 3D Avatar Maker's Realistic body, starting with the pieces worn on the head: 10 glasses and goggles (with a gas mask), 2 face masks, 6 earrings and a headset, a circlet, face piercings and a head mirror, and 6 antlers and horns. Each follows the head and its sliders, and the masks move with the mouth. They're in the Outfit tab. Needs 3D Avatar Maker 0.1.71 or later.\n- The other pieces, fitted to the bodies the maker retired, are left out until they're fitted too.",
+          "highlight": true
+        },
+        {
+          "version": "0.2.04",
+          "date": "2026-11-23",
+          "notes": "- Every piece is fitted again, placed as MakeHuman places it, so socks, gloves, hats and jewellery keep the shape they have in their own pictures.",
+          "highlight": false
+        },
+        {
+          "version": "0.2.03",
+          "date": "2026-11-23",
+          "notes": "- 50 new pieces for the slots 3D Avatar Maker 0.1.10 added. Jewellery: four bracelets and bangles, five anklets, four necklaces and a spiked collar, three pairs of earrings, ear and face piercings, and four for the belly. Six kinds of horns and antlers, seven pairs of wings and two tails. Things to hold or carry: a sword, a microphone, a tennis racket, a shopping bag, a shoulder bag, a sling purse and an electric guitar. Also a headset, a head mirror, a stethoscope and two tactical vests.\n- Horns, wings, tails, held things, earrings and the solid bracelets and anklets are fixed to one bone, so they keep their shape as the avatar moves.",
+          "highlight": false
+        },
+        {
+          "version": "0.2.02",
+          "date": "2026-11-23",
+          "notes": "- 14 hair styles for the Hair tab, all by Elvaerwyn and CC BY 4.0: a 1950s updo, a braided bun, long straight, loose, side-parted, swept-back and tousled styles, two half-updos, a feathered cut to the shoulders, a layered cut with a fringe, a short straight cut, a wavy bob and a short swept-up men's cut. The long and loose ones swing as the avatar moves. They need 3D Avatar Maker 0.1.10 or later; an older maker still shows the rest of the pack.",
+          "highlight": false
+        },
+        {
+          "version": "0.2.01",
+          "date": "2026-11-23",
+          "notes": "- 2 new pieces: a feather headdress and a lace choker (in the Necklace slot). Needs 3D Avatar Maker 0.1.10 or later, which added that slot.",
+          "highlight": false
+        },
+        {
+          "version": "0.2.00",
+          "date": "2026-11-23",
+          "notes": "- The hats, hoods, veil, headband, top hat, pith helmet and brass circlet from the retired Historical and Fantasy and Modern Casual packs are here now, with the same names, so saved avatars still find them. Clothes went to the new 3D Avatar Maker: Clothes pack.\n- 15 new pieces: a Santa hat, a chef's hat, a fishing hat, a patrol cap, a sun visor, a swim cap, a steel helmet, an aero cycling helmet, a riding helmet, safety glasses, swimming goggles, sports sunglasses, a respirator mask, a gas mask and lace-top stockings.\n- 24 of the 45 pieces are CC BY now. A saved avatar credits the maker of every CC BY piece it wears.",
+          "highlight": true
+        },
+        {
+          "version": "0.1.01",
+          "date": "2026-11-23",
+          "notes": "- Took out the cat mask, the hero mask and the lightning earrings. Their model files say AGPL-3, which doesn't match the CC0 their catalogue gives, so they are left out like other such items. 19 pieces remain.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.00",
+          "date": "2026-11-23",
+          "notes": "- First version: 22 accessories for 3D Avatar Maker's Clothes tab: six pairs of glasses, two eye masks, a medical mask, pearl and lightning earrings, two rings, three lengths of gloves, four kinds of socks and leg warmers, a cloche hat and a Christmas hat.\n- Every piece is from the MakeHuman community and free to share (CC0). Needs 3D Avatar Maker 0.1.04 or later.",
+          "highlight": false
+        }
+      ]
+    },
+    "3d-avatar-maker-wardrobe-clothes": {
+      "versions": [
+        {
+          "version": "0.2.04",
+          "date": "2026-12-01",
+          "notes": "- Shoes shaped as shoes: an almond or a round toe, a flat sole with a crisp edge, and trainers with raised laces, eyelets, a heel counter and a heel tab. Needs 3D Avatar Maker 0.1.86 or later.",
+          "highlight": false
+        },
+        {
+          "version": "0.2.03",
+          "date": "2026-12-01",
+          "notes": "- Hoods: a hoodie and a zip-up hoodie, and the outerwear's hoods, down or up. Needs 3D Avatar Maker 0.1.85 or later.",
+          "highlight": false
+        },
+        {
+          "version": "0.2.02",
+          "date": "2026-12-01",
+          "notes": "- Overalls: denim overalls, shortalls and black overalls, worn over a top. Needs 3D Avatar Maker 0.1.82 or later.",
+          "highlight": false
+        },
+        {
+          "version": "0.2.01",
+          "date": "2026-12-01",
+          "notes": "- One-pieces: a swimsuit, a leotard, a bodysuit, a lace bodysuit, a romper, a jumpsuit and a boiler suit. Needs 3D Avatar Maker 0.1.81 or later.",
+          "highlight": false
+        },
+        {
+          "version": "0.2.00",
+          "date": "2026-12-01",
+          "notes": "- The pack now holds 3D Avatar Maker's own clothes beyond the few it keeps: 83 garments with their choices and fabrics, all made for its body and CC0. Install it beside 3D Avatar Maker 0.1.80 or later, and the Outfit tab offers them in each place.\n- The MakeHuman pieces fitted to the bodies the maker retired in its 0.1.38 are gone.",
+          "highlight": true
+        },
+        {
+          "version": "0.1.03",
+          "date": "2026-11-23",
+          "notes": "- Every piece is fitted again, closer to how it looks in its own picture: placed as MakeHuman places it, it keeps its shape on the maker's bodies. Skirts and dresses hang smooth and whole, with no strip pulled out at the back and no split between the legs, and the lumps and jagged hems are gone.\n- Pieces no longer follow the arms unless they cover them, so a skirt isn't dragged when the arms come down.\n- 8 more pieces that the first fitting couldn't place cleanly: four floor-length gowns, a skinsuit, a tracksuit hoodie dress, a wetsuit and men's monk-strap shoes.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.02",
+          "date": "2026-11-23",
+          "notes": "- 22 skirts, dresses, gowns, robes and coats now hang from the hips and swing as one piece as the avatar moves, instead of following each leg. Needs 3D Avatar Maker 0.1.11 or later; an older one shows them as before.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.01",
+          "date": "2026-11-23",
+          "notes": "- Bras, bikini tops, briefs and bikini bottoms are underwear now: the maker offers them in its Underwear lists in place of the body's own, under any shirt, skirt or trousers. Before, they took the Shirt or top and Legs slots, so nothing could be worn over them. Needs 3D Avatar Maker 0.1.11 or later; an older one leaves the underwear out.\n- 8 new pieces: a bra with a bow, a lace camisole, briefs with a bow, embroidered briefs, a lace thong, a strappy lace thong, a lace teddy and a suspender belt (worn in the Belt slot).\n- Swimsuits, bodysuits, the shapewear, the teddy and the men's swimming trunks say they are worn on bare skin, so the maker leaves the underwear off under them.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.00",
+          "date": "2026-11-23",
+          "notes": "- First version: 178 pieces of clothing for 3D Avatar Maker's Clothes tab in one pack. It replaces four packs: Everyday Women's Clothes, Everyday Men's Clothes and Suits, Historical and Fantasy Clothes, and Modern Casual Clothes. Their 75 garments are here with the same names, so saved avatars still find them; their hats and other headwear moved to the Accessories pack.\n- 103 new pieces: 28 dresses, a suit, a jumpsuit and three sporty one-pieces, 13 tops, 17 pairs of trousers and shorts including swimming trunks, 5 skirts, 27 pieces of underwear and swimwear, and 8 pairs of shoes.\n- Every piece is from the MakeHuman community. Most are CC BY, and a saved avatar credits the maker of every CC BY piece it wears. Needs 3D Avatar Maker 0.1.03 or later.",
+          "highlight": false
+        }
+      ]
+    },
     "3d-avatars": {
       "versions": [
         {

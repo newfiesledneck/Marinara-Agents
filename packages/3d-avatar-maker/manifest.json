@@ -1,0 +1,969 @@
+{
+  "schemaVersion": 2,
+  "capabilityApi": {
+    "major": 1,
+    "minor": 66
+  },
+  "builtAgainst": {
+    "engineVersion": "2.5.2",
+    "engineCommit": "fc0333c3fe978cda5e0b919bd6faec985901704e"
+  },
+  "id": "3d-avatar-maker",
+  "name": "3D Avatar Maker",
+  "version": "0.1.86",
+  "description": "Build a realistic 3D avatar for a character or persona on its own Home tab: start from a ready-made face, shape the body and face, pick skin, eyes, hair and clothes, then save it as a VRM or GLB file and import it under the 3D Avatars agent. No other software is needed. Alpha: the avatar blinks, talks, shows feelings and swings its hair; more is coming. Install it, then open Home → 3D Avatar Maker.",
+  "engine": {
+    "min": "2.4.6",
+    "maxExclusive": "4.0.0"
+  },
+  "kind": [
+    "agent"
+  ],
+  "entrypoints": {
+    "agents": "agents.json",
+    "client": "client.js"
+  },
+  "contributions": {
+    "slots": [
+      "home-browser-tab"
+    ],
+    "homeBrowserTab": {
+      "label": "3D Avatar Maker",
+      "ariaLabel": "Open 3D Avatar Maker",
+      "iconPaths": [
+        "3d-avatar-maker-icon.webp"
+      ]
+    },
+    "assets": {
+      "paths": [
+        "kit/avatar/realistic-beard-chin_curtain-skin.webp",
+        "kit/avatar/realistic-beard-chin_curtain.pack.png",
+        "kit/avatar/realistic-beard-full-skin.webp",
+        "kit/avatar/realistic-beard-full.pack.png",
+        "kit/avatar/realistic-beard-goatee-skin.webp",
+        "kit/avatar/realistic-beard-goatee.pack.png",
+        "kit/avatar/realistic-beard-long-skin.webp",
+        "kit/avatar/realistic-beard-long.pack.png",
+        "kit/avatar/realistic-beard-moustache-skin.webp",
+        "kit/avatar/realistic-beard-moustache.pack.png",
+        "kit/avatar/realistic-beard-mutton_chops-skin.webp",
+        "kit/avatar/realistic-beard-mutton_chops.pack.png",
+        "kit/avatar/realistic-beard-short-skin.webp",
+        "kit/avatar/realistic-beard-short.pack.png",
+        "kit/avatar/realistic-beard-walrus-skin.webp",
+        "kit/avatar/realistic-beard-walrus.pack.png",
+        "kit/avatar/realistic-body.pack.png",
+        "kit/avatar/realistic-brows-01.pack.png",
+        "kit/avatar/realistic-brows-02.pack.png",
+        "kit/avatar/realistic-brows-03.pack.png",
+        "kit/avatar/realistic-brows-04.pack.png",
+        "kit/avatar/realistic-brows-05.pack.png",
+        "kit/avatar/realistic-brows-06.pack.png",
+        "kit/avatar/realistic-brows-07.pack.png",
+        "kit/avatar/realistic-brows-08.pack.png",
+        "kit/avatar/realistic-brows-09.pack.png",
+        "kit/avatar/realistic-brows-10.pack.png",
+        "kit/avatar/realistic-brows-11.pack.png",
+        "kit/avatar/realistic-brows-12.pack.png",
+        "kit/avatar/realistic-brows-13.pack.png",
+        "kit/avatar/realistic-brows-14.pack.png",
+        "kit/avatar/realistic-cloth-bra-plain-detail.webp",
+        "kit/avatar/realistic-cloth-bra.pack.png",
+        "kit/avatar/realistic-cloth-dress-straight-plain-detail.webp",
+        "kit/avatar/realistic-cloth-dress-straight.pack.png",
+        "kit/avatar/realistic-cloth-joggers.pack.png",
+        "kit/avatar/realistic-cloth-panties-plain-detail.webp",
+        "kit/avatar/realistic-cloth-panties.pack.png",
+        "kit/avatar/realistic-cloth-pants-skinny-denim-regular-detail.webp",
+        "kit/avatar/realistic-cloth-pants-skinny-plain-detail.webp",
+        "kit/avatar/realistic-cloth-pants-skinny.pack.png",
+        "kit/avatar/realistic-cloth-shoes-thick-sneaker-detail.webp",
+        "kit/avatar/realistic-cloth-shoes-thick.pack.png",
+        "kit/avatar/realistic-cloth-socks-knit-detail.webp",
+        "kit/avatar/realistic-cloth-socks.pack.png",
+        "kit/avatar/realistic-cloth-top-plain-detail.webp",
+        "kit/avatar/realistic-cloth-top.pack.png",
+        "kit/avatar/realistic-cloth-tshirt.pack.png",
+        "kit/avatar/realistic-eye.webp",
+        "kit/avatar/realistic-eyes.webp",
+        "kit/avatar/realistic-fabric-denim.webp",
+        "kit/avatar/realistic-fabric-fine_knit.webp",
+        "kit/avatar/realistic-fabric-fleece.webp",
+        "kit/avatar/realistic-fabric-jersey.webp",
+        "kit/avatar/realistic-fabric-leather_smooth.webp",
+        "kit/avatar/realistic-fabric-satin.webp",
+        "kit/avatar/realistic-fabric-stretch.webp",
+        "kit/avatar/realistic-hair-afro-scalp.webp",
+        "kit/avatar/realistic-hair-afro.pack.png",
+        "kit/avatar/realistic-hair-back-scalp.webp",
+        "kit/avatar/realistic-hair-back.pack.png",
+        "kit/avatar/realistic-hair-bob-scalp.webp",
+        "kit/avatar/realistic-hair-bob.pack.png",
+        "kit/avatar/realistic-hair-braid-scalp.webp",
+        "kit/avatar/realistic-hair-braid.pack.png",
+        "kit/avatar/realistic-hair-bun-scalp.webp",
+        "kit/avatar/realistic-hair-bun.pack.png",
+        "kit/avatar/realistic-hair-buzz-scalp.webp",
+        "kit/avatar/realistic-hair-buzz.pack.png",
+        "kit/avatar/realistic-hair-crop-scalp.webp",
+        "kit/avatar/realistic-hair-crop.pack.png",
+        "kit/avatar/realistic-hair-curly-scalp.webp",
+        "kit/avatar/realistic-hair-curly.pack.png",
+        "kit/avatar/realistic-hair-eve-scalp.webp",
+        "kit/avatar/realistic-hair-eve.pack.png",
+        "kit/avatar/realistic-hair-fringe-scalp.webp",
+        "kit/avatar/realistic-hair-fringe.pack.png",
+        "kit/avatar/realistic-hair-lob-scalp.webp",
+        "kit/avatar/realistic-hair-lob.pack.png",
+        "kit/avatar/realistic-hair-low_ponytail-scalp.webp",
+        "kit/avatar/realistic-hair-low_ponytail.pack.png",
+        "kit/avatar/realistic-hair-mohawk-scalp.webp",
+        "kit/avatar/realistic-hair-mohawk.pack.png",
+        "kit/avatar/realistic-hair-pixie-scalp.webp",
+        "kit/avatar/realistic-hair-pixie.pack.png",
+        "kit/avatar/realistic-hair-ponytail-scalp.webp",
+        "kit/avatar/realistic-hair-ponytail.pack.png",
+        "kit/avatar/realistic-hair-side_part-scalp.webp",
+        "kit/avatar/realistic-hair-side_part.pack.png",
+        "kit/avatar/realistic-hair-slicked-scalp.webp",
+        "kit/avatar/realistic-hair-slicked.pack.png",
+        "kit/avatar/realistic-hair-twin_tails-scalp.webp",
+        "kit/avatar/realistic-hair-twin_tails.pack.png",
+        "kit/avatar/realistic-hair-undercut-scalp.webp",
+        "kit/avatar/realistic-hair-undercut.pack.png",
+        "kit/avatar/realistic-hair-wavy-scalp.webp",
+        "kit/avatar/realistic-hair-wavy.pack.png",
+        "kit/avatar/realistic-mouth.webp",
+        "kit/avatar/realistic-paint-blush.webp",
+        "kit/avatar/realistic-paint-eyeliner.webp",
+        "kit/avatar/realistic-paint-eyeshadow.webp",
+        "kit/avatar/realistic-paint-goatee.webp",
+        "kit/avatar/realistic-paint-lips.webp",
+        "kit/avatar/realistic-paint-moustache.webp",
+        "kit/avatar/realistic-paint-nails.webp",
+        "kit/avatar/realistic-paint-stubble.webp",
+        "kit/avatar/realistic-paint-toenails.webp",
+        "kit/avatar/realistic-parts.pack.png",
+        "kit/avatar/realistic-parts.webp",
+        "kit/avatar/realistic-skin-arms-dark.webp",
+        "kit/avatar/realistic-skin-arms-light.webp",
+        "kit/avatar/realistic-skin-arms-normal.webp",
+        "kit/avatar/realistic-skin-arms-rough.webp",
+        "kit/avatar/realistic-skin-head-dark.webp",
+        "kit/avatar/realistic-skin-head-light.webp",
+        "kit/avatar/realistic-skin-head-normal.webp",
+        "kit/avatar/realistic-skin-head-rough.webp",
+        "kit/avatar/realistic-skin-legs-dark-female.webp",
+        "kit/avatar/realistic-skin-legs-dark-male.webp",
+        "kit/avatar/realistic-skin-legs-dark.webp",
+        "kit/avatar/realistic-skin-legs-light-female.webp",
+        "kit/avatar/realistic-skin-legs-light-male.webp",
+        "kit/avatar/realistic-skin-legs-light.webp",
+        "kit/avatar/realistic-skin-legs-normal-female.webp",
+        "kit/avatar/realistic-skin-legs-normal-male.webp",
+        "kit/avatar/realistic-skin-legs-normal.webp",
+        "kit/avatar/realistic-skin-legs-rough-female.webp",
+        "kit/avatar/realistic-skin-legs-rough-male.webp",
+        "kit/avatar/realistic-skin-legs-rough.webp",
+        "kit/avatar/realistic-skin-torso-dark-female.webp",
+        "kit/avatar/realistic-skin-torso-dark-male.webp",
+        "kit/avatar/realistic-skin-torso-dark.webp",
+        "kit/avatar/realistic-skin-torso-light-female.webp",
+        "kit/avatar/realistic-skin-torso-light-male.webp",
+        "kit/avatar/realistic-skin-torso-light.webp",
+        "kit/avatar/realistic-skin-torso-normal-female.webp",
+        "kit/avatar/realistic-skin-torso-normal-male.webp",
+        "kit/avatar/realistic-skin-torso-normal.webp",
+        "kit/avatar/realistic-skin-torso-rough-female.webp",
+        "kit/avatar/realistic-skin-torso-rough-male.webp",
+        "kit/avatar/realistic-skin-torso-rough.webp",
+        "kit/avatar/realistic-thumbs-beards.webp",
+        "kit/avatar/realistic-thumbs-brows.webp",
+        "kit/avatar/realistic-thumbs-clothes.webp",
+        "kit/avatar/realistic-thumbs-fabrics.webp",
+        "kit/avatar/realistic-thumbs-hair.webp",
+        "kit/avatar/realistic-thumbs-horns.webp",
+        "kit/avatar/realistic-thumbs-makeup.webp",
+        "kit/avatar/realistic-thumbs-presets.webp",
+        "kit/avatar/realistic-thumbs-races.webp",
+        "kit/avatar/realistic-thumbs-tusks.webp"
+      ]
+    }
+  },
+  "files": [
+    {
+      "path": "agents.json",
+      "sha256": "c8ff995a25e6624877060e0506d06f3b94b4516b517df8fb10a6a3362bfd624b",
+      "bytes": 862
+    },
+    {
+      "path": "client.js",
+      "sha256": "327cc45c850a9b04bef1be098ef048a25522718b1ff03c5362438124542cad00",
+      "bytes": 1637926
+    },
+    {
+      "path": "3d-avatar-maker-icon.webp",
+      "sha256": "68b0a919c2a0cf0fc69bafa5b6786ab78b1943e614da50bf03b81ab1ebccc908",
+      "bytes": 5468
+    },
+    {
+      "path": "kit/avatar/realistic-beard-chin_curtain-skin.webp",
+      "sha256": "04f1e40889127ccd9032ab5d9399977ded73ede8e8b0da073ccb64922edcf614",
+      "bytes": 2344
+    },
+    {
+      "path": "kit/avatar/realistic-beard-chin_curtain.pack.png",
+      "sha256": "d83a0d833f99c0f10c2633af77ef723242031e76ae98bb220b777b25ed40c0d7",
+      "bytes": 102757
+    },
+    {
+      "path": "kit/avatar/realistic-beard-full-skin.webp",
+      "sha256": "fca84ee74f89a24e24af2a072001b0f2619449d1c869c2230fe23b8332b94945",
+      "bytes": 3580
+    },
+    {
+      "path": "kit/avatar/realistic-beard-full.pack.png",
+      "sha256": "b9ac271a5d47aa9be497e18f7667e85944a3a04c31453379a0f502d3ce514217",
+      "bytes": 391415
+    },
+    {
+      "path": "kit/avatar/realistic-beard-goatee-skin.webp",
+      "sha256": "0be45e895662ce885448de0ede578a89eb792670cbf9d81edc2f7556efd88d4a",
+      "bytes": 2030
+    },
+    {
+      "path": "kit/avatar/realistic-beard-goatee.pack.png",
+      "sha256": "e7d087e1eaf18e86c9bcc2fee8d1ad2baa8b01b30b828ba858071baa22705b4c",
+      "bytes": 192179
+    },
+    {
+      "path": "kit/avatar/realistic-beard-long-skin.webp",
+      "sha256": "0a0f33c6f3e946bfd6c0dcdde572879e716dd60958942879347b6f83c4e434c6",
+      "bytes": 3664
+    },
+    {
+      "path": "kit/avatar/realistic-beard-long.pack.png",
+      "sha256": "cba6e30f44d673d8e14812c0ac655b021edc75da2f2fd9b21aeef2927135236a",
+      "bytes": 515416
+    },
+    {
+      "path": "kit/avatar/realistic-beard-moustache-skin.webp",
+      "sha256": "130df8905736df6e4995f85d8f000c353204538e8518b886285d60cf603c2a08",
+      "bytes": 1014
+    },
+    {
+      "path": "kit/avatar/realistic-beard-moustache.pack.png",
+      "sha256": "ac7f4fda2ea171290490094e4b679094fb86c7f287a1725f7fb33a53b9710b42",
+      "bytes": 90816
+    },
+    {
+      "path": "kit/avatar/realistic-beard-mutton_chops-skin.webp",
+      "sha256": "1224295a0a40f268114e68375de574f1053e4d6df9c36f612ae81800a3f153b2",
+      "bytes": 2934
+    },
+    {
+      "path": "kit/avatar/realistic-beard-mutton_chops.pack.png",
+      "sha256": "a103322cd29524cdb44632a85e908ba9256a1f280eb563afd404a74bf7017354",
+      "bytes": 167364
+    },
+    {
+      "path": "kit/avatar/realistic-beard-short-skin.webp",
+      "sha256": "7c4b6d9804dde4c78ed860191c4390970e2b68c3dc5215a60a0cd238bac1dc34",
+      "bytes": 3704
+    },
+    {
+      "path": "kit/avatar/realistic-beard-short.pack.png",
+      "sha256": "b5c66cccb3b81fb2f101c09b1609f0bea8dcb79fdacdfb153c95cf6ac28da2ec",
+      "bytes": 264918
+    },
+    {
+      "path": "kit/avatar/realistic-beard-walrus-skin.webp",
+      "sha256": "88b38a6ea0204ecf7ec9efd9376b6b844aa218602b265eaf1eaeef7bef2ed22a",
+      "bytes": 1076
+    },
+    {
+      "path": "kit/avatar/realistic-beard-walrus.pack.png",
+      "sha256": "dfcf15da278e0f3ced784a6807fb6ce08fcf480b392dd93eedbd0b2be69db423",
+      "bytes": 157486
+    },
+    {
+      "path": "kit/avatar/realistic-body.pack.png",
+      "sha256": "8a73f079243d2155c5e530094fbdfece6a13b86e2a4311a04ee4a7be1b841866",
+      "bytes": 3269536
+    },
+    {
+      "path": "kit/avatar/realistic-brows-01.pack.png",
+      "sha256": "3b4adc240525d17146de99eaf3aa2c74253956587e1a5b6dcf44a69dcba1fd0b",
+      "bytes": 58977
+    },
+    {
+      "path": "kit/avatar/realistic-brows-02.pack.png",
+      "sha256": "21d560b1910148e666c3d36ff16cd50461b759c5689dc4612f71ce31dc51f1c4",
+      "bytes": 79187
+    },
+    {
+      "path": "kit/avatar/realistic-brows-03.pack.png",
+      "sha256": "d9a6eb49fdaf6814f0fc03df33f831d1e6a9b4e69e8f8541d1d3408655f744af",
+      "bytes": 85719
+    },
+    {
+      "path": "kit/avatar/realistic-brows-04.pack.png",
+      "sha256": "23b4bc33074cf16c321e343909b8ea51fcca137ecea34de6143d275328c2630c",
+      "bytes": 120415
+    },
+    {
+      "path": "kit/avatar/realistic-brows-05.pack.png",
+      "sha256": "203af633618bc8c0a9930435edeec4022c0aabc8fb46b0206c7931e323b40305",
+      "bytes": 88154
+    },
+    {
+      "path": "kit/avatar/realistic-brows-06.pack.png",
+      "sha256": "55d8e69c7f82e97eb6db96d59ead42c4edf5bae39da194e5fd01d1f013ba2def",
+      "bytes": 119427
+    },
+    {
+      "path": "kit/avatar/realistic-brows-07.pack.png",
+      "sha256": "bcabd4d12c7154beac4929ff567ab9b015c65f22fd9855a752a7c731f88f440b",
+      "bytes": 145054
+    },
+    {
+      "path": "kit/avatar/realistic-brows-08.pack.png",
+      "sha256": "0b0c1c1c4b174655a7c27e080f6217a8110e34c10a312c49b7479b56b6911b67",
+      "bytes": 78979
+    },
+    {
+      "path": "kit/avatar/realistic-brows-09.pack.png",
+      "sha256": "b12e669fd1ac3747e500aeddb912525cc2ccba7eb51e4cee05bc6de2e934e0fa",
+      "bytes": 120334
+    },
+    {
+      "path": "kit/avatar/realistic-brows-10.pack.png",
+      "sha256": "6ef2f93a9ddd85b59b19f6f8b497249f944c69738a0b884d9045e4b29e9e3152",
+      "bytes": 143253
+    },
+    {
+      "path": "kit/avatar/realistic-brows-11.pack.png",
+      "sha256": "88ac669c08988a19e81c374d39a85ab587e80815ea8827c4e46cdaac0f683084",
+      "bytes": 140317
+    },
+    {
+      "path": "kit/avatar/realistic-brows-12.pack.png",
+      "sha256": "16e24c1be1d99e657cef27646cd2046b59c161fb833a57a7c64aa5d90e215924",
+      "bytes": 131669
+    },
+    {
+      "path": "kit/avatar/realistic-brows-13.pack.png",
+      "sha256": "51342e93a53285da104c938393c4bcf5ad3b2d3155d6a569d00423bdab7c21fd",
+      "bytes": 94100
+    },
+    {
+      "path": "kit/avatar/realistic-brows-14.pack.png",
+      "sha256": "398eee03a3c158cc3499a3d9ec679231fc0b91720bf1a7d56281f71ac6563e48",
+      "bytes": 154350
+    },
+    {
+      "path": "kit/avatar/realistic-cloth-bra-plain-detail.webp",
+      "sha256": "c334acd111f7717da234921cdea079906d650476061912356c1fb3bc02750d9a",
+      "bytes": 26754
+    },
+    {
+      "path": "kit/avatar/realistic-cloth-bra.pack.png",
+      "sha256": "aadd0a75290d6e94956ca224b6b4d673e0edec7be9ad515af19a72139d36b384",
+      "bytes": 210658
+    },
+    {
+      "path": "kit/avatar/realistic-cloth-dress-straight-plain-detail.webp",
+      "sha256": "f654ffde73dbb07ed970c9d851ac59dc9a0fa15b35d89a57f687041118f17024",
+      "bytes": 48466
+    },
+    {
+      "path": "kit/avatar/realistic-cloth-dress-straight.pack.png",
+      "sha256": "a7013ca5fe0b8af40dbad884e012e695fc7b19464ddbd5c58a8cc56aeb5035f2",
+      "bytes": 429164
+    },
+    {
+      "path": "kit/avatar/realistic-cloth-joggers.pack.png",
+      "sha256": "e9d5a509bb2f404fd52a50fea03306fff9bc12ef013e2199cf80f0c2697937d6",
+      "bytes": 247337
+    },
+    {
+      "path": "kit/avatar/realistic-cloth-panties-plain-detail.webp",
+      "sha256": "eb14d5b34244b9b24b74be43ee5077a908e0c85d6131681b9b76013801ac5245",
+      "bytes": 26434
+    },
+    {
+      "path": "kit/avatar/realistic-cloth-panties.pack.png",
+      "sha256": "56a3c16f7521d1b7b012bdf3a7f7c8e30aacaec27400310d884dc12a283f69e3",
+      "bytes": 89161
+    },
+    {
+      "path": "kit/avatar/realistic-cloth-pants-skinny-denim-regular-detail.webp",
+      "sha256": "ae95faf510e24fc8dc2af844e445b6be644d35661cacf4020e23915eedb36bf9",
+      "bytes": 131788
+    },
+    {
+      "path": "kit/avatar/realistic-cloth-pants-skinny-plain-detail.webp",
+      "sha256": "65a8234317ff30da45ef15e1a0e30c8528bbce472654d79acfe34ad96c11b856",
+      "bytes": 80226
+    },
+    {
+      "path": "kit/avatar/realistic-cloth-pants-skinny.pack.png",
+      "sha256": "65ca194a9b1a94d9c7452a004ce6c65f5b55a001946d7a35f66fc4b354584416",
+      "bytes": 241238
+    },
+    {
+      "path": "kit/avatar/realistic-cloth-shoes-thick-sneaker-detail.webp",
+      "sha256": "d459d6575249148e5f4e02bd6d2bdd93fe1e6ce24eb633771bc575c0df8a3c76",
+      "bytes": 105558
+    },
+    {
+      "path": "kit/avatar/realistic-cloth-shoes-thick.pack.png",
+      "sha256": "7a75d628ca42bcb430e9327983118526d227b105050c23686e2817c3a3edd1c8",
+      "bytes": 168244
+    },
+    {
+      "path": "kit/avatar/realistic-cloth-socks-knit-detail.webp",
+      "sha256": "0b7f5f3c8f42991bd54afaebb72b90cde4d7ed84d756a6d206cd883fa39ba446",
+      "bytes": 63142
+    },
+    {
+      "path": "kit/avatar/realistic-cloth-socks.pack.png",
+      "sha256": "0c970c876b831b068a4c19884b70db6cb515fae6b9107653dc65c66935d403e5",
+      "bytes": 186215
+    },
+    {
+      "path": "kit/avatar/realistic-cloth-top-plain-detail.webp",
+      "sha256": "ec22760b34ae6dded013ebd495660016b8d201f7d744f8f6e8da49d5b845e885",
+      "bytes": 36284
+    },
+    {
+      "path": "kit/avatar/realistic-cloth-top.pack.png",
+      "sha256": "0e716eec5204ac9297874a2633695ff53874b8338cdd9e3a299e65a1382e0077",
+      "bytes": 336158
+    },
+    {
+      "path": "kit/avatar/realistic-cloth-tshirt.pack.png",
+      "sha256": "e1ed64bf4a5ecad89494f0a3e27d34cb2bce1643bad9283d0966715aa04a3704",
+      "bytes": 242701
+    },
+    {
+      "path": "kit/avatar/realistic-eye.webp",
+      "sha256": "96f394f470b86584b487b63770511b3bb1fb1d89c72ac09dff67ad9f5c39d648",
+      "bytes": 32524
+    },
+    {
+      "path": "kit/avatar/realistic-eyes.webp",
+      "sha256": "e5da27a9fc2b045b007b98c7058b34f490bad652cb40c97914d2d82e741679ce",
+      "bytes": 265258
+    },
+    {
+      "path": "kit/avatar/realistic-fabric-denim.webp",
+      "sha256": "d4f5b3f8bd2159e01790868e690545c5e45f98fb8479b6b7652796efe4b00374",
+      "bytes": 190410
+    },
+    {
+      "path": "kit/avatar/realistic-fabric-fine_knit.webp",
+      "sha256": "e6a0ce5bb29d0bf0b155a4997505e11ba7b57e1b104c5612f09d72c268910548",
+      "bytes": 316676
+    },
+    {
+      "path": "kit/avatar/realistic-fabric-fleece.webp",
+      "sha256": "44d46f5d4e5833cece965f5f2df5876fa3aa4034b72279b8c9c4c5af9c4e2f41",
+      "bytes": 192246
+    },
+    {
+      "path": "kit/avatar/realistic-fabric-jersey.webp",
+      "sha256": "4aecca6c207e1eaae56f4006df54efc46c1d2b57b68b86739a74331d3151024a",
+      "bytes": 152690
+    },
+    {
+      "path": "kit/avatar/realistic-fabric-leather_smooth.webp",
+      "sha256": "b4c7e95c22d3fe3abdd0f4fb05d6494601141d75c5ff87fc02985e68f54c7168",
+      "bytes": 145138
+    },
+    {
+      "path": "kit/avatar/realistic-fabric-satin.webp",
+      "sha256": "f5ef1bc3bc1c1cb07c2b3355d1a54774dba8e863db356ca4a6811f1707d9c2c1",
+      "bytes": 122210
+    },
+    {
+      "path": "kit/avatar/realistic-fabric-stretch.webp",
+      "sha256": "bb192278e165f03935ce93f7988606bd5a1c93d1a47052717410beae92ddfe3c",
+      "bytes": 101096
+    },
+    {
+      "path": "kit/avatar/realistic-hair-afro-scalp.webp",
+      "sha256": "1648a79de1da7fc8131b0762f3993c4576ff7629df077068b2b362251424ef5f",
+      "bytes": 3006
+    },
+    {
+      "path": "kit/avatar/realistic-hair-afro.pack.png",
+      "sha256": "42047b7187260cbda6abf2c52d93ce6b980a148f71d3282efc327aee639754b1",
+      "bytes": 965595
+    },
+    {
+      "path": "kit/avatar/realistic-hair-back-scalp.webp",
+      "sha256": "fae8871f1c1fc9d34c51dc17b851d2ae8a6b7e32c3110e3146958e90d8f759a6",
+      "bytes": 3078
+    },
+    {
+      "path": "kit/avatar/realistic-hair-back.pack.png",
+      "sha256": "81bc402fbfce78af02fad125346904948a8ed7d099e6fb2b4999aa5dc4d2948e",
+      "bytes": 548898
+    },
+    {
+      "path": "kit/avatar/realistic-hair-bob-scalp.webp",
+      "sha256": "6a8694278685953bd572835b3b46835e38b9daa2ec3e27511363eb0a7c115a42",
+      "bytes": 2704
+    },
+    {
+      "path": "kit/avatar/realistic-hair-bob.pack.png",
+      "sha256": "927cd4ac0803a80c64d72c16935ba1d35763130c50df424e92fc8e3282eb8657",
+      "bytes": 622719
+    },
+    {
+      "path": "kit/avatar/realistic-hair-braid-scalp.webp",
+      "sha256": "01f44c4368628a0ab9d5d4978ed089c7675ffc5539481d441f2fbd2dc1b97f72",
+      "bytes": 4162
+    },
+    {
+      "path": "kit/avatar/realistic-hair-braid.pack.png",
+      "sha256": "59c04857244d486492f97832d03f2bd5cf7b793dfa7217264dac2b24b7818b15",
+      "bytes": 1107934
+    },
+    {
+      "path": "kit/avatar/realistic-hair-bun-scalp.webp",
+      "sha256": "01f44c4368628a0ab9d5d4978ed089c7675ffc5539481d441f2fbd2dc1b97f72",
+      "bytes": 4162
+    },
+    {
+      "path": "kit/avatar/realistic-hair-bun.pack.png",
+      "sha256": "970c54f50c3c8782c6b85d0a959322e0a03a1a31c87be2e7a1a1a7d58d0074b3",
+      "bytes": 676460
+    },
+    {
+      "path": "kit/avatar/realistic-hair-buzz-scalp.webp",
+      "sha256": "0ff4972ae90c6855a02c01ece2a22da252a5906654c94c435a0f0f21d40e92e1",
+      "bytes": 4300
+    },
+    {
+      "path": "kit/avatar/realistic-hair-buzz.pack.png",
+      "sha256": "d531910860be363779d74c6658502a1c4d9382d81476ee59207130683cbb7dba",
+      "bytes": 253534
+    },
+    {
+      "path": "kit/avatar/realistic-hair-crop-scalp.webp",
+      "sha256": "81c439b25a78c8567f070469ce4b4c9663fc1dc5d5a6cbce0933fb9df42c5c8e",
+      "bytes": 4388
+    },
+    {
+      "path": "kit/avatar/realistic-hair-crop.pack.png",
+      "sha256": "671ab31d5c6c4672374a1f695c1d7466051706ae473c9a4aebe1c36e676994f3",
+      "bytes": 390701
+    },
+    {
+      "path": "kit/avatar/realistic-hair-curly-scalp.webp",
+      "sha256": "ec1a6456c98bd67e917778ced9391c1f2c1113302ae5dc16c11a44e058568cf9",
+      "bytes": 2940
+    },
+    {
+      "path": "kit/avatar/realistic-hair-curly.pack.png",
+      "sha256": "17abcfa65f95bc85bd0c1748f1f0efba9cf5cb80ff43c70c784baa64b3a20226",
+      "bytes": 1173799
+    },
+    {
+      "path": "kit/avatar/realistic-hair-eve-scalp.webp",
+      "sha256": "b3da176b1709a3bd2652f8ff66952bad12c9d7db0c293937917636bf50fe9397",
+      "bytes": 3000
+    },
+    {
+      "path": "kit/avatar/realistic-hair-eve.pack.png",
+      "sha256": "7cba9f105d7717041da975ecdbd4cdd5de4f6498f68c93c903cf0228f0ae4e23",
+      "bytes": 584229
+    },
+    {
+      "path": "kit/avatar/realistic-hair-fringe-scalp.webp",
+      "sha256": "09d3786d72813dd9e75b5bb0fa54d28fb5a2c1ca2b1ff78cede990882f3bd195",
+      "bytes": 4032
+    },
+    {
+      "path": "kit/avatar/realistic-hair-fringe.pack.png",
+      "sha256": "7c5698f3b04824efedc486b611b7efe9993794b9da406ffc232dd2bc93dab736",
+      "bytes": 742929
+    },
+    {
+      "path": "kit/avatar/realistic-hair-lob-scalp.webp",
+      "sha256": "cf21467064a49b559981fefde1c6ddb628f8104851c2cdf4ea9a601b8ffddb23",
+      "bytes": 3012
+    },
+    {
+      "path": "kit/avatar/realistic-hair-lob.pack.png",
+      "sha256": "7b5956d96b0c0a18f587767d299fa4317a6021b3417afb9925ec676921db221a",
+      "bytes": 594574
+    },
+    {
+      "path": "kit/avatar/realistic-hair-low_ponytail-scalp.webp",
+      "sha256": "01f44c4368628a0ab9d5d4978ed089c7675ffc5539481d441f2fbd2dc1b97f72",
+      "bytes": 4162
+    },
+    {
+      "path": "kit/avatar/realistic-hair-low_ponytail.pack.png",
+      "sha256": "c71b8ac75f1b817d7392ffc00ba127d921e18635afe8607c8bff1c20f05ac4d4",
+      "bytes": 685841
+    },
+    {
+      "path": "kit/avatar/realistic-hair-mohawk-scalp.webp",
+      "sha256": "77dd71fd16befdc23fcd2b93b013aaeb8e860fd8f7185ca09fb646863f27e7c4",
+      "bytes": 4414
+    },
+    {
+      "path": "kit/avatar/realistic-hair-mohawk.pack.png",
+      "sha256": "7814bda8ea5002c83a20306ca90f8aa7a3ee28d97d6782a6017acc9a4087c65e",
+      "bytes": 540590
+    },
+    {
+      "path": "kit/avatar/realistic-hair-pixie-scalp.webp",
+      "sha256": "c0f5d70590500318eba79d87cddd25782c3fb13f22787692564e7dd80d5593c9",
+      "bytes": 4226
+    },
+    {
+      "path": "kit/avatar/realistic-hair-pixie.pack.png",
+      "sha256": "9a83df2c97920648fa241b8bd6ad2f321ee62e85294171678f1bda91d5d0f7dc",
+      "bytes": 562231
+    },
+    {
+      "path": "kit/avatar/realistic-hair-ponytail-scalp.webp",
+      "sha256": "01f44c4368628a0ab9d5d4978ed089c7675ffc5539481d441f2fbd2dc1b97f72",
+      "bytes": 4162
+    },
+    {
+      "path": "kit/avatar/realistic-hair-ponytail.pack.png",
+      "sha256": "b79941432a9252e0395af9cf12636ab98375badd0d25b8e118afaac2e532b42c",
+      "bytes": 704849
+    },
+    {
+      "path": "kit/avatar/realistic-hair-side_part-scalp.webp",
+      "sha256": "1ee787bd491399ec887827e8ba177603b72e448d0896e5d85eb93881478900c6",
+      "bytes": 4316
+    },
+    {
+      "path": "kit/avatar/realistic-hair-side_part.pack.png",
+      "sha256": "86a0bed78799a1a570ab771afb190ff15a98be19299ff1f993287c832995b8b2",
+      "bytes": 515959
+    },
+    {
+      "path": "kit/avatar/realistic-hair-slicked-scalp.webp",
+      "sha256": "02abbb55a02352d20959c032023d71fa34f17f0d34ad7386d3a7358cb24bac45",
+      "bytes": 3916
+    },
+    {
+      "path": "kit/avatar/realistic-hair-slicked.pack.png",
+      "sha256": "018fbde888e4b6e7ad98af1858993c0d004ff25da73d3bd6eb28c7ba70b3d9bf",
+      "bytes": 567475
+    },
+    {
+      "path": "kit/avatar/realistic-hair-twin_tails-scalp.webp",
+      "sha256": "01f44c4368628a0ab9d5d4978ed089c7675ffc5539481d441f2fbd2dc1b97f72",
+      "bytes": 4162
+    },
+    {
+      "path": "kit/avatar/realistic-hair-twin_tails.pack.png",
+      "sha256": "673485df85b3bd538aae9ced15d64539f3416e5ef982adbf4d003f4f2c64e4e7",
+      "bytes": 755001
+    },
+    {
+      "path": "kit/avatar/realistic-hair-undercut-scalp.webp",
+      "sha256": "81c439b25a78c8567f070469ce4b4c9663fc1dc5d5a6cbce0933fb9df42c5c8e",
+      "bytes": 4388
+    },
+    {
+      "path": "kit/avatar/realistic-hair-undercut.pack.png",
+      "sha256": "9496d181a39bfb6666cd8e28bd32d9637c0c006e90d0cf41abb5b21bd6dac9e7",
+      "bytes": 557012
+    },
+    {
+      "path": "kit/avatar/realistic-hair-wavy-scalp.webp",
+      "sha256": "1648a79de1da7fc8131b0762f3993c4576ff7629df077068b2b362251424ef5f",
+      "bytes": 3006
+    },
+    {
+      "path": "kit/avatar/realistic-hair-wavy.pack.png",
+      "sha256": "488094baf39546f824fb1f2b8355c61dbaa2c182186d717ce73805ad77bf1576",
+      "bytes": 859522
+    },
+    {
+      "path": "kit/avatar/realistic-mouth.webp",
+      "sha256": "b4aded19fb83a70abd7ab448fd860fcb66e3762c21d4648f6bf0b9ef0c2bca5b",
+      "bytes": 76406
+    },
+    {
+      "path": "kit/avatar/realistic-paint-blush.webp",
+      "sha256": "326738d6d9086cf9fdd68db981538c062dfc36745556aad13fbe83da2cef5cd8",
+      "bytes": 20596
+    },
+    {
+      "path": "kit/avatar/realistic-paint-eyeliner.webp",
+      "sha256": "5fb77839bff89554d0ff4d61ff7d87c036c7511f287a305af71451f5575cdca9",
+      "bytes": 4456
+    },
+    {
+      "path": "kit/avatar/realistic-paint-eyeshadow.webp",
+      "sha256": "d8d44d06cbc028415798568b80d581c5b213c58aeae7f04a34a9cc3385ce2bcc",
+      "bytes": 2854
+    },
+    {
+      "path": "kit/avatar/realistic-paint-goatee.webp",
+      "sha256": "669706da0a305af41406548b290f08f95ba728bedbe9bec47590617e6e69399c",
+      "bytes": 82778
+    },
+    {
+      "path": "kit/avatar/realistic-paint-lips.webp",
+      "sha256": "ad1659c17c27dce08a2d4fbe7a5983dadf99328f49fec869468a1cbeccddeafe",
+      "bytes": 3294
+    },
+    {
+      "path": "kit/avatar/realistic-paint-moustache.webp",
+      "sha256": "af6ce26d7de1da48e3445898a73d26ef57fde212443e8b47bcad9d3392fa8faa",
+      "bytes": 25450
+    },
+    {
+      "path": "kit/avatar/realistic-paint-nails.webp",
+      "sha256": "76e872aa8b1813d43eec9f2c6410af6455765569ed306356b3c552b152848960",
+      "bytes": 11634
+    },
+    {
+      "path": "kit/avatar/realistic-paint-stubble.webp",
+      "sha256": "2fa84cfbf1ebf52b41419d64135bfd834339a5d0cd093ebfe281885b61f4e875",
+      "bytes": 169754
+    },
+    {
+      "path": "kit/avatar/realistic-paint-toenails.webp",
+      "sha256": "b19d8e49677c63b8dde536b2225dcf4365eb368c405a5c3c9aa04fdc1524b8ba",
+      "bytes": 10116
+    },
+    {
+      "path": "kit/avatar/realistic-parts.pack.png",
+      "sha256": "07a3ef6f3033127748d7c34ef6314c9d0fd4c76e0755f638d54b670c2e27ba6f",
+      "bytes": 77317
+    },
+    {
+      "path": "kit/avatar/realistic-parts.webp",
+      "sha256": "8feb9643b918333f3785550fea0835a7759ff3cc45492dbc6f1137fc3fa62b34",
+      "bytes": 53532
+    },
+    {
+      "path": "kit/avatar/realistic-skin-arms-dark.webp",
+      "sha256": "bafb85c5b809c5f0937e3cf8740cacf9393c4f72d839c86a6f37461bd940745d",
+      "bytes": 67732
+    },
+    {
+      "path": "kit/avatar/realistic-skin-arms-light.webp",
+      "sha256": "1ba1aa5833b9f94c9e283557f3666e52e7fcfbee025251b73643a81943bb683f",
+      "bytes": 99358
+    },
+    {
+      "path": "kit/avatar/realistic-skin-arms-normal.webp",
+      "sha256": "59a9f31a6ef9e0c36b12bc7008d90fb80843e290f2f5cc44af883b6846126f2d",
+      "bytes": 5590
+    },
+    {
+      "path": "kit/avatar/realistic-skin-arms-rough.webp",
+      "sha256": "f34162a3c890b53d5ba9ba571bcbb4fcfc21da38031b4085d71c32a98d3414fe",
+      "bytes": 14140
+    },
+    {
+      "path": "kit/avatar/realistic-skin-head-dark.webp",
+      "sha256": "c5e23accba60b75a78ba76d495a477738a63b812b45fba344c991d2333b1f8a2",
+      "bytes": 40504
+    },
+    {
+      "path": "kit/avatar/realistic-skin-head-light.webp",
+      "sha256": "bd0d2b5bf6e0aed94787b41730d9a423672b037be37a6533a26ce396a23f8dd9",
+      "bytes": 106354
+    },
+    {
+      "path": "kit/avatar/realistic-skin-head-normal.webp",
+      "sha256": "a9a2602133e97ef543a3334585025c7a3cb40377c24458f03d04bc19860c7d9e",
+      "bytes": 206738
+    },
+    {
+      "path": "kit/avatar/realistic-skin-head-rough.webp",
+      "sha256": "784311755d0beb92d57f0fd9787dde98725033ef69e1006bb1fb0866e85fd9a7",
+      "bytes": 42728
+    },
+    {
+      "path": "kit/avatar/realistic-skin-legs-dark-female.webp",
+      "sha256": "b854717e7e51c6a69c80758f7f524c3dabf2fa2e452e587dd261ba22e697ed79",
+      "bytes": 64196
+    },
+    {
+      "path": "kit/avatar/realistic-skin-legs-dark-male.webp",
+      "sha256": "f816a91886655b6f2d81b4ce251414908fd316486d048fa2282fbaeb27ddd4ad",
+      "bytes": 66398
+    },
+    {
+      "path": "kit/avatar/realistic-skin-legs-dark.webp",
+      "sha256": "c4c37677ffde0d19e2bc04ec0199e36f537371ac5ffbafbf39560e467aeb81f0",
+      "bytes": 63842
+    },
+    {
+      "path": "kit/avatar/realistic-skin-legs-light-female.webp",
+      "sha256": "6048d5c36c10ba4949261fa6134ea21453821e345a8c361c6ff318eaf0f08349",
+      "bytes": 103334
+    },
+    {
+      "path": "kit/avatar/realistic-skin-legs-light-male.webp",
+      "sha256": "52f4ac249de37c6b9fbe6528c4194c5570c12c1683943e17dbb241b2cbdb4a03",
+      "bytes": 102884
+    },
+    {
+      "path": "kit/avatar/realistic-skin-legs-light.webp",
+      "sha256": "c6d93468b2cb7f1fa0d6e0cd89715246315c30b43d09bea610e859dd00cb17a0",
+      "bytes": 101872
+    },
+    {
+      "path": "kit/avatar/realistic-skin-legs-normal-female.webp",
+      "sha256": "797567240e0480c40c6c3aac811aa801e77e141e49fb57542ce80e938b92dc2c",
+      "bytes": 5472
+    },
+    {
+      "path": "kit/avatar/realistic-skin-legs-normal-male.webp",
+      "sha256": "bb763148f776d1e2649e9e0f5de3a7ff18de4efaff371165312d15e08d3493c5",
+      "bytes": 5336
+    },
+    {
+      "path": "kit/avatar/realistic-skin-legs-normal.webp",
+      "sha256": "797567240e0480c40c6c3aac811aa801e77e141e49fb57542ce80e938b92dc2c",
+      "bytes": 5472
+    },
+    {
+      "path": "kit/avatar/realistic-skin-legs-rough-female.webp",
+      "sha256": "78490860ec3726b07d62ba014b2a41a9f193b9b399f5644759acfd38d2c0675f",
+      "bytes": 16118
+    },
+    {
+      "path": "kit/avatar/realistic-skin-legs-rough-male.webp",
+      "sha256": "1eb1df7a7304626a41184c8648e56afa9478bb21ef5a5769135aa69729c5b06f",
+      "bytes": 19370
+    },
+    {
+      "path": "kit/avatar/realistic-skin-legs-rough.webp",
+      "sha256": "8737e3e9e6e0639a06463c22b79f51c25820c160388147335b25ee4be94939e5",
+      "bytes": 15408
+    },
+    {
+      "path": "kit/avatar/realistic-skin-torso-dark-female.webp",
+      "sha256": "698efa088d7ef6f6ea1a67b446a4bf396d7f6a56aa534e08e3d774e8bf8aaf1c",
+      "bytes": 56140
+    },
+    {
+      "path": "kit/avatar/realistic-skin-torso-dark-male.webp",
+      "sha256": "66e0aa49781e1a652d729ee3ad8b360efc4b3a5e1c4c295412ccca9e8dd7a1cb",
+      "bytes": 53470
+    },
+    {
+      "path": "kit/avatar/realistic-skin-torso-dark.webp",
+      "sha256": "78d569deedb5f3deb2b4de037f744c3c34b607cb8442f9505aaac87e843934b7",
+      "bytes": 44244
+    },
+    {
+      "path": "kit/avatar/realistic-skin-torso-light-female.webp",
+      "sha256": "67f5b9fd576b30dc565593413976ed6f6ecb565837c71a5d585743a06b71ac67",
+      "bytes": 127994
+    },
+    {
+      "path": "kit/avatar/realistic-skin-torso-light-male.webp",
+      "sha256": "caf17c6addf8cb995ca5babb1d04ed593d43fedb6c43ccde8aa3cb0a2ffbd82f",
+      "bytes": 132200
+    },
+    {
+      "path": "kit/avatar/realistic-skin-torso-light.webp",
+      "sha256": "3e6ec33bb4fd8488e2bac6b3fb162145a562526708fee6319448862552f65c58",
+      "bytes": 116104
+    },
+    {
+      "path": "kit/avatar/realistic-skin-torso-normal-female.webp",
+      "sha256": "a424f434847b5dae58cec364ff1df060a58bb79296a8091fe01823189977873e",
+      "bytes": 3862
+    },
+    {
+      "path": "kit/avatar/realistic-skin-torso-normal-male.webp",
+      "sha256": "c5f114ad0068f7ace8f15134839d26d1055b47153b978972ddf7411fa01ee76f",
+      "bytes": 3922
+    },
+    {
+      "path": "kit/avatar/realistic-skin-torso-normal.webp",
+      "sha256": "101c119884129c1f7a48144616fc70d3b9b09a25fa466dfc7c80c75c10d63268",
+      "bytes": 3882
+    },
+    {
+      "path": "kit/avatar/realistic-skin-torso-rough-female.webp",
+      "sha256": "26b2b4d5ec81dc406c1fd382b8ab4cce50f7cf6dba297dea21aba81536900de7",
+      "bytes": 26158
+    },
+    {
+      "path": "kit/avatar/realistic-skin-torso-rough-male.webp",
+      "sha256": "8e7f105389cfdac280a5a307e3ca59bc29d4d1522ab57251c594c42d4181722b",
+      "bytes": 25038
+    },
+    {
+      "path": "kit/avatar/realistic-skin-torso-rough.webp",
+      "sha256": "cf2d795f7be99742060dff1d9bfc48e0cdce0959c9b783099d554d27403e1a0f",
+      "bytes": 19674
+    },
+    {
+      "path": "kit/avatar/realistic-thumbs-beards.webp",
+      "sha256": "c7ab5570f09d75a702606bc71d4390eab6d45eca3dfaa98fb138646054ee7389",
+      "bytes": 24532
+    },
+    {
+      "path": "kit/avatar/realistic-thumbs-brows.webp",
+      "sha256": "d7c363043afc1e0f89134d7fc76111f40d9d6dac0c5fdaf25e1e8f11462f3f1e",
+      "bytes": 30766
+    },
+    {
+      "path": "kit/avatar/realistic-thumbs-clothes.webp",
+      "sha256": "1c9fa4c666a6b992b391d56ff0d00ed8416fa451d6ed6b582aa26b9cfefc1d40",
+      "bytes": 164396
+    },
+    {
+      "path": "kit/avatar/realistic-thumbs-fabrics.webp",
+      "sha256": "680bfdb1e2631e02cacc5f932d0b373c8b1884669a04a4933f1ff5c8ba58be10",
+      "bytes": 203110
+    },
+    {
+      "path": "kit/avatar/realistic-thumbs-hair.webp",
+      "sha256": "5f7ab740d81159fcad8495528496dfea45b44af74c8d07257367a0a5e3f9c75a",
+      "bytes": 56774
+    },
+    {
+      "path": "kit/avatar/realistic-thumbs-horns.webp",
+      "sha256": "571bdf021444ab56df4d91a73553d87944c30cd736242226f26a79b229fc7c9c",
+      "bytes": 9282
+    },
+    {
+      "path": "kit/avatar/realistic-thumbs-makeup.webp",
+      "sha256": "381c1d2755d46ba18a8af18db40353ce909681e523570d4a38984926c237c606",
+      "bytes": 26486
+    },
+    {
+      "path": "kit/avatar/realistic-thumbs-presets.webp",
+      "sha256": "00ce0a706d9a7b268cc5066b8da7d6dcf648b320f80247c16c495fdd1eb9bac1",
+      "bytes": 29390
+    },
+    {
+      "path": "kit/avatar/realistic-thumbs-races.webp",
+      "sha256": "c4c0855f8a501e3c1110f355f242a54ebf7d74e9190d5796e53b2b811c0d2b03",
+      "bytes": 14352
+    },
+    {
+      "path": "kit/avatar/realistic-thumbs-tusks.webp",
+      "sha256": "ccfe442f39cea9df390817ed4f414914a3cd7ecd97a338b2f63eb7f8954e4ef5",
+      "bytes": 10088
+    }
+  ],
+  "permissions": [
+    "ui"
+  ],
+  "restartRequired": false
+}

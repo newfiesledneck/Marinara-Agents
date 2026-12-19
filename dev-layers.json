@@ -12,5 +12,14 @@
     "ids": [
       "wanderworld"
     ]
+  },
+  "3d-avatar-maker": {
+    "branch": "feat/3d-avatar-maker",
+    "commit": "936774652c822c8bcba30a8c51f4c7451c4e1662",
+    "ids": [
+      "3d-avatar-maker",
+      "3d-avatar-maker-wardrobe-clothes",
+      "3d-avatar-maker-wardrobe-accessories"
+    ]
   }
 }

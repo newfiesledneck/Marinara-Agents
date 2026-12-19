@@ -211,6 +211,18 @@
     "wanderworld": {
       "section": "adventure",
       "tagline": "A low-poly 3D world to walk around in."
+    },
+    "3d-avatar-maker": {
+      "section": "alive",
+      "tagline": "Build a 3D avatar for any character or persona."
+    },
+    "3d-avatar-maker-wardrobe-clothes": {
+      "section": "alive",
+      "tagline": "Dresses, suits, swimwear and shoes for 3D Avatar Maker."
+    },
+    "3d-avatar-maker-wardrobe-accessories": {
+      "section": "alive",
+      "tagline": "Hats, jewellery, horns, wings and more for 3D Avatar Maker."
     }
   },
   "kits": [
