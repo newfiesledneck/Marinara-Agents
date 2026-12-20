@@ -1,7 +1,7 @@
 {
   "quartermaster": {
     "branch": "fix/quartermaster-played-character",
-    "commit": "17b9ad6857f18c929ba7bf34cb6099d9eee22a11",
+    "commit": "0c60eca2b55ea1a612d8bbbef4ce7ded5c7861b4",
     "ids": [
       "quartermaster"
     ]
