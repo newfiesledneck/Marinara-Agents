@@ -1,5 +1,12 @@
 # Wanderworld release notes
 
+## 0.7.66 — 2026-12-20
+
+- Settings read shorter: the text is less than half as long, each setting says what it does in a sentence, and some have clearer names (Help uses the new names). Explanations that were wrong are corrected: what a defeat can cost, what stops while it's always day or night, and how many AI calls the debug list keeps.
+- From a playtest: on a phone, Settings opens above the fight display. Notices fade, except a failed save, a lost item or an AI error. Turn-based fights have Attack and Cast buttons on a desktop. A rescue ends by telling the person who asked. A fight no longer restarts when you reload, or begins the moment you enter a cave. Esc closes the window in front. A cave's way in wins over a rock beside it. The noticeboard reads from any side, and a nameplate shows a name once you know it.
+- The season Fall is shown as Autumn. Saved worlds are unchanged.
+- The game's text follows Marinara's language setting. Only English is included so far.
+
 ## 0.7.65 — 2026-12-18
 
 - No change to the game: it's rebuilt on the current packages repository, and its code is now checked by the repository's newer lint rules.

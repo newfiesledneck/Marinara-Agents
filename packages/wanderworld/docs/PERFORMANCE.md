@@ -113,7 +113,7 @@ Max, everything else on, unless the row says otherwise. Full is 1838 pixels high
 | Full, draw distance Tiny                  | 1.22 M    | 162   | 23  |
 | Full, trees 10×                           | 4.13 M    | 201   | 9   |
 | Full, trees 0.5×                          | 1.13 M    | 193   | 30  |
-| and Ground Simple                         | 1.13 M    | 193   | 32  |
+| and Ground detail Simple                  | 1.13 M    | 193   | 32  |
 | Full, trees 0.5×, detailed trees Far      | 2.14 M    | 211   | 24  |
 | Full, trees 0.5×, props and buildings off | 0.39 M    | 115   | 32  |
 | Everything at its lowest, 540p            | 0.28 M    | 42    | 57  |

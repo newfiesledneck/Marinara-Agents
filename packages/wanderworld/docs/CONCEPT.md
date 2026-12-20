@@ -4,7 +4,7 @@ A walkable, low-poly 3D world on its own Home tab in Marinara Engine, generated 
 persona and lorebooks. A fantasy survival setting gets a fantasy world; a modern daily-life setting gets
 a modern town. Buildings can be entered, and their interiors are generated the first time you go in.
 
-Status: **0.7.65, 2026-11-14: an alpha offered to Engine `staging` testers. A seeded settlement and
+Status: **0.7.66, 2026-11-14: an alpha offered to Engine `staging` testers. A seeded settlement and
 countryside with named places, saved worlds and a Journal; up to thirty of your characters (and people a
 world invents) living their days in it; AI conversations, moments, schedules, scenes, pictures, a world
 set up or written by the AI from cards and lorebooks, an AI assistant that changes a world on request, and the
@@ -690,7 +690,7 @@ plans their days from who they are:
 - TTS: the character's Engine voice, auto-play or on tap.
 - Content rating for scenes and conversations.
 
-## Outstanding (as of 0.7.65, 2026-11-14)
+## Outstanding (as of 0.7.66, 2026-11-14)
 
 What's built but unproven, half-built, or agreed and not started. Newest decisions first.
 
@@ -962,7 +962,7 @@ seasonOn`, `main.js turnSeason`; off to begin with, so a world whose lore fixes 
      - _In (0.6.68), the first part:_ `vendor.js` (which buildings trade and as what, shelves by shop and
        period, worth and offers), five kinds in the pack, a Shop button at a vendor's door or inside,
        a shop window with Buy and Sell, restocking every few days.
-       _In (0.6.69):_ Settings → World → Vendors (every vendor, its trades to tick, empty houses to
+       _In (0.6.69):_ Settings → World → Shops (every shop, its trades to tick, empty houses to
        make shops of) and shelves written by the model (`/vendor-stock`, a setting, off to begin with).
        _In (0.6.70):_ a trade's guidance to rewrite and trades of the player's own (`vendor.js
 tradeKinds`, the world's `trades`), a vendor's own guidance and name, market stalls as vendors
@@ -1368,7 +1368,7 @@ Still open:
 - **Quaternius people are in, for testing (0.4.8):** Universal Base Characters and Modular Character
   Outfits - Fantasy (both CC0) as package assets in `kit/generic/people/` and `kit/fantasy/outfits/` (3.3 MB, loaded per person). Costly: a
   dressed person is about 25–30k triangles and 7–10 draw calls, so with many on screen this needs merging
-  and simpler versions before phones (Settings → People without a model → Simple meanwhile).
+  and simpler versions before phones (Settings → People without a 3D model → Simple meanwhile).
 - **Recorded animations are in, for testing (0.4.7):** Quaternius's Universal Animation Library (CC0,
   per the licence file in the download), converted to `src/clips/ual.json`. Before a PR, confirm with
   the maintainer that CC0 animation data is welcome in a package; `src/clips/CREDITS.md` says how to

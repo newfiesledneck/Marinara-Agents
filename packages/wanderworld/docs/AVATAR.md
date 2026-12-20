@@ -191,7 +191,7 @@ Budget: up to about 30,000 vertices for a body, 2,000 to 4,000 for a hair style.
   (`keywords.js lookFromWords`). Unless their look chooses clothes, they wear everyday clothes for a
   work the name gives (`avatar.js JOBS`: townsperson, farmer, smith, guard, noble, priest), three or four
   pieces in a dye of their own; small pieces (a circlet, a belt, a scarf, bracers) aren't drawn far off.
-  Settings → People → "Townsfolk use the new bodies" switches back to Quaternius's townsfolk.
+  Settings → People → "Townsfolk use the base avatar" switches back to Quaternius's townsfolk.
 - **The Look card's clothing:** Clothes and Armour, a piece a slot (or none) of those made for the body,
   each part's colour, the cloak's hood up or down, and ready-made outfits (`looks.js OUTFIT_PRESETS`)
   that change only the clothes.

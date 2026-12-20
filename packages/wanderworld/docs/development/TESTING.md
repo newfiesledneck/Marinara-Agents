@@ -1,0 +1,91 @@
+# Testing Wanderworld without the Engine
+
+The test page runs the game in a browser by itself. It bundles `src/` when the page loads, serves the
+kit, answers the Engine's endpoints that the game calls, and runs the package's own `server.mjs` against a
+stand-in for the Engine's `api` and a model that gives fixed answers. A source edit shows after a reload:
+there is no package build and no version bump. Everything is in `packages/wanderworld/dev/`. The folder is
+committed but not shipped, because `scripts/build-wanderworld-package.mjs` packs only the files it names.
+
+## Start the page
+
+```bash
+node packages/wanderworld/dev/serve.mjs [port]
+```
+
+The port is the first argument, else the `PORT` variable, else 5231. Open `http://127.0.0.1:5231/`. The
+project's launch entry `wanderworld-harness` starts the same server.
+
+Saved worlds and the pictures a world keeps go to `packages/wanderworld/dev/.data/documents/`, one JSON file
+for each document. The folder is ignored by git. Delete it to start from nothing. The `WANDERWORLD_DEV_DATA`
+variable names another folder.
+
+## The bar
+
+The bar at the bottom left starts closed on a window smaller than 900 by 700 pixels. **Test bar** opens it.
+
+- The counter shows frames per second, draw calls, triangles and the canvas size in pixels. The draw calls
+  and triangles are three's `renderer.info.render` for the last frame.
+- **Hour** sets the time of day and stops the clock. **Run clock** gives the clock back.
+- **Weather** and **Season** set the same settings as Menu → Settings → World. The bar writes them into the
+  game's settings in memory, so a setting you then change by hand may save them in the browser. Pick
+  **off** and **world** to put them back.
+- **Jump to** moves the player to a place from the world's list, and **Or x, z** to coordinates. **Read
+  here** fills the coordinates from where the player stands. Neither works inside a building or a cave.
+- **Free camera** takes the camera away from the game for the next draw. W A S D move, Q and E go down and
+  up, Shift is faster, and dragging looks around. The game keeps placing its own camera, so what it hides
+  or shows by distance still follows the player.
+
+Add `?bar=0` to the address to hide the bar.
+
+## What the page stands in for
+
+The page passes the game a `debug` property, and the game then hands its state to it. This is how the bar
+reads the renderer and sets the hour. The Engine never passes it.
+
+The Engine's endpoints, with made-up data and no real names:
+
+- Three personas and six characters, one folder holding the characters, and one lorebook with two entries.
+- One text connection (**Stand-in model (test page)**), one image connection, one prompt preset, and the
+  scene-creation call. The image connection returns a flat blue picture.
+- Quartermaster and cards' 3D models are not stood in for. The game sees both as not installed.
+
+The package's own routes under `/api/wanderworld` are the real ones from `server.mjs`. Their model calls go to
+`dev/stand-in-ai.mjs`, which recognises each prompt and answers in the format that route reads: talk,
+moments, plans, lore setup, world writing, the assistant, shop stock, quests, combat lines and moves, the
+character sheet, and scene plans. The answers are the same every time. A prompt it does not recognise gets
+an empty answer, which the routes report as an answer that could not be read. Quartermaster's tracker
+(`/inventory-track`) is such a case, since Quartermaster is absent.
+
+Not covered:
+
+- Real model behaviour. The stand-in says that it is the stand-in, and never uses what it was given.
+- Looks from a card's picture (`/look-design` answers with an empty look).
+- Starting a scene in the Engine. `startScene` and `openChat` are stood in for by functions that log to the
+  console, and the Engine's own `/api/scene/create` answer is fixed.
+- The Engine's admin secret, the debug setting, and any real connection or persistence limits.
+
+## The picture tour
+
+```bash
+node packages/wanderworld/dev/tour.mjs --out <folder> [--mobile] [--only name,name]
+```
+
+The tour starts the server on a free port with an empty data folder, opens the page in headless Chromium,
+makes the world `tour-seed-1` from the New world screen with fixed choices, and saves a numbered PNG for
+each name in `VIEWS` at the top of `tour.mjs`. `--mobile` uses a 390 by 844 window. `tour.json` in the
+folder lists the views and any console errors the page gave.
+
+The same command gives the same pictures on the same machine and browser: the page's frames are stepped by
+hand at a fixed time step, `Math.random` is seeded, and each picture is drawn on frames that do not move
+time. The frame rate of the tour says nothing about a real device. Headless Chromium draws WebGL in
+software (SwiftShader).
+
+The tour uses the headless shell revision that the repository's Playwright expects. If that one is not
+installed it uses the newest one in the browsers folder and says so, and its pictures may differ in small
+ways from those of the expected one. It does not install anything.
+
+## Checks that need no browser
+
+`node tests/wanderworld-dev-page.regression.mjs` starts the server on a free port and checks the page, the
+bundle, a kit file, an Engine endpoint, a package route and a save. It is not part of the pull request
+workflow's list of tests yet.

@@ -1176,6 +1176,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.86.1",
+          "date": "2026-12-19",
+          "notes": "- Under Explicit Heat, Otome Hearth checks for a sex scene when a new Moment, Memory or Wish Date promises one. On Dates you plan, the writer looks for a direct request in your own words. Your choices, Lines and Veils still apply. Saved scenes stay as you read them.",
+          "highlight": false
+        },
+        {
           "version": "0.86.0",
           "date": "2026-12-19",
           "notes": "- Choose No one to lead a main chapter yourself. Explore alone, meet someone new or run into a love interest the arc has plans for. A chapter like this can end with a riddle or an important choice. It skips Confrontations and Closers.\n- Each scene you finish in these chapters pays 50 Starlight instead of 30. You still earn 160 for finishing the chapter. Love interests' affection stays the same.",
@@ -1287,12 +1293,6 @@
           "version": "0.76.7",
           "date": "2026-12-16",
           "notes": "- Nothing changes in play. Story memory now makes its ids with the web's standard function instead of Node's own, a step toward running without Node. (#2861)",
-          "highlight": false
-        },
-        {
-          "version": "0.76.6",
-          "date": "2026-12-15",
-          "notes": "- Nothing changes in play. Otome Hearth's server now makes its random ids and picks with the web's standard random numbers instead of Node's own, a step toward running without Node. (#2854)",
           "highlight": false
         }
       ]
@@ -1531,6 +1531,12 @@
     },
     "ruleset-2e-remaster-orc": {
       "versions": [
+        {
+          "version": "0.8.0",
+          "date": "2026-12-19",
+          "notes": "- Shields act in fights: Raise a Shield for anyone holding one, Shield Block for whoever has the feat, and the fighter's Reactive Shield.\n- Class features act too: the fighter's Reactive Strike, the ranger's Hunt Prey and Precision edge, the rogue's Nimble Dodge and the bard's Courageous Anthem. Sneak attack and the other features and feats stay text.\n- For the Game Master: give every opponent's attack a damage type, or Shield Block can't reduce it. MODELING.md names what each feature leaves to you.\n- Sheets made before 0.8.0: a fighter or druid made in the guided builder changes anything there to get Shield Block, and a warpriest made there has it. On a sheet filled in by hand, add it from the Features list's own picker if it is missing. If it is there twice, delete one. A fighter's old row is renamed Shield Block (class text) and can be deleted. Other features work unless their rows were typed by hand.",
+          "highlight": true
+        },
         {
           "version": "0.7.0",
           "date": "2026-12-18",
@@ -2008,6 +2014,12 @@
     "wanderworld": {
       "versions": [
         {
+          "version": "0.7.66",
+          "date": "2026-12-20",
+          "notes": "- Settings read shorter: the text is less than half as long, each setting says what it does in a sentence, and some have clearer names (Help uses the new names). Explanations that were wrong are corrected: what a defeat can cost, what stops while it's always day or night, and how many AI calls the debug list keeps.\n- From a playtest: on a phone, Settings opens above the fight display. Notices fade, except a failed save, a lost item or an AI error. Turn-based fights have Attack and Cast buttons on a desktop. A rescue ends by telling the person who asked. A fight no longer restarts when you reload, or begins the moment you enter a cave. Esc closes the window in front. A cave's way in wins over a rock beside it. The noticeboard reads from any side, and a nameplate shows a name once you know it.\n- The season Fall is shown as Autumn. Saved worlds are unchanged.\n- The game's text follows Marinara's language setting. Only English is included so far.",
+          "highlight": false
+        },
+        {
           "version": "0.7.65",
           "date": "2026-12-18",
           "notes": "- No change to the game: it's rebuilt on the current packages repository, and its code is now checked by the repository's newer lint rules.",
@@ -2119,12 +2131,6 @@
           "version": "0.7.47",
           "date": "2026-11-20",
           "notes": "- Your party moves about a fight by how they fight (melee closes in, archers keep their distance, casters stay back), follows more loosely day to day (Settings → People → Your party: close, normal or loose), and wanders a little when you stand still.\n- When you sit or lie down, companions take a seat nearby, sit on the ground, or ask to squeeze in beside you, up to four on a log, bench or bed. Tents and beds have Lie down as well as Sleep.\n- Abilities of your own in the sheet: uses that come back by rest or day, dice, a save; used from the fight bar or /use. Companions can have them too.",
-          "highlight": false
-        },
-        {
-          "version": "0.7.46",
-          "date": "2026-11-20",
-          "notes": "- Fights: creatures flee less (only when badly hurt, and undead, oozes and constructs never), a fleeing one can be chased and struck until it gets away, and one that comes back rejoins a turn-based fight once, with no more repeated \"joins the fight\".\n- Saving reaches the Engine while you play, worlds made on another device no longer vanish from Load world, and outfits chosen by hand are kept. Rules fixes: heavy armour ignores Dexterity, a critical hit doubles only the dice, Multiattack uses each attack's own numbers.\n- Settings → Display → Creature detail distance: creatures further off are drawn with fewer triangles from the same model.",
           "highlight": false
         }
       ]

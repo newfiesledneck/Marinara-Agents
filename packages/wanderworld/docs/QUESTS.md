@@ -118,7 +118,7 @@ A sketch of the saved shape (`save.quests`):
 | defeat near     | so many of a kind of creature are beaten near a place               |
 | defeat a named  | a quest-owned foe is beaten (or, by choice, spared)                 |
 | escort          | a person reaches a place alive and with the player                  |
-| rescue          | a captive is freed, then escorted                                   |
+| rescue          | a captive is freed, then the player reports back                    |
 | find            | a clue is learned from the right person, or a spot is searched      |
 | choose          | the player picks one of two or more endings, each with its own next |
 | come back later | a set time has passed (optional; "come back tomorrow")              |
@@ -139,7 +139,8 @@ the motives: someone's rival, a faction's enemy, a sister who went missing.
    asking the right person, in a conversation or a scene, turns them up. It ends with a choose stage:
    the player names the answer.
 4. **Supply and trade.** Gather, craft or bring: a shortage at the smithy, a cure the apothecary needs.
-5. **Escort and rescue.** A captive held in a camp, a cave or a stronghold; someone to see safely home.
+5. **Escort and rescue.** A captive held in a camp, a cave or a stronghold: freed, then the player tells whoever
+   asked. Seeing someone safely home (escort) is not built yet.
 6. **Chains.** One quest's ending starts the next: a spared bandit comes back, a faction remembers what
    you did, a rescued captive has a favour to ask.
 
@@ -201,7 +202,7 @@ place. The keys go in Help's lorebook keyword list with the others.
 
 ## 8. Deep places
 
-A setting of its own, separate from house interiors: **"Caves, dungeons and strongholds"**. It needs
+A setting of its own, separate from house interiors: **"Caves and dungeons"**. It needs
 creatures and fights indoors first.
 
 **Kinds**, each generated from the world's seed, so the same entrance always leads to the same place:
@@ -255,7 +256,7 @@ its keep, and stairs between levels when a stronghold's next level is another st
 **Built: going down, caves and caverns.** `src/deep.js` enters a deep place from a cave's mouth and
 loads one level at a time; `src/deepcave.js` makes the cave and cavern plans. What there is now:
 
-- "Go in" at a cave that leads down (Settings → World → Places → Caves, dungeons and strongholds: on or
+- "Go in" at a cave that leads down (Settings → World → Places → Caves and dungeons: on or
   off, and a few, half, most or all of a world's caves) goes to the first level, always a small cave.
   Other caves keep their scene card. "Go further down" at the way down, "Go back up" where you came in,
   and "Leave" on the first level. Four levels at most. A cave leads on to a cavern, a dungeon, a
@@ -416,7 +417,7 @@ Each one explained where it's set, as every setting is.
 
 **Places**
 
-- Caves, dungeons and strongholds: on or off (separate from house interiors).
+- Caves and dungeons: on or off (separate from house interiors).
 - How many levels deep they go.
 
 ---

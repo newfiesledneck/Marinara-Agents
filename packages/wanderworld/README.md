@@ -39,7 +39,7 @@ there, so a phone and a computer stay in step. Each browser writes only the worl
 made on one never drops out of another's list. If one world is played in two browsers at the same moment,
 the browser that saved it first keeps it and the other one loads that save, so don't do that.
 
-## What it does now (0.7.65)
+## What it does now (0.7.66)
 
 ### The world
 
@@ -78,7 +78,7 @@ the browser that saved it first keeps it and the other one loads that save, so d
 
 - **Play as** one of your personas, in its 3D Avatars model (VRM, GLB, FBX or MMD) or the built-in body.
 - **Up to thirty characters live in each world,** in their own 3D models or the built-in body (or
-  Quaternius's dressed townsfolk, with Settings → People → Townsfolk use the new bodies off), each looking
+  Quaternius's dressed townsfolk, with Settings → People → Townsfolk use the base avatar off), each looking
   as their name and lore have them; a body picker sets Auto, Male or Female, per world.
 - **The built-in body** (`src/avatar.js`, docs/AVATAR.md): Wanderworld's own person, male or female, made
   in Blender from MakeHuman's CC0 base mesh and shapes, with 14 hair styles and 78 pieces of clothing. The
@@ -91,7 +91,7 @@ the browser that saved it first keeps it and the other one loads that save, so d
   - **Body:** gender (how they're spoken of), the body (as their gender unless chosen): human, anthro
     wolf or anthro dragon, male or female; and for a human the age: young adult, middle-aged (about 50)
     or old (about 72), which shapes the face and build a little and picks the skin picture of that age.
-  - **Designed from their cards** (Settings → People → Design looks from their cards, off to begin
+  - **Designed from their cards** (Settings → People → AI designs looks from cards, off to begin
     with; New world asks too): the AI designs each character's and the persona's built-in body from
     their card (body, race, build, face, skin, hair, eyes, clothes), chosen from the game's own options
     and checked against them, one call each, once a world. With …and from their card's picture, the
@@ -228,7 +228,7 @@ With it running:
   took off Scarf"); nothing is said when no item changed. A scene started from the world is linked to the
   same sheet (Quartermaster 0.1.37 or later), so its chat shows and changes the one inventory. Deleting
   a world deletes its sheets. Settings → Inventory has a switch for each: the button, the worn
-  text, when the tracker runs (never, after moments, after moments and replies), scenes sharing the
+  text, when the tracker runs (off, after moments, after replies too), scenes sharing the
   sheet, and the parchment colours. Without Quartermaster nothing changes.
 - **Illustrate:** a window that paints the current moment (where, when, the weather, who's with you and
   what they're doing, their looks from their cards) from a prompt template you can edit, with the world's
@@ -413,7 +413,7 @@ only walk about.
   when and how they came by them, the chat they alone heard, lore about themselves), so nobody speaks of
   what you said to someone else elsewhere. People in sight also remember what you do, and with
   gossip switched on (off by default) those who spend time together pass it on as hearsay. For the strictest
-  separation, Settings → AI → Writing → "A separate call for each person who answers" (off by default) writes each reply in
+  separation, Settings → AI → Writing → "A separate call for each speaker" (off by default) writes each reply in
   a call of its own that holds only that person's knowledge. The chat window's **Scene** button, or
   `/scene …`, starts a scene right where you stand: with whoever's near and your party, with the narrator
   as well, or with the narrator alone when nobody else is there. What you do is narrated even with
@@ -566,14 +566,14 @@ only walk about.
   body (the default) is Graceful for a female body and Relaxed for a male one and for 3D models, and As
   recorded leaves the clips alone. Running, work and fighting are as recorded either way.
 - **Controls.** Computer: WASD walks, Shift runs, Space jumps, C sits or lies down, drag (left or middle
-  mouse button) or the arrow keys look around, the wheel or + / − zoom, E uses, Esc stands up or leaves a
+  mouse button) or the arrow keys look around, the wheel or + / − zoom, E uses, Esc closes an open window first, then stands up or leaves a
   conversation. Touch screen: the stick walks (all the way out runs), dragging elsewhere looks around,
   pinching zooms, Use or a tap uses, and Jump and Sit are by your thumb.
 - **Settings:** resolution, draw distance (Tiny to Max; what costs the most is measured in
   [docs/PERFORMANCE.md](docs/PERFORMANCE.md)), the creature detail distance (past it monsters and people
   are drawn in a lighter distant version: Near 20 m, Normal 35 m, Far 60 m, or always full detail), trees and rocks, shadows, a frame rate limit (and slower drawing while a picture is painted), detail on or off, walk and run speed,
-  camera speed and direction, time of day and time speed, how often places are told (the wait between
-  them and the visits before a place is told again), sound, confrontations, people coming up to you,
+  camera speed and direction, time of day and time speed, how often places are described (the time between
+  them and the visits before a place repeats), sound, confrontations, people coming up to you,
   what the HUD shows, an (i) before every option that explains it, and Regenerate this world.
 - A place you're beside counts with the one you're in (Settings → World → Places): on a river's bank,
   by a pond's shore, at the foot of the mountains, at a cave's mouth, beside a road or near a place out
@@ -581,12 +581,12 @@ only walk about.
   Silverrun"). These are no zones of their own: `bordersAt` in `src/zones.js` finds them from where you
   stand, 4 to 20 metres past a place's edge by kind.
 - The land wears the world's season (Journal → World → Season), with Settings → Display → Graphics →
-  "Trees, plants and streets wear the season" on. It is a tint in each material's shader (`seasonOn` in
+  "Seasonal colours and snow" on. It is a tint in each material's shader (`seasonOn` in
   `src/world.js`), so the trees are the same trees all year.
   - Winter: snow on the ground, the leaves, the bushes and the tops of bark and stones, and in patches
     on roads, paths, streets and the square. Grass, ferns, flowers, clover and mushrooms aren't drawn,
     and drifts lie under the trees.
-  - Fall: each broadleaf tree and bush turns yellow, orange or red, the grass is dry, and the flowers
+  - Autumn: each broadleaf tree and bush turns yellow, orange or red, the grass is dry, and the flowers
     and clover are gone. Pines stay green.
   - Spring: the cherry trees are in blossom (they're green the rest of the year), and the other
     broadleaf trees and the grass are a fresher green.
@@ -612,7 +612,7 @@ only walk about.
 - Vendors (`src/vendor.js`; stage 4 of the plan): a smithy, a shop, a tavern and an inn trade, each as
   one or more kinds of shop from the setting pack (`pack.js` `vendors`: what a kind stocks, wants and
   is named). Shelves are picked per shop and restocking period and kept with the world. Buying and
-  selling move things and the purse on Quartermaster's sheet. Settings → World → Vendors sets a
+  selling move things and the purse on Quartermaster's sheet. Settings → World → Shops sets a
   building's trades by hand and makes shops of empty houses. With "The AI stocks shop shelves" on,
   `/vendor-stock` has the model write a shop's shelves when it restocks, checked on the server.
   A trade carries a line of guidance for that prompt, which the player can rewrite, and they can make
@@ -647,13 +647,15 @@ Combat can be played four ways.
   meanwhile is rolled twice and the worse roll counts. R dodges: a roll of a few steps, and nothing
   lands on you mid-roll. X draws your weapon or puts it away; drawn, the view stays behind you and
   you step sideways and back without turning. Z casts the spell that's ready. On a touch screen a
-  Combat button swaps Run, Sit and Jump for Attack, Block, Dodge and Cast.
+  Combat button swaps Run, Sit and Jump for Attack, Block, Dodge and Cast. For a few seconds after a world loads,
+  and on arriving in a level below ground, nothing starts a fight with you.
 - **Turn-based combat.** A fight stops the clock for those in it. Everyone rolls initiative and acts in that
   order. It begins when a creature starts coming for you: its Stealth against your passive
   Perception decides whether you're surprised and lose your first turn. On your turn a circle on
   the ground shows how far you can go (nine metres from where the turn began; anywhere inside it,
   and back). You have one action (Attack, Cast, Dash, Disengage, Dodge, or something by its hotkey)
-  and one bonus action, then end your turn (T). Leaving a creature's reach gives it an opportunity
+  and one bonus action, then end your turn (T). On a computer the bar along the top has Attack and Cast for
+  your turn (a touch screen has them by the thumb). Leaving a creature's reach gives it an opportunity
   attack unless you Disengaged. Creatures with bows or spells use them. An optional class of your
   own adds Second Wind, Action Surge, Cunning Action, Rage and Extra Attack by level, and the
   numbers a turn gives can be set by hand. Companions and creatures
@@ -729,7 +731,7 @@ every roll, and no AI call is made in a real-time fight.
   ruleset sets their class, level, abilities, HP and spells here (a setting).
 - **Magic items and loot**: worn magic from the SRD works by its name, potions heal by their dice,
   and beaten creatures that carry money have the ruleset's pocket treasure.
-- **More moves**: Shove, Grapple, Help, Hide and off-hand attacks; Shield and Counterspell as
+- **More moves**: Shove, Grapple, Help and Hide; Shield and Counterspell as
   reactions that cast themselves; the Grappler feat.
 - **Aiming and a row of things to do**: tap a creature or a companion to aim at them (out of range
   is said, not spent), and Abilities, Moves and Spells each open from one button in a fight.
@@ -759,7 +761,7 @@ every roll, and no AI call is made in a real-time fight.
   stronghold or another cave, four levels down at most. It's dark: you carry a light, and the rock
   between the camera and you isn't drawn. Creatures that suit the place live there, picked for your
   level and tougher the deeper you go, and fights work as they do outside. The same cave always leads to
-  the same places. Settings → World → Places → Caves, dungeons and strongholds turns it off, sets how
+  the same places. Settings → World → Places → Caves and dungeons turns it off, sets how
   many of a world's caves lead down, and turns the creatures down there off. A cave that doesn't lead
   down is shallow: its mouth says "Look into the shallow cave" in place of "Go in", and shows a card for
   a scene there. A stronghold's gate, a ruin over a dungeon and a cave a quest sends you into always lead
@@ -791,7 +793,7 @@ Every number of days, minutes and cost above is a setting on the same page.
 
 Creatures can catch hold of you or a companion, and big ones can throw you (`src/grapple.js`). It works in
 real time, by turns and in a narrated moment. Each part has its own switch in Settings → Inventory → 5e
-rules, under "Creatures use their special attacks", and all three start on. With fights off, or that
+rules, under "Creatures' special attacks", and all three start on. With fights off, or that
 switch off, nothing grabs or throws.
 
 - **Holds (the 5e SRD's).** Where a creature's SRD attack grapples, a hit holds the target: a roper's
@@ -835,15 +837,15 @@ under Combat.
   fade out close to the camera, and ten at most are up at once; each is one canvas sprite, drawn again only
   when what it shows changes, and disposed as soon as it's not wanted. "Name and HP over heads": Always in
   fights, Sometimes (only one that's hurt, has a condition, is aimed at, or whose turn it is) or Off.
-  "Also over hostile creatures in sight" shows them before a fight begins.
+  "Plates over hostile creatures" shows them before a fight begins.
 - **The turn order.** By turns, the bar at the top shows a card for each fighter in initiative order: name,
   HP bar and numbers, conditions, and a gold edge for whose turn it is. Under it, the last thing that
   happened in a few words ("The wolf bites at Zoey: a hit, 4 damage · 14 vs AC 12"); Before opens the
   lines before it, and the chat keeps every roll whole. The cards wrap, and scroll past a few rows, so it
   fits a phone.
 - **In real time** a smaller list at the top shows you, your companions and what you're fighting, the same
-  way ("Real time: who's in the fight, at the top").
-- **Foes' numbers.** With "Show foes' exact HP" off, a foe's HP is a word (Unhurt, Scratched, Wounded,
+  way ("Real time: fight list at top").
+- **Foes' numbers.** With "Show creatures' exact HP" off, a creature's HP is a word (Unhurt, Scratched, Wounded,
   Badly wounded, Near death) and its bar moves in quarters.
 - **Info cards.** Tap or click a name on a card, or a plate, for that one's card. A creature's comes from the
   5e SRD (`srd.js`, built by `scripts/build-wanderworld-srd.mjs`): size, type and alignment, AC, HP,
@@ -855,7 +857,7 @@ under Combat.
   roll Intelligence (Arcana for dragons, elementals and monstrosities, Nature for beasts, giants, oozes and
   plants, Religion for the undead and fiends, History for people) against DC 10 plus its challenge rating;
   pass and you know all of it. It's rolled once a kind and kept with the world.
-- **After a defeat.** With "When your HP runs out" at Stay down until you choose and "Staying down: those who
+- **After a defeat.** With "When your HP runs out" at Stay down until Respawn and "Those who
   beat you stay over you" on (Combat, on to begin with), what beat you stays near you and isn't counted away
   by New monsters every (it's in `herd.js respawn`'s keep set). An outlaw stands over you and, if a defeat
   costs money, takes it there and then (not again when you get up); a beast circles you; a monster stands
@@ -881,7 +883,7 @@ a switch for each part, each explained.
 - **Sitting and lying down with you.** When you sit or lie down (a bench, a log by a campfire, a bed, a
   tent, or the ground with C), each takes a free seat near you, or a free bed when you lie down on one.
   With none free they sit on the ground beside you, with the people's sit-on-the-ground pose, and they
-  get up when you do. "They sit and lie down when you do" off: they stand by.
+  get up when you do. "They sit and lie down with you" off: they stand by.
 - **Sharing your seat.** On a log, a bench, a bed or a tent's bedroll, those on the ground can share it.
   "With no seat for them": Ask (to begin with) has the first of them ask in the chat, with Yes and No
   to answer (or type yes or no; getting up is a no); Squeeze in has them just do it; Sit on the ground
@@ -899,7 +901,7 @@ a switch for each part, each explained.
   keeping their place behind you. One who strikes (a barbarian, fighter, monk, paladin or rogue) closes
   in on the nearest creature and works round it; an archer (a ranger) keeps a good distance, moving round
   to where nothing is in the way of a shot; a caster stays back behind you, never so far that their
-  spells fall short. With "Creatures fight by their sort" on, archers and casters take cover behind a
+  spells fall short. With "Creatures use tactics and cover" on, archers and casters take cover behind a
   tree or a rock first, as creatures do. They walk and run with the same collisions as everyone else. In
   turn-based combat they move on their own turn, as far as a turn allows, and stay there until their
   next one; when the fight ends they come back to follow you. Off: they keep their place behind you,
@@ -1170,7 +1172,7 @@ still count, and come first.
 
 - A scene needs at least one of your character cards: someone there, or the narrator card. The Engine
   casts its own characters only, so people a world invented can't be in scenes.
-- Only the Engine's built-in picture style profiles are listed; your own default profile is "Engine default".
+- Only the Engine's built-in picture style profiles are listed; your own default profile is "Marinara default".
   The built-in styles' words are a copy of the Engine's, and a profile of your own is read from this
   browser's saved Engine settings, so on a device that has never opened the Engine's settings a custom
   default adds nothing.
