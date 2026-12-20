@@ -5488,7 +5488,7 @@
         },
         "id": "otome-forge",
         "name": "Otome Hearth",
-        "version": "0.87.0",
+        "version": "0.87.1",
         "description": "An otome game in its own Home tab, made from your own characters: love interests who remember what you chose, their messages to you, dates and mini-games, and wishes for outfits and memories paid for only with Starlight you earn. Install it, restart Marinara Engine when prompted, then open Home → Otome Hearth.",
         "engine": {
           "min": "2.5.1",
@@ -5546,8 +5546,8 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "3d7abb38096a1d4cb0591b44dfc4e526e688f0c40f843a5525f69930e38e4f3c",
-            "bytes": 1043819
+            "sha256": "75378f1ee007f962839efab7a4d73aacdb6438c2b28bf56a6b6529fb6de2d8ba",
+            "bytes": 1047381
           },
           {
             "path": "client.js",
@@ -5681,9 +5681,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/otome-forge.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/dev-catalog/artifacts/otome-forge-0.87.0.zip",
-        "sha256": "324de9ace3441a9efb661ac1505c1969c9819c1955c53b26b193a9f5baa020c2",
-        "bytes": 3966286
+        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/dev-catalog/artifacts/otome-forge-0.87.1.zip",
+        "sha256": "582c762253cf4f05998d0d00169e6d19a3e1cf5eebd41d08496572e6c7cb6484",
+        "bytes": 3969848
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/otome-forge/README.md"
     },
@@ -7183,7 +7183,7 @@
         },
         "id": "wanderworld",
         "name": "Wanderworld",
-        "version": "0.9.0",
+        "version": "0.10.0",
         "description": "A walkable low-poly 3D world on its own Home tab: towns, farms and wild land made from a seed, lived in by your characters, who keep their own days. Walk it as your persona, talk to people with AI replies, start scenes, and illustrate the moment. Alpha. Install it, restart Marinara Engine when prompted, then open Home → Wanderworld.",
         "engine": {
           "min": "2.4.6",
@@ -7393,8 +7393,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "83786af13f64fa3862b0e2c4a45b04452ffa5f816ce6984bc00a8fc502fb8c03",
-            "bytes": 3649197
+            "sha256": "68853483c0bbea56acfb311033eff7c274ca5dd87e490d994657378f9916d8dc",
+            "bytes": 3671302
           },
           {
             "path": "server.mjs",
@@ -8279,9 +8279,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/dev-catalog/artwork/agent-covers/wanderworld.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/dev-catalog/artifacts/wanderworld-0.9.0.zip",
-        "sha256": "93360cd451f0d258e157e937b1a7e455ae43c1c2c1cad61de71c4d722f12ce32",
-        "bytes": 82976686
+        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/dev-catalog/artifacts/wanderworld-0.10.0.zip",
+        "sha256": "d38b48ea41a1fa20fa63ea5f1a226c39f9e379afbb17df4f5d25944a75c1fe97",
+        "bytes": 82998792
       },
       "documentationUrl": "https://github.com/newfiesledneck/Marinara-Agents/blob/dev-catalog/packages/wanderworld/README.md"
     },

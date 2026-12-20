@@ -71,28 +71,49 @@ reads it, and whether it exists today or is planned.
 
 ## Below ground
 
-- Holds: the kinds of place below ground (`deep.kinds`), what a cave's mouth leads into
-  (`deep.first`), what each kind's way further down leads to, and how many creatures stand at each
-  kind of spot (`deep.counts`).
+- Holds: the kinds of place below ground (`deep.kinds`), the sizes of natural place and what lore calls
+  them, what a cave's mouth opens on (`deep.mouths`, else `deep.first`), what each kind's way further down
+  leads to, and how many creatures stand at each kind of spot (`deep.counts`).
 - Shape:
-  - `first`: a kind below ground: `first: "cave"`.
+  - `first`: a kind below ground, what a mouth opens on when the pack has no `mouths`: `first: "cave"`.
+  - `mouths` (optional): `mix`, the share of each natural kind a world's mouths open on by default, and
+    `mostly`, the share of the one kind a world chose in New world or by lore (the others share the rest
+    as in the mix): `mouths: { mix: { cave: 0.45, cavern: 0.25, system: 0.3 }, mostly: 0.7 }`.
   - `kinds`: an object by kind id (2 to 16 lowercase letters). Each has `dwellers` (see "Who lives
     where") and, optionally, `down`: `[kind, below]` pairs tried in order against one roll from 0 to
     1. The shares must rise and the last must be 1, so every roll leads somewhere. Example:
     `cave: { down: [["cavern", 0.5], ["dungeon", 0.78], ["stronghold", 0.9], ["cave", 1]], … }`.
+  - A natural kind (one carved from the rock: the small cave, the cavern, the cave system) also has a
+    `size` and `words`. `size` holds `rooms` (chambers, the way in among them; a cavern's great halls),
+    `loops` (passages that make a way round), `downs` (ways further down) and `kinds` (how many kinds of
+    common creature live there), each `[least, most]`; `deeper`, rooms more for each level below the
+    first; and `most`, the most creatures on one level. `words` are what lore calls the size
+    (`ww:caves:systems`). Example:
+    `system: { words: ["systems", "cave systems", "system"], size: { rooms: [15, 20], deeper: 2, loops: [1, 3], downs: [2, 3], kinds: [4, 6], most: 30 }, … }`.
   - `counts`: least and most by spot tag: `counts: { den: [2, 4], guard: [1, 2], … }`.
-- Read by: `land.js` (`DEEP_KINDS` is the kinds' ids in order; `factions.js` uses it through
-  `land.js`), `deepcave.js` `downKind` (the `down` table of a cave or cavern), and `deep.js`
-  (`wayDown` uses `first`; `creaturesFor` uses `dwellers` and `counts`).
+- Read by: `land.js` (`DEEP_KINDS` is the kinds' ids in order, `CAVE_SIZES` those with a size, which New
+  world's Caves choice offers; `factions.js` and `regions.js`, for what a quest's deep place may be, use
+  them through `land.js`), `keywords.js` (`words`, for
+  `ww:caves`), `deepcave.js` (`size`, and `downKind` reads the `down` table of each natural kind), and
+  `deep.js` (`mouthKind` uses `mouths` or `first`; `NATURAL` is the kinds with a size; `creaturesFor` uses
+  `dwellers`, `counts`, and a size's `kinds` and `most`).
 - Checked: `first` is a kind; every kind `down` names exists; the shares rise and end at 1; counts
   are whole numbers with the least no more than the most, and there is a count for each spot tag the
-  generators place (`den`, `guard`, `captive`, `boss`, `wander`). The kinds `cave` and `cavern` must
-  exist and have a `down`: `deepcave.js` and `dungeon.js` still name them in code.
-- Status: exists. The kind names `cave` and `cavern` are still fixed in code, so a pack can't rename or
-  drop them. Still in code: which generator builds each kind (`deep.js` `deepPlan` and
-  `NATURAL`, the roof heights in `ROOF`), and the way down from a dungeon or a stronghold, which
-  `dungeon.js` always makes into a cave, by its own chances. Planned with "Caves of every size": the
-  sizes of natural place and their creatures by size.
+  generators place (`den`, `guard`, `captive`, `boss`, `wander`). The kinds `cave`, `cavern` and
+  `system` must exist and have a `down` and a `size`: `deepcave.js` and `dungeon.js` still name them in
+  code. A size's ranges are whole numbers, least no more than most, rooms from 2, ways down from 1 and
+  kinds from 1; `deeper` is a whole number from 0; `most` is from 1 to 40, no more creatures on one level
+  than a world's own herd outside by default. A sized kind has words, and no word (nor `mix`) names two
+  sizes. `mouths`, when given, opens only on sized kinds, by number shares that add up to 1, and its
+  `mostly` is a share above 0 and up to 1.
+- Status: exists. The kind names `cave`, `cavern` and `system` are still fixed in code, so a pack can't
+  rename or drop them. A kind's name at a way down ("Go down to the cavern") is the interface catalog's
+  `hud.prompt.downTo.<kind>`, so a new kind needs that line too. Still in code: which generator builds each
+  kind (`deep.js` `deepPlan`), the chambers' shapes and how a passage bends (`deepcave.js` `CHAMBERS`,
+  `TWISTS`), the fewest creatures' spots on a level and how far apart they stand (`FEWEST`, `NEAREST`), the
+  roof heights and
+  fog (`deep.js` `ROOF`, `FOG_RANGE`), and the way down from a dungeon or a stronghold, which
+  `dungeon.js` always makes into a cave, by its own chances.
 
 ## Who lives where
 
@@ -102,7 +123,9 @@ reads it, and whether it exists today or is planned.
   `stronghold: { dwellers: { common: ["bandit", "bandit", "hobgoblin", "orc"], boss: ["bugbear", "witch", "wizard", "ogre"] } }`.
   A name may repeat to make it likelier. Depth works through toughness: `creaturesFor` allows common
   creatures up to a quarter, and bosses up to half, of the player's level plus the depth less one,
-  by the SRD's challenge rating.
+  by the SRD's challenge rating. In a natural kind, a level has only some of its common creatures, as
+  many kinds as its `size.kinds` says, one kind to a room, and no more creatures in all than
+  `size.most`.
 - Read by: `deep.js` `creaturesFor`.
 - Checked: each kind has a non-empty `common` list and a `boss` list, and with `bodies` given, every
   name has a body.
@@ -148,8 +171,9 @@ reads it, and whether it exists today or is planned.
 
 - Holds: the sky's palette, the light below ground and other colours that belong to the setting.
 - Status: planned. Today the sky's colours are in `world.js` and `sky.js`; the player's torch below
-  ground (`0xffb36a`), the rock and floor colours and the fog are in `deep.js`; the crystals', fires'
-  and daylight's lights are in `deepcave.js`; and the dungeon torches' light is `TORCH_LIGHT` in
+  ground (`0xffb36a`), the rock and floor colours and the fog are in `deep.js`; the crystals', fires',
+  daylight's and the lair's lights and each way down's glow by where it leads (`LAIR_LIGHT`, `DOWN_GLOW`)
+  are in `deepcave.js`; and the dungeon torches' light is `TORCH_LIGHT` in
   `dungeon.js`.
 
 ## Ways to move
@@ -168,8 +192,9 @@ A later contributor can work down this list. Each item names where the fantasy t
 - Names for places and people: `zones.js` `TOWN_NAMES`, `INN_NAMES`, `COTTAGE_NAMES`,
   `CAVE_NAMES`, `FARM_NAMES`, `LANDMARK_NAMES`, and what's said of being near each (`besideWords`).
 - Town building kinds and their models: `world.js`, `buildings.js`, `houses.js`, `fixtures.js`.
-- The generators for each kind below ground, their roofs, and a dungeon's or stronghold's way down:
-  `deep.js` `deepPlan`, `NATURAL`, `ROOF`; `dungeon.js` (variants crypt, ruin, vault and keep).
+- The generators for each kind below ground, their roofs and fog, how their chambers are shaped and
+  their passages bend, and a dungeon's or stronghold's way down: `deep.js` `deepPlan`, `ROOF`,
+  `FOG_RANGE`; `deepcave.js` `CHAMBERS`, `TWISTS`; `dungeon.js` (variants crypt, ruin, vault and keep).
 - Cave and dungeon pieces: `deepcave.js` `KIT`, `dungeon.js` `PROPS`.
 - Surface habitats: `animals.js` `HABITATS`.
 - Colours and light: see "Colours and light".

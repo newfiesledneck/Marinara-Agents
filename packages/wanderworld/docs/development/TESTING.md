@@ -72,7 +72,9 @@ node packages/wanderworld/dev/tour.mjs --out <folder> [--mobile] [--only name,na
 
 The tour starts the server on a free port with an empty data folder, opens the page in headless Chromium,
 makes the world `tour-seed-1` from the New world screen with fixed choices, and saves a numbered PNG for
-each name in `VIEWS` at the top of `tour.mjs`. `--mobile` uses a 390 by 844 window. `tour.json` in the
+each name in `VIEWS` at the top of `tour.mjs`: 17 views, from the town square at noon to the inside of a
+small cave, a chamber of a cave system with its branches and a cavern's hall. The three views below ground
+each set the first cave's mouth to open on that size. `--mobile` uses a 390 by 844 window. `tour.json` in the
 folder lists the views and any console errors the page gave.
 
 The same command gives the same pictures on the same machine and browser: the page's frames are stepped by

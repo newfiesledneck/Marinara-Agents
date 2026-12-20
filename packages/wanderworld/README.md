@@ -46,7 +46,7 @@ there, so a phone and a computer stay in step. Each browser writes only the worl
 made on one never drops out of another's list. If one world is played in two browsers at the same moment,
 the browser that saved it first keeps it and the other one loads that save, so don't do that.
 
-## What it does now (0.9.0)
+## What it does now (0.10.0)
 
 ### The world
 
@@ -835,12 +835,20 @@ every roll, and no AI call is made in a real-time fight unless **The AI writes f
   pretend to be until they move or strike. The shambling mound, the otyugh and the roper are rare. Each
   fights by its SRD stat block.
 - **Caves that go down**: "Go in" at a cave's mouth takes you and your party down into the rock, a level
-  at a time: a small cave of winding passages and chambers, then a cavern with rock pillars, a pool,
-  fallen rocks, glowing crystals and sometimes a ruined tower, a camp or a shrine, or a dungeon, a
-  stronghold or another cave, four levels down at most. It's dark: you carry a light, and the rock
-  between the camera and you isn't drawn. Creatures that suit the place live there, picked for your
-  level and tougher the deeper you go, and fights work as they do outside. The same cave always leads to
-  the same places. If you close the game or load the world while below, you come back at the cave's mouth. **Settings → World → Places → Caves and dungeons** has **Caves lead
+  at a time, four levels down at most. A mouth opens on one of three sizes of natural place: a small cave
+  of a few chambers with a fork or a side chamber; a cavern of great halls with rock pillars, pools,
+  fallen rocks, glowing crystals and sometimes a ruined tower, a camp or a shrine; or a cave system, a web
+  of many chambers with branches, loops, dead ends (each with a crystal grotto, a pool or a glowing heap of
+  fallen rock at its end), pool chambers, narrow squeezes, high halls, long galleries and more than one way
+  further down. Each way down glows in a colour of its own, and its prompt names where it leads ("Go down to
+  the cavern"); each leads to a place of its own. Below those lie more caves, a dungeon or a stronghold. New
+  world's **Caves** (a mix of sizes, or mostly one) and **Cave passages** (straight, winding, twisting)
+  choose what a world's mouths open on, and `ww:caves` and `ww:passages` on the world's lore entry do the
+  same. It's dark: you carry a light, and the rock between the camera and you isn't drawn. Creatures
+  that suit the place live there, picked for your level and tougher the deeper you go, more of them and
+  more kinds the bigger the place, spread through it with the strongest in its lair, the chamber furthest
+  in on foot, ringed by fallen rock, strewn with bones and lit red, and none near where you arrive.
+  Fights work as they do outside. The same cave always leads to the same places. If you close the game or load the world while below, you come back at the cave's mouth. **Settings → World → Places → Caves and dungeons** has **Caves lead
   down** (off, and a cave's mouth shows a card for a scene), **How many caves lead down** and **Creatures in
   caves and dungeons**. Beside a cave's mouth, **Go in** comes before any gathering prompt. A cave that doesn't lead
   down is shallow: its mouth says "Look into the shallow cave" in place of "Go in", and shows a card for
@@ -1087,7 +1095,7 @@ no AI; the AI can write them too, one call a quest (**Settings → Quests → Th
   outposts, a ruin, a hillside of caves) when you accept, and keeps it.
 - **What a quest owns.** A hunt's creatures are put in the world at its spot and stay through the
   monsters' respawns until it's done. A captive sits on the first level below the quest's cave (in a
-  gaol's cell when there is one), and that cave always leads down while the quest needs it. To rescue one,
+  gaol's cell when there is one, in a natural cave's lair otherwise), and that cave always leads down while the quest needs it. To rescue one,
   walk up and free them, then tell the person who asked; the captive finds their own way home.
 - **When things go wrong.** If someone a quest needs is gone from the world, a place has changed, or
   time ran out, the quest repairs itself where it can (another place of the kind), takes a turn when it
@@ -1219,10 +1227,11 @@ lists any it didn't understand, and why.
 
 **The world**
 
-| Keyword                                            | On                       | What it does                                                                                            |
-| -------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `ww:settlement:city (hamlet, village, town, city)` | the entry keyed ww:world | The main settlement's size, where New world left it on Surprise me. (ww:town3 adds two hamlets.)        |
-| `ww:walls, ww:size:large, ww:season:winter`        | the entry keyed ww:world | Walls, the world's size (small, normal, large, huge, massive), and the season (winter lies under snow). |
+| Keyword                                                                                               | On                       | What it does                                                                                                 |
+| ----------------------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `ww:settlement:city (hamlet, village, town, city)`                                                    | the entry keyed ww:world | The main settlement's size, where New world left it on Surprise me. (ww:town3 adds two hamlets.)             |
+| `ww:walls, ww:size:large, ww:season:winter`                                                           | the entry keyed ww:world | Walls, the world's size (small, normal, large, huge, massive), and the season (winter lies under snow).      |
+| `ww:caves:systems (mix, small, caverns, systems), ww:passages:twisting (straight, winding, twisting)` | the entry keyed ww:world | Which caves lie below the mouths and how much their passages bend, where New world left them on Surprise me. |
 
 **Factions and regions**
 
@@ -1429,8 +1438,9 @@ plain data every kind of level is made from. One level is loaded at a time, in a
 house's room is.
 
 - `deepPlan(seed, depth, kind)` gives a level's plan: a cave or a cavern from `src/deepcave.js`, a
-  dungeon or a stronghold from `src/dungeon.js`. The seed comes from the world's seed, the cave and the
-  depth (`deepSeed`), so the same entrance always leads to the same place. `leadsDown` says which of a
+  dungeon or a stronghold from `src/dungeon.js`. The seed comes from the world's seed, the cave, the
+  depth and which way down was taken on each level above (`deepSeed`), so the same entrance and route
+  always lead to the same place, and two ways down to two places with creatures of their own. `leadsDown` says which of a
   world's caves lead down at all.
 - `deepcave.js` lays out a cave (an entry chamber, one or two chambers along winding passages, a side
   den) or a cavern (one big chamber with pillars, water, rubble, crystals and sometimes a ruined tower,

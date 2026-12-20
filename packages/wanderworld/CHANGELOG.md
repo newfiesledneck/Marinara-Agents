@@ -1,5 +1,12 @@
 # Wanderworld release notes
 
+## 0.10.0 — 2026-12-20
+
+- New: caves of three sizes. A mouth opens on a small cave of a few chambers, a cavern of great halls with pillars and pools, or a cave system of fifteen to twenty-six chambers with branches, loops, dead ends, squeezes and two or three ways down, each to a place of its own.
+- Creatures are spread through a place, more as it grows, with the strongest in the lair, the chamber furthest in. The lair is ringed with fallen rock and lit red. Each way down glows in the colour of where it leads, and its prompt names it.
+- New world has two new choices, Caves and Cave passages, and lore can set them with ww:caves and ww:passages.
+- Saved worlds: the caves under each are rebuilt once, and a notice says so. Land, town, people, quests and belongings are kept, and you stay where you were. Creatures beaten below ground are back, and a quest's captive waits in the new lair.
+
 ## 0.9.0 — 2026-12-20
 
 - New: a sky. It fades from the horizon to a deeper colour overhead, the sun rises in the east and sets in the west, and sunlight comes from where the sun is. At night there's a moon that changes shape over eight days, and stars on clear nights.

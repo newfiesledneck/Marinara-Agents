@@ -253,17 +253,22 @@ about half the time. `buildDungeon(plan)` lays a plan out from the kit: the stru
 (doors and bars stand closed but don't stop anyone yet), traps, a faction's own banners and colours in
 its keep, and stairs between levels when a stronghold's next level is another stronghold.
 
-**Built: going down, caves and caverns.** `src/deep.js` enters a deep place from a cave's mouth and
-loads one level at a time; `src/deepcave.js` makes the cave and cavern plans. What there is now:
+**Built: going down, caves, caverns and cave systems.** `src/deep.js` enters a deep place from a cave's
+mouth and loads one level at a time; `src/deepcave.js` makes the small cave, cavern and cave system plans.
+What there is now:
 
 - "Go in" at a cave that leads down (Settings → World → Places → Caves and dungeons: on or
-  off, and a few, half, most or all of a world's caves) goes to the first level, always a small cave.
-  Other caves keep their scene card. "Go further down" at the way down, "Go back up" where you came in,
-  and "Leave" on the first level. Four levels at most. A cave leads on to a cavern, a dungeon, a
-  stronghold or another cave; a cavern to a cave, a dungeon or a stronghold; a dungeon or a keep to a cave.
-- Caves and caverns are one merged mesh each, carved from the plan's rooms and passages worn back by
+  off, and a few, half, most or all of a world's caves) goes to the first level: a small cave, a cavern
+  or a cave system, by the mouth and the world's Caves choice in New world. Other caves keep their scene
+  card. "Go down to …" at each way down, naming where it leads (a cavern may have two, a cave system two
+  or three, each to a place of its own: `deepSeed` takes the route), "Go back up" where you came in, which
+  comes out at the hole you came down by, and "Leave" on the first level. Four levels at most. A natural place leads on to
+  another, a dungeon or a stronghold (the pack's `down` tables); a dungeon or a keep to a cave.
+- Natural places are one merged mesh each, carved from the plan's rooms and passages worn back by
   noise (never narrower than 3 m), with colliders from the same shape. Caverns have pillars, a pool or a
-  stream, rubble, crystals and sometimes a ruined tower, a camp or a shrine from the kit. Not yet: a lost
+  stream, rubble, crystals and sometimes a ruined tower, a camp or a shrine from the kit; cave systems
+  have pillared high halls, long galleries, pool chambers, something at the end of every dead end and
+  narrow squeezes. Each level's lair is ringed by fallen rock, with bones and a light of its own. Not yet: a lost
   village's houses in a cavern, and uneven floors (the plan's `floorAt` is left unused: the floor is flat).
 - It's dark: the player's light, glowing crystals, a little daylight at the way out, and the four of a
   level's own lights nearest the player. The rock, roof or wall between the camera and the player is
@@ -307,7 +312,9 @@ mouth beside them, and caves are a rugged hillside with three cave mouths. Purpo
 - **For quests:** `main.js purposeAhead(side, kind, faction)` gives the next region not yet made that
   way a purpose and returns its name. Journal → Factions does the same by hand.
 - **For the deep places:** the gate and every cave mouth made this way is an ordinary `caves.js` mouth.
-  It carries `deep` (`"cave"`, `"cavern"`, `"dungeon"` or `"stronghold"`, `land.js DEEP_KINDS`) on the
+  It carries `deep` (a kind below ground, `land.js DEEP_KINDS`, or `land.js ANY_CAVE` for one that always
+  leads down into whatever natural size the region's caves pick there, as a quest's plain "cave" asks:
+  `regions.js plannedDeep`) on the
   landscape's outpost, on `world.layout.outposts[i]`, on `world.caves[i]` and on the cave's zone. The
   inside is for `src/deep.js`.
 - **The map:** Journal → Map draws the regions known (`knownRegions`: the ones visited, plus any that
@@ -445,7 +452,8 @@ main.js at places marked "Quests". `tests/wanderworld-quests.regression.mjs` pla
 - `save.quests` holds every quest in the shape of section 2, with `owned` (captives), a `log`, and
   `reserve` (a region's purpose to keep). Beside it: `questParts` (the parts of the last eight quests),
   `questTracked`, `questBoard` (the noticeboard's posted quest), `questOffered` and `loreQuests`.
-- Goal verbs built: talk, go, bring, gather, defeat near, deep (go down into a cave, to a depth), rescue
+- Goal verbs built: talk, go, bring, gather, defeat near, deep (go down into a cave, to a depth, by any of
+  its ways down), rescue
   (free a captive), region (reach another region) and choose. Not yet: defeat a named foe, escort, find
   (searching a spot), come back later.
 - Section 1's checks: `checkQuest` before a quest is offered (every id is here, the settings allow each
@@ -467,8 +475,11 @@ main.js at places marked "Quests". `tests/wanderworld-quests.regression.mjs` pla
 - Errands are one-stage quests in the Journal and on the quest line. `save.errand` stays the record the
   assistant and its Undo work on; a finished or dropped errand is kept in `save.quests`.
 - Quest-owned spawns: a defeat stage's creatures go to `herd.js setSpawns` with the lore's, and their ids
-  into `respawn`'s `keep`. Captives sit at a level's `captive` spot (a stronghold's cell), else the spot
-  furthest from the way in, on the first level below the quest's cave, which always leads down while a
+  into `respawn`'s `keep`. Captives sit at a level's `captive` spot (a stronghold's cell, or a natural
+  cave's lair, the room furthest in on foot), else the spot furthest from the way in, on the first level
+  below the quest's cave, which only one way reaches (the ways down from it lead to other places, none
+  holding the captive, so whichever one the player tries first, the captive is still up there), and which
+  always leads down while a
   quest needs it. "Free <name>" frees them. A captive is a person from the kit, sitting.
 - Settings → Debug: "Finish this stage", "Fail this stage", "Show this quest's state", for the tracked one.
 - Rewards: coins by length and level (into Quartermaster's inventory when it's there), the giver thinks

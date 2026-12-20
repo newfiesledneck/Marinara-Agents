@@ -1176,6 +1176,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.87.1",
+          "date": "2026-12-20",
+          "notes": "- On Dates and in Memories, Allow means a theme can appear when it fits. The planner uses the premise and your choices to decide what belongs in the scene. The narrator follows that plan and your limits.\n- An ordinary conversation choice on a Date could hide a planned scene. Hearth now checks which paths contain the marked lines. If the narrator cites a reason to change the plan, Hearth looks for a complete match in the supplied context. It cannot tell whether that reason applies. If the writer puts its own refusal there, Hearth can now show “Your model declined this scene” without spending a correction on it.",
+          "highlight": false
+        },
+        {
           "version": "0.87.0",
           "date": "2026-12-20",
           "notes": "- Invite someone on a date and leave the screen while Hearth plans it. Come back to Album → Dates to play when you're ready.\n- If you saved your birthday in Remind Me, look for a cake on Home that day. Choose Play to start a scene with your lead. Hearth tells the writer it's your birthday and keeps the saved date on your device.",
@@ -1288,12 +1294,6 @@
           "date": "2026-12-16",
           "notes": "- Settings → Images has a new Explicit pictures connection, shown under NSFW: Explicit Heat with the Explicit image rating. Pick one and it paints the story CGs and selfies that show nudity or sex, while every other picture stays on the connection it uses now. Until you pick one, Scene art paints them as before. If that connection can't paint one, the picture says so and offers Retry. (#2923)",
           "highlight": true
-        },
-        {
-          "version": "0.76.8",
-          "date": "2026-12-16",
-          "notes": "- Nothing changes in play. Otome Hearth's server now makes the errors it sends with one shared set of helpers instead of copies in each part, and the last copy of a value check in its screens uses the shared one. (#2869)",
-          "highlight": false
         }
       ]
     },
@@ -2020,6 +2020,12 @@
     "wanderworld": {
       "versions": [
         {
+          "version": "0.10.0",
+          "date": "2026-12-20",
+          "notes": "- New: caves of three sizes. A mouth opens on a small cave of a few chambers, a cavern of great halls with pillars and pools, or a cave system of fifteen to twenty-six chambers with branches, loops, dead ends, squeezes and two or three ways down, each to a place of its own.\n- Creatures are spread through a place, more as it grows, with the strongest in the lair, the chamber furthest in. The lair is ringed with fallen rock and lit red. Each way down glows in the colour of where it leads, and its prompt names it.\n- New world has two new choices, Caves and Cave passages, and lore can set them with ww:caves and ww:passages.\n- Saved worlds: the caves under each are rebuilt once, and a notice says so. Land, town, people, quests and belongings are kept, and you stay where you were. Creatures beaten below ground are back, and a quest's captive waits in the new lair.",
+          "highlight": true
+        },
+        {
           "version": "0.9.0",
           "date": "2026-12-20",
           "notes": "- New: a sky. It fades from the horizon to a deeper colour overhead, the sun rises in the east and sets in the west, and sunlight comes from where the sun is. At night there's a moon that changes shape over eight days, and stars on clear nights.\n- Clouds drift over, with more on some days than others. They turn gold and pink at sunrise and sunset, and thicken and darken with the weather until a storm covers the sky. Lightning lights them. Thick fog hides the sky.\n- Rainy and stormy nights are darker than clear ones. Before, they were brighter.\n- Two new switches in Settings → Display → Graphics: Clouds and Stars, both on. Low quality turns clouds off.\n- Saved worlds are unchanged.",
@@ -2131,12 +2137,6 @@
           "version": "0.7.50",
           "date": "2026-11-20",
           "notes": "- Hair and clothes for the built-in body: 14 hair styles (MakeHuman's and our own), and 78 pieces, from swimwear, crop tops, skirts and shorts to robes, gowns, chain, scale and plate, plus MakeHuman's modern clothes. Each follows the body's sliders.\n- The Look card's Clothes: ready-made outfits (peasant, townsperson, ranger, mage, knight, barbarian, beach, modern casual), one piece per slot, a dye or colour of your own per part, and the cloak's hood up or down. Townsfolk dress for their work.",
-          "highlight": false
-        },
-        {
-          "version": "0.7.49",
-          "date": "2026-11-20",
-          "notes": "- The package is less than half the size (86 MB to under 38 MB) with nothing lost: the kit's models are stored compressed and unpacked quickly in the browser, creatures are bundled by family, and the built-in bodies' shapes are stored more compactly. Kit files load several times faster on phones.",
           "highlight": false
         }
       ]
