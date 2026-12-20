@@ -1,5 +1,13 @@
 # Wanderworld release notes
 
+## 0.9.0 — 2026-12-20
+
+- New: a sky. It fades from the horizon to a deeper colour overhead, the sun rises in the east and sets in the west, and sunlight comes from where the sun is. At night there's a moon that changes shape over eight days, and stars on clear nights.
+- Clouds drift over, with more on some days than others. They turn gold and pink at sunrise and sunset, and thicken and darken with the weather until a storm covers the sky. Lightning lights them. Thick fog hides the sky.
+- Rainy and stormy nights are darker than clear ones. Before, they were brighter.
+- Two new switches in Settings → Display → Graphics: Clouds and Stars, both on. Low quality turns clouds off.
+- Saved worlds are unchanged.
+
 ## 0.8.0 — 2026-12-20
 
 - Your build, what you've learned of creatures and spell slots set by hand are kept when a world reloads. They were being lost. A worn "+N Max" bonus may have been added more than once before this, so check Max HP once in each world.

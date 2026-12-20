@@ -6,20 +6,25 @@ is under way; "Progress" below says how far.
 
 ## Progress
 
-As of 2026-12-20, at version 0.7.66 on the dev catalog:
+As of 2026-12-20, at version 0.8.0 on the dev catalog:
 
-- **Done in Stage 0:** the test page and picture tour; the translation catalog with the Settings
-  window, the menus, New world, the HUD, Help, the Journal and the fight display read from it; the
-  Settings text shortened and corrected; playtest round 1 and its fixes; the quality preset and the
-  Measure button (in the next version).
-- **Left in Stage 0:** worlds move forward; the setting pack contract; the Settings tidy; Help's
-  additions and edit; the rest of the text (see "Narration as data" below).
-
-This plan covers the next stretch of work on the game itself. One part is the world: the land, towns,
-the underground, light, weather, water, effects and maps. The other is gameplay: playtest and fix,
-discovery, a livelier town, deeper quests and more ways to move. It was written after reading the
-code as it stands at 0.7.65. Where a claim about the code comes from that reading, the file is named
-so a reviewer can check it.
+- **Stage 0 is done** apart from the setting pack contract: the test page and picture tour; the
+  translation catalog with the Settings window, the menus, New world, the HUD, Help, the Journal and
+  the fight display read from it; the Settings text and Help rewritten short and corrected against
+  the code; the Settings tidy, with labels and menu paths that follow renames; the quality preset
+  and the Measure button; the generator version, place record and one-time rebuild that let a world
+  survive a change to the land; and two playtest rounds with their fixes.
+- **Found and fixed on the way:** six things a save was losing on every reload (the build, the
+  bestiary, hand-set spell slots and three marks), and the game not loading on Safari before 16.4.
+- **Before the first release that changes the land:** every world has to be opened once, and each of
+  its regions entered, under 0.8.0 or later, so that its place record exists.
+- **Still to move into the catalog:** the text of talking, illustrating and the assistant, the
+  messages in `main.js`, the look tables, and all game text (see "Narration as data" below).
+- **Still owed:** a second check against the code of the Settings, Help and README statements that
+  the first checks compared with the old wording only; a third playtest for what the first two did
+  not reach (block, dodge, spells, bows, companions in fights, crafting, gathering, a coach).
+- **Next:** the setting pack contract, then "Sky" in the world lane and "Caves of every size" in the
+  play lane.
 
 ## The aim
 

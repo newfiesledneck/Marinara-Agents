@@ -1176,6 +1176,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.87.0",
+          "date": "2026-12-20",
+          "notes": "- Invite someone on a date and leave the screen while Hearth plans it. Come back to Album → Dates to play when you're ready.\n- If you saved your birthday in Remind Me, look for a cake on Home that day. Choose Play to start a scene with your lead. Hearth tells the writer it's your birthday and keeps the saved date on your device.",
+          "highlight": true
+        },
+        {
           "version": "0.86.1",
           "date": "2026-12-19",
           "notes": "- Under Explicit Heat, Otome Hearth checks for a sex scene when a new Moment, Memory or Wish Date promises one. On Dates you plan, the writer looks for a direct request in your own words. Your choices, Lines and Veils still apply. Saved scenes stay as you read them.",
@@ -1287,12 +1293,6 @@
           "version": "0.76.8",
           "date": "2026-12-16",
           "notes": "- Nothing changes in play. Otome Hearth's server now makes the errors it sends with one shared set of helpers instead of copies in each part, and the last copy of a value check in its screens uses the shared one. (#2869)",
-          "highlight": false
-        },
-        {
-          "version": "0.76.7",
-          "date": "2026-12-16",
-          "notes": "- Nothing changes in play. Story memory now makes its ids with the web's standard function instead of Node's own, a step toward running without Node. (#2861)",
           "highlight": false
         }
       ]
@@ -1531,6 +1531,12 @@
     },
     "ruleset-2e-remaster-orc": {
       "versions": [
+        {
+          "version": "0.9.0",
+          "date": "2026-12-20",
+          "notes": "- Dying runs by the 2e rules: recovery checks, worse when hurt, wounded and doomed counted, and death at dying 4, or 5 with Diehard. Toughness, Mountain's Stoutness and Defy Death lower the recovery DC.\n- When dying would kill a character, the Engine spends all their hero points to leave them stable. It doesn't ask first.\n- Administer First Aid, for anyone carrying a healer's toolkit, and Stabilize steady a dying ally. Rebuke Death heals without raising wounded.\n- For the Game Master: the Engine sets dying and wounded after damage and healing. Critical hits outside a fight, massive damage, nonlethal blows and feats such as Orc Ferocity are yours.\n- Sheets made before 0.9.0: heal anyone left at 0 Hit Points and dying 0 before their next fight, or they start it dying. Nothing else needs doing.",
+          "highlight": true
+        },
         {
           "version": "0.8.0",
           "date": "2026-12-19",
@@ -2014,6 +2020,12 @@
     "wanderworld": {
       "versions": [
         {
+          "version": "0.9.0",
+          "date": "2026-12-20",
+          "notes": "- New: a sky. It fades from the horizon to a deeper colour overhead, the sun rises in the east and sets in the west, and sunlight comes from where the sun is. At night there's a moon that changes shape over eight days, and stars on clear nights.\n- Clouds drift over, with more on some days than others. They turn gold and pink at sunrise and sunset, and thicken and darken with the weather until a storm covers the sky. Lightning lights them. Thick fog hides the sky.\n- Rainy and stormy nights are darker than clear ones. Before, they were brighter.\n- Two new switches in Settings → Display → Graphics: Clouds and Stars, both on. Low quality turns clouds off.\n- Saved worlds are unchanged.",
+          "highlight": true
+        },
+        {
           "version": "0.8.0",
           "date": "2026-12-20",
           "notes": "- Your build, what you've learned of creatures and spell slots set by hand are kept when a world reloads. They were being lost. A worn \"+N Max\" bonus may have been added more than once before this, so check Max HP once in each world.\n- New: Quality (Low, Medium, High) at the top of Settings → Display → Graphics, and Measure in Settings → Debug, which samples ten seconds of play and gives a result to copy.\n- You can sleep in your own bed. A market stall opens its shop from its prompt. Settings rows fade when what they need is off, and Token use lists every setting that spends tokens.\n- Help is a third of its length and corrected.\n- Fixed: the game loads on iPhones and iPads with Safari older than 16.4. A new world no longer starts inside a market awning. A fight no longer follows you to another region.\n- Worlds now record what they need to survive later changes to the land. Open each world, and walk into each of its regions, once in this version.",
@@ -2125,12 +2137,6 @@
           "version": "0.7.49",
           "date": "2026-11-20",
           "notes": "- The package is less than half the size (86 MB to under 38 MB) with nothing lost: the kit's models are stored compressed and unpacked quickly in the browser, creatures are bundled by family, and the built-in bodies' shapes are stored more compactly. Kit files load several times faster on phones.",
-          "highlight": false
-        },
-        {
-          "version": "0.7.48",
-          "date": "2026-11-20",
-          "notes": "- With the Engine on HTTPS, the server part calls it by the name on its certificate, so its AI and save calls work there too (certificate checks stay on, and calls never leave this machine).\n- The SRD's paralyzed and unconscious rules are played in full: they fail Strength and Dexterity saves, and a hit from within 1.5 m is a critical hit.\n- Nothing is saved over a world another browser has saved since: it's loaded again from the Engine's copy, with a line saying why.",
           "highlight": false
         }
       ]

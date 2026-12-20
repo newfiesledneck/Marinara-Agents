@@ -46,7 +46,7 @@ there, so a phone and a computer stay in step. Each browser writes only the worl
 made on one never drops out of another's list. If one world is played in two browsers at the same moment,
 the browser that saved it first keeps it and the other one loads that save, so don't do that.
 
-## What it does now (0.8.0)
+## What it does now (0.9.0)
 
 ### The world
 
@@ -700,7 +700,11 @@ every setting that changes what the AI costs.
   snow, the last three light, medium or heavy, and thunderstorms with lightning and thunder. **Changing**
   turns every few minutes, mostly clear; any other choice keeps that weather all the time. Each kind has its
   own visibility in metres, the same at every draw distance; the draw distance only cuts it shorter. With
-  changing weather some clear mornings start in mist, and a winter world gets snow for rain.
+  changing weather some clear mornings start in mist, and a winter world gets snow for rain. The sky
+  fades from the horizon to a deeper colour overhead; the sun rises in the east and sets in the west, the
+  moon changes shape from night to night, stars come out on clear nights, and clouds drift over and
+  thicken with the weather until a storm covers the sky. **Clouds** and **Stars** (**Settings → Display →
+  Graphics**) turn those off.
 
 It reads your personas, characters, character folders, lorebooks, connections, prompt presets and 3D
 Avatars models from Marinara, and changes none of them. The server part keeps your saved worlds, scene
