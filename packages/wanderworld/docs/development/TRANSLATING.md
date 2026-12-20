@@ -22,6 +22,8 @@ Each area has its own file, so a reviewer reads one area at a time:
 | `hud.json` | `hud.` | The bar, chat, Look card, shop, Inventory window and sheet, fight bar, cards and prompts over the world |
 | `help.json` | `help.` | Help's sections, the credits, the keyword guide's prose and the chat commands' help |
 | `journal.json` | `journal.` | The Journal's tabs, a person's page and the relationships window |
+| `fight.json` | `fight.` | The fight display: turn cards, the log, creature cards, conditions and what a blow or spell reports |
+| `inventory.json` | `inventory.` | The sheet's words, items, crafting and shops |
 | `land.json` | `land.` | The land choices New world and Regenerate share |
 | `menu.json` | `menu.` | The main menu and Load world |
 | `new-world.json` | `newWorld.` | The New world steps and the AI's review |
@@ -47,7 +49,7 @@ label, options and explanation. Lines for the window itself, not a setting, star
 `src/i18n.js` joins the files into one catalog and reads it:
 
 - `t(key, values)` gives the line for `key` in the player's language, with each `{{name}}` in it
-  replaced by `values.name`.
+  replaced by `values.name`, and each `{{@…}}` reference replaced by the text it names (see References).
 - A number in `values.count` picks a plural form: the line is looked up as `key_one`, `key_other`,
   or whichever forms the language has (`_zero`, `_two`, `_few`, `_many`), by the language's own
   rules (`Intl.PluralRules`). A key without plural forms is used as it is.
@@ -64,7 +66,8 @@ label, options and explanation. Lines for the window itself, not a setting, star
 - `ENGLISH` is the English files by area.
 - `missingKeys` is a `Set` of the keys asked for that no catalog has. A test clears it, shows a screen
   and expects it empty.
-- `askedKeys` is a `Set` of every key asked for, found or not (a plural line or a pool by its base key). Tests
+- `askedKeys` is a `Set` of every key asked for, found or not, a referenced line too (a plural line or a pool by its
+  base key). Tests
   use it to check which lines a screen reached: `tests/wanderworld-hud-text.regression.mjs` fails for any line
   of `hud.json`, or any `settings.row.` or `settings.keys.` line, that no state of its exercise draws.
 
@@ -110,6 +113,31 @@ files stay the ones a translator edits. `src/clips.js` imports its JSON the same
   the same line.
 - Leave a name (a character, a world, a lorebook) as a value; the catalog never holds it.
 
+## References
+
+A line can quote another line, or name a Settings page, so a label or a tab that is renamed changes every
+sentence that mentions it. `t()` replaces a reference with the text, in the player's language, when the line
+is read:
+
+- `{{@settings.hostileAnimals.label}}` is the text of that key. It falls back like any lookup (the language,
+  its base language, English).
+- `{{@path:settings.world.vendors}}` is the path to a Settings page, built from the titles of its tab and
+  sub-tab in the player's language, with `common.window.settings` in front and `common.pathJoin` between:
+  `Settings → World → Shops`. `{{@path:settings.debug}}` is a tab with no sub-tab.
+
+The `@` keeps a reference from ever being taken for a named value (`{{name}}`). A line is quoted whole, in its
+`_other` form if it has plural forms, so a referenced line takes no count; if it has named values, the
+caller's values fill them in (`t("a", { name })` fills a `{{name}}` inside a line `a` refers to). What a value
+holds is never read as a reference.
+
+A key no catalog has stands as itself and is added to `missingKeys`, as with any key. A line that refers to
+itself, or lines that refer to one another, stop where they would come round, and the key they would repeat is
+reported the same way. `dev/text-report.mjs` lists a reference to a line that doesn't exist and counts a
+line another one refers to as used.
+
+In `settings.json` and `help.json`, write a quoted label as `"{{@settings.fights.label}}"` and a path as
+`{{@path:settings.inventory.combat}}`; a word that only happens to equal a label ("Off") stays text.
+
 ## Pools of lines
 
 Where the game picks one of several lines (a greeting, a remark, quest wording), the lines sit under
@@ -151,6 +179,19 @@ A row that depends on another setting hangs under it: set in, and faint while th
 choice("treeDetail", { under: "nature" }),
 ```
 
+A row that needs a particular value of a choice, or several things at once, says so: `is(name, ...values)` is a choice
+that has one of the values, `not(name, ...values)` one that has none of them, and an array needs every condition.
+
+```js
+toggle("fightList", { under: is("fights", "realtime") }),
+toggle("shareAiLine", { under: ["partySits", is("partyShare", "ask")] }),
+```
+
+What a setting named there hangs under counts too (`fights` hangs under the sheet, so a row under
+`is("fights", …)` is faint with the sheet off), so a row only says what it adds. Write the condition the code
+needs: find where `main.js` reads the setting and what it checks first, and don't hang a row under a setting
+whose value the code never looks at. The words of the explanation then don't need a "Needs … on".
+
 The controls are `choice` (its options are `SETTINGS[name].options`), `toggle`, `number` (kept within
 `min` and `max`), `slider(name, step, format)`, `text(name, { maxLength, width })` and
 `connection(name, list)` (the player's own connections, characters or presets, read from the Engine).
@@ -158,10 +199,13 @@ The controls are `choice` (its options are `SETTINGS[name].options`), `toggle`, 
 
 More that an entry can say:
 
-- `tokens: { sub: "howOften", order: 90 }` lists it in Settings → **Token use** under **How often**
-  (or `howMuch`), in the order of the numbers. They count in tens, so a new one can go between two.
-- `again("vendorAi")` shows a setting in one more place, with the same control. A setting shown again,
-  or in Token use, hangs under the setting it depends on only where that one is shown too.
+- `tokens: { sub: "howOften", order: 90 }` lists it in Settings → **Token use** under **How often** (each
+  is one AI call when it happens) or **How much** (what each call carries), in the order of the numbers, which
+  only rank. Give it to every setting whose being on makes a call to the AI or changes what a call carries: a
+  new one is easy to miss, and `tests/wanderworld-settings.regression.mjs` lists the settings known to call the
+  AI and checks that anything whose explanation speaks of AI calls or tokens has the field.
+  Token use is the one place a setting is shown besides its home, with the same control; it's indented under
+  what it hangs under only if that is listed there too, and faint by the same rule.
 - `explain: (settings) => t(…)` writes an explanation that changes with the settings; it's written again
   whenever they change. `explain: false` is a setting with no explanation of its own.
 - `intro()`, `part(id)`, `group(id)` and `kinds(id)` are the window's own lines: what a section or
@@ -195,7 +239,7 @@ To add a setting:
 To remove one, take out each of these:
 
 1. Its entry in `SETTINGS`, and its name in `DEVICE_SETTINGS` (`src/settings.js`).
-2. Its entry in `SCREEN`, and every `under: "<name>"`, `again("<name>")` and `grid(…)` name that refers to
+2. Its entry in `SCREEN`, and every `under` condition, `is(…)`, `not(…)` and `grid(…)` name that refers to
    it (`src/settings-screen.js`).
 3. Its lines in `src/locales/en/settings.json`, variants included.
 4. Anything in `hud.js` or `main.js` that reads it (see What is still wired by hand).
@@ -204,8 +248,9 @@ Then run `tests/wanderworld-settings.regression.mjs`. It fails for a setting wit
 explanation, an option with no label, a line whose setting is gone, an entry placed in a section or
 sub-tab that doesn't exist, a default with no place on the screen, a row hanging under a setting that
 isn't shown, and a name in `DEVICE_SETTINGS` that isn't a setting. It also builds the window from the
-declarations and checks every row, the rows that hang under another, the settings shown in more than one
-place, the number boxes and the explanations that follow the settings.
+declarations and checks every row, the faint state of the rows that hang under another, the settings shown
+in Token use as well as at home, the connection pickers that stay in step, the number boxes and the
+explanations that follow the settings.
 
 ### What is still wired by hand
 
@@ -280,6 +325,8 @@ Rewording is a review step of its own, so the maintainer sees every change befor
 - **Text that's shown and then matched by the code or sent to the AI**, until it has an id to match on.
 - **Names** of people, places, creatures and SRD terms, until there's a decision about them.
 - **The product name** Wanderworld where it stands alone, as on the menu's title.
+- **Measure's report** (Settings → Debug): it's pasted to the developer, so `src/measure.js` builds it in English in one
+  fixed format whatever the player's language. Only the button, its notice and the result box are catalog lines.
 
 ## Tables made when a module loads
 
@@ -302,6 +349,14 @@ A window built once and kept (Settings is) shows the language it was built in. R
 The Journal marks its views with `data-view`, and the person editor its tabs with `data-tab`. The tests find
 the buttons by them and so don't depend on a button's words, which is how a made-up language can be run through
 the same screens. Keep a marker when you rework a view or a tab, and keep it a plain id.
+
+The fight display (`fightbar.js`) marks its parts the same way: `data-part` (`name`, `status`, `close`, `log-toggle`,
+`log-line`, `log-last`), `data-fighter` (the fighter's id, on the name button) and `data-status` (the status's id, on a
+chip). `tests/wanderworld-fight-text.regression.mjs` finds them by these and runs every screen again in a made-up
+language, so a part that reads its own label stops working there.
+
+A line of the fight log keeps the words it had when it was logged: `logged` in `fighthud.js` stores the whole line and
+its short form then, so a language chosen later doesn't reword the lines already there.
 
 ## Adding a language
 
@@ -358,9 +413,14 @@ later step can rework them; nothing here is wrong yet.
   that kind of word.
 - `hud.look.presetDefault`: the name given to a preset that has none is saved with the player's data in the
   language they had then, so it doesn't follow a later change of language.
-- Menu paths written inside sentences, such as "Settings → Inventory" and "Agents → Download Agents" in
-  `hud.inventory.needsQuartermaster` and others: the names of menus are part of the sentence, and a menu renamed
-  in another language leaves the path wrong.
+- Menu paths written inside sentences of `hud.json`, `journal.json`, `new-world.json`, `fight.json` and others, such
+  as "Settings → Inventory" and "Agents → Download Agents" in `hud.inventory.needsQuartermaster`: the names of
+  menus are part of the sentence, and a menu renamed in another language leaves the path wrong. In `settings.json`
+  and `help.json` a path to a Settings page and a quoted label are references (below).
+- Labels `help.json` quotes that are only written in the code, so they can't be references yet: "Go in", "Go
+  further down", "Go back up" and "Leave" (`main.js`, `interactions.js`), "Any work going?" (`main.js`), "Undo these
+  changes" and "Draft ww: keywords" (`assistant.js`), "Have the AI rewrite the prompt before painting"
+  (`illustrate.js`). "Get down" and "Play it as a scene" are also left as text: each equals more than one line.
 - The credits' lists of model names (`{{folk}}`, `{{rigged}}`, `{{anthro}}` and the others): `namesOf` in
   `help.js` joins them in English, with "the" in front and "and" before the last, and writes each name from its
   file name. A language can't change the join or the article.
@@ -374,6 +434,17 @@ later step can rework them; nothing here is wrong yet.
   stay English, so a model reads instructions in one language and examples in another.
 - `journal.home.round.stay` takes a number of hours without plural forms ("{{hours}} h" written the same for
   one and many), so a language with separate forms for them gets one.
+- `fight.info.sizeKind`: a creature's size comes before its kind ("Large beast"), and a language that puts the kind
+  first or agrees one with the other gets one order. The size and the kind are also written out in code (`sizeWord`).
+- `fight.info.roleClass` and `classLevel`: a person's role, class and level are joined in a fixed order ("You · Fighter,
+  level 3"), and the class's name is the SRD's.
+- The `fight.log.short*` lines: they wrap pieces picked out of English narration (`shortLine` finds the roll, the result
+  and "goes down" in the English sentence), so what's inside them stays English whatever the language.
+- `fight.info.checkPassed` and `checkFailed`: the skill's name in "Intelligence ({{skill}})" is built from an id in code
+  (`skillName`), and the ability's name is written in the line.
+- `fight.info.unlessMagical`: a damage type from the rules data ("slashing") is slotted into a sentence, so it stays
+  English and can't be inflected.
+- "▶" in `fight.card.nameCurrent`: the symbol that marks whose turn it is is written into the line, in front of the name.
 - The rescue lines in `quests.json` (`quests.rescue.ask`, `tell`, `done`) take `{{kin}}` (a word such as "son" or
   "sister") and `{{place}}` (a phrase such as " at the tavern") as fragments built in English in code, so a
   translation can't reorder, inflect or agree them.

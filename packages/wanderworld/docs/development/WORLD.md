@@ -2,7 +2,18 @@
 
 Status: agreed in outline on 2026-12-19, with the maintainer's answers folded in. A reviewer that
 didn't write it checked it against the code the same day, and its findings are folded in too. Stage 0
-is the only stage started.
+is under way; "Progress" below says how far.
+
+## Progress
+
+As of 2026-12-20, at version 0.7.66 on the dev catalog:
+
+- **Done in Stage 0:** the test page and picture tour; the translation catalog with the Settings
+  window, the menus, New world, the HUD, Help, the Journal and the fight display read from it; the
+  Settings text shortened and corrected; playtest round 1 and its fixes; the quality preset and the
+  Measure button (in the next version).
+- **Left in Stage 0:** worlds move forward; the setting pack contract; the Settings tidy; Help's
+  additions and edit; the rest of the text (see "Narration as data" below).
 
 This plan covers the next stretch of work on the game itself. One part is the world: the land, towns,
 the underground, light, weather, water, effects and maps. The other is gameplay: playtest and fix,
@@ -253,6 +264,15 @@ for now, each for a reason:
   until each has been given an id to match on;
 - names of people, places, creatures and SRD terms, which need their own decision.
 
+**Narration as data.** Moving the fight display showed that most of what combat, crafting, shops
+and the sheet write can't move as it stands. A line such as "You hit the wolf for 4" is narrated
+into the chat, kept in the log the AI is later given, and read back by the fight log, which picks
+the numbers out of the English. An item's "+2 AC" and a spell's rule are saved as descriptions that
+the game parses. So this text gets a step of its own in the play lane: an event is recorded as data
+(who, what, how much), the chat line is written from the record in the player's language, and the
+game reads the record, never its own sentence. Item and spell rules keep a data form beside their
+wording. Until then those lines stay English.
+
 No language other than English ships until someone who reads it has checked it. That's the
 repository's rule, and a missing line falls back to English.
 
@@ -476,7 +496,10 @@ before. Nothing is pushed to the upstream repository and no issue or pull reques
 None block the first stage. These come up later and will be asked when they do:
 
 - Whether lines shown to the player and also sent to the AI should follow the player's language once
-  they can be translated.
+  they can be translated. The recommendation is yes: the AI and the player read the same narration,
+  and only the instructions to the AI stay English. It's needed before "Narration as data" is built.
+- Whether creatures set to "Square up to you" should be fightable. Today they keep out of reach, and
+  the setting says so.
 - Whether names of people and places are translated, left alone, or made per language.
 - Which new building style to pursue once "More to build with" has used up the kit.
 - Right-to-left languages: the game will read the direction, but a mirrored HUD is later work.

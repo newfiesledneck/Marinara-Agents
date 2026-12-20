@@ -1,0 +1,234 @@
+{
+  "help.gettingAbout.body": [
+    "WASD walks and Shift runs; Ctrl on its own turns running on or off. Drag or use the arrow keys to look round; scroll, pinch, or press + and − to zoom. Click or tap the ground to walk there. J opens the Journal.",
+    "On a touch screen, the stick walks: push it all the way, or tap Run, to run. Jump and Sit are along the bottom.",
+    "Space jumps. C sits you on the ground, and C again lies you down; move or press E to get up.",
+    "E, a click or a tap uses whatever the prompt names: a door, a bench, a person, a horse.",
+    "Esc closes the window in front. With none open, it ends a conversation, stands you up or gets you off a horse.",
+    "Settings → Controls → Keys changes a key: press the action, then the new key. The arrow keys, + and −, the number keys, Esc, Enter and Tab can't be changed. This Help names the keys the game starts with.",
+    "To ride a horse or a donkey, walk up to it and use it. Shift gallops and Space jumps; E, Esc or \"Get down\" gets you off. It swims deep water, but you can get down only in the shallows.",
+    "Each settlement has a campsite outside it. Sit on the logs by the fire, or use the tent to lie down or to sleep. Sleeping, you choose how long, and the clock jumps on.",
+    "Notices fade after a few seconds, except one you need to act on, such as a failure."
+  ],
+  "help.barMenu.body": [
+    "The top bar has the Map, Inventory, Journal, Lore, Chat, Illustrate and the Menu. On a narrow screen they fold behind ☰.",
+    "The Menu has who you play and their Look, Settings, This world (the world's id, seed, lorebooks and people), Save world, Load world and the Main menu.",
+    "The game saves as you play and when you leave the tab or lock your phone. Save world saves at once and says if Marinara didn't take it. Load world saves the world you're in first.",
+    "Worlds are kept in Marinara, so your phone and your computer share them. Don't play one world in two browsers at once: the first to save keeps it, and the other loads that save."
+  ],
+  "help.inventory.body": [
+    "Items need the Quartermaster package: a sheet of what your persona wears and carries, for each persona in each world. Settings → Inventory → Items → \"Inventory (Quartermaster)\" turns it on or off.",
+    "\"Tell the AI what you're wearing\" adds it to your looks in conversations, moments, scene plans and pictures. It's written as Quartermaster's own Feed setting says, or as names with descriptions while that is Off.",
+    "\"The AI updates the inventory\" reads what was narrated after each moment and updates the sheet: one AI call. The chat says what changed. \"After replies too\" is about twice the calls.",
+    "\"Scenes share this inventory\" gives a scene the same sheet. For the AI to update it there, turn on the Quartermaster agent in that chat.",
+    "Deleting a world deletes its sheets."
+  ],
+  "help.talking.body": [
+    "Walk up to someone and press E to talk. Pick something to say or type your own. With \"AI conversations\" on, each reply is one AI call.",
+    "In the Chat window, plain text is said to whoever's near; /s shouts, /w whispers, /p speaks to your party, and /a does something instead of saying it. With \"AI moments\" on, the narrator tells what comes of it and people nearby may answer: one AI call a moment.",
+    "A scene is a full roleplay chat in Marinara. Start one with the chat window's Scene button, \"Play it as a scene\", or /scene and how it opens. When it ends, its recap comes back to the world.",
+    "/camp lights a campfire where you stand. Commands, in the chat window, lists the others."
+  ],
+  "help.strangers.body": [
+    "Someone you haven't met is a Stranger until you learn their name: they say it, you take their note, they join you, or you tick it in the \"i\" beside a conversation's title.",
+    "It goes both ways: someone who doesn't know your name won't use it.",
+    "Settings → People → Around you → \"Names over people\" chooses whose names show."
+  ],
+  "help.people.title": "People, relationships and your home",
+  "help.people.body": [
+    "Journal → People lists everyone by faction. \"Edit people\" opens each person's window: looks, voice, temperament, home, work, day, relationships, memory and who knows whose name.",
+    "What someone is to you, and their temperament and manner, decide how they behave. How they act towards you, set in their window, overrides both for you alone. People from a card keep who they are and their looks from it.",
+    "People who spend time together grow closer, about a step an evening and two a day at most; friends who never meet drift apart, though family and partners don't. It runs on rules, with no AI, and only while you play.",
+    "In a person's window, Lock stops a relationship changing by itself; you, lore and the AI assistant still can. Attraction is told to the AI only once you set it.",
+    "Journal → Relationships → Lately is the world's diary of who spent time with whom. Back after a few hours away, a line tells you what you missed.",
+    "Journal → Home shows where you live. Move into an empty house, ask someone to move in or to leave, or have someone round for about three hours. People who know you and don't dislike you say yes.",
+    "To furnish your home, turn on Settings → World → Places → \"Walk into buildings\", go inside and open Journal → Home. \"Put it here\" places a piece and \"Take away\" removes one you added. Up to 40 a home."
+  ],
+  "help.party.title": "Your party and your animals",
+  "help.party.body": [
+    "Ask someone along in a conversation or from Journal → Party. \"How closely they follow\" sets how near they walk. Someone from another region comes wherever you go.",
+    "When you sit or lie down, each takes a free seat or bed near you, or the ground. One may ask to squeeze in beside you: answer Yes or No in the chat. Up to four fit on a seat.",
+    "\"The AI words their asking\" (off at first) has the AI write that request: one short AI call each time, on the \"Conversations and moments use\" connection.",
+    "In a fight, fighters close in, archers keep their distance and casters stay behind you. With \"They move about in a fight\" off they keep their place, but by turns a fighter still closes in.",
+    "Your own dog and horse are at the bottom of your persona's Look card: choose the coat, size, name, and \"With you\" or \"At home\" (by your door, or the tavern's with no home).",
+    "The chat window has Call and Send home for each, and /call, /call dog or /call horse brings one to you. Journal → Party has \"Send home\" and \"Call along\". A huge or massive dog can be ridden."
+  ],
+  "help.look.body": [
+    "Anyone without a 3D model has the built-in body. Open a Look card with Look beside your persona in the Menu, Look beside someone in Settings → People → \"Who lives here…\", or, in a conversation, Look at them → Change how they look.",
+    "If their card has a 3D model, Avatar at the top picks it (VRM, GLB / FBX, MMD) or \"Built-in person\".",
+    "A slider's middle is the model's own shape; Reset puts every slider back. Townsfolk start a little off it, from their name and lore (ww:looks:tall, ww:looks:stocky, ww:looks:red hair, ww:looks:elf), and their Look card can change anything those gave them.",
+    "For a human body, Body has Race: dwarf, halfling, gnome, elf, half-elf, half-orc or tiefling. Body also has an anthro wolf and an anthro dragon. Tusks, horns, a tail and beards can go on anyone.",
+    "Anthro bodies wear clothes and armour, but no hats, helms, footwear or hair styles. Hide a dragon's wings to wear a cloak or coat.",
+    "You're your sheet's race until you choose another, and a Dragonborn has the dragon body. Lore sets townsfolk's: ww:looks:dwarf, ww:looks:wolfkin, ww:looks:wolf-folk, ww:looks:dragonborn.",
+    "Presets saves a look for anyone, in every world. Export and Import move one as a file.",
+    "\"Underwear by default\" (on at first) dresses anyone with none chosen; a choice in the Look card always wins.",
+    "\"AI designs looks from cards\" (off at first) designs each body from its card: one AI call each, once a world. \"…and from their card's picture\" needs a \"Designing looks uses\" connection that can see pictures. Your own choices win, and \"Design it again\" redoes it.",
+    "\"Townsfolk use the base avatar\" off gives townsfolk lighter bodies for slow phones; you keep yours either way."
+  ],
+  "help.makeWorld.title": "Making a world, time and seasons",
+  "help.makeWorld.body": [
+    "New world takes four steps, with Next and Back: you and your people, the land, the AI, and lore and setup.",
+    "The AI can set your characters up from their cards, tie your lore to places, write places and lore of its own, and invent people: an AI call or two each, all shown before the land is built. Without it, use lorebook keywords and the Journal.",
+    "The first map is a sketch, as lore adds places. With the AI, the review shows the real map; \"Reroll the map\" changes only the land.",
+    "People the AI invents are 21 or older unless you change it, and its gender shares come from Settings → People → Genders. Both apply only where lore, cards and your own choices say nothing; Journal → World changes a world's own.",
+    "On the land step and in Regenerate, \"At least\" builds more shops of a trade and \"At most\" gives the extras another trade. Trades you set in Settings → World → Shops are kept.",
+    "Settings → World → Places → \"Regenerate this world…\" rebuilds the land. People, relationships, party, notes and lore stay, and you start at the square. It can't be undone.",
+    "A day is 20 minutes at 1× \"Time speed\". \"Always day\" or \"Always night\" stops the clock, and with it seasons, journeys, restocks, regrowth and new quests.",
+    "Weather other than \"Changing\" stays all the time.",
+    "Seasons run spring, summer, autumn, winter, 7 days each at first (\"A season lasts (days)\"); a world with no season counts as summer. \"Season\" set to anything but \"As this world has it\" holds that season.",
+    "Winter brings snow and no grass or flowers, autumn red and yellow leaves, spring blossom. Snowy highlands are always under snow.",
+    "If Settings → AI says Wanderworld isn't fully loaded, restart Marinara once. Until then, people use set lines instead of the AI."
+  ],
+  "help.settings.body": [
+    "Menu → Settings has a tab for each part of the game. Tap a setting's (i) to read what it does, or turn on Settings → Display → On screen → \"Show explanations\" to see them all.",
+    "Display: graphics, the screen, sound. Controls: moving and keys. World: time, weather, places, factions, regions, shops. People: behaviour, relationships, memory, genders. Quests. Inventory: items, sheet, gathering, fights. Creatures. AI: writing, scenes, pictures, connections. Token use: everything that changes what the AI costs.",
+    "A setting indented under another works only while that one is on.",
+    "Graphics, sound, what's on screen and most of Controls are kept on this device. Everything else, keys included, goes with your worlds in Marinara.",
+    "Running slowly? Settings → Display → Graphics → \"Quality\" sets every row that affects speed: Low, Medium or High. A lower \"Resolution\" and nearer \"Detailed trees out to\" help most. \"No limit\" frame rate still stops at the screen's refresh rate.",
+    "To report a slow game, Settings → Debug → \"Measure\" samples about ten seconds of play and gives a result to copy and send."
+  ],
+  "help.assistant.body": [
+    "Settings → AI assistant answers questions about the world you're in and how the game works. Each message is one AI call.",
+    "Ask for a change (\"make Jake and Sarah a married couple\", \"pin a note about the lost cat\") and it proposes one. Nothing happens until you press Confirm, and you can edit or untick any part first. \"Undo these changes\" takes back only what it changed.",
+    "It can change people, places, lore, factions, the setting, ages, notes and errands in this world. It never touches your cards, personas or lorebooks, your settings, the map or the buildings.",
+    "It's sent only what a message needs and can look up more, up to three times, each one more call. The line under each answer says what was sent.",
+    "For how-to questions it reads the matching parts of Help, up to \"Help it reads (tokens)\" (10,000 at first; all of Help is about 9,000).",
+    "More things to ask has ready-made requests: checking, merging or summing up memories, and \"Draft ww: keywords\", which gives keys for up to twenty lorebook entries for you to copy in. Each says roughly what it costs. Start over forgets the chat."
+  ],
+  "help.aiCost.body": [
+    "The world works without the AI. Settings → AI has a switch for each thing that calls it; with one off, the world uses its own lines. Walking about calls nothing.",
+    "Each AI call uses one of your Marinara connections. A reply, a moment, a day or scene planned, a picture, its rewritten prompt and an assistant message are one call each.",
+    "Each call carries the speaker's card, your persona, the lore where you stand, the recent chat and their memories, so long cards and many memories cost more every time. Settings → Token use gathers what changes this.",
+    "\"A separate call for each speaker\" (off at first) is up to four calls a moment; off, one call keeps each person's knowledge apart.",
+    "\"Narrator for moments\" is sent with every moment, so keep its card short. \"Narrator for scenes\" lets a scene start with nobody else there.",
+    "\"Order prompts for caching\" sends what changes last, which costs less with providers that cache. Turn it off if a model mentions its \"context\".",
+    "Illustrate paints the moment. \"Have the AI rewrite the prompt before painting\" is one more call. With \"Illustrate: this place only\" off, it gets the last eight lines of chat; \"Illustrate: describe it first\" isn't used indoors.",
+    "If pictures are made on this computer, \"Slow down while making a picture\" leaves the graphics card to the painter.",
+    "Settings → Debug lists the newest 50 AI calls, with what was sent, what came back and the tokens, until Marinara restarts. It holds no keys, and a scene's own replies aren't listed. Its cost is an estimate, not your provider's bill."
+  ],
+  "help.sheet.body": [
+    "Inventory opens a window in tabs: Items, Sheet, Craft, Hotkeys and Quartermaster. Only Items and Quartermaster need the Quartermaster package.",
+    "Items has Equip or Take off, Use and Drop, done on Quartermaster's sheet too. Using something does what its description says: a potion described as +10 HP heals 10.",
+    "Sheet has your level, HP, mana, AC and attributes, and ticked lines are told to the AI, in scenes too. Add your own stats, skills, feats and spells; the AI knows a feat or spell only by its description. An unticked line waits under \"Not in use\".",
+    "A new level raises your max HP by 4 plus your Constitution modifier, and your mana by 2, and heals you.",
+    "\"The AI updates your sheet\" (off at first) follows what's narrated, such as HP lost to a bite. With the inventory tracker on it shares that call; on its own it's one more.",
+    "Your purse is an item named for the world's money; rename it in Items.",
+    "/roll rolls a d20, or other dice with /roll 2d6+1. /check strength rolls a d20 plus that line of your sheet; words after it (/check strength to lift the gate) are narrated with the result.",
+    "Item stats go in square brackets in a description: [1d8 slashing damage, +1 to attack], [+2 AC], [+10 HP], [+2 gathering]. The (i) at the top of the Inventory window lists every word.",
+    "With \"Item descriptions set stats\" off, or with no brackets, the name decides (sword, bow, chain mail, shield), and a +1 in a name adds 1. SRD magic items and a Potion of Healing work by name.",
+    "Proficiency is +2, rising to +6 with your level. A shield adds 2 AC. Finesse weapons (dagger, dart, rapier, scimitar, shortsword, whip) use the better of Strength and Dexterity."
+  ],
+  "help.abilities.title": "Spells, classes and abilities",
+  "help.abilities.body": [
+    "Inventory → Sheet → \"Add your own ability\" takes a name, uses and when they come back, dice and a save: Fire Breath, 2 uses per short rest, 2d6 damage, DC 13 Dexterity.",
+    "Use it with its button, Abilities on the fight bar, a number key, or /use and its name (/use Fire Breath). Uses come back with \"Short rest\", a sleep or a new day. Companions can have abilities too, under Your companions.",
+    "Add spells from the SRD list on the Sheet, or write your own. A cantrip is free; other spells cost their level in mana. Each has a chat button that makes it ready, and Z casts it, turning you to the nearest enemy in range.",
+    "A spell attack is a d20 plus your proficiency bonus and casting ability (your class's, else Intelligence) against AC; a save is against 8 plus the same.",
+    "Your own spells can use the game's rule words in their description: Area 6 (cone), Pushed 3 m, Heals the caster for half, Grows with level, Higher: +1d6 a level, Concentration.",
+    "\"Turn-based: spells use slots\" (off at first) uses the SRD's spell slots for your level instead of mana: two first-level slots at level 1, three at 2, and so on. They come back after a sleep.",
+    "The Sheet has your race, class, fighting style, background and skills, all optional. Class features (Sneak Attack, Rage, Second Wind and the rest) are buttons on the Sheet, on number keys and on the turn-based bar.",
+    "A druid has Wild Shape from level 2: a beast's HP, AC and attack, and no casting, until its HP run out or you choose Own shape.",
+    "A card's 5e sheet is read into each world once (\"Use 5e sheets from cards\"); \"Take it from the card\" reads it again.",
+    "\"Shove, Grapple, Help and Hide\" adds those moves, Ready, and an off-hand attack with two light weapons.",
+    "Shield and Counterspell on your sheet cast themselves: Shield when +5 AC would turn a blow, Counterspell when a creature casts level 3 or lower at you. Once every six seconds."
+  ],
+  "help.gathering.body": [
+    "Where you can gather, a prompt and a chat button appear: Fish by water, Chop wood at a tree, Mine at a boulder or cave, Forage in the woods, Harvest on a farm in summer and autumn. At a cave, its way in comes first.",
+    "Each try rolls a d20 plus an attribute: under 8 finds nothing, 18 or more finds two (chopping only with a tool that adds to the roll). A \"+2 gathering\" tool adds 2; the smith's iron tools have it.",
+    "Chopping needs an axe, mining a pickaxe and fishing a rod; anything named for one counts, and \"Gathering needs tools\" turns that off. The fourth stroke fells a tree, which regrows in 7 days; a spot gives again the next day. In winter, foraging finds only branches, flint and fibre.",
+    "Inventory → Craft makes things. Start with a stone axe, a stone pickaxe and a fishing rod, from branches, flint and fibre found by foraging. More recipes come as you level, and \"Make something new\" saves your own.",
+    "At a shop's door, a Shop button appears in the chat window; market stalls trade by day. A shop pays half for what it deals in and a quarter for anything else, and restocks every three days. A shop with closing hours is shut outside them.",
+    "Haggle rolls Charisma once a day per shop: 15 or more takes a tenth off the prices, and the shop pays a tenth more, for the day; 20 or more a fifth; 5 or less puts prices up a tenth.",
+    "While a shop's window is open, Quartermaster's tracker doesn't run, so talk of buying fills your bag only when you pay.",
+    "Settings → World → Shops names shops, sets their trades, makes shops of empty houses and adds trades of your own.",
+    "\"The AI stocks shop shelves\" (off at first) is one AI call when you open a shop that's due a restock, on the \"Trackers use\" connection. If it fails, the game's own stock stands in."
+  ],
+  "help.fighting.body": [
+    "Fights are off at first. Set Settings → Inventory → Combat → \"How fights are played\", then Settings → Creatures → Behaviour → \"When you're near\" to \"Come for you\": hostile creatures attack only then. Towns, inns and cottages are safe at first (\"Where people may confront you\").",
+    "In real time, F attacks, Q blocks, R dodges, X draws your weapon and Z casts the ready spell. On a touch screen, the Combat button swaps the bottom buttons for Attack, Block and Dodge.",
+    "A block makes attacks on you roll twice, the worse counting, for about a second. Nothing lands on you mid-dodge. Your blow lands on whatever is in front of you and in reach.",
+    "A blow is a d20 plus your Strength modifier, proficiency and weapon bonus, against AC; a 20 rolls the damage dice twice. A bow, crossbow or sling shoots when nothing is in reach: 24 metres unless its description says Range.",
+    "In turn-based fights, or with a weapon drawn, tap a creature to aim at it. The number keys 1 to 0 are hotkeys, set in Inventory → Hotkeys.",
+    "Turn-based: the clock stops and everyone acts in initiative order. If a creature's Stealth beats your passive Perception, you and your companions lose the first turn.",
+    "Your turn has a circle to move in (9 metres; 18 on a horse), an action and a bonus action. End it with T or the bar's button. On a desktop the bar has Attack and Cast; \"Leave the fight\" ends it.",
+    "Dash doubles the circle; Dodge makes attacks on you roll twice until your next turn. Leaving a creature's reach gives it one strike a round, unless you Disengage.",
+    "Companions fight in real time by their 5e class (Inventory → Sheet → Your companions). At 0 HP they're back up within a minute. Nobody dies.",
+    "People can be struck only with \"Blows can land on people\" on. They hold it against you for good and, in real time, fight back.",
+    "A real-time fight calls no AI unless \"The AI writes fight talk\" is on: one short call a line. \"Turn-based: AI chooses moves\" is one call a creature's turn. If a call fails, the game's own stands in.",
+    "\"A narrated moment\" rolls one exchange and the AI tells it. \"A scene\" opens a scene chat. Creatures hold off 10 seconds after a world loads, and 4 after you arrive below ground."
+  ],
+  "help.holds.title": "Creatures in a fight, conditions and holds",
+  "help.holds.body": [
+    "With \"Creatures use 5e SRD numbers\" on (the default), creatures have the SRD's HP, AC and attacks; cattle, the alpaca and the shiba keep the game's own.",
+    "\"Kinds of damage matter\", \"Creatures' special attacks\", \"Creatures shoot and cast\" and \"Creatures use tactics and cover\" each switch one part: a skeleton takes double from a blunt blow, a wolf can knock you prone, a bandit shoots a crossbow, archers hide behind trees.",
+    "A badly hurt creature may flee on a failed Wisdom save. Undead, oozes, constructs and the mindless never do.",
+    "Conditions on you show at the top left with their seconds. Most make attacks roll twice; grappled or restrained, you can't move; paralyzed, stunned or asleep, you can't act.",
+    "With \"Death saving throws at 0 HP\", you roll a d20 every few seconds: three successes and you're up with 1 HP, three failures and you're beaten. A tree or boulder in the way is +2 AC against shots and spells.",
+    "Ropers, otyughs, giant frogs, mimics and shambling mounds can hold you; a bar at the top shows what holds you and its escape DC.",
+    "To break free, press \"Break free\" or, in real time, hold a move key for a second. Each try rolls the better of Athletics and Acrobatics. By turns, it takes your action.",
+    "Wanderworld's own rules: \"Vines catch your legs\" for about eight seconds, and \"Giants grab and throw\" for 1d6 for every full 3 metres. Holds need \"Conditions can land on you\"."
+  ],
+  "help.fightDisplay.body": [
+    "In a fight, names, HP bars and conditions show over heads, ten at most (\"Name and HP over heads\").",
+    "Turn-based, cards along the top show the turn order and the last event; in real time, \"Real time: fight list at top\" does. The chat keeps every roll.",
+    "Tap a name or a plate for its card. With \"Only what you've learned\", it shows what you've seen until a recall roll fills it in.",
+    "At 0 HP, \"When your HP runs out\" decides: \"Come to where you fell\" with 1 HP, \"Wake at home\" with half (in the square with no home), or \"Stay down until Respawn\". Nobody dies for good.",
+    "\"What a defeat costs\" is Nothing at first; it can take a quarter of your money, rounded up. \"Undefeatable\" keeps HP, mana and every resource full. Stuck anywhere? Settings → Debug → \"Respawn\" puts you at your door.",
+    "With \"Stay down until Respawn\" and \"Those who beat you stay over you\", in real-time or turn-based fights, they stay by you, and a card offers Plead, Wait or Struggle.",
+    "A beaten creature lies a few minutes: Harvest an animal or Search an outlaw, or Carry it. It comes back after 2 days."
+  ],
+  "help.factions.body": [
+    "Lore makes factions: ww:faction:Thieves Guild is a faction's lore, ww:member of:Thieves Guild puts someone in it, and ww:enemy of:The Crown makes two factions enemies.",
+    "Journal → Factions shows how each sees you, Hated to Honoured. Errands, beating monsters on its land and trading raise it; striking its guards lowers it. What you do moves it at most 10 a day.",
+    "Settings → World → Factions switches each effect: its shops charge a fifth more or less, and pay you the other way; while you're Hostile, its people won't talk and its guards attack. With \"Hostile: their guards attack\" off, guards fight back only when struck.",
+    "A new region can be made for a purpose, such as a faction's town or a stronghold. ww:region:east makes the region east of home a faction's land; ww:region:far north, ww:region:north-east:stronghold and ww:region:west:ruin work on any entry. With \"New regions can have a purpose\" off, new regions are countryside and hamlets."
+  ],
+  "help.travel.title": "Out in the country: creatures and regions",
+  "help.travel.body": [
+    "Animals live at farms, inns and the market. Out in the country, deer and foxes run from you, and wolves are hostile.",
+    "Wild animals and monsters keep away from houses. Settings → Creatures has a slider for each sort and a switch for each kind; Journal → World → Creatures sets one world's own.",
+    "Hostile ones act as \"When you're near\" says. At first they \"Square up to you\": they keep you back but can't be fought.",
+    "Bandits, witches and wizards roam with the monsters. They're nobody's character and use no AI. Lore can place them (ww:monster:bandit:pack3).",
+    "Every 10 minutes of play, monsters out of sight are swapped for others, so in time you meet every kind. Now and then one is big or huge, with more HP and XP; changing that setting counts the monsters again.",
+    "Walk off the edge of the map to reach the next region, with its own land, weather, monsters and people. A quest can ask for a land; home keeps its own.",
+    "Journal → Map lists the regions you know. Walk there takes hours, with your party and animals, and may meet trouble. A coach from an inn takes half the time and meets half the trouble, for a fare (Quartermaster needed), and stops at the inn there.",
+    "\"AI describes regions you enter\" is one AI call each time."
+  ],
+  "help.chatPlaces.body": [
+    "The chat window keeps the last 500 lines; the AI gets only the last few.",
+    "\"Clear chat\" empties it (tap twice). Cleared lines are no longer sent to the AI or Illustrate; memories stay.",
+    "Arriving somewhere gives a line about it, at most once per \"Time between place descriptions\".",
+    "The Lore button shows the lore active here, with places you're beside, from about 4 metres off a road to 20 off a mountain (\"Places you're beside count too\")."
+  ],
+  "help.memory.body": [
+    "Each person remembers only what they saw, heard or were told. Keeping memories is free; sending them to the AI costs tokens.",
+    "Everyday things fade (the newest 14 are kept at first); what mattered lasts. Settings → People → Memory sets how many of each are kept.",
+    "How many are sent is shared between whoever the AI speaks for: 20 between three is 7 each. Each memory adds 30 to 60 tokens a reply, so give the few who matter their own number in Journal → Edit people.",
+    "With \"Personal limits use up the total\" on, a personal number comes out of the total: 20 for three, one with their own 10, gives 5, 5 and 10.",
+    "In someone's window, reword or delete a memory, or tick it to pin it so nothing pushes it out.",
+    "\"People tell each other about you\" (off at first) spreads what they saw of you as hearsay; whispers stay put."
+  ],
+  "help.caves.body": [
+    "Most caves lead down. Stand in the mouth and use \"Go in\"; your party comes, your dog and horse wait outside.",
+    "\"Go further down\" goes deeper, four levels at most; \"Go back up\" climbs and \"Leave\" goes out.",
+    "Creatures down there suit your level and get tougher deeper down.",
+    "Close or load the game while below and you come back at the mouth.",
+    "Settings → World → Places → Caves and dungeons sets how many caves lead down."
+  ],
+  "help.dungeons.body": [
+    "A ruin leads down to a dungeon: a crypt, a ruin or a sealed vault. A stronghold's gate leads into a bandit or faction keep, with a gaol where captives are held.",
+    "The same way down always leads to the same rooms."
+  ],
+  "help.quests.body": [
+    "Quests come from the noticeboard, from people you ask \"Any work going?\", and from lore keyed ww:quest:<title>. The card has Accept and Decline.",
+    "A quest is a few stages, each done when it happens in the world. Journal → Quests lists them; Track puts one on the line at the top, and Give up drops it.",
+    "Things can go wrong: someone is gone, or time runs out (\"Time limits\"). A quest then takes another turn or ends, and the Journal says why. \"The AI mends quests gone wrong\" is one AI call each time.",
+    "To rescue a captive, walk up and Free them, then tell the person who asked.",
+    "\"The AI writes quests\" (Settings → Quests, off at first) is one AI call a quest, made only when one is wanted; if it fails or is slow, you get the game's own.",
+    "Asking the same person again the same day gets the same answer.",
+    "If a quest is stuck, Settings → Debug has \"Finish this stage\"."
+  ],
+  "help.keywordPrompt.body": [
+    "Copy this and give it, with your lorebook, to Professor Mari or any assistant. It explains the keywords and asks for each entry's keys to be added or corrected."
+  ]
+}

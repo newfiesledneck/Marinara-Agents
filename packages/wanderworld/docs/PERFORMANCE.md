@@ -125,3 +125,48 @@ Max, everything else on, unless the row says otherwise. Full is 1838 pixels high
   adds "Smooth edges" for that. Its cost on the processor has not been measured.
 
 The densities were renamed in 0.5.86: 0.5× above is Normal now, 1× is 2×, 10× is 20×, and Sparse is 0.25×.
+
+## Baseline at 0.7.66, 2026-12-20
+
+Counts per view from the picture tour, taken before the Display quality presets and the Measure button
+were added. Defaults throughout, which is what the Medium preset sets, so the numbers are for Medium. The
+world is `tour-seed-1` (a town with a grid layout, walls, a river and two mountains), and the tour sets
+every animal count to 0, so a world with animals draws somewhat more. The canvas was 1280 by 720.
+
+| View                  | Draw calls | Triangles |
+| --------------------- | ---------- | --------- |
+| Town square, noon     | 292        | 1,908,898 |
+| Street, dusk          | 239        | 1,870,001 |
+| Town from outside     | 348        | 1,639,902 |
+| Open country, noon    | 191        | 1,546,591 |
+| River                 | 190        | 1,549,016 |
+| Mountain side         | 182        | 1,333,076 |
+| Town square, night    | 290        | 1,879,287 |
+| Rain                  | 291        | 1,879,287 |
+| Snow                  | 271        | 1,875,970 |
+| Spell in the air      | 315        | 1,883,487 |
+| Journal map           | 290        | 1,879,287 |
+| Cave mouth            | 104        | 600,514   |
+| Inside a cave         | 28         | 116,576   |
+
+- Above ground the game drew 182 to 348 calls and 1.3 to 1.9 M triangles. The target is under 150 calls
+  and 200 k triangles (CONCEPT.md, Performance budget), so both are over it by a wide margin on desktop.
+  Only the cave views are near it.
+- Rain and snow add no draw calls to speak of (291 and 271 against 290 at the same spot). The Journal map
+  count is the 3D scene behind the map window, the same as the town at night.
+
+Machine: Windows 11, AMD Ryzen 7 9700X, 94 GB of memory. Browser: Playwright's headless Chromium (the
+`chromium-headless-shell` build the tour uses, revision 1248). Headless Chromium draws WebGL in software
+(SwiftShader), so its frame rate says nothing about a real device. Only the draw call and triangle counts
+here mean anything, because they come from the scene and not from the machine.
+
+To take the same measurement again:
+
+- Run the picture tour, `node packages/wanderworld/dev/tour.mjs --out <folder>`, and read `counts` in
+  `<folder>/tour.json` (docs/development/TESTING.md).
+- Or open the test page and read the counter at the bottom left (frames, draw calls, triangles and canvas
+  size). Use **Free camera** and **Jump to** in the test bar to stand in the same place.
+- On a real device, Settings → Debug → **Measure** samples about ten seconds of play and gives a short
+  text to copy: frames a second (average and slowest 1%), average draw calls and triangles, canvas size,
+  the graphics card's name, the quality preset and each setting in it. That is the way to get phone
+  numbers. The test page's counter and Measure give a frame rate only on a real graphics card.

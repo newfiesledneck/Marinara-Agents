@@ -1,5 +1,14 @@
 # Wanderworld release notes
 
+## 0.8.0 — 2026-12-20
+
+- Your build, what you've learned of creatures and spell slots set by hand are kept when a world reloads. They were being lost. A worn "+N Max" bonus may have been added more than once before this, so check Max HP once in each world.
+- New: Quality (Low, Medium, High) at the top of Settings → Display → Graphics, and Measure in Settings → Debug, which samples ten seconds of play and gives a result to copy.
+- You can sleep in your own bed. A market stall opens its shop from its prompt. Settings rows fade when what they need is off, and Token use lists every setting that spends tokens.
+- Help is a third of its length and corrected.
+- Fixed: the game loads on iPhones and iPads with Safari older than 16.4. A new world no longer starts inside a market awning. A fight no longer follows you to another region.
+- Worlds now record what they need to survive later changes to the land. Open each world, and walk into each of its regions, once in this version.
+
 ## 0.7.66 — 2026-12-20
 
 - Settings read shorter: the text is less than half as long, each setting says what it does in a sentence, and some have clearer names (Help uses the new names). Explanations that were wrong are corrected: what a defeat can cost, what stops while it's always day or night, and how many AI calls the debug list keeps.

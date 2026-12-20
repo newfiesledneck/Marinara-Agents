@@ -1,45 +1,52 @@
 # Wanderworld
 
 A walkable, low-poly 3D world on its own Home tab in Marinara Engine: a world built from your characters,
-persona and lorebooks that you explore, talk in, and start scenes from. It is an alpha, offered to Engine
+persona and lorebooks that you explore, talk in, and start scenes from. It is an alpha, offered to Marinara Engine
 `staging` testers only, and still changing quickly. The plan and milestones are in
 [docs/CONCEPT.md](docs/CONCEPT.md).
 
 ## Using it
 
-1. **Install** Wanderworld from **Agents → Download Agents** on an Engine `staging` build (2.4.6 or newer),
-   and **restart Marinara Engine** when asked. The restart starts its server part; without it the world
+1. **Install** Wanderworld from **Agents → Download Agents** on a Marinara Engine `staging` build (2.4.6 or newer),
+   and restart Marinara when asked. The restart starts its server part; without it the world
    still works, with set lines instead of AI.
 2. Open **Home → Wanderworld**, choose **New world**, pick your persona and the characters who live there,
    and play. Under "Setting the world up" the AI can do the rest (who lives where, who knows whom). To
    walk in your persona's own model, set one up for that persona in 3D Avatars first; anyone without a
    model gets a dressed townsperson.
-3. For AI, open **Menu → Settings → AI** in Wanderworld and choose the connections: one for conversations, one
-   for scenes, and an image connection for pictures. Each can stay on the Engine's default.
-4. From another device, enter the Engine's Admin Secret in **Settings → Advanced → Admin Access** on that
-   device, as for other packages with their own routes.
+3. For AI, open **Menu → Settings → AI → Connections** and choose the connections: one for conversations and
+   moments, one for scenes, one for trackers (the inventory, your sheet and shop shelves), one for pictures
+   and one for designing looks. Conversations and pictures can stay on Marinara's default; scenes, trackers
+   and looks can follow the conversations' choice.
+4. From another device, enter Marinara's Admin Secret in Marinara's **Settings → Advanced → Admin Access** on
+   that device, as for other packages with their own routes.
+
+The game's own text follows Marinara's language setting. English is the only language written so far, so
+another language shows English. The game loads on Safari before 16.4 as well.
 
 What it asks for on install, and why: `routes` and `storage` (its own `/api/wanderworld` routes, your
-saved worlds, scene contexts and recaps, and the picture gallery), `scenes` (starting Engine scenes from the world and getting
-their recaps back), `ui` (its tab on Home) and `network` (calls to your own Engine on this machine for the connection list, image
-generation and scene creation; nothing else leaves the machine except through your Engine connections).
+saved worlds, scene contexts and recaps, and the picture gallery), `scenes` (starting Marinara scenes from the world and getting
+their recaps back), `ui` (its tab on Home) and `network` (calls to your own Marinara on this machine for the connection list, image
+generation and scene creation; nothing else leaves the machine except through your Marinara connections).
 
-Worlds are saved by the Engine, one save per world, in the package's own storage there: they're the same
-from any browser or device that opens your Engine, and a world can be as big as it grows. The game's and
-the AI's settings (the living world, animals, memories, connections, narrators, what calls the AI) are
-kept by the Engine too; graphics, controls, sound and what's shown on screen stay each device's own. If
-the server part isn't running, the menu says so: restart the Engine. Delete a world from **Load world**
+Worlds are saved by Marinara, one save per world, in the package's own storage there: they're the same
+from any browser or device that opens your Marinara, and a world can be as big as it grows. The game's and
+the AI's settings (the living world, animals, memories, connections, narrators, what calls the AI, keys
+included) are kept by Marinara too; graphics, sound, what's shown on screen and most of Controls stay each
+device's own. If
+the server part isn't running, the menu says so: restart Marinara. Delete a world from **Load world**
 on the main menu.
 
-While you play, **Menu → Save world** saves at once and sends it to the Engine at once (the game also
-saves by itself, and what changed reaches the Engine within about 15 seconds), and **Menu → Load world**
-opens another of your worlds; the one you're in is saved first. A browser left open reads the Engine's
+While you play, **Menu → Save world** saves at once, sends it to Marinara at once and says if Marinara
+didn't take it (the game also saves by itself, as you play and when you leave the tab, and what changed
+reaches Marinara within about 15 seconds), and **Menu → Load world**
+opens another of your worlds; the one you're in is saved first. A browser left open reads Marinara's
 saves again when you come back to it, and a world that was played somewhere else since is loaded from
 there, so a phone and a computer stay in step. Each browser writes only the worlds it plays, so a world
 made on one never drops out of another's list. If one world is played in two browsers at the same moment,
 the browser that saved it first keeps it and the other one loads that save, so don't do that.
 
-## What it does now (0.7.66)
+## What it does now (0.8.0)
 
 ### The world
 
@@ -78,12 +85,12 @@ the browser that saved it first keeps it and the other one loads that save, so d
 
 - **Play as** one of your personas, in its 3D Avatars model (VRM, GLB, FBX or MMD) or the built-in body.
 - **Up to thirty characters live in each world,** in their own 3D models or the built-in body (or
-  Quaternius's dressed townsfolk, with Settings → People → Townsfolk use the base avatar off), each looking
+  Quaternius's dressed townsfolk, with **Settings → People → Around you → Townsfolk use the base avatar** off), each looking
   as their name and lore have them; a body picker sets Auto, Male or Female, per world.
 - **The built-in body** (`src/avatar.js`, docs/AVATAR.md): Wanderworld's own person, male or female, made
   in Blender from MakeHuman's CC0 base mesh and shapes, with 14 hair styles and 78 pieces of clothing. The
-  Look card shapes it (Look beside your persona; for anyone else, Look in Who lives here, or talk to
-  them and open Look at them → Change how they look), a section at a time, each folding away, with a
+  Look card shapes it (**Look** beside your persona in the Menu; for anyone else **Look** in **Settings →
+  People → Around you → Who lives here…**, or in a conversation **Look at them → Change how they look**), a section at a time, each folding away, with a
   small turning picture of them at the top:
   - **Presets:** start from one of your own or a ready-made one (a few for each body), save the look
     under a name, delete one, or export it as a small JSON file and import one back. Your presets are
@@ -91,12 +98,12 @@ the browser that saved it first keeps it and the other one loads that save, so d
   - **Body:** gender (how they're spoken of), the body (as their gender unless chosen): human, anthro
     wolf or anthro dragon, male or female; and for a human the age: young adult, middle-aged (about 50)
     or old (about 72), which shapes the face and build a little and picks the skin picture of that age.
-  - **Designed from their cards** (Settings → People → AI designs looks from cards, off to begin
-    with; New world asks too): the AI designs each character's and the persona's built-in body from
+  - **Designed from their cards** (**Settings → People → Around you → AI designs looks from cards**, off at
+    first; New world asks too): the AI designs each character's and the persona's built-in body from
     their card (body, race, build, face, skin, hair, eyes, clothes), chosen from the game's own options
-    and checked against them, one call each, once a world. With …and from their card's picture, the
-    card's picture goes along to a connection that can see pictures (Settings → AI → Designing looks
-    uses); one that can't is asked again with the words alone. The Look card keeps your own choices
+    and checked against them, one call each, once a world. With **…and from their card's picture** on, the
+    card's picture goes along to a connection that can see pictures (**Settings → AI → Connections →
+    Designing looks uses**); one that can't is asked again with the words alone. The Look card keeps your own choices
     over the design and can design it again. A card's own 3D model always wins.
   - **Races** (a human body's): dwarf, halfling, gnome, elf, half-elf, half-orc or tiefling. Each is its
     own shape, not a human made smaller: a dwarf is broad, short-legged and big-handed, a halfling small
@@ -114,9 +121,9 @@ the browser that saved it first keeps it and the other one loads that save, so d
     wolf's fur, lighter fur, nose, eyes and claws, in natural coats; a dragon's scales, underside, horns
     and eyes, the scales in the colours of the ten draconic ancestries; or a colour of your own. They
     wear the same clothes and armour, bound to their own skeleton, so trousers bend with the legs. Hats,
-    hoods, helms, circlets and footwear are made for a human head and foot and aren't offered yet, a
-    cloak's hood stays down, and they have no hair styles yet. A tail (and a dragon's wings, unless
-    hidden) comes out through whatever covers it. Ready-made presets: a grey, white and black wolf; a
+    hoods, helms, circlets and footwear are made for a human head and foot and aren't offered, a
+    cloak's hood stays down, and they have no hair styles. A tail comes out through whatever covers it, and
+    a dragon's wings through a cloak or coat: hide them to wear one. Ready-made presets: a grey, white and black wolf; a
     red, gold, blue and silver dragon. Townsfolk are human unless their Look card or lore
     (`ww:looks:wolfkin`, `ww:looks:wolf-folk`, `ww:looks:dragonborn`) says otherwise; you have the
     dragon body if your build's race is Dragonborn and you haven't chosen a body.
@@ -152,8 +159,7 @@ the browser that saved it first keeps it and the other one loads that save, so d
   - For townsfolk, anything left unset comes from their name, within an everyday range, and from their lore's
     `ww:looks:` keywords (tall, stocky, red hair, elf, old, middle-aged…): most townsfolk are young
     adults, some middle-aged and a few old, each with a skin picture of their age and brows and lashes
-    of their own. A look saved before keeps its height, hair and colour, and its skin colour as a colour
-    of its own.
+    of their own.
 - **Choose clothes for the older townsfolk** (Look card → Older kit's clothes, for Quaternius's people): an outfit (townsfolk, or the ranger), or each piece of one from either (top,
   sleeves, legs, boots) or None for any of them (the body shows there, in dark underclothes: bare arms,
   a bare chest, bare feet), the ranger's hood and pauldrons on or off (on anyone), each outfit's cloth, a
@@ -169,7 +175,7 @@ the browser that saved it first keeps it and the other one loads that save, so d
 - **Talking:** walk up and press E. They greet you by how they feel about you; pick from a few things to
   say, or type your own. With AI on they answer in character; without it, from set lines. Someone travelling
   with you knows it, and doesn't greet you as if you'd just met.
-- **Relationships** (Journal → Relationships): how each person sees the others and you (friend, family,
+- **Relationships** (**Journal → People → Relationships**): how each person sees the others and you (friend, family,
   partner, rival, enemy and more, each with levels), and each one's temperament (passive to aggressive)
   and manner (shy to outgoing). Friends come over to say hello, someone who dislikes you keeps away, a
   sworn enemy comes to have words. Settings decide how often people come up to you, how many at once, and
@@ -190,19 +196,19 @@ the browser that saved it first keeps it and the other one loads that save, so d
   work, day, how they see you and how they stand toward others; people made from entries with no card;
   and your own entry (`ww:you`), whose lore is always active and can give you a home (you start at
   your front door). The full list is under [Lorebook keywords](#lorebook-keywords).
-- **Regenerate this world** (Settings → World → Places) rebuilds it from its setup with this version's
-  land and the lorebooks' current needs, keeping its people, relationships, lore, groups and homes. It
+- **Regenerate this world** (**Settings → World → Places → Regenerate this world…**) rebuilds the land from
+  the world's setup and the lorebooks' current needs, keeping its people, relationships, lore, groups and homes. It
   asks what New world asks about the land (hills, mountains, river, settlement, layout, walls, market,
   streets, world size, more settlements, farms, landmarks, places out in the country), each starting as
   it is, so a world can be made bigger or given more places; a map shows the result before you agree.
   Optionally a new town layout too. Every name and link moves to the same kind of place.
-- **How many vendors:** New world and Regenerate take an "at least" and an "at most" for each trade.
+- **How many shops:** New world and Regenerate take an "at least" and an "at most" for each trade.
   Shops are built to reach the least; any over the most sell something else, or shut.
 
 ### AI (the server part)
 
-Wanderworld has a server part (`server.mjs`): code the Engine loads into its own server when it starts. It
-isn't a second server. Because the Engine only loads it at startup, the Engine needs a restart after
+Wanderworld has a server part (`server.mjs`): code Marinara loads into its own server when it starts. It
+isn't a second server. Because Marinara only loads it at startup, Marinara needs a restart after
 installing or updating Wanderworld; until then the game says it "isn't fully loaded".
 With it running:
 
@@ -212,30 +218,34 @@ With it running:
 - **Moments, in the "Around you" chat window:** say something out loud and whoever hears may answer,
   with a line of narration. Plain text is said to everyone nearby, `/s` shouts (heard across a square),
   `/w` whispers (only someone right beside you), `/p` talks to your party, and `/a` does something
-  instead (open a chest, cast a spell). Reading the noticeboard, sitting down by people and choosing
-  things on a card are moments too. The commands are listed under the box; the window moves and resizes.
-  Pressing E on someone is still a direct conversation.
+  instead (open a chest, cast a spell), and `/use <ability>` uses one of your own abilities by name (see
+  Abilities of your own). Reading the noticeboard, sitting down by people and choosing things on a card are
+  moments too. The commands are listed under the box; the window moves and resizes. Pressing E on someone is
+  a direct conversation.
 - **Schedules:** everyone follows a day (home, work, meals, visits, a seat somewhere), a usual one from
-  their home and work until you change it in Journal → People → Schedules, or the AI plans one. What
+  their home and work until you change it in **Journal → People → Edit people** (a person's **Day** tab), or the AI plans one. What
   people agree to in moments ("meet me at noon by the fountain") goes into their day.
-- **Inventory (with Quartermaster):** when the Quartermaster package (0.1.35 or later) is installed, an
-  Inventory button on the top bar opens its character sheet for the persona you play, one sheet for each
-  persona in each world, titled with the persona's name and in Wanderworld's parchment colours. What the
-  sheet says is worn is told to the AI with what's happening now (conversations, moments, scene plans and
-  scene notes, Illustrate), with no macro to place. After a moment (or, if you choose, after each reply
-  in a conversation too) one more model call runs Quartermaster's tracker on what was told, the sheet
-  takes the changes by Quartermaster's own rules, and the chat says what changed ("added and put on Hat,
-  took off Scarf"); nothing is said when no item changed. A scene started from the world is linked to the
-  same sheet (Quartermaster 0.1.37 or later), so its chat shows and changes the one inventory. Deleting
-  a world deletes its sheets. Settings → Inventory has a switch for each: the button, the worn
-  text, when the tracker runs (off, after moments, after replies too), scenes sharing the
-  sheet, and the parchment colours. Without Quartermaster nothing changes.
+- **Inventory (with Quartermaster):** the **Inventory** button on the top bar shows whenever the character
+  sheet is on, and opens a window in tabs: **Items**, **Sheet**, **Craft**, **Hotkeys** and **Quartermaster**.
+  The Sheet and Hotkeys tabs work without the Quartermaster package. Items, crafting, shops and gathering
+  need it installed, with **Settings → Inventory → Items → Inventory (Quartermaster)** on: it keeps one
+  sheet of what is worn and carried for each persona in each world, titled with the persona's name and in
+  Wanderworld's parchment colours. What the sheet says is worn is told to the AI with what's happening
+  (conversations, moments, scene plans and scene notes, Illustrate), with no macro to place. After a moment
+  (or, if you choose, after each reply in a conversation too) one more model call, on the **Trackers use**
+  connection, runs Quartermaster's tracker on what was told, the sheet takes the changes by Quartermaster's
+  own rules, and the chat says what changed ("added and put on Hat, took off Scarf"); nothing is said when no
+  item changed. A scene started from the world can share the same sheet, so its chat shows and changes the
+  one inventory; for the AI to update it there, turn on the Quartermaster agent in that chat. Deleting a
+  world deletes its sheets. **Settings → Inventory → Items** has a switch for each: the inventory itself,
+  the worn text, stats for new items, when the tracker runs (**The AI updates the inventory**: Off, After
+  moments, After replies too), scenes sharing the sheet, the parchment colours and keeping the window open.
 - **Illustrate:** a window that paints the current moment (where, when, the weather, who's with you and
   what they're doing, their looks from their cards) from a prompt template you can edit, with the world's
   gallery. It moves, resizes and stays open while you play. The picture fills the window; the gallery, the
   template (with every placeholder explained), the size and the rest are a scroll down, folded. Pick the
-  picture's size (a few usual ones, or your own width and height). "Improve the prompt with AI" has a model
-  rewrite the filled-in template first, on a connection of its own if you like (apart from the one
+  picture's size (a few usual ones, or your own width and height). **Improve the prompt with AI** has a model
+  rewrite the filled-in template first (the tick is **Have the AI rewrite the prompt before painting**), on a connection of its own if you like (apart from the one
   conversations use), to an instruction you can edit (sentences or tags), and can show you the result to
   change or approve before it's painted. The usual instruction asks for one full paragraph of prose (about 200
   to 300 words): each character's name once and then their looks and what they wear, what they're doing,
@@ -248,7 +258,7 @@ With it running:
   template that leaves it out has it added at the end), and what that style keeps out is sent with the
   prompt. `{place_kind}` says what sort of place it is (a market square, the bank of
   a pond, the mouth of a cave) and whether you're indoors. Appearances are used whole, however long.
-- **The AI assistant** (Menu → Settings → AI assistant): a chat about the world you're in, which can also
+- **The AI assistant** (**Menu → Settings → AI assistant**): a chat about the world you're in, which can also
   change it. Ask about its people, places and lore, or why a lore entry is or isn't active where you stand.
   Ask for a change ("make Jake and Sarah a married couple who live together", "rewrite Jason's lore to make
   him a sorcerer who prays at the shrine", "add a blacksmith's apprentice who lives with Oswin") and it
@@ -258,17 +268,19 @@ With it running:
   untick any change to leave it out. **Undo these changes** takes back that set, and only that: what you
   changed yourself since stays, and an older set can still be undone after a newer one.
   Not sure what to ask? Buttons under the chat are ready-made requests: **Fill in the gaps**, **Check for
-  problems**, **What's happened lately?**, and a list of more that says what each does (noticeboard notes,
+  problems**, **What's happened lately?**, and **More things to ask**, a list that says what each does (noticeboard notes,
   lore for a place or a faction, people for the region you're in, a scene to play, a scene's recap turned
   into changes, why lore isn't active, clearing the board). **Draft ww: keywords** lets you pick a lorebook
-  and its entries and gives you their keys as text to copy; only those entries are sent.
-  Only the parts of the world a message needs go to the model, and each answer says which went. The chat is
-  kept with the world.
+  and up to twenty of its entries and gives you their keys as text to copy; only those entries are sent.
+  **Start over** forgets the chat.
+  Only the parts of the world a message needs go to the model, and each answer says which went. For how-to
+  questions it also reads the matching parts of Help, up to **Help it reads (tokens)** (10,000 at first,
+  about all of Help). The chat is kept with the world.
   It can set relationships, homes and work, days, body, voice, temperament, how someone acts toward you and
   who knows whose name; add people and remove ones the world invented; write this world's own lore about a
   person, a place or the whole world, keeping the detail that's there; rename places and set closing hours;
   make groups of places and factions and write a faction's lore; change the setting, picture look and
-  ages; pin notes, take them down, give you an errand or drop it; and start a scene it suggested. It changes only that world: never your cards, personas or lorebooks in the Engine, the
+  ages; pin notes, take them down, give you an errand or drop it; and start a scene it suggested. It changes only that world: never your cards, personas or lorebooks in Marinara, the
   settings, the map or the buildings. An answer whose changes can't be read changes nothing and says so.
 - **Told where you really are:** the AI is given how you stand to a place, not only its name: on the bank
   beside the pond (not in the water), wading or swimming when you are, inside or outside a building, at
@@ -283,40 +295,44 @@ With it running:
   near; then the time, what you have on, what each is doing and what was just said. In a conversation
   the changing part (the time, who's near, memories, what you have on) goes on the newest message, after
   what was said, and the lines sent back start from the same place for several turns. The AI assistant's
-  chat is ordered the same way, with the world as it is now on your newest message. Settings → AI →
-  Order prompts for caching turns that off. Whether anything is cached is up to the provider and the
-  Engine's connection.
+  chat is ordered the same way, with the world as it is now on your newest message. **Settings → AI →
+  Writing → Order prompts for caching** turns that off. Whether anything is cached is up to the provider and the
+  Marinara's connection.
 - **Scenes:** "Play it as a scene" on a door's or a thing's card opens the moment as a roleplay scene in
-  the Engine with everyone there (one of your characters at least), your persona and the world's lorebooks.
-  Wanderworld plans it itself (point of view, tense and prompt preset from Menu → Settings → AI, and the world's
-  scene instructions from Journal → World), so the Engine's scene dialog doesn't come up. When it ends,
+  Marinara with everyone there (one of your characters at least), your persona and the world's lorebooks.
+  Wanderworld plans it itself (point of view, tense and prompt preset from **Menu → Settings → AI → Scenes**, and the
+  world's scene instructions from **Journal → World**), so Marinara's scene dialog doesn't come up. When it ends,
   its recap comes back to Journal → Here.
 - **Pictures:** Journal → Here → "Picture this place" paints where you are through your image connection.
-- **Menu → Settings → AI:** AI conversations on or off, which connection writes conversations, which plays scenes,
-  which paints pictures (each can be the Engine's default), how people talk, reply length, creativity, the
-  scene point of view, tense and prompt preset, and the picture style (the Engine's built-in style
-  profiles, or your default one), and Order prompts for caching.
+- **Menu → Settings → AI** has four tabs. **Writing**: **AI conversations** and **AI moments**, with a switch
+  for each thing that can start a moment, a separate call for each speaker, the narrator for moments, how
+  people talk, reply length, **Order prompts for caching** and creativity. **Scenes**: the narrator for
+  scenes, the point of view, the tense and the prompt preset. **Pictures**: the picture style (Marinara's
+  built-in style profiles, or your default one) and the two Illustrate switches. **Connections**: which of
+  your connections writes conversations and moments, plays scenes, runs the trackers, paints pictures and
+  designs looks (each can be Marinara's default, or follow the conversations'), and whether Wanderworld's
+  server part is loaded.
 
-Every AI call uses a connection of yours, so it costs what that connection costs. Menu → Settings → AI
-has a switch for each thing that can make one (arriving somewhere, using things, the noticeboard,
-sitting down, joining someone); arrivals are off to start with. A conversation reply, a
-moment, a day's schedule, a scene plan, a picture, a picture's prompt rewritten and a message to the AI
-assistant are one call each, and setting a world up is one
-call for the cast, one for every 40 lorebook entries, and one each for written lore and new people; nothing calls a model while you
-only walk about.
+Every AI call uses a connection of yours, so it costs what that connection costs. **Menu → Settings → AI →
+Writing** has a switch for each thing that can make one (arriving somewhere, using things, the noticeboard,
+sitting down, joining someone); arrivals are off at first. A conversation reply, a moment, a day's schedule,
+a scene plan, a picture, a picture's prompt rewritten and a message to the AI assistant are one call each,
+and setting a world up is one call for the cast, one for every 40 lorebook entries, and one each for written
+lore and new people; nothing calls a model while you only walk about. **Menu → Settings → Token use** lists
+every setting that changes what the AI costs.
 
 ### Playing
 
 - **Main menu and saves,** with painted art and a loading screen: Continue, New world (name, seed, your
-  persona, the characters who live there from your Engine folders, the land, the settlement, walls, any
+  persona, the characters who live there from your Marinara folders, the land, the settlement, walls, any
   more hamlets, farms and landmarks, the world's size from Small to Massive, the setting and lorebooks,
-  with a map of the world it makes and Reroll), Load world (thumbnails, Rename, Delete) and Settings. Each
-  world keeps everything in its own save, kept by the Engine: where you were, the time, the
+  with a map of the world it makes and Reroll), Load world (thumbnails, Rename, Delete), Settings, Help, and Credits and Thanks. Each
+  world keeps everything in its own save, kept by Marinara: where you were, the time, the
   cast, bodies, relationships, lore, groups, homes, schedules, notes, scenes and the last of the chat.
 - **The Menu while you play:** who you play (and their Look), Settings, **This world** (its name, its id,
   its Quartermaster sheet, the map seed, the land, the region you're in, who lives there, who's travelling
   with you, your animals, its lorebooks and setting, with Copy buttons for the ids), **Save world**,
-  **Load world** (your worlds as the Engine has them now), full screen and the main menu.
+  **Load world** (your worlds as Marinara has them), full screen and the main menu.
 - **A world set up for you:** in New world, "let the AI set them up" reads your characters' cards and
   persona, and any lorebooks you choose, and makes the world ready to play: who's a man or a woman, how
   people know each other and you, where everyone lives and works, which lore belongs to which place,
@@ -330,33 +346,35 @@ only walk about.
   in that world and active where you stand; "new people" has it invent up to 12 people around those
   places and your cast, each with a description, personality, looks, home, work and relationships. Family
   and close ones your persona's and characters' cards speak of (a father, a brother, an old friend) are made
-  first. "Ages of the people the AI makes" sets their usual ages (21 and up unless you change it, any age
+  first. **Ages of the people the AI makes** sets their usual ages (21 and up unless you change it, any age
   from 1; your lore, setting and cards always win), in New world or later in Journal → World. The first map
   on New world is an idea; the review shows the map the world gets, and "Reroll the map" there changes only
   the land. They
-  aren't Engine characters: they live, talk and keep their days in that world only. A lorebook entry
+  aren't Marinara characters: they live, talk and keep their days in that world only. A lorebook entry
   about someone with no card can become one of them too. The steps feed each other in order: your
   lorebooks, the world and its places, new people, then your own characters fitted in among them.
 - **More to do, with or without AI:** market stalls, wagons, barrels and crates, and out in the country
   the farm, graveyard, standing stones, mill, pond, watchtower and ruins each open a card of things to do
   (browse, haggle, read the stones, skip a stone…). With AI on, each is a moment the model narrates and
-  people nearby answer; with it off, the world answers with lines of its own. The **world's voice**
-  (Menu → Settings → World) adds a line on coming to a place (its lore, when it has some; quiet or busy
-  by who's about; not for streets or places told lately) and now and then about who's near; with the chat window closed it shows as a caption. The noticeboard offers
-  an **errand** to someone in the world: take it, it's marked on your map, and reaching them (out of doors,
+  people nearby answer; with it off, the world answers with lines of its own. **Lines about where you are**
+  (**Settings → World → Places**, on at first) adds a line on coming to a place (its lore, when it has some;
+  quiet or busy by who's about; not for streets or places told lately) and now and then about who's near;
+  with the chat window closed it shows as a caption. For the AI to write the arrival line, turn on
+  **…when you arrive somewhere** in **Settings → AI → Writing** (off at first). The noticeboard offers
+  an errand to someone in the world: take it, it's marked on your map, and reaching them (out of doors,
   at their door when they're in, or in the room with them) finishes it.
 - **People remember what mattered:** beside their everyday memories (the newest fourteen by default), each
   person keeps lasting ones (eight by default) that small talk never pushes out: a scene you played together, a night
   at your campfire, joining or leaving your party, moving house, an errand done, falling out or growing
   closer. How many of each is a setting, with
-  numbers of their own for anyone (family who remember more). In Journal → Edit people a memory can be
+  numbers of their own for anyone (family who remember more). In **Journal → People → Edit people** a memory can be
   reworded, deleted, or pinned: a pinned one is locked and never pushed out, and you can write one too.
 - **How much memory the AI is sent is yours to set:** apart from how many memories are kept, two settings
   say how many everyday and lasting ones are sent, as a count shared between whoever the AI is speaking
   for (20 between three people is 7 each, rounded up; someone with fewer than their share leaves the rest
   to the others). Each slider goes to a hundred and then **All**: keep everything until you delete it,
-  send everything they keep, however much that is. Anyone can have a number of their own, or All, in Journal →
-  Edit people, and a switch says whether that comes out of the shared count (5, 5 and 10) or not (7, 7 and
+  send everything they keep, however much that is. Anyone can have a number of their own, or All, in **Journal →
+  People → Edit people**, and a switch says whether that comes out of the shared count (5, 5 and 10) or not (7, 7 and
   10). More sent costs more tokens on every reply, so the cheap way is a low shared number and a higher
   one for the few people who matter.
 - **The AI assistant looks things up:** it is sent only what a request seems to need, with the titles of
@@ -368,27 +386,31 @@ only walk about.
   out what doesn't matter, find repeats, sum up old ones into one lasting memory, suggest what to pin).
   Each asks whose memories to send first, a tick for each person or everyone's, with a rough token count.
   Every rewording, deletion, pin or new memory is proposed for you to change, leave out, confirm, and undo.
-  **Sum up old memories** also has a button where memories are set: in Settings → People → Memory, in
-  Settings → Token use, and in each person's window in Journal → Edit people (for that person alone).
-- **Settings that explain themselves:** Menu → Settings is in sections (Display, Controls, World, People,
-  Creatures, AI, Token use, then AI assistant, Help and Credits), and a section with a lot in it has tabs of
-  its own (Display: Graphics, On screen, Sound; World: Time and weather, Places; People: Around you,
-  Relationships, Memory, Genders, Inventory; Creatures: How many, Kinds, Behaviour; AI: Writing, Scenes,
-  Pictures, Connections). Each section and tab opens with a
-  line on what it is for, each setting says what On and Off do, and a setting that depends on another sits
-  under it and goes faint while that one is off. Someone's window in Journal → Edit people is in tabs too
-  (About, Day, You, Others, Memory), as is Journal → World (This world, Setting, Creatures, Lore). **New
-  world** is a walkthrough in four steps with Next and Back: you and your people, the land, the AI (its
-  connections and main switches, so they're set before a world is made), lore and setup. Each step says
-  what to know before you start: what the game is, that the AI is optional and spends tokens, what a moment
-  and a scene are, how memory works, where worlds are saved.
+  **Sum up old memories** also has a button where memories are set: in **Settings → People → Memory**, and in
+  each person's window in **Journal → People → Edit people** (for that person alone).
+- **Settings that explain themselves:** **Menu → Settings** has a tab for each part of the game: **Display**
+  (Graphics, On screen, Sound), **Controls**, **World** (Time and weather, Places, Factions, Regions and
+  travel, Shops), **People** (Around you, Your party, Relationships, Memory, Genders), **Quests**,
+  **Inventory** (Items, Sheet, Gathering, Shops, Combat, 5e rules, Fight display), **Creatures** (How many,
+  Kinds, Behaviour), **AI** (Writing, Scenes, Pictures, Connections), **Token use** (How often, How much,
+  Tips), **AI assistant**, **Debug** (Overview, Calls), **Help** and **Credits**. Each tab opens with a line
+  on what it is for, and each setting has an (i): tap it to read what the setting does, or turn on
+  **Settings → Display → On screen → Show explanations** to see them all. A setting indented under another
+  works only while that one is on. Each setting has one home; **Token use** lists the ones that spend
+  tokens again. Someone's window in **Journal → People → Edit people** is in tabs too (About, Day, You,
+  Others, Memory), and **Journal → World** is in headed parts (the setting, how the world looks in pictures,
+  creatures, scene instructions, lorebooks, season, keywords). **New world** is a walkthrough in four steps
+  with Next and Back: you and your people, the land, the AI (its connections and main switches, so they're
+  set before a world is made), lore and setup. Each step says what to know before you start: what the game
+  is, that the AI is optional and spends tokens, what a moment and a scene are, how memory works, where
+  worlds are saved.
 - **One of everything:** a Massive world can be given at least one of every kind of place out in the
   country (inn, cottage, cave, hamlet, farm, ruins, watchtower, standing stones, graveyard, mill, pond).
   Whatever the other choices leave out is added on top, with hills for the cave and a river for the mill,
   and two places of one kind are kept well apart. A new town laid out round a pond has a bigger pond, its
   market inside by the water and a fuller green.
 - **Genders, by your numbers, per world:** each world keeps its own shares and custom gender name, set on
-  New world's first step and changed in Journal → World; Settings → People → Genders is what a new world
+  New world's first step and changed in Journal → World; **Settings → People → Genders** is what a new world
   starts from. There is a slider each for male, female and a custom
   gender you name (Non-binary, say). They are weights for the people the game or the AI makes up:
   townsfolk whose body is left on Auto, and people the AI invents or fills in. Lore comes first: a gender
@@ -398,22 +420,24 @@ only walk about.
   however long, and as many lore entries as are active where you stand (up to 60). Lore the assistant
   rewrites, and lore or people written for a world, are kept whole too. Long cards cost more tokens on
   every call they go with.
-- **Token use in one place:** Settings → Token use gathers every setting that changes how many tokens are
-  spent: which things call the AI (conversations, moments, arrivals, things, the noticeboard, sitting,
-  joining, a call for each speaker), how long replies are, and how many memories are sent. They are the
-  same settings as in AI and People → Memory, so a change in one place shows in the other. It also says what
-  else adds up (a long narrator card, lore tied to the whole world) and where to see exactly what is sent.
+- **Token use in one place:** **Settings → Token use** lists every setting that changes how many tokens are
+  spent. **How often** has the things that call the AI (conversations, moments, arrivals, things, the
+  noticeboard, sitting, joining, a call for each speaker, looks designed from cards, quests, shop shelves,
+  the trackers, fight talk and the rest); **How much** has how long replies are, how many memories are sent
+  and what else goes with each call. Each is listed there and also has its home elsewhere, in AI, People →
+  Memory and so on, so a change in one place shows in the other. **Tips** says what else adds up (a long
+  narrator card, lore tied to the whole world) and that **Settings → Debug** shows exactly what was sent.
 - **Relationships are told as they are:** the AI is given what each person is to you (brother, employer,
   good friend, bitter rival) and what people in earshot are to each other. How someone speaks is left to
   their card and lore.
 - **Narrators, and scenes from anywhere:** pick one of your character cards as the narrator of the world
-  as you walk it and one as the narrator of scenes (Menu → Settings → AI; the same card or two: a short
-  voice for the world, a roleplay narrator for scenes). Each person knows only what they
+  as you walk it and one as the narrator of scenes (**Narrator for moments** in **Settings → AI → Writing** and **Narrator for scenes** in **Settings → AI →
+  Scenes**; the same card or two: a short voice for the world, a roleplay narrator for scenes). Each person knows only what they
   saw, heard or were told: the AI is given every listener's knowledge as their own block (memories with
   when and how they came by them, the chat they alone heard, lore about themselves), so nobody speaks of
   what you said to someone else elsewhere. People in sight also remember what you do, and with
-  gossip switched on (off by default) those who spend time together pass it on as hearsay. For the strictest
-  separation, Settings → AI → Writing → "A separate call for each speaker" (off by default) writes each reply in
+  **People tell each other about you** on (off at first) those who spend time together pass it on as hearsay. For the strictest
+  separation, **Settings → AI → Writing → A separate call for each speaker** (off at first) writes each reply in
   a call of its own that holds only that person's knowledge. The chat window's **Scene** button, or
   `/scene …`, starts a scene right where you stand: with whoever's near and your party, with the narrator
   as well, or with the narrator alone when nobody else is there. What you do is narrated even with
@@ -426,18 +450,20 @@ only walk about.
   people can set how someone acts toward you apart from how they feel: rude, aggressive, attacks on
   sight, afraid, or avoids you. It goes both ways: someone who doesn't know your name won't use it until
   you say it, and the "i" beside a conversation's title explains and switches both. When someone comes at
-  you, a card says so and offers talking, a moment or a scene (there's no fighting yet), or turning
-  aggressive approaches off.
+  you, a card says so and offers **Talk to them**, **Say something** (a moment), **Play it as a scene** or
+  **Stop aggressive approaches**, which you can turn back on in **Settings → People → Around you**. Nothing
+  happens unless you act: they don't strike first.
 - **Use things** with E, a click or a tap: sit on benches, read and pin to the noticeboard, swim, and open a
   door, a cave or the fountain for a card of things to do (go in, knock, toss a coin…) plus your own line
   and who comes along. With AI on, what you choose plays out as a moment, or as a full scene with "Play it
-  as a scene" (Menu → Settings → Walk into buildings brings back the unfinished furnished rooms).
-- **The Journal** (J): Here; People (a roster by faction, what everyone's doing right now, an overview
-  of every relationship, and Edit people: a window per person with everything Wanderworld keeps about them — body, voice, temperament,
-  home and work, their day, and relationships both ways — to change and Save or Cancel); Party; Places (the setup tree); Map (the region from above, with names and
-  where each edge leads; it zooms and pans, a closer look names the buildings, a click sets a waypoint,
-  and your home is marked); and World (setting, how the world looks in pictures, the ages of people the AI makes, scene
-  instructions, lorebooks, lore linking, the season,
+  as a scene" (**Settings → World → Places → Walk into buildings** goes into furnished rooms, which are unfinished).
+- **The Journal** (J): **Here**; **Quests**; **People** (a roster by faction, what everyone's doing right
+  now, an overview of every relationship, and Edit people: a window per person with everything Wanderworld
+  keeps about them — body, voice, temperament, home and work, their day, and relationships both ways — to
+  change and Save or Cancel); **Party**; **Home**; **Places** (the setup tree); **Factions**; **Map** (the
+  region from above, with names and where each edge leads; it zooms and pans, a closer look names the
+  buildings, a click sets a waypoint, and your home is marked); and **World** (setting, how the world looks
+  in pictures, the ages of people the AI makes, scene instructions, lorebooks, lore linking, the season,
   the lore written for the world, and a check of your `ww:` keywords that lists any it didn't
   understand).
 - **Swimming:** wade into the river and swim where it's deep (Shift swims faster).
@@ -446,13 +472,11 @@ only walk about.
   to the street or along it; round or square windows; dormers; a lean-to over the door; more ivy or less.
   A smithy's forge stands open to the street under its roof, framed by arches (hearth, anvil, workbench,
   weapon rack), and most taverns have a porch along the front with benches under it. None of it moves a
-  door or a wall, so an older world keeps its homes and workplaces (a smithy's door goes to one end of
-  its front).
+  door or a wall (a smithy's door stands at one end of its front).
 - **People at work and at rest:** the smith hammers at the anvil or works at the bench, someone from a
   shop minds a market stall while others look over the goods, a farm's people hoe, sow and water its
   fields, and anyone with time kneels at a garden's beds, sits by a pond or lies in a meadow's grass.
-  Most shifts are spent out where you can see them when the work has such a place; the rest indoors as
-  before. They say a word now and then, and the Journal, the AI and pictures are told what they're at.
+  Most shifts are spent out where you can see them when the work has such a place; the rest indoors. They say a word now and then, and the Journal, the AI and pictures are told what they're at.
   The smith holds a hammer, and anyone drinking a mug.
 - **Friends out together:** after a chat, friends make an outing of it, two to four of them: a drink at
   the tavern (most often in the evening), round the fire at a campsite outside the settlement, or back
@@ -460,8 +484,8 @@ only walk about.
   the group in earshot comes with them in the same call.
 - **Animals:** cattle (now and then a bull or an alpaca), a donkey and a horse at each farm; a dog or
   two about the market; a horse by each tavern and inn; and out in the country deer in twos and threes
-  with a stag, foxes, and a pack of three to five wolves well away from the houses. They wander, graze and look about, keep out
-  of the river (a horse you ride swims it, and your own animals swim after you), and the wild ones bolt when you come close. Horses come in seven coats and dogs in six,
+  with a stag, foxes, and wolves, alone or in packs of two to five, well away from the houses. They wander, graze and look about, keep out
+  of the river (a horse you ride swims it, and your own animals swim after you), and the peaceful wild ones (deer and foxes) bolt when you come close, while wolves are hostile. Horses come in seven coats and dogs in six,
   so a world's horses are a mix. A world's animals, and their coats, come from its seed.
 - **Avatar:** when a persona's or a character's card has a 3D model, their Look card has Avatar at the
   top: the card's own model (the default), another kind the card has (VRM, GLB / FBX, MMD), or the
@@ -478,14 +502,14 @@ only walk about.
   People who spend time together grow a little closer, slowly: a step for an evening, two a day at
   most, a tier in a few weeks. Two short-tempered people sometimes have words instead, and friends who
   never meet drift apart. Each relationship has a Lock (it never moves by itself) and an Attraction
-  level with its own lock, in Journal → Edit people; one set by hand moves on from there. Journal →
-  Relationships ends with Lately, the record of it, and coming back to the town or the country after
-  a few hours away says what happened there. Settings → People → Relationships has a switch for each part.
+  level with its own lock, in **Journal → People → Edit people**; one set by hand moves on from there.
+  **Journal → People → Relationships** ends with **Lately**, the record of it, and coming back to the town or the country after
+  a few hours away says what happened there. **Settings → People → Relationships** has a switch for each part.
 - **Out in the country, more to find:** a gallows, a pillory and sometimes a cage beside a watchtower,
   crystals pushing up among the standing stones, a signpost off the corner of an inn or a cottage.
 - **Market days and festivals:** once a week it's market day, once in four weeks an evening festival;
   for those hours a good share of the town gathers in the market square, and a line says so
-  (`src/events.js`; rules only, with a switch in Settings → World → Places).
+  (`src/events.js`; rules only, with a switch, **Market days and festivals**, in **Settings → World → Places**).
 - **Your household (Journal → Home):** move into any house that stands empty, with whichever of the
   people you live with you choose (the rest stay); ask someone to move in, or a housemate to leave;
   have someone round for a few hours. Inside your home, the same tab furnishes it: eighteen kinds of
@@ -499,42 +523,46 @@ only walk about.
   ghouls, and now and then an ogre, a troll, a minotaur or a dragon high overhead (everything on two
   legs walks with the people's animations), out in the
   country, alone or in twos and threes; skeletons, ghouls and bats only at night. The Monsters slider says how
-  many, each kind has its switch, and they act as "Hostile animals" says. A lorebook can place them:
-  `ww:monster:slime:large:pack3` on a place's entry. Nothing fights back yet.
+  many, each kind has its switch, and they act as **When you're near** says. A lorebook can place them:
+  `ww:monster:slime:large:pack3` on a place's entry. With fights on and **When you're near** set to **Come
+  for you**, they attack (see Fighting).
 - **People remember, each their own:** what you said to them or in their hearing, and who they spent
   time with (`src/memory.js`; rules only). The AI is given the memories of whoever it's speaking for
   and nobody else's, so it can't know what someone across town was told. Someone you said something
-  to may come over within a few days to bring it up. Their window in Journal → Edit people shows and
-  clears it; Settings → People → Memory switches it off.
-- **How many animals:** Settings → Creatures has a slider for each sort (stray dogs, farm animals, peaceful
-  wild animals, hostile ones, monsters): that many of the world's own, 0 for none. What a lorebook asks
-  for and anyone's own dog or horse are still there at 0, unless that's turned off. Each kind also has
-  a switch: off, there are none of it anywhere, whatever else says. "Most in the settlement" keeps the
-  town from filling up (stray dogs and horses share it; the rest are put just outside). "Hostile
-  animals" says what a wolf does about you where confrontations are allowed: keeps its distance, squares
-  up to you, or comes for you (you're sent back a step; nothing is hurt yet). Journal → World has one
-  world's own numbers. A dog has five sizes, small to massive (as tall as a horse); a huge or a massive
-  one can be ridden.
+  to may come over within a few days to bring it up. Their window in **Journal → People → Edit people** shows and
+  clears it; **Settings → People → Memory → People remember things** switches it off.
+- **How many animals:** **Settings → Creatures → How many** has a slider for each sort (stray dogs, farm
+  animals, peaceful wild animals, hostile ones, monsters): that many of the world's own, 0 for none. What a
+  lorebook asks for and anyone's own dog or horse are still there at 0, unless **Even when their sort is at
+  0** is turned off. Each kind also has a switch under **Kinds**: off, there are none of it anywhere,
+  whatever else says. **Most in the settlement** keeps the town from filling up (stray dogs and horses share
+  it; the rest are put just outside). **When you're near** (**Settings → Creatures → Behaviour**) says what a
+  hostile creature does about you where confrontations are allowed: **Keep their distance**, **Square up to
+  you** or **Come for you**. Squaring up keeps you back and can't be fought; coming for you attacks, and a
+  fight starts if fights are on (see Fighting). **Journal → World** has one world's own numbers. A dog has
+  five sizes, small to massive (as tall as a horse); a huge or a massive one can be ridden.
 - **Bigger monsters:** now and then a monster is big (a quarter to two-fifths bigger), and once in a while
   the first of a group is huge (three-fifths to four-fifths bigger), named so in the story ("a huge
-  troll"). Size makes it tougher (`combat.js foeOf`: more HP, harder blows, more XP). Settings → Creatures
-  → Bigger monsters: never, now and then (the default) or often (`herd.js MONSTER_SIZES`). Bats, wasps,
-  dragons and people keep their size. The goblins, hobgoblins, bugbears, orcs, gnolls, kobolds,
-  lizardfolk, ghouls, ogres, trolls and minotaurs each have their own switch under Kinds.
-- **Where monsters live:** with Settings → Creatures → "Only where they'd be found" on (the default),
-  each kind turns up only where it would be (`animals.js HABITATS`: open ground, hills, mountains, by
+  troll"). Size makes it tougher (`combat.js foeOf`: more HP, harder blows, more XP). **Settings → Creatures →
+  How many → How often monsters are bigger**: Off, Now and then (at first: about 1 in 8 big, 1 in 50 huge) or
+  Often (1 in 4 big, 1 in 15 huge) (`herd.js MONSTER_SIZES`); changing it counts a world's monsters out
+  again. Bats, wasps, dragons and people keep their size. The goblins, hobgoblins, bugbears, orcs, gnolls,
+  kobolds, lizardfolk, ghouls, ogres, trolls and minotaurs each have their own switch under Kinds.
+- **Where monsters live:** with **Settings → Creatures → How many → Only where they'd be found** on (at
+  first), each kind turns up only where it would be (`animals.js HABITATS`: open ground, hills, mountains, by
   water, among ruins, by caves; `herd.js habitatsAt` reads a spot from its height, the water nearby and
-  the landmarks and cave mouths around it). Off, anything that's on can be anywhere out in the country.
-  The Monsters number holds either way. Below ground, `deep.js DWELLERS` says who lives in each kind of
+  the landmarks and cave mouths around it). Off, anything that's on can be anywhere out in the country; if
+  no kind that's on can live in the world, they turn up anywhere too. The Monsters number holds either way.
+  Below ground, `deep.js DWELLERS` says who lives in each kind of
   place.
 - **New monsters:** the Monsters slider is how many there are whichever kinds are on (only trolls on at
   100: 100 trolls); a rare kind is half as likely as a common one (`herd.js RARE_SHARE`). Every so often
-  (Settings → Creatures → New monsters every, 10 real minutes by default, 0 never) the monsters out of
+  (**Settings → Creatures → How many → New monsters every (minutes)**, 10 real minutes at first, 0 never) the monsters out of
   sight are counted out again (`herd.js respawn`), kinds not about yet twice as likely, so every kind
   that's on turns up in time. Kept: anything within sight, in a fight or after someone, what a lorebook
   placed, and anyone's own.
 - **Tools in hand at work:** a sickle, a seed basket and a watering can on the farm, each for its
-  part of the work; a trowel in the garden; the smith's hammer and a drinker's mug as before.
+  part of the work; a trowel in the garden; the smith's hammer and a drinker's mug.
 - **A saddle** on any horse that's someone's own (yours, or a character's). Farm and tavern horses
   go bare.
 - **Riding:** walk up to a horse or a donkey and use it. The same keys or stick move it (a brisk walk,
@@ -547,42 +575,68 @@ only walk about.
   now. Lie down lies you down awake, to rest and talk as on a bench, with the time going on as usual.
   Sleep: choose how long (an hour to eight, or until morning or evening), the screen dims and the clock
   jumps on. The party and anyone close by stay as they are; everyone else is where that hour has them
-  (home, work, or out at their door). With Settings → Time fixed, you rest but the hour stays. Townsfolk
+  (home, work, or out at their door). With **Settings → World → Time and weather → Time** on **Always day** or **Always night**, you rest but the hour stays. Townsfolk
   nap in the tent too.
 - **Jump, sit, lie down:** Space jumps. C sits you down on the ground where you stand, C again lies you
   down, and moving (or E) gets you up; the party sits or lies down with you. The chat window has Jump and Sit buttons
-  (Sit becomes Lie down, then Get up), and on a touch screen they're by your thumb as well. Settings →
-  Moving has a toggle for each: the C key, the touch Jump button, the touch Sit button, and the chat
-  window's buttons. You reach out a hand to what you use, pick something up or take a drink when that's
-  what you chose, sitting by your campfire sits you on the ground, and a home's bed is somewhere to lie
-  down (with Walk into buildings on).
+  (Sit becomes Lie down, then Get up), and on a touch screen they're by your thumb as well. **Settings →
+  Controls** has a switch for each: **Sit and lie down key**, **Jump button (touch screens)**, **Sit button
+  (touch screens)**, **Run button (touch screens)** and **Jump and Sit in the chat window**. You reach out a
+  hand to what you use, pick something up or take a drink when that's what you chose, sitting by your
+  campfire sits you on the ground, and a home's bed is somewhere to lie down (with **Walk into buildings**
+  on).
 - **Animation:** recorded clips from Quaternius's Universal Animation Library and Universal Animation
   Library 2 (idle, walk, jog, sprint, sitting, talking, swimming, a jump and its landing, working, farm
-  work, kneeling, folded arms, lying down, reaching and picking up), or the hand-made motion (Menu →
-  Settings → Animation), which has none of the new ones: there people sit for what's low and stand for
-  the rest. The library's idle and walk are one stance, feet wide, arms out and elbows bent, as if ready
-  for a fight, hands in loose fists; **Standing and walking** (the same settings) eases it: Relaxed hangs
-  the arms by the sides, opens the hands and stands the feet nearer together, Graceful a little more with a narrower walk, By their
-  body (the default) is Graceful for a female body and Relaxed for a male one and for 3D models, and As
-  recorded leaves the clips alone. Running, work and fighting are as recorded either way.
-- **Controls.** Computer: WASD walks, Shift runs, Space jumps, C sits or lies down, drag (left or middle
-  mouse button) or the arrow keys look around, the wheel or + / − zoom, E uses, Esc closes an open window first, then stands up or leaves a
-  conversation. Touch screen: the stick walks (all the way out runs), dragging elsewhere looks around,
-  pinching zooms, Use or a tap uses, and Jump and Sit are by your thumb.
-- **Settings:** resolution, draw distance (Tiny to Max; what costs the most is measured in
-  [docs/PERFORMANCE.md](docs/PERFORMANCE.md)), the creature detail distance (past it monsters and people
-  are drawn in a lighter distant version: Near 20 m, Normal 35 m, Far 60 m, or always full detail), trees and rocks, shadows, a frame rate limit (and slower drawing while a picture is painted), detail on or off, walk and run speed,
-  camera speed and direction, time of day and time speed, how often places are described (the time between
-  them and the visits before a place repeats), sound, confrontations, people coming up to you,
-  what the HUD shows, an (i) before every option that explains it, and Regenerate this world.
-- A place you're beside counts with the one you're in (Settings → World → Places): on a river's bank,
+  work, kneeling, folded arms, lying down, reaching and picking up), or the hand-made motion (**Settings →
+  Display → Graphics → Animation**: **Recorded (Quaternius)** or **Built-in**), which has none of the
+  recorded ones: there people sit for what's low and stand for the rest. The library's idle and walk are one
+  stance, feet wide, arms out and elbows bent, as if ready for a fight, hands in loose fists; **Standing and
+  walking** (the row below **Animation**) eases it: **Relaxed for all** hangs the arms by the sides, opens
+  the hands and stands the feet nearer together, **Graceful for all** a little more with a narrower walk,
+  **By their body** (at first) is Graceful for a female body and Relaxed for a male one and for 3D models, and
+  **As recorded** leaves the clips alone. Running, work and fighting are as recorded either way.
+- **Controls.** Computer: WASD walks, Shift runs (Ctrl on its own turns running on or off), Space jumps, C
+  sits or lies down, drag (left or middle mouse button) or the arrow keys look around, the wheel or + / −
+  zoom, a click on the ground walks there, E uses. Esc closes the window in front first (an info card, a
+  Look card, a panel, the noticeboard, whichever is on top), then ends a conversation, stands you up or gets
+  you off a horse. **Settings → Controls → Keys** gives any action another key; the arrow keys, + and −,
+  the number keys, Esc, Enter and Tab can't be changed. Touch screen: the stick walks (all the way out
+  runs), dragging elsewhere looks around, pinching zooms, Use or a tap uses, and Jump and Sit are by your
+  thumb. A notice fades after 4 to 14 seconds, by its length, unless it reports a failure or asks you to act.
+- **Settings:** the rows under **Display → Graphics** are resolution, smooth edges, draw distance (Tiny to
+  Max; what costs the most is measured in [docs/PERFORMANCE.md](docs/PERFORMANCE.md)), the creature detail
+  distance (past it creatures and people are drawn in a lighter distant version: Near 20 m, Normal 35 m, Far
+  60 m, or always full detail), trees and plants, rocks and boulders, shadows, a frame rate limit (and
+  slower drawing while a picture is painted), detail on or off for the ground, trees, furniture, buildings
+  and people, and the animation. Under **Display → On screen** are text size, the clock, where you are, the
+  controls hint, a frame rate counter and **Show explanations**. **Controls** has walk and run speed, camera
+  speed and direction and the touch buttons. Time of day and time speed are under **World → Time and
+  weather**; how often places are described is under **World → Places**; sound is under **Display →
+  Sound**; who may confront you and how often people come up to you are under **People → Around you**.
+  Each setting has an (i) that explains it, and Regenerate this world is under **World → Places**.
+- **Quality:** the choice at the top of **Settings → Display → Graphics**. **Low**, **Medium** and **High**
+  each set the rows that trade looks for speed: resolution, ground detail, draw distance, creature detail
+  distance, trees and plants, rocks and boulders, detailed trees out to, shadows, detailed trees, rocks and
+  plants, furniture and props, buildings, and people without a 3D model. Low is 720p with near draw
+  distance, sparse trees and rocks, simple ground and people, and no detailed trees, props or buildings;
+  Medium is the starting set (1080p, Medium draw distance); High is 1440p with a Far draw distance and 2×
+  trees and rocks. It shows **Custom** when your settings match none of the three. Smooth edges and the
+  frame rate limit are not part of it.
+- **Measure:** **Settings → Debug → Measure** samples about ten seconds of play in the world you have open
+  (it asks for one first), then gives a result to copy and send. The result is a few lines: the version, the
+  frames a second on average and over the slowest 1% of frames, draw calls and triangles a frame, the canvas
+  size and pixel ratio, the graphics renderer (and whether it draws in software), the screen size, the
+  Quality choice with the values of the rows it covers, the world's size and settlement, and the platform. It
+  holds nothing about the world's people or lore.
+- A place you're beside counts with the one you're in (**Settings → World → Places → Places you're beside count too**): on a river's bank,
   by a pond's shore, at the foot of the mountains, at a cave's mouth, beside a road or near a place out
   in the country, its lore is active too and prompts say so ("in Whisperwood, near the bank of the
   Silverrun"). These are no zones of their own: `bordersAt` in `src/zones.js` finds them from where you
   stand, 4 to 20 metres past a place's edge by kind.
-- The land wears the world's season (Journal → World → Season), with Settings → Display → Graphics →
-  "Seasonal colours and snow" on. It is a tint in each material's shader (`seasonOn` in
-  `src/world.js`), so the trees are the same trees all year.
+- The land wears the season: the world's (**Journal → World → Season**), unless **Settings → World → Time
+  and weather → Season** holds another one. With **Settings → Display → Graphics → Seasonal colours and
+  snow** off, only winter's snowy ground shows. It is a tint in each material's shader (`seasonOn` in
+  `src/world.js`), so the trees are the same trees all year. Snowy highlands are always under snow.
   - Winter: snow on the ground, the leaves, the bushes and the tops of bark and stones, and in patches
     on roads, paths, streets and the square. Grass, ferns, flowers, clover and mushrooms aren't drawn,
     and drifts lie under the trees.
@@ -590,77 +644,96 @@ only walk about.
     and clover are gone. Pines stay green.
   - Spring: the cherry trees are in blossom (they're green the rest of the year), and the other
     broadleaf trees and the grass are a fresher green.
-  - The birches are orange in fall, their leaves' own colour, and green otherwise.
+  - The birches are orange in autumn, their leaves' own colour, and green otherwise.
 - A character sheet for each persona in each world (`src/sheet.js`; stage 2 of the plan): level,
   experience, HP, mana, AC, six attributes and whatever the player adds, each switchable. The ticked
   lines go to the model in conversations and moments as "Their stats now: …". It also holds the dice
   (`rollDice`, `attackRoll`) and reads bonuses out of item descriptions ("+2 AC", "+10 HP"). Nothing
-  outside that module touches a sheet's shape, so it can move into Quartermaster later.
-  With "The AI updates your sheet" on, `/sheet-track` has the model answer with targeted changes
+  outside that module touches a sheet's shape. The sheet is on at first (**Settings → Inventory → Sheet →
+  Character sheet**). With **The AI updates your sheet** (**Settings → Inventory → Sheet**, off at first) on, `/sheet-track` has the model answer with targeted changes
   (`{ changes: [{ stat, by | to, reason }], xp }`), checked on the server and again against the sheet
   before they're applied. `/roll` and `/check` in the chat roll the dice.
-- The Inventory button opens Wanderworld's own window in tabs: Items (Quartermaster's items, changed
-  through its routes, so both stay in step), Sheet, and Quartermaster (its dock).
+- The Inventory button, shown whenever the character sheet is on, opens Wanderworld's own window in tabs:
+  Items (Quartermaster's items, changed through its routes, so both stay in step), Craft, Sheet, Hotkeys
+  and Quartermaster (its dock). The Sheet and Hotkeys need no Quartermaster; Items, Craft, shops and
+  gathering do.
 - Gathering (`src/gather.js`; stage 3 of the plan): fish, chop wood, forage, mine and harvest where the
-  land allows it, by a roll with one of the sheet's attributes. What's found is added to Quartermaster's
-  sheet through its own routes, so there is one inventory. A patch takes a day to give again. What each
-  kind yields, and the lines said, are the setting pack's (`pack.js` `gather`).
+  land allows it, by a roll of a d20 with one of the sheet's attributes: under 8 finds nothing, 18 or more
+  finds two (chopping only with a tool that adds to the roll). What's found is added to Quartermaster's
+  sheet through its own routes, so there is one inventory, and gathering needs Quartermaster. A patch takes
+  a day to give again (**Days until a spot gives again**), and a felled tree 7 days to regrow. What each kind
+  yields, and the lines said, are the setting pack's (`pack.js` `gather`). Where a cave's way in and a
+  gathering prompt are both in reach, the way in wins.
 - Tools and crafting (`src/craft.js`): chopping, mining and fishing each need their tool carried, told
-  by an item's name. Inventory → Craft makes things from what is carried: the setting's recipes
-  (`pack.js` `recipes`, each with the level it comes at) and the player's own, saved from what they put
-  together. Making takes from and adds to Quartermaster's sheet. A tool is in the hand while it is used.
-- Vendors (`src/vendor.js`; stage 4 of the plan): a smithy, a shop, a tavern and an inn trade, each as
+  by an item's name (**Gathering needs tools**). **Inventory → Craft** makes things from what is carried: the
+  setting's recipes (`pack.js` `recipes`, each with the level it comes at) and the player's own, saved from
+  what they put together. The first axe, pickaxe and fishing rod are made of what foraging finds (a branch,
+  flint and plant fibre; the rod needs no flint). Making takes from and adds to Quartermaster's sheet. A
+  tool is in the hand while it is used.
+- Shops (`src/vendor.js`; stage 4 of the plan): a smithy, a shop, a tavern and an inn trade, each as
   one or more kinds of shop from the setting pack (`pack.js` `vendors`: what a kind stocks, wants and
-  is named). Shelves are picked per shop and restocking period and kept with the world. Buying and
-  selling move things and the purse on Quartermaster's sheet. Settings → World → Shops sets a
-  building's trades by hand and makes shops of empty houses. With "The AI stocks shop shelves" on,
-  `/vendor-stock` has the model write a shop's shelves when it restocks, checked on the server.
-  A trade carries a line of guidance for that prompt, which the player can rewrite, and they can make
-  trades of their own (name, guidance, goods typed one to a line), kept with the world as `trades`.
-  A vendor can have guidance and a name of its own. Market stalls are vendors by day. A sign says the
-  vendor's name, else its trade. Haggling is a Charisma check once a day at each vendor. While a shop's
-  window is open the inventory tracker is held back, so nothing is added before it is bought.
+  is named). Shelves are picked per shop and restocking period (every three days at first, **Days between a
+  shop's restocking**) and kept with the world. Buying and selling move things and the purse on
+  Quartermaster's sheet; a shop pays half the price for what it deals in and a quarter for anything else.
+  **Settings → World → Shops** sets a building's trades by hand and makes shops of empty houses. With **The AI
+  stocks shop shelves** on (**Settings → Inventory → Shops**, off at first), `/vendor-stock` has the model
+  write a shop's shelves when it restocks, on the **Trackers use** connection and checked on the server; if
+  the call fails, the game's own stock stands in. A trade carries a line of guidance for that prompt, which
+  the player can rewrite, and they can make trades of their own (name, guidance, goods typed one to a line),
+  kept with the world as `trades`. A shop can have guidance and a name of its own. Market stalls are shops
+  by day. A sign says the shop's name, else its trade. A shop is shut outside its hours only when lore
+  (`ww:closed`) or the AI assistant gave it some. **Haggling** is a Charisma check once a day at each shop:
+  15 or more takes a tenth off the day's prices and the shop pays a tenth more, 20 or more a fifth, and 5 or
+  less puts prices up a tenth. While a shop's window is open the inventory tracker is held back, so nothing
+  is added before it is bought.
 - Money is an item: the one named for the world's currency (the pack's word until the player renames it
   in Inventory → Items) is the purse.
-- The year can turn (Settings → World → Time and weather → "Seasons change", off to begin with): each
-  season lasts a number of the world's days that you type in, then the next begins and the chat says
-  so. A world starts in the season its lore names. Setting the season in the Journal starts it from
-  today. This is stage 1 of the plan in `docs/CONCEPT.md` ("The RPG plan").
-- A day lasts 20 minutes at normal speed, with dawn, dusk and lamps lit at night. Weather (Settings,
-  off by default): mist, fog, rain and snow, the last three light, medium or heavy, and thunderstorms
-  with lightning and thunder. It changes every few minutes or stays one kind. Each kind has its own
-  visibility in metres, the same at every draw distance; the draw distance only cuts it shorter.
-  With changing weather some clear mornings start in mist, and a winter world gets snow for rain.
+- The year can turn (**Settings → World → Time and weather → Seasons change**, off at first): each
+  season lasts a number of the world's days that you type in (**A season lasts (days)**), then the next
+  begins and the chat says so. The order is spring, summer, autumn, winter, and a world with no season
+  counts as summer. A world starts in the season its lore names. Setting the season in the Journal starts it
+  from today. **Season** set to anything but **As this world has it** holds that season whatever the world
+  says. This is stage 1 of the plan in `docs/CONCEPT.md` ("The RPG plan").
+- A day lasts 20 minutes at normal speed, with dawn, dusk and lamps lit at night. **Time** set to **Always
+  day** or **Always night** (**Settings → World → Time and weather**) stops the clock, and with it seasons,
+  journeys, restocks, regrowth and new quests. **Weather** (same tab, off at first): mist, fog, rain and
+  snow, the last three light, medium or heavy, and thunderstorms with lightning and thunder. **Changing**
+  turns every few minutes, mostly clear; any other choice keeps that weather all the time. Each kind has its
+  own visibility in metres, the same at every draw distance; the draw distance only cuts it shorter. With
+  changing weather some clear mornings start in mist, and a winter world gets snow for rain.
 
 It reads your personas, characters, character folders, lorebooks, connections, prompt presets and 3D
-Avatars models from the Engine, and changes none of them. The server part keeps your saved worlds, scene
-contexts (until the Engine's planner reads them), scene recaps (until the world takes them) and each
+Avatars models from Marinara, and changes none of them. The server part keeps your saved worlds, scene
+contexts (until Marinara's planner reads them), scene recaps (until the world takes them) and each
 world's newest 60 pictures.
 
 ### Fighting
 
-Off to begin with: Settings → Inventory → Combat. It needs the character sheet, and nothing else.
-Combat can be played four ways.
+Fights are off at first. **Settings → Inventory → Combat → How fights are played** picks **Off**, **Real
+time**, **Turn-based**, **A narrated moment** or **A scene**, and needs the character sheet. Turning fights
+on does not make creatures attack: hostile creatures come for you only when **Settings → Creatures →
+Behaviour → When you're near** is **Come for you**, and it starts at **Square up to you**, which keeps you
+back and can't be fought. Towns, inns and cottages are safe at first (**Where people may confront you**,
+**Settings → People → Around you**). Combat can be played four ways.
 
 - **Real time.** F swings wherever you face, standing or on the move, and whatever is in front of
   you and in reach when the blow lands takes it. Q blocks for about a second: an attack on you
   meanwhile is rolled twice and the worse roll counts. R dodges: a roll of a few steps, and nothing
   lands on you mid-roll. X draws your weapon or puts it away; drawn, the view stays behind you and
   you step sideways and back without turning. Z casts the spell that's ready. On a touch screen a
-  Combat button swaps Run, Sit and Jump for Attack, Block, Dodge and Cast. For a few seconds after a world loads,
-  and on arriving in a level below ground, nothing starts a fight with you.
+  Combat button swaps Run, Sit and Jump for Attack, Block, Dodge and Cast. Creatures hold off for 10
+  seconds after a world loads, and for 4 after you arrive in a level below ground.
 - **Turn-based combat.** A fight stops the clock for those in it. Everyone rolls initiative and acts in that
   order. It begins when a creature starts coming for you: its Stealth against your passive
   Perception decides whether you're surprised and lose your first turn. On your turn a circle on
   the ground shows how far you can go (nine metres from where the turn began; anywhere inside it,
   and back). You have one action (Attack, Cast, Dash, Disengage, Dodge, or something by its hotkey)
-  and one bonus action, then end your turn (T). On a computer the bar along the top has Attack and Cast for
-  your turn (a touch screen has them by the thumb). Leaving a creature's reach gives it an opportunity
+  and one bonus action, then end your turn (T). On a computer the bar along the top has Attack for your
+  turn, and Cast when you have spells to show (a touch screen has them by the thumb). Leaving a creature's reach gives it an opportunity
   attack unless you Disengaged. Creatures with bows or spells use them. An optional class of your
   own adds Second Wind, Action Surge, Cunning Action, Rage and Extra Attack by level, and the
   numbers a turn gives can be set by hand. Companions and creatures
-  take turns by the same rules, and a bar along the top shows the order. With "Turn-based combat use
-  spell slots" on, a spell takes a spell slot of its level or higher, as the SRD has it, and mana
+  take turns by the same rules, and a bar along the top shows the order. With **Turn-based: spells use slots** on, a spell takes a spell slot of its level or higher, as the SRD has it, and mana
   is left alone; a sleep gives the slots back.
 - **A narrated moment.** When a creature gets to you, or you press Attack with one in reach, the
   game rolls one exchange of blows at once and the AI tells it as rolled.
@@ -669,25 +742,27 @@ Combat can be played four ways.
 The rules are the same in all four, and the game rolls them (`src/combat.js`). An attack is a d20
 plus a bonus against the target's AC: under it misses, at or over it hits, a 20 on the die is a
 critical hit that rolls the damage dice twice, and a 1 always misses. Your bonus is your Strength
-modifier and what your weapon and anything worn add. A weapon is any item whose description gives
+modifier (Dexterity for a bow, the better of the two for a finesse weapon), your proficiency bonus and what
+your weapon and anything worn add. A weapon is any item whose description gives
 its damage ("Weapon: 1d8 damage, +1 to attack"): the one equipped, else the best carried, else
 your fists. A creature's HP, AC, attack and damage are in `src/pack.js` (`foes`). The chat tells
-every roll, and no AI call is made in a real-time fight.
+every roll, and no AI call is made in a real-time fight unless **The AI writes fight talk** is on.
 
-- **Spells** come from the 5e SRD and from you, and from nowhere else. Inventory → Sheet lists the
-  SRD's spells of level 0 to 3 that a fight here can play (40 of them, in `src/srd.js`), and each
+- **Spells** come from the 5e SRD and from you. **Inventory → Sheet** lists the
+  SRD's spells, cantrips to ninth level (96 in `src/srd.js`), and each
   one added becomes a line of your sheet whose description is its rule: "Cantrip. 1d10 fire damage.
   Range 24." or "Level 1. 2 mana. 3d6 fire damage. Dexterity save for half. Range 5." You can
   rewrite it, and write your own the same way. A cantrip costs no mana; a spell costs its level in
-  mana, the level of the spell slot it would take. A spell is a spell attack against AC, a saving throw against 10 plus your Intelligence
-  modifier, or needs no roll. Being stunned, paralyzed, restrained or incapacitated holds a target
+  mana, the level of the spell slot it would take. A spell is a spell attack (a d20 plus your proficiency bonus and the modifier of your casting ability,
+  your class's, else Intelligence) against AC, a saving throw against 8 plus the same, or needs no roll. Being stunned, paralyzed, restrained or incapacitated holds a target
   where it stands; being frightened sends it running. A healing spell mends you.
 - **Resting.** Mana and HP come back slowly while you sit or lie down, and fully when you sleep.
-- **Your companions fight too.** Each has a class from the SRD (Inventory → Sheet → Your
-  companions), which gives them a weapon and spells. They strike what comes within reach, cast at
+- **Your companions fight too.** Each has a class from the SRD (**Inventory → Sheet → Your
+  companions**), which gives them a weapon and spells. They strike what comes within reach, cast at
   what doesn't, and a healer mends you below half your HP. They move about the fight by how
-  they fight (see "Your party" below), creatures go for them as well as for you, and one at 0 HP is out
-  of the fight for a while.
+  they fight (see "Your party" below), creatures go for them as well as for you, and they fight in real
+  time and on their own turn in turn-based combat. One at 0 HP is out of the fight for about 45 seconds
+  and gets up with half its HP, or rolls death saving throws if those are on. Nobody dies.
 - **Running from a fight.** A creature runs only when badly hurt. The blow that first leaves it a
   quarter of its HP or less (half, for a coward) has it make a Wisdom saving throw against DC 10, and
   it runs if it fails. Undead, oozes, constructs, the mindless and anything that can't be frightened
@@ -702,7 +777,7 @@ every roll, and no AI call is made in a real-time fight.
   hindered (its attacks rolled twice, the worse counting), marked (your blows on it rolled twice,
   the better counting), charmed or calmed (it stops fighting until hurt), pushed back (Thunderwave),
   an area that catches everything near the target (Fireball), and healing the caster for half
-  (Vampiric Touch). 53 SRD spells of level 0 to 3 can be added. With spell slots on, the sheet and
+  (Vampiric Touch). With spell slots on, the sheet and
   the spell buttons show slots where mana was.
 - **Aimed for you**: a spell or a bow with nothing in front of you turns you to the nearest enemy
   in range first. Bandits, witches and wizards swing and cast with their own animations; animals
@@ -722,12 +797,12 @@ every roll, and no AI call is made in a real-time fight.
 - **Dying, concentration and cover**: death saving throws at 0 HP (a setting), spells that need
   concentration and can be broken by a blow, and half cover from trees and boulders. Creatures keep
   or lose their nerve as the ruleset says, and pick whom to go for.
-- **Spells to the ninth level**: 94 of the SRD's, growing with your level or the slot they're cast
+- **Spells to the ninth level**: the SRD's 96, growing with your level or the slot they're cast
   from, each kind with a look of its own (cone, beam, volley, light from above, touch).
 - **A build from the SRD**: race, class, fighting style, background and skills, with what each class
   has by level (Sneak Attack, Ki, Rage, Lay on Hands, Divine Smite and more), usable in real time
   and in turn-based combat, and short and long rests with hit dice.
-- **5e sheets from cards**: a persona's or a character's card with a sheet for the Engine's 5e
+- **5e sheets from cards**: a persona's or a character's card with a sheet for Marinara's 5e
   ruleset sets their class, level, abilities, HP and spells here (a setting).
 - **Magic items and loot**: worn magic from the SRD works by its name, potions heal by their dice,
   and beaten creatures that carry money have the ruleset's pocket treasure.
@@ -761,8 +836,9 @@ every roll, and no AI call is made in a real-time fight.
   stronghold or another cave, four levels down at most. It's dark: you carry a light, and the rock
   between the camera and you isn't drawn. Creatures that suit the place live there, picked for your
   level and tougher the deeper you go, and fights work as they do outside. The same cave always leads to
-  the same places. Settings → World → Places → Caves and dungeons turns it off, sets how
-  many of a world's caves lead down, and turns the creatures down there off. A cave that doesn't lead
+  the same places. If you close the game or load the world while below, you come back at the cave's mouth. **Settings → World → Places → Caves and dungeons** has **Caves lead
+  down** (off, and a cave's mouth shows a card for a scene), **How many caves lead down** and **Creatures in
+  caves and dungeons**. Beside a cave's mouth, **Go in** comes before any gathering prompt. A cave that doesn't lead
   down is shallow: its mouth says "Look into the shallow cave" in place of "Go in", and shows a card for
   a scene there. A stronghold's gate, a ruin over a dungeon and a cave a quest sends you into always lead
   down, the first two straight into the stronghold or the dungeon.
@@ -770,54 +846,57 @@ every roll, and no AI call is made in a real-time fight.
   the creature (a wolf is its wolf, a stag its elk, the dragon its red dragon wyrmling), a setting
   that's on to begin with. Off, and for cattle, the alpaca and the shiba, they're the game's own.
 - **Anything can be struck**: hostile creatures fight back, peaceful ones run, and people only if
-  you turn on "Blows can land on people". Someone struck remembers it for good and becomes your
+  you turn on **Blows can land on people**. Someone struck remembers it for good and becomes your
   enemy, whoever saw it remembers, and at 0 HP they lie out cold for two minutes. Nobody dies.
-  In real-time combat someone you attack fights back (a setting, on to begin with): they swing
+  In real-time combat someone you attack fights back (**People you attack fight back**, on at first): they swing
   their class's weapon or cast its spells at you, rolled against your AC or your saving throw,
   until they're down to a third of their HP or you leave them alone.
 - **The beaten** lie where they fell for a few minutes. An animal can be harvested (hide, meat),
   an outlaw searched (coins, what they carried), and either carried and put down. What you beat
   stays gone for two days.
-- **Defeat.** At 0 HP you go down, then come to where you fell, wake at home, or stay down until
-  you press Respawn, as you set it. It can cost a quarter of your money or your experience toward
-  the next level. Undefeatable holds your HP and mana at their most. Staying down, what beat you
-  can stay over you (see "Fight display and defeat" below).
-- **Keys.** With a keyboard, Settings → Controls → Keys gives any action another key.
+- **Defeat.** At 0 HP you go down, and nobody dies for good. **When your HP runs out** then decides:
+  **Come to where you fell** (up with 1 HP), **Wake at home** (at your door with half your HP, in the
+  square with no home) or **Stay down until Respawn** (lie there until you press it, then wake at home).
+  **What a defeat costs** is **Nothing** at first; it can be **A quarter of your money** (rounded up) or
+  **Experience to next level**, taken when you get up, never a level or an item. **Undefeatable** keeps HP,
+  mana and every other resource full. Staying down, what beat you can stay over you (see "Fight display and
+  defeat" below).
+- **Keys.** With a keyboard, **Settings → Controls → Keys** gives any action another key (not the arrow keys,
+  + and −, the number keys, Esc, Enter or Tab).
 - **Hotkeys.** The number keys 1 to 0 each do what you set in Inventory → Hotkeys: cast one spell,
   use up something you carry, or put on and take off something that has a slot in Quartermaster.
   The ones you've set are buttons in the chat window too.
 
-Every number of days, minutes and cost above is a setting on the same page.
+Every number of days, minutes and cost above is a setting under **Settings → Inventory**.
 
 ### Holds and throws
 
 Creatures can catch hold of you or a companion, and big ones can throw you (`src/grapple.js`). It works in
-real time, by turns and in a narrated moment. Each part has its own switch in Settings → Inventory → 5e
-rules, under "Creatures' special attacks", and all three start on. With fights off, or that
-switch off, nothing grabs or throws.
+real time, by turns and in a narrated moment. Each part has its own switch in **Settings → Inventory → 5e
+rules**, under **Creatures' special attacks**, and all three start on. With fights off, or **Creatures'
+special attacks** off, nothing grabs or throws.
 
 - **Holds (the 5e SRD's).** Where a creature's SRD attack grapples, a hit holds the target: a roper's
   tendril from up to 15 metres off, which then reels them in 7.5 metres at a time; an otyugh's tentacle
   (Medium or smaller); a giant frog's bite; a mimic's pseudopod; and a shambling mound that lands both its
   slams engulfs them (blinded and restrained, a DC 14 Constitution save every round or 2d8 + 4). The
   escape DCs are the SRD's, built into `src/srd.js` with the rest of each creature's numbers
-  (`scripts/build-wanderworld-srd.mjs`), so the gelatinous cube, the giant octopus and the giant
-  constrictor snake will hold in the same way when they're added. The held can't walk away and stay
+  (`scripts/build-wanderworld-srd.mjs`), so any creature whose SRD attack grapples holds in the same way. The held can't walk away and stay
   where they're held. A bar at the top says what holds you and its DC, with a Break free button; pushing
   hard on the move keys tries too. Each try is the better of Strength (Athletics) and Dexterity
   (Acrobatics) against the DC; by turns it's the player's action. The hold ends when the creature is
-  beaten, knocked back, stunned, runs, or lets go after a minute. Switch: "Creatures grab and hold".
+  beaten, knocked back, stunned, runs, or lets go after a minute. Switch: **Creatures grab and hold**.
   Off, a frog's or a mimic's grab is the plain Grappled condition, shaken off by itself.
 - **Vines (Wanderworld's own rule).** An awakened shrub's blow, and a shambling mound's slam that doesn't
   engulf, can catch someone's legs: restrained for about eight seconds (a turn by turns), escape DC 10.
-  Switch: "Vines catch your legs".
+  Switch: **Vines catch your legs**.
 - **Throws (Wanderworld's own rule).** Anything Large or bigger with a Strength of 18 or more and no hold
-  of its own (an ogre, a troll, a minotaur, and giants once they're in) sometimes grabs someone Medium or
+  of its own (an ogre, a troll, a minotaur, the giants) sometimes grabs someone Medium or
   smaller and throws them: 3 metres at Strength 18, further for a stronger or bigger one. A Strength or
   Dexterity save against 8 + its proficiency + its Strength modifier avoids it. They fly in an arc, land
   prone, take 1d6 falling damage for every full 3 metres (at least 1d6) and get up. A throw never goes
   through a wall, a tree or a rock, or into deep water, and doesn't happen where fights are kept out.
-  Switch: "Giants grab and throw".
+  Switch: **Giants grab and throw**.
 
 By turns, "grapple" and "throw" are among the moves the AI can choose for a creature that has them. In a
 narrated moment, who is held or thrown is in the lines the AI tells, so it hears of it only when AI
@@ -827,7 +906,7 @@ narration is on.
 
 What a fight shows, and what happens when you're beaten and stay down (`src/fighthud.js` for the data,
 `src/plates.js` for the nameplates, `src/fightbar.js` for the bar and the cards). None of the display
-changes how a fight goes. It's in Settings → Inventory → Fight display, except the last switch, which is
+changes how a fight goes. It's in **Settings → Inventory → Fight display**, except the last switch, which is
 under Combat.
 
 - **Nameplates.** Each creature in a fight has its name, an HP bar coloured by how hurt it is (green,
@@ -835,31 +914,31 @@ under Combat.
   # restrained, ✶ stunned, ≈ slowed, ✕ down). Companions and people fighting you have the bar over their
   name tag. A bigger creature's plate floats higher (its body is measured once). Plates fade with distance,
   fade out close to the camera, and ten at most are up at once; each is one canvas sprite, drawn again only
-  when what it shows changes, and disposed as soon as it's not wanted. "Name and HP over heads": Always in
-  fights, Sometimes (only one that's hurt, has a condition, is aimed at, or whose turn it is) or Off.
-  "Plates over hostile creatures" shows them before a fight begins.
+  when what it shows changes, and disposed as soon as it's not wanted. **Name and HP over heads**: **Always in
+  fights**, **Sometimes** (only one that's hurt, has a condition, is aimed at, or whose turn it is) or **Off**.
+  **Plates over hostile creatures** shows them before a fight begins.
 - **The turn order.** By turns, the bar at the top shows a card for each fighter in initiative order: name,
   HP bar and numbers, conditions, and a gold edge for whose turn it is. Under it, the last thing that
   happened in a few words ("The wolf bites at Zoey: a hit, 4 damage · 14 vs AC 12"); Before opens the
   lines before it, and the chat keeps every roll whole. The cards wrap, and scroll past a few rows, so it
   fits a phone.
 - **In real time** a smaller list at the top shows you, your companions and what you're fighting, the same
-  way ("Real time: fight list at top").
-- **Foes' numbers.** With "Show creatures' exact HP" off, a creature's HP is a word (Unhurt, Scratched, Wounded,
+  way (**Real time: fight list at top**).
+- **Creatures' numbers.** With **Show creatures' exact HP** off, a creature's HP is a word (Unhurt, Scratched, Wounded,
   Badly wounded, Near death) and its bar moves in quarters.
 - **Info cards.** Tap or click a name on a card, or a plate, for that one's card. A creature's comes from the
   5e SRD (`srd.js`, built by `scripts/build-wanderworld-srd.mjs`): size, type and alignment, AC, HP,
   speed, senses, challenge, ability scores, damage resistances, immunities and vulnerabilities, the
   conditions it can't be put in, and its traits and actions shortened to a line each. A companion's or a
-  person's shows their class, level, HP, AC and conditions. "What you know of a creature": Everything, or
-  Only what you've learned (to begin with): its attacks once you've seen it attack, its AC once you've
+  person's shows their class, level, HP, AC and conditions. **What you know of a creature**: **Everything**, or
+  **Only what you've learned** (at first): its attacks once you've seen it attack, its AC once you've
   fought it, and how each kind of damage you've dealt it went. The first time you open a kind's card you
   roll Intelligence (Arcana for dragons, elementals and monstrosities, Nature for beasts, giants, oozes and
   plants, Religion for the undead and fiends, History for people) against DC 10 plus its challenge rating;
   pass and you know all of it. It's rolled once a kind and kept with the world.
-- **After a defeat.** With "When your HP runs out" at Stay down until Respawn and "Those who
-  beat you stay over you" on (Combat, on to begin with), what beat you stays near you and isn't counted away
-  by New monsters every (it's in `herd.js respawn`'s keep set). An outlaw stands over you and, if a defeat
+- **After a defeat.** With **When your HP runs out** at **Stay down until Respawn** and **Those who
+  beat you stay over you** on (Combat, on at first), what beat you stays near you and isn't counted away
+  by **New monsters every (minutes)** (it's in `herd.js respawn`'s keep set). An outlaw stands over you and, if a defeat
   costs money, takes it there and then (not again when you get up); a beast circles you; a monster stands
   guard. A line in the chat says who stands over you, and a card offers Plead (Charisma (Persuasion), or
   Wisdom (Animal Handling) with beasts alone, against DC 10 plus the strongest one's challenge rating, 2 more
@@ -867,41 +946,40 @@ under Combat.
   (Constitution against DC 10: up with 1 HP, and the fight is on again). With AI moments on, the narrator is
   told in one short line who stands over you, and the plea is told too, so you can play it out in the chat.
   Respawn gets you up at home at any time. Overridden by Undefeatable (you never go down), being indoors,
-  and places where "Where people may confront you" keeps fights out (there they let you be). A quest can
-  later take the player captive through `core.captive` (`fighthud.js overRole`); none does yet.
+  and places where **Where people may confront you** keeps fights out (there they let you be).
 
 ### Your party
 
 How the people travelling with you follow you, sit and lie down with you, and move in a fight. It's all
-rules, with no AI call unless you turn on the AI's words for asking. Settings → People → Your party has
+rules, with no AI call unless you turn on the AI's words for asking. **Settings → People → Your party** has
 a switch for each part, each explained.
 
-- **Following, closely or loosely.** "How closely they follow": Close is the tight line just behind you;
-  Normal (to begin with) is a little further back and out to the sides; Loose further still. In Normal
+- **Following, closely or loosely.** **How closely they follow**: **Close** is the tight line just behind you;
+  **Normal** (at first) is a little further back and out to the sides; **Loose** further still. In Normal
   and Loose, when you stand still a few seconds each wanders a step or two about their place and looks
   round. They come back when you move off, and run when they fall behind (`npcs.js FOLLOW_SPREAD`).
 - **Sitting and lying down with you.** When you sit or lie down (a bench, a log by a campfire, a bed, a
   tent, or the ground with C), each takes a free seat near you, or a free bed when you lie down on one.
   With none free they sit on the ground beside you, with the people's sit-on-the-ground pose, and they
-  get up when you do. "They sit and lie down with you" off: they stand by.
+  get up when you do. **They sit and lie down with you** off: they stand by.
 - **Sharing your seat.** On a log, a bench, a bed or a tent's bedroll, those on the ground can share it.
-  "With no seat for them": Ask (to begin with) has the first of them ask in the chat, with Yes and No
-  to answer (or type yes or no; getting up is a no); Squeeze in has them just do it; Sit on the ground
-  never shares. Up to four of you fit on one, packed closer the more there are (0.62 m apart for two,
+  **With no seat for them**: **They ask to share yours** (at first) has the first of them ask in the chat,
+  with Yes and No to answer (or type yes or no; getting up is a no); **They squeeze in** has them just do
+  it; **They sit on the ground** never shares. Up to four of you fit on one, packed closer the more there are (0.62 m apart for two,
   0.52 for three, 0.44 for four, closer than two bodies' width), sitting or lying side by side. The chat
   says how tight it is, and the AI is told (a companion is "sitting on a log by the campfire, squeezed
-  together with" you; you are "squeezed together with" them). "The AI words their asking" (off to begin
-  with) has the AI write the line they ask with, in one short call (`/combat-line` with `calm`); off, it's
+  together with" you; you are "squeezed together with" them). **The AI words their asking** (off at first)
+  has the AI write the line they ask with, in one short call (`/combat-line` with `calm`); off, it's
   a plain line of the game's own.
 - **Lying down in a tent.** A campsite's tent has Lie down as well as Sleep: you lie down awake on its
   bedroll to rest and talk, as on a bench, and the time goes on as usual. Your party may lie down beside
   you.
-- **Moving about a fight.** "They move about in a fight" (on to begin with): in real time and in
+- **Moving about a fight.** **They move about in a fight** (on at first): in real time and in
   turn-based combat each companion goes where their role has them (`tactics.js allySpot`), instead of
   keeping their place behind you. One who strikes (a barbarian, fighter, monk, paladin or rogue) closes
   in on the nearest creature and works round it; an archer (a ranger) keeps a good distance, moving round
   to where nothing is in the way of a shot; a caster stays back behind you, never so far that their
-  spells fall short. With "Creatures use tactics and cover" on, archers and casters take cover behind a
+  spells fall short. With **Creatures use tactics and cover** on, archers and casters take cover behind a
   tree or a rock first, as creatures do. They walk and run with the same collisions as everyone else. In
   turn-based combat they move on their own turn, as far as a turn allows, and stay there until their
   next one; when the fight ends they come back to follow you. Off: they keep their place behind you,
@@ -909,7 +987,7 @@ a switch for each part, each explained.
 
 ### Abilities of your own
 
-Inventory → Sheet → "Add your own ability" puts something you can do on your sheet, like the other lines
+**Inventory → Sheet → Add your own ability** puts something you can do on your sheet, like the other lines
 you add: a name, a few words on what it does, and if you like:
 
 - **Uses** and when they come back: per short rest (the Sheet's Short rest button), per long rest (a
@@ -926,7 +1004,7 @@ is told in the chat as done. Edit writes it afresh; untick it and Delete takes i
 your abilities with your sheet ("Fire Breath (2d6 damage, DC 13 Dexterity save; 1 of 2 left, per short
 rest): a gout of flame"), and they're kept in the world's save (`sheet.js checkAbility`).
 
-Companions can have abilities too (Inventory → Sheet → Your companions → "Add an ability for…"), kept on
+Companions can have abilities too (**Inventory → Sheet → Your companions → Add an ability for…**), kept on
 a sheet of their own in the save. In a fight they use theirs now and then while they have uses: damage
 at the creature they're after, healing on you when you're hurt, or on themselves. Their uses come back
 with your rests, and the AI is told of them with your sheet.
@@ -940,18 +1018,20 @@ and that can be switched off.
 
 - **Standing.** Journal → Factions shows how each faction regards you, from −100 to 100, in words:
   Hated, Hostile, Wary, Neutral, Liked, Trusted, Honoured. It moves a little with what you do. An
-  errand for one of its people, monsters beaten on its land and trading at its vendors (once a day)
+  errand for one of its people, creatures beaten on its land and trading at its shops (once a day)
   raise it. A blow at one of its guards lowers it, and beating one lowers it more. It moves at most 10
   a day, and helping a faction lowers your standing with its enemies by a third as much. The slider
   sets it by hand, and Lock keeps it where it is. It's saved with the world.
-- **What it changes**, each with its own switch in Settings → World → Factions:
-  - Prices at the faction's vendors (in its land, or where one of its people works): up to a fifth
-    more when you're Hated, a fifth less when you're Honoured, on top of haggling.
-  - While you're Hostile or Hated, its people won't talk to you.
-  - Its guards come for you, as hostile creatures do.
-  - Nowhere in its land counts as a safe place, not even its town. Without this, its guards keep to
-    the rule for towns in "Where people may confront you".
-  - With AI conversations on, one short sentence tells the AI how a speaker's faction regards you.
+- **What it changes**, each with its own switch in **Settings → World → Factions**:
+  - **Standing sets their prices**: prices at the faction's shops (in its land, or where one of its people
+    works) go up to a fifth more when you're Hated and a fifth less when you're Honoured, on top of haggling.
+  - **Hostile: their people won't talk**: while you're Hostile or Hated, its people won't talk to you.
+  - **Hostile: their guards attack**: its guards come for you, as hostile creatures do; in their own town
+    only with **Hostile: their land isn't safe** on. With it off, guards fight back only when struck.
+  - **Hostile: their land isn't safe**: nowhere in its land counts as a safe place, not even its town. Without
+    this, its guards keep to the rule for towns in **Where people may confront you**.
+  - **Tell the AI their standing**: with AI conversations on, one short sentence tells the AI how a speaker's
+    faction regards you.
 - **Regions with a purpose.** Travelling off the map's edge makes a new region, and it can be made for
   a purpose:
   - a faction's walled town, with banners in its colour and guards on its square and its watchtower;
@@ -964,8 +1044,8 @@ and that can be switched off.
   `ww:region:north-east:stronghold` or `ww:region:far north:ruin` give a region a purpose.
   Journal → Factions can give the next region one way a purpose by hand, and quests do the same.
   Otherwise the world's seed decides, the same for the same world, giving a faction's land only to a
-  faction that has none yet. Once a region has a purpose it keeps it. Off (Settings → World → Factions
-  → New regions can have a purpose), every new region is countryside and hamlets.
+  faction that has none yet. Once a region has a purpose it keeps it. Off (**Settings → World → Factions
+  → New regions can have a purpose**), every new region is countryside and hamlets.
 
 - **Entrances.** A stronghold's gate and the mouths of ruins and caves are cave mouths. Each one names
   the deep place it leads to (`deep`: cave, cavern, dungeon or stronghold). What's inside comes with
@@ -975,18 +1055,18 @@ and that can be switched off.
   faction's land is in its colour, and a letter marks the other purposes.
 
 A faction's town has the region's own people (see Regions and travel), its guards, and any of its
-people your lore puts there; the region's own people aren't members of the faction. The guards wear the bandits' clothes until there's a guard model, and with bandits switched off
-in Settings → Creatures there are none.
+people your lore puts there; the region's own people aren't members of the faction. The guards wear the bandits' clothes, and with bandits switched off
+in **Settings → Creatures → Kinds** there are none.
 
 ### Quests
 
 Work to take on, from the noticeboard, from asking someone "Any work going?" in a conversation, or from
 a lorebook entry keyed `ww:quest:<title>`. The game makes its own quests from what your world has, with
-no AI; the AI can write them too, one call a quest (Settings → Quests, off to begin with).
+no AI; the AI can write them too, one call a quest (**Settings → Quests → The AI writes quests**, off at first).
 
 - **Offered.** A card shows who's asking, what they want, the first step and the reward, with Accept and
   Decline. The noticeboard posts one note at a time, and a new one only a while after you take one
-  (Settings → Quests → How often work is offered). Errands from the noticeboard are one-stage quests.
+  (**Settings → Quests → How often work is offered**). Errands from the noticeboard are one-stage quests.
 - **Stages.** Each stage is one thing the game can see happen: talk to someone, go somewhere, find so many
   of something, bring it to someone, beat so many creatures near a place, go down into a cave, free a
   captive held there, travel to another region, or choose an answer. Every stage is checked against the
@@ -1003,15 +1083,17 @@ no AI; the AI can write them too, one call a quest (Settings → Quests, off to 
   outposts, a ruin, a hillside of caves) when you accept, and keeps it.
 - **What a quest owns.** A hunt's creatures are put in the world at its spot and stay through the
   monsters' respawns until it's done. A captive sits on the first level below the quest's cave (in a
-  gaol's cell when there is one), and that cave always leads down while the quest needs it.
+  gaol's cell when there is one), and that cave always leads down while the quest needs it. To rescue one,
+  walk up and free them, then tell the person who asked; the captive finds their own way home.
 - **When things go wrong.** If someone a quest needs is gone from the world, a place has changed, or
   time ran out, the quest repairs itself where it can (another place of the kind), takes a turn when it
   has one (someone else saw it too, their kin hears the news, you make it right with the one you wrongly
   named), or ends, and the Journal says why. With the AI's quests on, one more call can write a new stage
   for a quest with no plan for what happened. Failure branches and time limits each have a switch.
 - **Journal → Quests** lists open quests first, with their stages so far, then the finished ones. Track
-  puts one on the line at the top of the screen and on the map; Give up keeps it, given up. Settings →
-  Debug has "Finish this stage", "Fail this stage" and "Show this quest's state".
+  puts one on the line at the top of the screen and on the map (**Quest line on screen**); Give up keeps it,
+  given up. **Settings → Debug** has **Finish this stage**, **Fail this stage** and **Show this quest's
+  state**.
 
 The game sets the rewards, not the AI: coins by the quest's length and your level, put in your inventory
 when Quartermaster keeps it. Whoever gave you the work thinks better of you for it, and work for one of
@@ -1033,10 +1115,10 @@ own rules. The AI is only called to describe a region when you arrive, and only 
     dirt and boulders in the badlands);
   - weather: a marsh is often misty, the badlands seldom see rain, and the highlands are always in
     winter;
-  - monsters, with Settings → Creatures → Only where they'd be found on: forest, marsh, snow and
+  - monsters, with **Settings → Creatures → How many → Only where they'd be found** on: forest, marsh, snow and
     badlands kinds turn up three times as often in their own land.
 
-  Home keeps its own land, as it always had. A region's name and its settlement's name come from its
+  Home keeps its own land. A region's name and its settlement's name come from its
   land: the Reed Fens and Reedwick, Frostmark and Rimestead.
 
 - **People.** Each region's settlement has an inn and a shop, and people of its own: someone at each
@@ -1047,7 +1129,7 @@ own rules. The AI is only called to describe a region when you arrive, and only 
   same people when you come back, and what they think of you and remember is kept with the world.
   Only the people of the region you're in are about. Someone who joins your party comes with you to
   other regions and is about wherever you are.
-- **Travel.** Walking off the edge works as before. Journal → Map lists every region you know (the
+- **Travel.** Walking off the edge takes you to the next region. **Journal → Map** lists every region you know (the
   ones you've been to, and the ones your lore or a quest told you of), nearest first, with its land,
   its purpose and whether a quest has something there. The map of regions above the list shows each
   land in its colour, the roads between neighbouring regions you know, and a ! where a quest has
@@ -1058,15 +1140,15 @@ own rules. The AI is only called to describe a region when you arrive, and only 
   - **Coach**, at an inn or a tavern, goes to any region you've been to in half the time, for a fare
     for each region on the way (Settings: free to 40 coins), taken from your coins. You arrive at the
     inn there.
-  - The hours pass on the way (not with Settings → World → Time standing still), and everyone is
+  - The hours pass on the way (not with **Settings → World → Time and weather → Time** on **Always day** or **Always night**), and everyone is
     where that hour has them. Your party and their animals come along.
   - Sometimes two or three hostile creatures of the land you arrive in are waiting on the road ahead
     (Settings: off, rare or often; half as often by coach; only kinds that are on in Settings →
     Creatures).
 - **Settings → World → Regions and travel** has a switch for each part: lands, the regions' own people,
-  the AI describing a region you arrive in (off at first; it needs AI moments), travel by road and
-  coaches. It also sets the coach fare, the hours a region takes on foot and how often something meets
-  you on the road. With lands off, a new region is plain countryside as before; regions already made
+  the AI describing a region you arrive in (off at first; it needs **AI conversations**, **AI moments** and
+  **…when you use things**), travel by road and coaches. It also sets the coach fare, the hours a region takes on foot and how often something meets
+  you on the road. With lands off, a new region is plain countryside; regions already made
   keep their land, and a region's purpose (Factions) is given either way.
 
 ### Lorebook keywords
@@ -1080,7 +1162,7 @@ to its usual ones.
 - A key with no `<what>` names what the entry is about: `ww:tavern1`, `ww:Mira`, `ww:world`.
 - `you`, `me`, `I`, `player` and `persona` all mean you; `them`, `they`, `him`, `her`, `char` and
   `character` all mean the person the entry is about. `ww:i know:char` is `ww:you know:them`.
-- Keys are separated by commas in the Engine's lorebook editor, so a key can't hold one; `-` and `:` in
+- Keys are separated by commas in Marinara's lorebook editor, so a key can't hold one; `-` and `:` in
   a value are fine (`ww:work:10:15-18:45`). Each key says one thing: repeat it for more.
 
 Menu → Settings → Help in the game has this list too, and a prompt to give an assistant (Professor Mari,
@@ -1170,33 +1252,32 @@ still count, and come first.
 
 ### Known limits
 
-- A scene needs at least one of your character cards: someone there, or the narrator card. The Engine
+- A scene needs at least one of your character cards: someone there, or the narrator card. Marinara
   casts its own characters only, so people a world invented can't be in scenes.
-- Only the Engine's built-in picture style profiles are listed; your own default profile is "Marinara default".
-  The built-in styles' words are a copy of the Engine's, and a profile of your own is read from this
-  browser's saved Engine settings, so on a device that has never opened the Engine's settings a custom
+- Only Marinara's built-in picture style profiles are listed; your own default profile is "Marinara default".
+  The built-in styles' words are a copy of Marinara's, and a profile of your own is read from this
+  browser's saved Marinara settings, so on a device that has never opened Marinara's settings a custom
   default adds nothing.
 - A region's own people are made by rules, with a name, a job, a home, a usual day and a line of
   description; they have no lore of their own until you give them some. People you or the assistant add
-  in a region still count toward the world's thirty people. Engine characters all live in the home region.
+  in a region still count toward the world's thirty people. Marinara characters all live in the home region.
 - A journey of more than one region is told in a line and takes its hours at once; nothing happens in
   the regions on the way, and it takes 20 hours at most. A coach needs the Quartermaster inventory for
   its fare, and it goes only to regions you've been to.
 - A deep place's entrance asked for by a quest is only added to a region that isn't made yet; a region's
   land is made once and kept.
-- Walk-in rooms are unfinished and off by default (Settings → Walk into buildings). Furnishing your home
+- Walk-in rooms are unfinished and off by default (**Settings → World → Places → Walk into buildings**). Furnishing your home
   needs them on. The room's own furniture can't be moved or taken away, only what you add; a piece is
-  put down in front of you, not dragged about.
+  put down in front of you and can't be dragged about.
 - Your household is by rules: anyone who knows you and doesn't dislike you says yes to moving in or
   coming round. There's no buying or rent, and a visit isn't a scene: someone who comes round is simply
   there. Visits aren't kept if you close Wanderworld in the middle of one.
 - Market days and festivals bring people to the square and say so; there are no stalls, music or
-  dancing of the event's own yet. Days are counted only while Wanderworld is open.
+  dancing of the event's own. Days are counted only while Wanderworld is open.
 - Nobody but you rides, and the AI isn't told about animals or monsters (it is told you're riding). A
   rider sits astride with hands forward; a horse that's someone's own has a saddle but no reins, and the
   pose is the same at a walk and a gallop (the rider rises and falls with its back). Where a farm or wild animal was isn't remembered after you
-  leave the world: it's back where the seed has it. A hostile one threatens or lunges (by the Hostile
-  animals setting) and that's told in a line: there's no fighting, health or harm.
+  leave the world: it's back where the seed has it. A hostile one keeps its distance, squares up to you or attacks, as **When you're near** says.
 - Bandits, witches and wizards are monsters in all but looks: they can't be talked to, no two loads
   dress them quite alike, and a dragon overhead does what any hostile flyer does.
 - A look can be chosen once someone lives in the world, and there are two outfits to mix. The hood
@@ -1216,14 +1297,13 @@ still count, and come first.
 - A group out together is brought into a moment as one; a conversation (E on one of them) is still with
   that one person.
 - Hamlets and inns have no stalls, so a shop's people there work indoors. The player can't work a spot.
-- With Settings → Animation on Built-in, none of the new animations play: people sit for what's low to
+- With **Settings → Display → Graphics → Animation** on **Built-in**, none of the recorded animations play: people sit for what's low to
   the ground and stand for the rest, and a jump only lifts you.
-- A smithy's door stands at one end of its front. In a world made before 0.5.11 it has moved a few
-  metres; the building, its number and who works there are the same.
+- A smithy's door stands at one end of its front.
 - The AI's world setup reads the first 200 entries of the chosen lorebooks, 600 characters of each.
-- The inventory is Quartermaster's: without that package there is none. Only the persona you play has a
+- The items are Quartermaster's: without that package there are none (the Sheet and Hotkeys still work). Only the persona you play has a
   sheet (not your party or the townsfolk), items change only by what's narrated or by your own hand in the
-  sheet, and the item and outfit editors Quartermaster opens keep the Engine's look. In a scene's chat the
+  sheet, and the item and outfit editors Quartermaster opens keep Marinara's look. In a scene's chat the
   sheet is updated only if the Quartermaster agent is on in that chat.
 - The AI assistant's Undo buttons last until you leave the world or press Start over (the chat's words
   are kept; its proposals aren't). Undo takes back only what the assistant changed; if you've since
@@ -1231,27 +1311,28 @@ still count, and come first.
   entry) goes even if you've edited it since. A scene it started isn't undone.
 - What goes with a message to the assistant is chosen from its words; when that falls short the model
   asks for the missing part and is asked again, which costs a second call.
-- Debug Mode (the Engine's, Settings → Advanced) writes every model and picture request Wanderworld
-  makes, with the answer, to the Engine's console. It is read from the Engine's saved settings in the
+- Debug Mode (Marinara's, **Settings → Advanced**) writes every model and picture request Wanderworld
+  makes, with the answer, to Marinara's console. It is read from Marinara's saved settings in the
   browser, since a Home tab isn't told it.
-- Settings → Debug shows every model and picture call in the game, with Debug Mode on or off: totals
+- **Settings → Debug** shows every model and picture call in the game, with Debug Mode on or off: totals
   (requests, answers, failures, tokens sent, received, cached and reasoning) and the newest 50 calls,
   each with what was sent and what came back. It is kept in the server part's memory and is gone when
-  the Engine restarts. The cost is an estimate from the connection's model list (`GET /api/connections/:id/models`, read at
-  most once an hour for each model): the Engine gives a package the token counts but not what the
-  provider charged. Only Wanderworld's own calls are in it.
+  Marinara restarts. The cost is an estimate from the connection's model list (`GET /api/connections/:id/models`, read at
+  most once an hour for each model): Marinara gives a package the token counts but not what the
+  provider charged. Only Wanderworld's own calls are in it: the call that plans a scene is listed, but a scene's own replies
+  are not, because they come from Marinara.
   Anything shaped like a key in a provider's error message is hidden before it is shown.
 - The scattered, pond and quarters layouts are only built when chosen; "Surprise me" picks from the first four.
 - Paralyzed, stunned or asleep, you, a companion or a creature fails Strength and Dexterity saves
   without a roll, as the SRD has it. A hit on someone paralyzed or asleep (the SRD's unconscious) from
   within 1.5 m is a critical hit. Simpler than the SRD on purpose: a blow that lands always deals at
   least 1 damage.
-- Two browsers playing the same world at the same moment take turns: the save that reaches the Engine
-  first wins whole, the other browser loads it, and nothing is merged. From the moment the Engine
+- Two browsers playing the same world at the same moment take turns: the save that reaches Marinara
+  first wins whole, the other browser loads it, and nothing is merged. From the moment Marinara
   refuses its save, the other browser saves nothing of that world until it has loaded it again: at
   once, or when the menu closes if it's open.
-- Prompt caching is the provider's to do; Wanderworld only orders its prompts so that it can. The AI
-  assistant, scene plans and Illustrate aren't reordered.
+- Prompt caching is the provider's to do; Wanderworld only orders its prompts so that it can. Scene plans
+  and Illustrate aren't reordered.
 - A bridge is built only where a road crosses the river; a place with no road to it (a cave) has none.
   Swim, or ride across.
 - A world holds 60 lore entries of its own, each as long as you like.
@@ -1300,7 +1381,7 @@ still count, and come first.
 - `src/relationships.js` holds relationship kinds, tiers and warmth, temperaments, and reading
   relationships from lore keywords; `src/dialogue.js` the set conversations; `src/interactions.js` the
   things you can do with doors and things, and the scene requests they make.
-- `src/character.js` applies motion to any humanoid and reads the Engine's personas, characters and
+- `src/character.js` applies motion to any humanoid and reads Marinara's personas, characters and
   character folders; `src/clips.js` plays the recorded clips (`src/clips/ual.json`, made by
   `scripts/build-wanderworld-clips.mjs`): walking and running by speed, and what's done on the spot
   (`ACTS`: work, rest, sitting or lying on the ground), a jump and one-off gestures; `src/motion.js` is the hand-made motion; `src/models.js` loads
@@ -1311,7 +1392,7 @@ still count, and come first.
 - `server.mjs` is the server part (hand-written, syntax-checked by the build): routes under
   `/api/wanderworld` for status, the connection and preset lists, conversation replies, moments, day
   plans, world setup from cards and lorebooks, pictures and the gallery, the AI assistant, scene plans, scene creation, and scene contexts and recaps, plus a
-  scene origin for the Engine. Every request body is checked there, and so is what a model answers: the
+  scene origin for Marinara. Every request body is checked there, and so is what a model answers: the
   assistant's changes are read field by field (`readAssistant`) before the client ever sees them.
   `src/assistant.js` is the assistant's chat (`src/assistant-context.js` chooses what goes with a message,
   `src/assistant-edits.js` what you may change in a proposal, `src/undo.js` takes a set of changes back); `main.js` (`applyAssistantEdits`) checks each change against
@@ -1322,7 +1403,7 @@ still count, and come first.
   `src/floating.js` the Illustrate window and the floating windows. `src/inventory.js` is everything
   Wanderworld asks of Quartermaster.
 - `src/saves.js` keeps the saved worlds (every field checked on the way in) and `src/store.js` holds
-  them as the Engine has them (read once, written through, read again when the tab is shown); `src/menu.js` is the main
+  them as Marinara has them (read once, written through, read again when the tab is shown); `src/menu.js` is the main
   menu, `src/journal.js` the Journal, `src/hud.js` the bar, panels and cards, `src/talk.js` conversations
   and speech bubbles, `src/signs.js` signs and the noticeboard, `src/ui.js` the parchment look,
   `src/sound.js` Web Audio sounds, `src/settings.js` the settings, `src/kit.js` the kit's models,
@@ -1330,8 +1411,8 @@ still count, and come first.
   the `ww:` keywords and their list, and `src/help.js` the in-game Help and Credits.
 - `src/interiors.js` builds the (unfinished) room behind a door, off by default, with whatever the
   player has put in it (`household.js` FURNITURE).
-- three.js 0.186.1, `@pixiv/three-vrm` 3.5.5 and `mmd-parser` 1.1.4 (the versions the Engine uses) are
-  bundled into `client.js`, because the Engine does not hand its copies to packages.
+- three.js 0.186.1, `@pixiv/three-vrm` 3.5.5 and `mmd-parser` 1.1.4 (the versions Marinara uses) are
+  bundled into `client.js`, because Marinara does not hand its copies to packages.
 
 Performance targets: about 30 fps on a mid-range phone and 60 on a desktop. The picture is drawn at
 1080p unless Settings says otherwise, nature and real lights follow the player, and fog hides the far

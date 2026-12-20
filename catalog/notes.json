@@ -2014,6 +2014,12 @@
     "wanderworld": {
       "versions": [
         {
+          "version": "0.8.0",
+          "date": "2026-12-20",
+          "notes": "- Your build, what you've learned of creatures and spell slots set by hand are kept when a world reloads. They were being lost. A worn \"+N Max\" bonus may have been added more than once before this, so check Max HP once in each world.\n- New: Quality (Low, Medium, High) at the top of Settings → Display → Graphics, and Measure in Settings → Debug, which samples ten seconds of play and gives a result to copy.\n- You can sleep in your own bed. A market stall opens its shop from its prompt. Settings rows fade when what they need is off, and Token use lists every setting that spends tokens.\n- Help is a third of its length and corrected.\n- Fixed: the game loads on iPhones and iPads with Safari older than 16.4. A new world no longer starts inside a market awning. A fight no longer follows you to another region.\n- Worlds now record what they need to survive later changes to the land. Open each world, and walk into each of its regions, once in this version.",
+          "highlight": true
+        },
+        {
           "version": "0.7.66",
           "date": "2026-12-20",
           "notes": "- Settings read shorter: the text is less than half as long, each setting says what it does in a sentence, and some have clearer names (Help uses the new names). Explanations that were wrong are corrected: what a defeat can cost, what stops while it's always day or night, and how many AI calls the debug list keeps.\n- From a playtest: on a phone, Settings opens above the fight display. Notices fade, except a failed save, a lost item or an AI error. Turn-based fights have Attack and Cast buttons on a desktop. A rescue ends by telling the person who asked. A fight no longer restarts when you reload, or begins the moment you enter a cave. Esc closes the window in front. A cave's way in wins over a rock beside it. The noticeboard reads from any side, and a nameplate shows a name once you know it.\n- The season Fall is shown as Autumn. Saved worlds are unchanged.\n- The game's text follows Marinara's language setting. Only English is included so far.",
@@ -2125,12 +2131,6 @@
           "version": "0.7.48",
           "date": "2026-11-20",
           "notes": "- With the Engine on HTTPS, the server part calls it by the name on its certificate, so its AI and save calls work there too (certificate checks stay on, and calls never leave this machine).\n- The SRD's paralyzed and unconscious rules are played in full: they fail Strength and Dexterity saves, and a hit from within 1.5 m is a critical hit.\n- Nothing is saved over a world another browser has saved since: it's loaded again from the Engine's copy, with a line saying why.",
-          "highlight": false
-        },
-        {
-          "version": "0.7.47",
-          "date": "2026-11-20",
-          "notes": "- Your party moves about a fight by how they fight (melee closes in, archers keep their distance, casters stay back), follows more loosely day to day (Settings → People → Your party: close, normal or loose), and wanders a little when you stand still.\n- When you sit or lie down, companions take a seat nearby, sit on the ground, or ask to squeeze in beside you, up to four on a log, bench or bed. Tents and beds have Lie down as well as Sleep.\n- Abilities of your own in the sheet: uses that come back by rest or day, dice, a save; used from the fight bar or /use. Companions can have them too.",
           "highlight": false
         }
       ]
