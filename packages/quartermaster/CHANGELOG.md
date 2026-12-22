@@ -1,5 +1,26 @@
 # Quartermaster changelog
 
+## 0.3.8 — 2026-12-20
+- You can retry a portrait change after a failed persona save, even after a restart.
+  A delayed save now uses the latest appearance setting for the next reply.
+
+## 0.3.7 — 2026-12-20
+- A rejected settings save now leaves your persona's avatar in place. If another edit
+  reached the sheet first, reload Marinara before changing portrait replacement again.
+
+## 0.3.6 — 2026-12-20
+- Two chats that share a persona now restore the original avatar when you turn off
+  portrait replacement, even after a failed outfit save and a restart.
+- If you leave the tab during an avatar change, the warning gets its full four seconds
+  when the browser displays it.
+
+## 0.3.5 — 2026-12-20
+- Overlapping tracker replies now use the items and outfits each request saw. A malformed tag
+  like `[1] [2]` can no longer remove item 12.
+- If the sheet rejects a portrait replacement or outfit deletion, chat keeps the saved
+  appearance. The dock warns you if your persona's avatar already changed. Reload Marinara
+  and check the avatar before trying again.
+
 ## 0.3.4 — 2026-12-20
 - The Agent's changes land on the items and outfits it was shown, even if you changed the sheet
   while it answered; a change aimed at one you deleted meanwhile is skipped.

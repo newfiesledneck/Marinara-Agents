@@ -251,6 +251,81 @@ await test("image connection checks cannot overwrite a later dialog", async () =
 });
 
 const stateSource = await readFile(new URL("../packages/quartermaster/src/05-state.js", import.meta.url), "utf8");
+await test("only a conflict that changed the avatar leaves a separate warning", async () => {
+  const api = {};
+  const warnings = [];
+  const ctx = vm.createContext({ QM: api });
+  vm.runInContext(stateSource, ctx);
+  ctx.qmShowToast = (text) => warnings.push(text);
+  api.state.chatId = "current";
+  for (const avatarUpdated of [false, true]) {
+    const error = Object.assign(new Error(avatarUpdated ? "Check avatar" : "Reload"), {
+      status: 409,
+      body: { avatarUpdated },
+    });
+    const result = await api.state._mutate(Promise.reject(error));
+    assert.equal(result.error, error.message);
+  }
+  assert.deepEqual(warnings, ["Check avatar"]);
+  const conflict = Object.assign(new Error("Check avatar"), { status: 409, body: { avatarUpdated: true } });
+  const pending = api.state._mutate(Promise.reject(conflict));
+  api.state.chatId = "different";
+  api.state.error = "current error";
+  assert.equal(await pending, undefined);
+  assert.equal(api.state.error, "current error");
+  assert.equal(warnings.length, 2);
+  assert.match(warnings[1], /previous chat.*avatar/u);
+});
+
+await test("background changes stay bounded and leave the avatar warning its full time after the first frame", async () => {
+  const api = {};
+  const frames = [];
+  const timeouts = [];
+  const stack = new Set();
+  const ctx = vm.createContext({
+    QM: api,
+    requestAnimationFrame: (show) => frames.push(show),
+    setTimeout: (run, delay) => timeouts.push({ run, delay }),
+  });
+  vm.runInContext(stateSource, ctx);
+  ctx.document = {
+    createElement() {
+      const toast = element();
+      toast.classList = new Set();
+      toast.classList.remove = toast.classList.delete;
+      toast.remove = () => stack.delete(toast);
+      return toast;
+    },
+  };
+  ctx.qmEnsureToastStack = () => ({ appendChild: (node) => stack.add(node) });
+
+  api.state.chatId = "first";
+  const conflict = Object.assign(new Error("Check avatar"), { status: 409, body: { avatarUpdated: true } });
+  const pending = api.state._mutate(Promise.reject(conflict));
+  api.state.chatId = "second";
+  await pending;
+  const [warning] = stack;
+  assert.match(warning.textContent, /previous chat.*avatar/u);
+  for (let i = 0; i < 20; i++) {
+    ctx.qmEnqueueChangeToasts({ addedItems: [{ name: `Hat ${i}` }], updatedItems: [], removedItems: [] });
+  }
+  assert.equal(stack.size, 6, "at most one full turn of pending toasts");
+  assert.equal(frames.length, 1);
+  assert.equal(timeouts.length, 0, "a suspended tab cannot dismiss the unseen warning");
+  frames.shift()();
+  assert.ok(stack.has(warning));
+  assert.equal([...stack].at(-1).textContent, "Hat 19 added to inventory");
+  for (const toast of stack) assert.ok(toast.classList.has("qm-toast-visible"));
+  assert.equal(timeouts.length, stack.size);
+  for (const timer of timeouts.splice(0)) {
+    assert.equal(timer.delay, 4000);
+    timer.run();
+  }
+  assert.ok(warning.classList.has("qm-toast-leaving"));
+  for (const timer of timeouts) timer.run();
+  assert.equal(stack.size, 0);
+});
+
 await test("generated images use their own upload result and cannot close a later dialog", async () => {
   const stateContext = vm.createContext({ QM });
   vm.runInContext(stateSource, stateContext);
@@ -1172,9 +1247,11 @@ async function startServer({ proposal = { items: [], outfits: [] } } = {}) {
     exportSheet: async (chatId) =>
       (await call("GET", "/inventory/:chatId/:ownerId/export", { params: inv(chatId) })).body,
     importSheet: (chatId, body) => call("POST", "/inventory/:chatId/:ownerId/import", { params: inv(chatId), body }),
-    agentContext: (chatId) => agent.prepareContext({ context: { chatId, chatMode: "roleplay" } }),
-    agentTurn: (chatId, data) =>
+    prepare: (chatId) => agent.prepareContext({ context: { chatId, chatMode: "roleplay" } }),
+    agentContext: async (chatId) => (await server.prepare(chatId)).inventory,
+    agentTurn: async (chatId, data, preparedContext) =>
       agent.finalizeResult({
+        preparedContext: preparedContext === undefined ? await server.prepare(chatId) : preparedContext,
         context: { chatId, chatMode: "roleplay" },
         result: { success: true, data: { addItem: [], updateItem: [], removeItem: [], equipOutfit: null, ...data } },
       }),
@@ -1285,6 +1362,75 @@ await test("a worn hidden item can be taken off by the agent, but not otherwise 
   assert.equal(after.location, "bag");
   assert.equal(after.hidden, true);
   assert.doesNotMatch(await server.agentContext("chat-2"), /Cloak/);
+});
+
+await test("the tracker reads tags sent back with their brackets", async () => {
+  const server = await startServer();
+  await server.seed("brackets", [
+    { name: "Hat", defaultSlot: "head", location: "equipped:head" },
+    { name: "Rope", location: "bag" },
+  ]);
+  await server.saveOutfit("brackets", { name: "Hat Only" });
+  await server.unequipAll("brackets");
+  await server.agentTurn("brackets", { updateItem: [{ target: "[2]", description: "frayed" }], equipOutfit: "[a]" });
+  assert.equal((await server.item("brackets", "Rope")).description, "frayed");
+  assert.equal((await server.item("brackets", "Hat")).location, "equipped:head", "the bracketed outfit is worn");
+  await server.agentTurn("brackets", { removeItem: [" [1] "] });
+  assert.equal(await server.item("brackets", "Hat"), undefined, "removed by its bracketed tag");
+});
+
+await test("a tag names what the tracker was shown, even after the dock changed the sheet", async () => {
+  const server = await startServer();
+  const items = await server.seed("shown", [
+    { name: "Apple", location: "bag" },
+    { name: "Bread", location: "bag" },
+    { name: "Cheese", location: "bag" },
+  ]);
+  const first = await server.prepare("shown");
+  assert.match(JSON.stringify(first), /\[2\] Bread/);
+  assert.ok(!JSON.stringify(first).includes(items.Bread.id));
+  // The user deletes Apple while the model is answering, so Bread and Cheese move up a place.
+  await server.deleteItem("shown", items.Apple.id);
+  const second = await server.prepare("shown");
+  await server.agentTurn("shown", { updateItem: [{ target: 2, description: "stale" }], removeItem: [1] }, first);
+  assert.equal((await server.item("shown", "Bread")).description, "stale", "[2] is still Bread");
+  assert.notEqual((await server.item("shown", "Cheese"))?.description, "stale");
+  assert.ok(await server.item("shown", "Cheese"), "[1] was Apple, already gone, so nothing else is removed");
+  await server.agentTurn("shown", { updateItem: [{ target: "[2]", description: "fresh" }] }, second);
+  assert.equal((await server.item("shown", "Cheese")).description, "fresh");
+  await server.agentTurn("shown", { removeItem: ["[1]"] }, null);
+  assert.ok(await server.item("shown", "Bread"), "no positional fallback without a prepared turn");
+});
+
+await test("a malformed tag cannot combine two positions or turn a number expression into an item tag", async () => {
+  const server = await startServer();
+  const chat = "malformed";
+  await server.seed(
+    chat,
+    Array.from({ length: 12 }, (_, i) => ({ name: "Item " + (i + 1) })),
+  );
+  await server.agentTurn(chat, { removeItem: ["[1] [2]", "1e1", [1], "[2"] });
+  assert.equal((await server.get(chat)).items.length, 12);
+  await server.agentTurn(chat, { removeItem: [" [ 2 ] "] });
+  assert.equal(await server.item(chat, "Item 2"), undefined);
+});
+
+await test("an overlapping request cannot redirect a tag after an outfit is hidden", async () => {
+  const server = await startServer();
+  const chat = "looks";
+  await server.seed(chat, [{ name: "Boots", defaultSlot: "feet", location: "equipped:feet" }]);
+  await server.saveOutfit(chat, { name: "Road" });
+  await server.saveOutfit(chat, { name: "Town" });
+  await server.unequipAll(chat);
+  const first = await server.prepare(chat);
+  const road = (await server.get(chat)).outfits.find((outfit) => outfit.name === "Road");
+  await server.patchOutfit(chat, road.id, { hidden: true });
+  const second = await server.prepare(chat);
+  assert.match(second.inventory, /\[A\] Town/);
+  await server.agentTurn(chat, { equipOutfit: "[a]" }, first);
+  assert.equal((await server.item(chat, "Boots")).location, "bag");
+  await server.agentTurn(chat, { equipOutfit: "[a]" }, second);
+  assert.equal((await server.item(chat, "Boots")).location, "equipped:feet");
 });
 
 await test("an outfit equips its hidden pieces, whoever equips it, and swapping it takes them off", async () => {

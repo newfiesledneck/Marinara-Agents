@@ -566,6 +566,12 @@
     "gacha-forge": {
       "versions": [
         {
+          "version": "1.29.1",
+          "date": "2026-12-20",
+          "notes": "- A conversation stays on the newest message when its text wraps during a Vigor refill or a message notice. If you scroll up to read older messages, you keep your place.",
+          "highlight": false
+        },
+        {
           "version": "1.29.0",
           "date": "2026-12-18",
           "notes": "- Maintenance release: Gacha Forge's server now answers the game through Marinara's standard web routes instead of the older route system. Nothing changes in play, and your worlds, units, saved clips and voice lines stay as they are.\n- Needs a Marinara release after 2.5.3 (Capability API 1.868). Older versions of Marinara keep Gacha Forge 1.28.0.",
@@ -677,12 +683,6 @@
           "version": "1.25.2",
           "date": "2026-10-28",
           "notes": "- Backing out of a fight while it loads and entering another now loads the new fight, not the one you left. A fight request that never answers no longer blocks later fights.\n- In Formation, a swap seats both units before either one's passive fires, so a revive, Swap, Shuffle or Echo it sets off never puts a fourth unit in a row, and revived units are drawn where they are. Fights started earlier keep their rules.\n- On a small model, replies are much less likely to fail while memory catches up: the oldest chapter summaries, or the oldest chapters of the full story history, are left out only when the reply would not fit otherwise. The previous chapter, the scene so far and your decisions always stay.\n- Story memory no longer stops for good when a chapter it already remembers reads differently later: it keeps its first memory and goes on.\n- Seasonal event fights load again after a chapter was regenerated, and a fight that can't be set up now says why.",
-          "highlight": false
-        },
-        {
-          "version": "1.25.1",
-          "date": "2026-10-27",
-          "notes": "- Scenes that are already written can be played while pre-forge writes the rest of the chapter. Cleared scenes keep **Read again**, and a fight or a written scene you have reached keeps **Play** or **Start**. Only a scene that is not written yet waits for pre-forge, which writes it at no Vigor cost. Back on the chapter map, it turns into Play as soon as it is written.\n- Opening a weapon's page from Gear, or a relic's **Upgrade**, keeps the current view until the new one has loaded instead of cutting to an empty screen, and the relic you are upgrading is no longer faded out.",
           "highlight": false
         }
       ]
@@ -1326,6 +1326,30 @@
     "quartermaster": {
       "versions": [
         {
+          "version": "0.3.8",
+          "date": "2026-12-20",
+          "notes": "- You can retry a portrait change after a failed persona save, even after a restart.\n  A delayed save now uses the latest appearance setting for the next reply.",
+          "highlight": false
+        },
+        {
+          "version": "0.3.7",
+          "date": "2026-12-20",
+          "notes": "- A rejected settings save now leaves your persona's avatar in place. If another edit\n  reached the sheet first, reload Marinara before changing portrait replacement again.",
+          "highlight": false
+        },
+        {
+          "version": "0.3.6",
+          "date": "2026-12-20",
+          "notes": "- Two chats that share a persona now restore the original avatar when you turn off\n  portrait replacement, even after a failed outfit save and a restart.\n- If you leave the tab during an avatar change, the warning gets its full four seconds\n  when the browser displays it.",
+          "highlight": false
+        },
+        {
+          "version": "0.3.5",
+          "date": "2026-12-20",
+          "notes": "- Overlapping tracker replies now use the items and outfits each request saw. A malformed tag\n  like `[1] [2]` can no longer remove item 12.\n- If the sheet rejects a portrait replacement or outfit deletion, chat keeps the saved\n  appearance. The dock warns you if your persona's avatar already changed. Reload Marinara\n  and check the avatar before trying again.",
+          "highlight": false
+        },
+        {
           "version": "0.3.4",
           "date": "2026-12-20",
           "notes": "- The Agent's changes land on the items and outfits it was shown, even if you changed the sheet\n  while it answered; a change aimed at one you deleted meanwhile is skipped.",
@@ -1420,30 +1444,6 @@
           "date": "2026-10-25",
           "notes": "- Hide items and outfits from their ⋯ menu. Hidden ones get their own Bag tab and are kept from\n  the agent: it only sees a hidden item while you're wearing it.\n- New Hidden Items settings choose what the agent may do to a hidden item, and whether it asks\n  first. Asking shows the change side by side so you can accept it or keep the old details.\n- Lock an item's description from the item editor so the agent can't change it.\n- Feed appearance has seven options, including equipped item names and descriptions. Outfit\n  portraits follow the same setting.\n- Build Wardrobe can use hidden items when you allow it, and always asks you about each one first.\n- Optional Delete button on item and outfit cards (Settings → Display, saved per device).\n- Re-equipping an outfit whose item was deleted now brings the item back with its default slot.",
           "highlight": true
-        },
-        {
-          "version": "0.1.28",
-          "date": "2026-10-17",
-          "notes": "- Build Wardrobe layers clothing properly: when two pieces of an outfit share a layer (tights and a\n  skirt over them), the outer one moves up a layer instead of being left out.\n- New artwork for the clothing layers, socks and Extra Wearable slots; the inner torso and legs\n  icons are now a shirt and leggings.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.27",
-          "date": "2026-10-16",
-          "notes": "- Clothing layers on the portrait ring are now a stack of cards, so the dock stays about as wide as\n  before. Use the arrows on the card or tap a layer's tab to switch; worn layers keep their\n  highlighted outline.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.26",
-          "date": "2026-10-12",
-          "notes": "- Layered clothing: torso and legs each have Inner, Mid and Outer clothing slots, so a shirt,\n  waistcoat and jacket (or tights under shorts) can be worn together. Existing clothing becomes the\n  Inner layer.\n- New Socks slot, plus three Extra Wearable slots for anything no other slot fits.\n- The tracker agent and Build Wardrobe use the new slots. If you customized the tracker prompt,\n  reset it to the default to pick them up.",
-          "highlight": true
-        },
-        {
-          "version": "0.1.25",
-          "date": "2026-10-11",
-          "notes": "- With an Admin Secret saved, each image now loads once and is reused, instead of reloading after\n  every change in the dock.\n- An image that failed to load for a reason other than having no image tries again when the dock is\n  reopened, and changing the saved Admin Secret retries every image.",
-          "highlight": false
         }
       ]
     },

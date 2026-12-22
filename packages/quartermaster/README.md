@@ -249,6 +249,18 @@ persona's *real* avatar elsewhere in Marinara.
 It works only when the chat's player is a persona. In a chat where you play a character card, the
 setting can't be turned on and the character's avatar is never changed.
 
+A persona has one real avatar across all its chats. When you turn replacement off,
+Quartermaster removes that chat's copies. If another chat's outfit is still on the
+persona, its picture stays in place. Turning replacement off there restores the original.
+
+If another edit reaches the sheet before your settings save, reload Marinara and try
+again. The portrait stays in place. If Marinara couldn’t save the persona, check its
+picture and retry the switch after you reload.
+
+If the sheet rejects an outfit after the avatar changes, check the persona in the
+original chat. If you switched chats and left the tab, the warning waits for the
+browser to display it before the countdown begins.
+
 ## Planned
 
 - **Party / multi-character support** — persona-only today; the storage layer's already built to
@@ -290,6 +302,27 @@ and every bundled icon, and writes `artifacts/quartermaster-<version>.zip` — r
 overwrite an already-released version's artifact file if you forget to bump `VERSION` first.
 
 ## Changelog
+
+### 0.3.8
+- You can retry a portrait change after a failed persona save, even after a restart.
+  A delayed save now uses the latest appearance setting for the next reply.
+
+### 0.3.7
+- A rejected settings save now leaves your persona's avatar in place. If another edit
+  reached the sheet first, reload Marinara before changing portrait replacement again.
+
+### 0.3.6
+- Two chats that share a persona now restore the original avatar when you turn off
+  portrait replacement, even after a failed outfit save and a restart.
+- If you leave the tab during an avatar change, the warning gets its full four seconds
+  when the browser displays it.
+
+### 0.3.5
+- Overlapping tracker replies now use the items and outfits each request saw. A malformed tag
+  like `[1] [2]` can no longer remove item 12.
+- If the sheet rejects a portrait replacement or outfit deletion, chat keeps the saved
+  appearance. The dock warns you if your persona's avatar already changed. Reload Marinara
+  and check the avatar before trying again.
 
 ### 0.3.4
 - **The Agent changes the item it was shown.** Items and outfits are tagged by their place in the

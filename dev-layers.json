@@ -1,11 +1,4 @@
 {
-  "quartermaster": {
-    "branch": "fix/quartermaster-played-character",
-    "commit": "0c60eca2b55ea1a612d8bbbef4ce7ded5c7861b4",
-    "ids": [
-      "quartermaster"
-    ]
-  },
   "wanderworld": {
     "branch": "Wanderworld",
     "commit": "3fffea0fc965f3f922048d569791f3e6d9967327",
