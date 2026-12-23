@@ -71,6 +71,21 @@ async function reopenActivityLog(page: { locator: (selector: string) => any }) {
   await openActivityLog(page);
 }
 // A pinned bar must hide the rows scrolling under it: theme card colours are see-through, so its base colour is opaque.
+async function openSourceFilters(page: { locator: (selector: string) => any }) {
+  const toggle = page.locator("[data-ltm-source-filter-toggle]").first();
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+}
+
+// The import bar's summary opens the destination picker and the import detail from their own words.
+async function openDestinationPicker(page: { locator: (selector: string) => any }) {
+  const toggle = page.locator("[data-ltm-destination-toggle]").first();
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+}
+async function openImportDetail(page: { locator: (selector: string) => any }) {
+  const toggle = page.locator("[data-ltm-import-detail-toggle]").first();
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+}
+
 async function pinnedBarBackground(bar: { evaluate: (fn: (element: Element) => string) => Promise<string> }) {
   const color = await bar.evaluate((element) => getComputedStyle(element).backgroundColor);
   const alpha = /\/\s*([\d.]+)(%?)\s*\)$/u.exec(color) ?? /^rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)$/u.exec(color);
@@ -277,7 +292,15 @@ async function main() {
                   risk: "low",
                   confidence: 0.9,
                   summary: title,
-                  evidence: ["source_note:source_mobile_review"],
+                  // A chat import's evidence: the source note plus the importer's internal tags, whose chat name
+                  // has a space ("chat_name:New Branch"). Review shows none of the tags.
+                  evidence: [
+                    "source_note:source_mobile_review",
+                    "chat:chat-a",
+                    "chat_name:New Branch",
+                    "message_entry:message-1",
+                    "message_range:1-4",
+                  ],
                   note: {
                     id: `world_${mutationId.slice(-3)}`,
                     title,
@@ -304,7 +327,7 @@ async function main() {
         id: reviewMutationIds.second,
         kind: "update_section",
         claimKind: "change",
-        risk: "low",
+        risk: "medium",
         confidence: 0.9,
         summary: "Update the existing mobile world memory",
         evidence: ["source_note:source_mobile_review", "Rika: I have kept the lighthouse key."],
@@ -320,7 +343,7 @@ async function main() {
         id: reviewMutationIds.partial,
         kind: "create_note",
         claimKind: "static",
-        risk: "low",
+        risk: "high",
         confidence: 0.9,
         summary: "Pending partial review memory",
         evidence: ["source_note:source_mobile_review"],
@@ -1223,7 +1246,7 @@ async function main() {
               samples: [
                 {
                   sourceId: "character-next-page",
-                  title: "Next page character",
+                  title: "Rin (next page)",
                   importMode: "roleplay",
                   mutationCount: 1,
                   summary: "A source beyond the initial page.",
@@ -2024,6 +2047,16 @@ async function main() {
           (surface as HTMLElement).style.maxWidth = width ?? "";
           if (width !== null) surface.scrollIntoView({ block: "start" });
         }, maxWidth);
+      // From 48rem a row chooses what the preview pane shows and carries its actions as icons; below it the row has
+      // Import and More buttons. Choose the row (the first ready one without an id) where the pane shows.
+      const chooseSourceRow = async (target: typeof page, sourceId?: string) => {
+        if (!(await target.locator("[data-ltm-source-preview-pane]").first().isVisible())) return;
+        const open = target.locator(
+          sourceId ? `[data-ltm-source-open="${sourceId}"]` : '[data-ltm-source-group="ready"] [data-ltm-source-open]',
+        );
+        await open.first().click();
+        await target.locator("[data-ltm-source-pane]").waitFor();
+      };
       page.on("request", (request) => {
         if (request.method() !== "POST") return;
         const body = request.postDataJSON() as Record<string, unknown>;
@@ -2415,8 +2448,12 @@ async function main() {
       const modeBoxes = page.locator("[data-ltm-mode-filter] input[type=checkbox]");
       const modeBoxCount = await modeBoxes.count();
       for (let index = 1; index < modeBoxCount; index += 1) await modeBoxes.nth(index).uncheck();
-      await page.locator("[data-ltm-mode-filter] [data-ltm-last-mode-note]").waitFor();
-      assert.equal(await modeBoxes.first().isDisabled(), true, "the last checked chat type is disabled");
+      const lastModeNote = page.locator("[data-ltm-mode-filter] [data-ltm-last-mode-note]");
+      assert.equal(await lastModeNote.count(), 0, "#3076: no note until someone tries to clear the last chat type");
+      assert.equal(await modeBoxes.first().getAttribute("aria-disabled"), "true");
+      await modeBoxes.first().click({ force: true });
+      await lastModeNote.waitFor();
+      assert.equal(await modeBoxes.first().isChecked(), true, "the last checked chat type stays checked");
       for (let index = 1; index < modeBoxCount; index += 1) await modeBoxes.nth(index).check();
       await page.locator("[data-ltm-mode-filter] [data-ltm-last-mode-note]").waitFor({ state: "detached" });
       await openWorldGroup();
@@ -2569,7 +2606,27 @@ async function main() {
       // "Clear linked memory" focuses the link search box that takes the chip's place. The removal's next frame leaves
       // focus there instead of moving it on to "Record info" (#2904).
       await page.locator("[data-ltm-details-toggle]").click();
+      // Each side-panel chevron follows its own section: with "Keywords and links" open and "Linked memories"
+      // closed, the Linked memories arrow stays unturned until that section opens.
+      assert.equal(
+        await page.locator("[data-ltm-memory-options]").evaluate((panel) => (panel as HTMLDetailsElement).open),
+        true,
+      );
+      const linkedChevron = page.locator("[data-ltm-linked-memories] > summary [data-ltm-chevron]");
+      assert.equal(
+        // Tailwind 4's `group-open:rotate-90` sets the separate `rotate` property, so read both.
+        await linkedChevron.evaluate((chevron) => {
+          const style = getComputedStyle(chevron);
+          return `${style.transform} ${style.rotate}`;
+        }),
+        "none none",
+        "a closed Linked memories section keeps its arrow unturned inside an open Keywords and links section",
+      );
       await page.locator("[data-ltm-linked-memories] > summary").click();
+      await page.waitForFunction(() => {
+        const chevron = document.querySelector("[data-ltm-linked-memories] > summary [data-ltm-chevron]");
+        return chevron !== null && getComputedStyle(chevron).transform !== "none";
+      });
       await page.locator('[data-ltm-picker="link"] [data-ltm-picker-option]').first().click();
       await page.getByRole("button", { name: "Clear linked memory", exact: true }).focus();
       await page.keyboard.press("Enter");
@@ -3188,6 +3245,14 @@ async function main() {
       await page.locator(`[data-ltm-note-id="${outsideChatNote.id}"] button`).first().click();
       await page.locator(`[data-ltm-note-id="${outsideChatNote.id}"] [data-ltm-note-open-bar]`).waitFor();
       assert.equal(await otherRow.getAttribute("aria-current"), null);
+      // A touch screen has no hover, so every row keeps its Archive and Delete showing.
+      assert.equal(
+        await page
+          .locator(`[data-ltm-note-id]:not([data-ltm-note-id="${outsideChatNote.id}"]) [data-ltm-row-hover-actions]`)
+          .first()
+          .evaluate((element) => getComputedStyle(element).opacity),
+        "1",
+      );
       await branchTitle.fill("Memory outside current chat, saved");
       // Save pressed in an unsaved-changes prompt while a save is in flight joins that save: one PATCH, and the
       // caller still finishes what it was asked to do. Both callers (the Vault dialog, the destination prompt).
@@ -3355,6 +3420,13 @@ async function main() {
           capped: getComputedStyle(list).maxHeight !== "none",
         }));
       assert.deepEqual(await vaultLayout(), { inline: "flex", menu: "none", capped: true });
+      // soup/sources-tidy: Sources takes its list pane's height and width from these.
+      const vaultListMetrics = await page.locator("[data-ltm-memory-list]").evaluate((list) => ({
+        // The cap follows the window height, so keep what it leaves free of the window rather than the pixels.
+        heightOffset: window.innerHeight - parseFloat(getComputedStyle(list).maxHeight),
+        width: list.getBoundingClientRect().width,
+      }));
+      assert.ok(vaultListMetrics.heightOffset > 0, "the Vault list is bounded");
       await dockDetailPanel(page, "24rem");
       await page.locator('[data-ltm-workspace-pane-tab="navigator"]').click();
       assert.deepEqual(await vaultLayout(), { inline: "none", menu: "block", capped: false });
@@ -3704,7 +3776,7 @@ async function main() {
       );
       // soup/sources-review: with a chat open the one bar reads "Available in: This chat" and Import is not gated.
       assert.equal(
-        (await page.locator("#ltm-destination-scope-control [data-ltm-destination-scope-summary]").innerText()).trim(),
+        (await page.locator("#ltm-destination-scope-control [data-ltm-destination-toggle]").innerText())!.trim(),
         "This chat",
         "soup/sources-review: the destination defaults to the open chat",
       );
@@ -3752,18 +3824,21 @@ async function main() {
       const tabSubtitles: Array<[string, string, string]> = [
         ["vault", "Memory vault", "Saved memories"],
         ["review", "Review queue", "Proposals waiting for your OK"],
-        ["sources", "Sources", "Import from chats, lorebooks, characters"],
+        ["sources", "Sources", ""],
         ["activity", "Activity", "What memory did and why"],
       ];
       for (const [destination, heading, subtitle] of tabSubtitles) {
         await page.locator(`[data-ltm-navigation="desktop"] [data-ltm-destination="${destination}"]`).click();
         const region = page.locator("[data-ltm-destination-content]");
         await region.getByRole("heading", { name: heading, exact: true }).first().waitFor();
-        assert.equal(
-          await region.locator("[data-ltm-tab-subtitle]").first().innerText(),
-          subtitle,
-          `${destination} opens with its subtitle`,
-        );
+        // Sources carries no subtitle: its filter line and import bar say what to do.
+        if (subtitle === "") assert.equal(await region.locator("[data-ltm-tab-subtitle]").count(), 0);
+        else
+          assert.equal(
+            await region.locator("[data-ltm-tab-subtitle]").first().innerText(),
+            subtitle,
+            `${destination} opens with its subtitle`,
+          );
       }
       // Memory Settings states its scope in one line under the tabs instead of a subtitle.
       await page.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
@@ -5141,11 +5216,28 @@ async function main() {
         const toggle = firstRun.locator("[data-ltm-hand-hidden-toggle]");
         assert.equal(await toggle.getAttribute("aria-expanded"), "false", "a hidden-messages row starts closed");
         assert.equal(await hiddenDialog.locator("[data-ltm-hand-hidden-preview]").count(), 0);
-        assert.equal(await toggle.getAttribute("aria-label"), "Show messages: Messages 3-5");
+        assert.equal(await toggle.getAttribute("aria-label"), "Show messages: Messages 3–5");
+        // A closed row says what it holds: its first message with text, on one line, and the second row's only one.
+        assert.deepEqual(
+          await hiddenDialog
+            .locator("[data-ltm-hand-hidden-sample]")
+            .evaluateAll((items) => items.map((item) => item.textContent)),
+          ["Aster: Short line.", "Aster: Alone."],
+        );
+        const rowUnhide = firstRun.locator("[data-ltm-hand-hidden-unhide]");
+        assert.equal(await rowUnhide.getAttribute("aria-label"), "Unhide from AI: Messages 3–5");
+        assert.equal(await touchTargetSize(rowUnhide), "fits", "the row's Unhide is a 44px target");
+        const unhideSelected = hiddenDialog.locator("[data-ltm-hand-hidden-unhide-selected]");
+        assert.equal((await unhideSelected.innerText()).trim(), "Unhide selected", "no count while nothing is ticked");
         assert.equal(await touchTargetSize(toggle), "fits", "the row disclosure is a 44px target");
         await toggle.click();
         assert.equal(await toggle.getAttribute("aria-expanded"), "true");
-        assert.equal(await toggle.getAttribute("aria-label"), "Hide messages: Messages 3-5");
+        assert.equal(await toggle.getAttribute("aria-label"), "Hide messages: Messages 3–5");
+        assert.equal(
+          await firstRun.locator("[data-ltm-hand-hidden-sample]").count(),
+          0,
+          "the open row drops its sample",
+        );
         const lines = firstRun.locator("[data-ltm-hand-hidden-message]");
         assert.deepEqual(
           await lines.evaluateAll((items) => items.map((item) => item.textContent)),
@@ -5923,6 +6015,180 @@ async function main() {
         await morePage.locator("[data-ltm-field='title']").waitFor();
         assert.equal(await morePage.locator("[data-ltm-field='title']").inputValue(), "Harbour hub");
         await morePage.close();
+        // With a mouse, a Vault row's Archive and Delete show only while the row is pointed at, holds focus or is open.
+        // They fade rather than leave, so they keep their place and tab stop. The suite's own context is a touch screen.
+        {
+          const mouseContext = await browserContext.browser()!.newContext();
+          const mousePage = await mouseContext.newPage();
+          assert.ok(await mousePage.evaluate(() => matchMedia("(hover: hover) and (pointer: fine)").matches));
+          await mousePage.route(
+            (url) => url.pathname.endsWith("/api/long-term-memory/notes"),
+            (route) =>
+              route.request().method() === "GET" && !new URL(route.request().url()).searchParams.has("ids")
+                ? route.fulfill({ json: moreNotes })
+                : route.continue(),
+          );
+          await mousePage.goto(`http://127.0.0.1:${address.port}/`);
+          await mousePage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
+          await mousePage.evaluate(`(() => {
+          const element = document.createElement("marinara-capability-long-term-memory");
+          element.setAttribute("view", "detail");
+          element.capabilityProps = { confirmAction: () => true };
+          document.body.append(element);
+        })()`);
+          await mousePage.setViewportSize({ width: 1440, height: 900 });
+          await mousePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
+          await mousePage.getByText("8 shown").waitFor();
+          const revealRows = mousePage.locator("[data-ltm-note-id]:has([data-ltm-row-hover-actions]):visible");
+          const [openId, quietId] = await Promise.all(
+            [0, 1].map((index) => revealRows.nth(index).getAttribute("data-ltm-note-id")),
+          );
+          const actionsOpacity = (id: string | null, want: string) =>
+            mousePage.waitForFunction(
+              ([selector, expected]) => {
+                const element = document.querySelector(selector);
+                return Boolean(element) && getComputedStyle(element!).opacity === expected;
+              },
+              [`[data-ltm-note-id="${id}"] [data-ltm-row-hover-actions]`, want] as const,
+            );
+          await mousePage.mouse.move(0, 0);
+          await actionsOpacity(quietId, "0");
+          await actionsOpacity(openId, "0");
+          await mousePage.locator(`[data-ltm-note-id="${quietId}"]`).hover();
+          await actionsOpacity(quietId, "1");
+          await mousePage.locator(`[data-ltm-note-id="${openId}"] button`).first().click();
+          await mousePage.locator(`[data-ltm-note-id="${openId}"] [data-ltm-note-open-bar]`).waitFor();
+          await mousePage.locator("[data-ltm-field='title']").focus();
+          await mousePage.mouse.move(0, 0);
+          await actionsOpacity(quietId, "0");
+          await actionsOpacity(openId, "1");
+          await mousePage
+            .locator(`[data-ltm-note-id="${quietId}"] [data-ltm-row-hover-actions] button`)
+            .first()
+            .focus();
+          await actionsOpacity(quietId, "1");
+          // Wide Sources rows follow the same rule.
+          await mousePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="sources"]').click();
+          await mousePage.locator('[data-ltm-source-tab="characters"]').click();
+          await mousePage.locator("[data-ltm-source-row-icons]").first().waitFor();
+          await mousePage.mouse.move(0, 0);
+          await mousePage.waitForFunction(() => {
+            const icons = document.querySelector("[data-ltm-source-row-icons]");
+            return Boolean(icons) && getComputedStyle(icons!).opacity === "0";
+          });
+          // #3076: a row's height comes from its text, and the avatar sits evenly between the checkbox and the text.
+          const sourceRow = mousePage
+            .locator("[data-ltm-source-row-status]")
+            .filter({ has: mousePage.locator("[data-ltm-source-row-icons]") })
+            .first();
+          const [rowBox, tickBox, avatarBox, textBox, selectAllBox, searchBox] = await Promise.all(
+            [
+              sourceRow,
+              sourceRow.locator("[data-ltm-source-select]"),
+              sourceRow.locator("[data-ltm-source-avatar]"),
+              sourceRow.locator("[data-ltm-source-open]"),
+              mousePage.locator("[data-ltm-source-select-all]"),
+              mousePage.locator("[data-ltm-source-search]"),
+            ].map(async (target) => (await target.boundingBox())!),
+          );
+          const avatarMiddle = avatarBox!.y + avatarBox!.height / 2;
+          const rowLayout = {
+            extraHeight: rowBox!.height - textBox!.height,
+            gapDifference: avatarBox!.x - tickBox!.x - tickBox!.width - (textBox!.x - avatarBox!.x - avatarBox!.width),
+            middleDifference: Math.max(
+              Math.abs(avatarMiddle - tickBox!.y - tickBox!.height / 2),
+              Math.abs(avatarMiddle - textBox!.y - textBox!.height / 2),
+            ),
+            selectAllOffset: selectAllBox!.x - tickBox!.x,
+            search: searchBox!.height,
+          };
+          const layoutNote = JSON.stringify(rowLayout);
+          assert.ok(rowLayout.extraHeight <= 17, `a row adds only its padding to its text (${layoutNote})`);
+          assert.ok(Math.abs(rowLayout.gapDifference) <= 1, `the avatar has even gaps (${layoutNote})`);
+          assert.ok(rowLayout.middleDifference <= 1, `checkbox, avatar and text share a middle (${layoutNote})`);
+          assert.ok(Math.abs(rowLayout.selectAllOffset) <= 1, `Select all lines up with the ticks (${layoutNote})`);
+          assert.ok(rowLayout.search <= 38, `the search box is compact with a mouse (${layoutNote})`);
+          if (visualOutputDir)
+            await mousePage.screenshot({ path: join(visualOutputDir, "sources-row-layout-mouse.png") });
+          assert.equal(
+            await sourceRow
+              .locator("[data-ltm-source-avatar]")
+              .evaluate((avatar) => getComputedStyle(avatar).borderTopWidth),
+            "1px",
+            "the avatar has a border",
+          );
+          // Every group heading shows that it collapses: a chevron that turns with the group.
+          const groupHeading = mousePage.locator('[data-ltm-source-group="ready"] > summary');
+          const chevronTurns = (want: string) =>
+            mousePage.waitForFunction((expected) => {
+              const chevrons = [...document.querySelectorAll("[data-ltm-source-group] > summary > svg")];
+              const turned = getComputedStyle(chevrons[0]!).transform !== "none";
+              return (
+                chevrons.length === document.querySelectorAll("[data-ltm-source-group]").length &&
+                (turned ? "open" : "closed") === expected
+              );
+            }, want);
+          await chevronTurns("open");
+          await groupHeading.click();
+          await chevronTurns("closed");
+          await groupHeading.click();
+          await chevronTurns("open");
+          // The Hidden messages rows follow the same rule: quiet until pointed at, and an open row keeps its buttons.
+          const mouseHidden = await mouseContext.newPage();
+          await mouseHidden.setViewportSize({ width: 1440, height: 900 });
+          await mouseHidden.route("**/api/long-term-memory/hand-hidden-messages/**", (route) =>
+            route.fulfill({
+              json: {
+                runs: [3, 8].map((number) => ({
+                  first: number,
+                  last: number,
+                  messageIds: [`mouse-hm${number}`],
+                  messages: [{ number, name: "Aster", text: `Line ${number}.`, cut: false }],
+                })),
+              },
+            }),
+          );
+          await mouseHidden.goto(`http://127.0.0.1:${address.port}/`);
+          await mouseHidden.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
+          await mouseHidden.evaluate(`(() => {
+          const element = document.createElement("marinara-capability-long-term-memory");
+          element.setAttribute("view", "detail");
+          element.capabilityProps = {
+            agent: { name: "Long-Term Memory" },
+            chatId: "desktop-chat",
+            chatName: "desktop chat",
+            chatMode: "conversation",
+            enabledForChat: true,
+            confirmAction: () => true,
+          };
+          document.body.append(element);
+        })()`);
+          await mouseHidden.locator('[data-ltm-control="navigation"][data-ltm-destination="sources"]').first().click();
+          await mouseHidden.locator("[data-ltm-hand-hidden-open]").click();
+          const hiddenRows = mouseHidden.locator("[data-ltm-hand-hidden-run]");
+          await hiddenRows.first().waitFor();
+          const hiddenActionsBecome = (want: string[]) =>
+            mouseHidden.waitForFunction(
+              (expected) =>
+                [...document.querySelectorAll("[data-ltm-hand-hidden-run] [data-ltm-row-hover-actions]")]
+                  .map((actions) => getComputedStyle(actions).opacity)
+                  .join() === expected,
+              want.join(),
+            );
+          await mouseHidden.mouse.move(0, 0);
+          await hiddenActionsBecome(["0", "0"]);
+          await hiddenRows.first().hover();
+          await hiddenActionsBecome(["1", "0"]);
+          if (visualOutputDir)
+            await mouseHidden.screenshot({ path: join(visualOutputDir, "hidden-messages-mouse.png") });
+          await hiddenRows.first().locator("[data-ltm-hand-hidden-toggle]").click();
+          await mouseHidden.locator("[data-ltm-hand-hidden-close]").focus();
+          await mouseHidden.mouse.move(0, 0);
+          await hiddenActionsBecome(["1", "0"]);
+          await hiddenRows.nth(1).locator("[data-ltm-hand-hidden-unhide]").focus();
+          await hiddenActionsBecome(["1", "1"]);
+          await mouseContext.close();
+        }
       }
       // soup/vault-timeline: the Timeline view. Switching to it, the Order select, panning that stops at the ends,
       // selecting a memory and clicking off it, and "Story date" off while no memory in view has one.
@@ -6768,6 +7034,27 @@ async function main() {
             `the sort select is not clipped at ${width}px`,
           );
         }
+        // On a wide screen the page fills the room the editor gives it.
+        await widthsPage.setViewportSize({ width: 2560, height: 844 });
+        assert.equal(
+          await widthsPage.locator("[data-ltm-detail-content]").evaluate((content) => {
+            const style = getComputedStyle(content);
+            const room =
+              content.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight);
+            return Math.round(room - content.firstElementChild!.getBoundingClientRect().width);
+          }),
+          0,
+          "the page is not capped at 2560px",
+        );
+        // The list column grows with a wide page and keeps its 20rem on a laptop.
+        const listWidth = () =>
+          widthsPage
+            .locator('[data-ltm-workspace-pane="navigator"]')
+            .first()
+            .evaluate((pane) => Math.round(pane.getBoundingClientRect().width));
+        assert.equal(await listWidth(), 448, "the list column is 28rem at 2560px");
+        await widthsPage.setViewportSize({ width: 1280, height: 844 });
+        assert.equal(await listWidth(), 320, "the list column is 20rem at 1280px");
         await widthsPage.setViewportSize({ width: 1440, height: 844 });
         await widthsPage.locator("[data-ltm-vault-view-graph]").click();
         await widthsPage.locator("[data-ltm-graph-whole]").click();
@@ -7468,6 +7755,7 @@ async function main() {
         // Sources: Import detail at the bottom of the card saves on its own through the extraction-settings PUT.
         const writesBefore = extractionWrites.length;
         await tsPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="sources"]').click();
+        await openImportDetail(tsPage);
         const importDetail = tsPage.locator("[data-ltm-import-detail]");
         await importDetail.waitFor();
         // Import detail sits at the bottom of the card, after the source list.
@@ -8527,12 +8815,13 @@ async function main() {
         const branchPage = await browserContext.newPage();
         await branchPage.setViewportSize({ width: 1280, height: 900 });
         const inheritedIds = { "branch-a": "world_second_mobile", "branch-b": "world_merge_target_mobile" };
+        const longBranch = "Escape through the northern pass before the winter storm closes every road";
         await branchPage.route("**/api/long-term-memory/branch-memories/desktop-chat", (route) =>
           route.fulfill({
             json: {
               branches: [
-                { chatId: "branch-a", name: "Branch A", noteIds: [inheritedIds["branch-a"]] },
-                { chatId: "branch-b", name: "Branch B", noteIds: [inheritedIds["branch-b"]] },
+                { chatId: "branch-a", name: longBranch, noteIds: [inheritedIds["branch-a"]] },
+                { chatId: "branch-b", name: "New Branch", noteIds: [inheritedIds["branch-b"]] },
               ],
             },
           }),
@@ -8551,9 +8840,47 @@ async function main() {
             });
           },
         );
+        // Each inherited memory is saved to its own branch, so its scope names that branch's chat.
+        await branchPage.route(
+          (url) => url.pathname.endsWith("/api/long-term-memory/notes") && url.searchParams.has("ids"),
+          async (route) => {
+            const response = await route.fetch();
+            const branchOf = new Map(Object.entries(inheritedIds).map(([chatId, noteId]) => [noteId, chatId]));
+            await route.fulfill({
+              response,
+              json: ((await response.json()) as { id: string; scope: object }[]).map((note) =>
+                branchOf.has(note.id) ? { ...note, scope: { chatIds: [branchOf.get(note.id)] } } : note,
+              ),
+            });
+          },
+        );
         await branchPage.route("**/api/long-term-memory/chat-memories/*", (route) =>
           route.fulfill({ json: { chatMemories: null } }),
         );
+        // Branch A has a long chat name and a long branch name; branch B a short chat name and an unnamed branch.
+        const longChat = "The Very Long Dragon Adventure Through The Northern Mountains And Far Beyond";
+        const namedBranches = [
+          { id: "branch-a", label: longBranch, chatName: longChat, groupId: "group-long" },
+          {
+            id: "branch-b",
+            label: "New Branch (7)",
+            chatName: "New Branch",
+            groupId: "group-dragon",
+            branchPlace: { chat: "Dragon Story", label: "New Branch 2" },
+          },
+        ];
+        await branchPage.route("**/api/long-term-memory/scope-targets*", async (route) => {
+          const response = await route.fetch();
+          const body = (await response.json()) as { chats: { id: string }[] };
+          const others = body.chats.filter((chat) => !namedBranches.some((branch) => branch.id === chat.id));
+          const branches = namedBranches.map((branch) => ({
+            mode: "conversation",
+            personaId: null,
+            characterIds: [],
+            ...branch,
+          }));
+          await route.fulfill({ response, json: { ...body, chats: [...others, ...branches] } });
+        });
         await branchPage.goto(`http://127.0.0.1:${address.port}/`);
         await branchPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
         const mountBranchPage = (view: "detail" | "settings") =>
@@ -8611,13 +8938,59 @@ async function main() {
           true,
         );
         assert.ok((await chipA.boundingBox())!.height >= 44, "a 44px touch target");
-        assert.equal(await chipA.getAttribute("aria-label"), "From branch Branch A: show only its memories");
+        // The button names the branch, so the row's place line does not repeat it as a chip.
+        assert.equal(
+          await branchPage.locator(`[data-ltm-note-id="${inheritedIds["branch-a"]}"] [data-ltm-row-place]`).count(),
+          0,
+          "a from-branch row names its branch once",
+        );
+        assert.equal(await chipA.getAttribute("aria-label"), `From branch ${longBranch}: show only its memories`);
         const allRows = await branchPage.locator("[data-ltm-note-id]").count();
         await chipA.click();
         const bar = branchPage.locator('[data-ltm-branch-filter="branch-a"]');
         await bar.waitFor({ timeout: 5_000 });
-        assert.match(await bar.innerText(), /Showing memories from branch Branch A/u);
+        assert.ok((await bar.innerText()).includes(`Showing memories from branch ${longBranch}`));
         await branchPage.waitForFunction(() => document.activeElement?.closest("[data-ltm-branch-filter]"));
+        // With the filter on, the bar names the branch and the row has no button, so its place chip returns.
+        assert.equal(
+          await branchPage.locator(`[data-ltm-note-id="${inheritedIds["branch-a"]}"] [data-ltm-row-place]`).count(),
+          1,
+          "the branch chip shows while the branch is filtered",
+        );
+        // The place pills stay on one line. A branch pill shares it: both long names are cut at about half each.
+        const placePill = (chatId: string) =>
+          branchPage.locator(
+            `[data-ltm-note-id="${inheritedIds[chatId as keyof typeof inheritedIds]}"] [data-ltm-row-place]`,
+          );
+        const measurePill = (chatId: string) =>
+          placePill(chatId).evaluate((pill) => {
+            const chips = pill.closest("[data-ltm-row-chips]")!.getBoundingClientRect();
+            const box = pill.getBoundingClientRect();
+            // No named helper here: tsx wraps one in `__name`, which the page does not have.
+            const [chat, branch] = ["[data-ltm-row-place-chat]", "[data-ltm-row-place-branch]"]
+              .map((selector) => pill.querySelector(selector) as HTMLElement)
+              .map((element) => ({
+                width: element.getBoundingClientRect().width,
+                cut: element.scrollWidth > element.clientWidth,
+              }));
+            return {
+              text: pill.textContent?.replace(/\u00a0/gu, " "),
+              title: pill.getAttribute("title"),
+              oneLine: chips.height === box.height && box.right <= chips.right + 0.5,
+              lineHeight: box.height,
+              chat: chat!,
+              branch: branch!,
+            };
+          });
+        const longPill = await measurePill("branch-a");
+        assert.equal(longPill.title, `${longChat} - ${longBranch}`, "hovering shows both names in full");
+        assert.equal(longPill.text, `${longChat} - ${longBranch}`, "the text keeps both names for screen readers");
+        assert.equal(longPill.oneLine, true, "a long chat and a long branch keep the pill row one line");
+        assert.equal(longPill.chat.cut && longPill.branch.cut, true, "both long names are cut");
+        assert.ok(
+          Math.abs(longPill.chat.width - longPill.branch.width) <= 2,
+          `both long names get half the pill (${longPill.chat.width} vs ${longPill.branch.width})`,
+        );
         assert.deepEqual(
           await branchPage
             .locator("[data-ltm-note-id]")
@@ -8631,6 +9004,30 @@ async function main() {
           document.activeElement?.matches('[data-ltm-row-from-branch="branch-a"]'),
         );
         assert.equal(await branchPage.locator("[data-ltm-note-id]").count(), allRows, "Show all restores the list");
+        // A short chat name and an unnamed branch fit, so the pill shows both whole on the same one line.
+        await branchPage.locator('[data-ltm-row-from-branch="branch-b"]').click();
+        const barB = branchPage.locator('[data-ltm-branch-filter="branch-b"]');
+        await barB.waitFor({ timeout: 5_000 });
+        const shortPill = await measurePill("branch-b");
+        assert.equal(shortPill.text, "Dragon Story - New Branch 2");
+        assert.equal(shortPill.oneLine, true);
+        assert.equal(shortPill.chat.cut || shortPill.branch.cut, false, "a short chat and branch show whole");
+        assert.equal(shortPill.lineHeight, longPill.lineHeight, "both pills are one line tall");
+        await barB.getByRole("button", { name: "Show all", exact: true }).click();
+        await barB.waitFor({ state: "detached", timeout: 5_000 });
+        // The inherited memory links to one that this chat's place leaves out; the editor still names it.
+        await branchPage.locator(`[data-ltm-note-id="${inheritedIds["branch-a"]}"] button`).first().click();
+        await branchPage.locator("[data-ltm-details-toggle]").click();
+        await branchPage.locator("[data-ltm-linked-memories] > summary").click();
+        const linkedSection = branchPage.locator("[data-ltm-linked-memories]");
+        await linkedSection.getByRole("button", { name: outsideChatNote.title, exact: true }).waitFor({
+          timeout: 5_000,
+        });
+        assert.doesNotMatch(
+          await linkedSection.innerText(),
+          /Untitled memory/u,
+          "a link outside the place has its title",
+        );
         await branchPage.close();
       }
       // Activity is its own page in the memory workspace, with its "Record recall explanations" switch on it.
@@ -10991,12 +11388,16 @@ async function main() {
         const noteRead = recalledPage.waitForRequest((request) =>
           /\/notes\/world_legacy_global$/u.test(new URL(request.url()).pathname),
         );
+        const noteList = recalledPage.waitForResponse((response) => {
+          const url = new URL(response.url());
+          return /\/notes$/u.test(url.pathname) && url.searchParams.get("limit") === "500";
+        });
         await recalledSummary.locator('[data-ltm-recalled-open-vault="world_legacy_global"]').click();
         await recalledPage.locator('[data-ltm-surface="vault"]').first().waitFor({ timeout: 5_000 });
         await noteRead;
-        // The opened Vault lists notes with no place on this page, not the main page: let it finish, then drop its
+        // The opened Vault lists notes with no place on this page, not the main page: wait for that list, then drop its
         // queries so the later "last notes query" assertion keeps reading the main page's own list.
-        await recalledPage.waitForLoadState("networkidle");
+        await noteList;
         noteQueries.length = noteQueriesBeforeRecalled;
         await recalledPage.close();
       }
@@ -11517,11 +11918,30 @@ async function main() {
       assert.equal(await firstMutation.locator("[data-ltm-review-quote]").count(), 0);
       assert.match(await firstMutation.locator("[data-ltm-review-evidence-summary]").innerText(), /^From /u);
       assert.match(await firstMutation.locator("[data-ltm-review-meta]").innerText(), / from /u);
-      // Every card names what adding it does with one action chip, and Discard is a labelled button.
-      assert.equal(await firstMutation.locator("[data-ltm-review-operation]").count(), 1);
+      // A create-memory card says what adding it does once, with the effect chip; Discard is a labelled button.
+      assert.equal(await firstMutation.locator("[data-ltm-review-disposition]").count(), 1);
+      assert.equal(await firstMutation.locator("[data-ltm-review-operation]").count(), 0);
       // soup/review-manual-fix: a plain low-risk card has no known reason, so it shows none.
       assert.equal(await firstMutation.locator("[data-ltm-review-risk-reason]").count(), 0);
+      // A low-risk card shows no risk chip and no confidence.
+      assert.equal(await firstMutation.locator("[data-ltm-review-risk]").count(), 0);
+      assert.doesNotMatch(await firstMutation.innerText(), /confidence/iu);
       assert.equal(await firstMutation.getByRole("button", { name: /^Discard suggestion /u }).innerText(), "Discard");
+      assert.equal(await firstMutation.locator("[data-ltm-review-disclosure]").getAttribute("aria-expanded"), "false");
+      // The card's chat-import tags are not evidence a reader can use: the quote above shows none (the chat name
+      // has a space), the disclosure counts only the source line, and the expanded Evidence list names the source
+      // once.
+      assert.doesNotMatch(await firstMutation.innerText(), /chat_name|message_entry|message_range|chat:/u);
+      assert.match(await firstMutation.locator("[data-ltm-review-disclosure]").innerText(), /\(1 evidence/u);
+      await firstMutation.locator("[data-ltm-review-disclosure]").click();
+      const firstEvidenceList = firstMutation.locator("[data-ltm-review-evidence] blockquote");
+      assert.equal(await firstEvidenceList.count(), 1);
+      assert.match(await firstEvidenceList.innerText(), /^Source: /u);
+      assert.doesNotMatch(
+        await firstMutation.locator("[data-ltm-review-evidence]").innerText(),
+        /chat_name|message_entry|message_range|chat:|New Branch/u,
+      );
+      await firstMutation.locator("[data-ltm-review-disclosure]").click();
       assert.equal(await firstMutation.locator("[data-ltm-review-disclosure]").getAttribute("aria-expanded"), "false");
       // An accept keeps the queue on screen while its memory context reloads, and every action waits for the
       // reloaded context (#1584).
@@ -11656,14 +12076,11 @@ async function main() {
       assert.match(reviewText, /Second mobile review memory/u);
       assert.match(reviewText, /Second mobile review memory text\./u);
       assert.match(reviewText, /World/u);
-      assert.match(reviewText, /Update section/u);
       assert.match(reviewText, /Major/u);
-      // Each card carries one action chip; the update card quotes the line it came from.
+      // An update card shows its effect chip and no operation chip; it quotes the line it came from.
       const secondReviewMutation = page.locator(`[data-ltm-review-mutation="${reviewMutationIds.second}"]`);
-      assert.equal(
-        await secondReviewMutation.locator("[data-ltm-review-operation]").getAttribute("data-ltm-review-operation"),
-        "update_section",
-      );
+      assert.equal(await secondReviewMutation.locator("[data-ltm-review-disposition]").count(), 1);
+      assert.equal(await secondReviewMutation.locator("[data-ltm-review-operation]").count(), 0);
       assert.equal(
         await secondReviewMutation.locator("[data-ltm-review-evidence-summary][data-ltm-review-quote]").innerText(),
         "\u201cRika: I have kept the lighthouse key.\u201d",
@@ -12030,6 +12447,13 @@ async function main() {
           .evaluateAll((chips) =>
             chips.map((chip) => `${chip.getAttribute("data-ltm-review-risk-reason")}:${chip.textContent}`),
           );
+      // A medium- or high-risk card names its risk in words; the confidence is the chip's tooltip.
+      const riskChipOf = (mutationId: string) =>
+        page
+          .locator(`[data-ltm-review-mutation="${mutationId}"] [data-ltm-review-risk]`)
+          .evaluateAll((chips) => chips.map((chip) => `${chip.textContent}|${chip.getAttribute("title")}`));
+      assert.deepEqual(await riskChipOf(reviewMutationIds.partial), ["High risk|90% confidence"]);
+      assert.deepEqual(await riskChipOf(reviewMutationIds.second), ["Medium risk|90% confidence"]);
       assert.deepEqual(await riskReasonOf(reviewMutationIds.partial), ["conflict:Conflicts with a saved memory"]);
       assert.deepEqual(await riskReasonOf(reviewMutationIds.second), [
         "duplicate:Looks like an open thread you already have",
@@ -12394,6 +12818,20 @@ async function main() {
         link: { target: "world_second_mobile", relation: "caused_by" },
       };
       linkCardDraft.mutations = [linkCardMutation] as typeof linkCardDraft.mutations;
+      // soup/review-clarity: a proposed memory carries keywords and links the reviewer can edit before adding.
+      const listEditDraftId = "10000000-0000-4000-8000-000000000062";
+      const listEditMutationId = "10000000-0000-4000-8000-000000000063";
+      const listEditMutation: any = makeReviewDraft(listEditDraftId, listEditMutationId, "List edit memory")
+        .mutations[0];
+      listEditMutation.note.keywords = ["lighthouse", "harbor"];
+      listEditMutation.note.links = [
+        { target: "world_second_mobile", relation: "involves" },
+        { target: "source_link_cards", relation: "extracted_from" },
+      ];
+      const listEditDraft = makeReviewDraft(listEditDraftId, listEditMutationId, "List edit memory", [
+        listEditMutation,
+      ]);
+      listEditDraft.source.sourceNoteId = "source_link_cards";
       reviewSources.push({
         sourceNoteId: "source_link_cards",
         modes: ["roleplay"],
@@ -12406,8 +12844,30 @@ async function main() {
             candidateRejections: [],
             deduplications: [],
           },
+          {
+            draft: listEditDraft,
+            freshness: "fresh",
+            blockReasons: [],
+            diagnostics: [],
+            candidateRejections: [],
+            deduplications: [],
+          },
         ],
         targets: [
+          {
+            noteId: listEditMutation.note.id,
+            title: "List edit memory",
+            noteType: "world",
+            rows: [
+              {
+                draftId: listEditDraftId,
+                mutation: listEditMutation,
+                disposition: "new",
+                diagnostics: [],
+                changes: [],
+              },
+            ],
+          },
           {
             noteId: "world_second_mobile",
             title: "Second mobile memory",
@@ -12476,6 +12936,53 @@ async function main() {
       const linkCardText = await linkCard.innerText();
       assert.match(linkCardText, /Caused by "Second mobile review memory"/u, linkCardText);
       assert.doesNotMatch(linkCardText, /caused_by|world_second_mobile/u, linkCardText);
+      // An add-link card keeps its operation chip: the effect chip says only that it merges.
+      assert.equal(
+        await linkCard.locator("[data-ltm-review-operation]").getAttribute("data-ltm-review-operation"),
+        "add_link",
+      );
+      // soup/review-clarity: an add-link card edits its relation before it is added.
+      await linkCard.locator("[data-ltm-review-edit]").click();
+      const linkEditor = linkCard.locator("[data-ltm-review-link-editor]");
+      await linkEditor.waitFor();
+      assert.match(await linkCard.innerText(), /Edit before adding/u);
+      const relationSelect = linkEditor.getByRole("combobox", { name: "Relationship" });
+      // The test host has no Engine Select, so the package's fallback native select stands in for it.
+      assert.equal(await relationSelect.inputValue(), "caused_by");
+      await relationSelect.selectOption("triggered_by");
+      await page.waitForFunction(
+        (id) =>
+          document.querySelector<HTMLSelectElement>(
+            `[data-ltm-review-mutation="${id}"] [data-ltm-review-link-editor] select`,
+          )?.value === "triggered_by",
+        linkCardMutation.id,
+      );
+      // soup/review-clarity: a proposed memory's keywords and links are editable; the source link stays fixed.
+      // The workbench shows one draft at a time, so pick the second draft from the list first.
+      await showWorkspacePane("navigator");
+      await page.locator(`[data-ltm-review-draft-select="${listEditDraftId}"]`).click();
+      await showWorkspacePane("workbench");
+      const listEditCard = page.locator(`[data-ltm-review-mutation="${listEditMutationId}"]`);
+      await listEditCard.locator("[data-ltm-review-mutation-toggle]").click();
+      await listEditCard.locator("[data-ltm-review-edit]").click();
+      const keywordsOf = () =>
+        listEditCard
+          .locator("[data-ltm-review-keyword]")
+          .evaluateAll((chips) => chips.map((chip) => chip.getAttribute("data-ltm-review-keyword")));
+      await listEditCard.locator("[data-ltm-review-keywords]").waitFor();
+      assert.deepEqual(await keywordsOf(), ["lighthouse", "harbor"]);
+      assert.equal(await listEditCard.locator("[data-ltm-review-link-fixed]").count(), 1, "the source link is fixed");
+      assert.equal(await listEditCard.locator("[data-ltm-review-link]").count(), 1);
+      await listEditCard.locator('[data-ltm-review-keyword="harbor"] button').click();
+      await listEditCard.locator("[data-ltm-keyword-input]").fill("dock, Lighthouse");
+      await listEditCard.locator("[data-ltm-keyword-add]").click();
+      assert.deepEqual(await keywordsOf(), ["lighthouse", "dock"], "a repeat is not added twice");
+      await listEditCard.locator("[data-ltm-keyword-input]").fill("x".repeat(81));
+      await listEditCard.locator("[data-ltm-keyword-add]").click();
+      assert.equal(await listEditCard.locator("[data-ltm-keyword-error]").count(), 1);
+      await listEditCard.locator('[data-ltm-review-link="involves:world_second_mobile"] button').click();
+      assert.equal(await listEditCard.locator("[data-ltm-review-link]").count(), 0);
+      assert.equal(await listEditCard.locator("[data-ltm-review-link-fixed]").count(), 1, "the source link stays");
       reviewSources.splice(reviewSources.length - 1, 1);
       linkCardSourceNote = false;
       await showWorkspacePane("navigator");
@@ -13468,34 +13975,23 @@ async function main() {
           ["lorebooks", true],
         ],
       );
+      // soup/sources-tidy: the source types sit in the header beside the title, like the Vault's header.
+      assert.equal(
+        await page.locator('[data-ltm-sources-header] [role="tablist"] [data-ltm-source-tab]').count(),
+        4,
+        "all four source types are in the header",
+      );
+      assert.equal(await page.locator("[data-ltm-source-tab]").count(), 4, "no source type is outside the header");
+      assert.equal(await page.locator("[data-ltm-sources-header] h2").innerText(), "Sources");
       await page.locator('[data-ltm-source-tab="chats"]').click();
       await page.locator('[data-ltm-source-preview-status="success"]').waitFor();
+      await openSourceFilters(page);
       const sourceScopePicker = page.locator('[data-ltm-scope-picker="source"]');
       const sourceScopeTrigger = sourceScopePicker.getByRole("combobox");
       assert.match((await sourceScopeTrigger.innerText()).trim(), /All/u);
-      // soup/ltm-frame-vault: "Find sources in" explains itself under the picker, with no (i) button.
-      const sourceScopeHint = page.locator("[data-ltm-source-scope-hint]");
-      assert.equal(
-        (await sourceScopeHint.innerText()).trim(),
-        "Search every available character, lorebook, and chat.",
-        "Find sources in shows its hint",
-      );
+      // soup/sources-tidy: "Find sources in" has no hint line and no (i); the page header holds no subtitle either.
+      assert.equal(await page.locator("[data-ltm-source-scope-hint]").count(), 0, "Find sources in has no hint");
       assert.equal(await page.locator('[data-ltm-info="Find sources in"]').count(), 0, "Find sources in has no (i)");
-      assert.equal(
-        await sourceScopeTrigger.evaluate(
-          (trigger, hintId) => (trigger.getAttribute("aria-describedby") ?? "").split(" ").includes(hintId),
-          (await sourceScopeHint.getAttribute("id")) ?? "",
-        ),
-        true,
-        "the picker is described by its hint",
-      );
-      const scopeTriggerBox = await sourceScopeTrigger.boundingBox();
-      const scopeHintBox = await sourceScopeHint.boundingBox();
-      assert.ok(scopeTriggerBox && scopeHintBox);
-      assert.ok(
-        scopeHintBox.y >= scopeTriggerBox.y + scopeTriggerBox.height - 1,
-        "the Find sources in hint sits under the picker, not beside it",
-      );
       await sourceScopeTrigger.click();
       assert.equal(await sourceScopePicker.locator('[role="listbox"] input').count(), 0);
       assert.deepEqual(
@@ -13632,21 +14128,63 @@ async function main() {
       // Unified destination panel replaces the split combobox + "Add more locations".
       const destinationPanel = page.locator("#ltm-destination-scope-control");
       await destinationPanel.waitFor();
-      const destinationScope = destinationPanel.locator("[data-ltm-destination-scope]");
-      assert.equal(await destinationScope.getAttribute("open"), null, "destination scope starts collapsed");
+      // The destination picker is a pop-up drawn on the page body, so it is found from the page, not from the bar.
+      const destinationScope = page.locator("[data-ltm-destination-scope]");
+      assert.equal(await destinationScope.isVisible(), false, "destination scope starts collapsed");
       // soup/sources-review: one bar closes the list. This scenario opens no chat, so the chosen source reads by its
       // own label; the "This chat" default is checked in the chat-mounted block after the detail mount.
       assert.equal(
-        (await destinationScope.locator("[data-ltm-destination-scope-summary]").innerText()).trim(),
+        (await destinationPanel.locator("[data-ltm-destination-toggle]").innerText()).trim(),
         "Current",
         "soup/sources-review: a chosen destination shows in the bar, not the Choose chip",
       );
-      const importAllNew = page.locator('[data-ltm-source-preview="chats"] [data-ltm-source-action="import-all-new"]');
-      assert.equal(await importAllNew.getAttribute("aria-disabled"), null, "Import all new needs no destination step");
+      // soup/sources-tidy: import follows the ticks. With nothing ticked the bar offers no import button, only the
+      // line that says what to do and where the sources would be saved.
+      assert.equal(await page.locator('[data-ltm-source-action="import-all-new"]').count(), 0, "no Import all new");
       assert.equal(
-        await destinationPanel.locator('[data-ltm-source-action="import-all-new"]').count(),
-        1,
-        "soup/sources-review: Import all new sits in the one bar",
+        await destinationPanel.locator('[data-ltm-source-action="import-selected"]').count(),
+        0,
+        "nothing ticked: the bar has no import button",
+      );
+      assert.equal(
+        (await destinationPanel.locator("[data-ltm-import-line]").innerText()).trim(),
+        "Tick the sources you want to import",
+      );
+      // soup/sources-tidy: the tick prompt stands at the bar's right end, where the buttons for the ticks appear.
+      {
+        const place = await destinationPanel.evaluate((bar) => {
+          const line = bar.querySelector("[data-ltm-import-line]")!.getBoundingClientRect();
+          const summary = bar.querySelector("[data-ltm-import-summary]")!.getBoundingClientRect();
+          const end = bar.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(bar).paddingRight);
+          return { afterSummary: line.left >= summary.left + 1, fromEnd: end - line.right };
+        });
+        assert.equal(place.afterSummary, true, "soup/sources-tidy: the tick prompt is not on the bar's left");
+        assert.ok(
+          Math.abs(place.fromEnd) <= 2,
+          `soup/sources-tidy: the tick prompt ends at the bar's right (${place.fromEnd}px from it)`,
+        );
+      }
+      // soup/sources-tidy: the summary names where sources are saved; the destination and the detail are buttons.
+      assert.equal(
+        (await destinationPanel.locator("[data-ltm-import-summary] > span").first().innerText()).trim(),
+        "Saving source to:",
+      );
+      assert.equal(
+        (await destinationPanel.locator("[data-ltm-import-detail-toggle]").innerText()).trim(),
+        "Standard detail",
+      );
+      // soup/sources-tidy: each count shows once, in the group summaries; no type heading or muted line repeats it.
+      assert.equal(await page.locator("[data-ltm-source-list-pane] h2").count(), 0, "no type name over the list");
+      const countStatus = page.locator("[data-ltm-source-preview-status]");
+      assert.equal((await countStatus.textContent())!.trim(), "", "the status line holds no counts once loaded");
+      assert.equal(await countStatus.evaluate((line) => getComputedStyle(line).position), "absolute");
+      assert.match(
+        await page.locator('[data-ltm-source-group="ready"] > summary').innerText(),
+        /^Ready to import · \d+$/u,
+      );
+      assert.match(
+        await page.locator('[data-ltm-source-group="imported"] > summary').innerText(),
+        /^Already imported · \d+/u,
       );
       // The destination panel is the import bar itself.
       const importBarBackground = await pinnedBarBackground(destinationPanel);
@@ -13656,11 +14194,20 @@ async function main() {
         `the import bar hides the rows under it: ${importBarBackground.color}`,
       );
       assert.equal(
-        await destinationPanel.locator("[data-ltm-import-limit-hint]").innerText(),
-        "You can choose up to 100 parts per import.",
-        "soup/sources-review: the bar carries one hint line",
+        await destinationPanel.locator("[data-ltm-import-limit-hint]").count(),
+        0,
+        "the 100-part hint shows only when the ticks reach the cap",
       );
       assert.equal(await destinationPanel.evaluate((bar) => getComputedStyle(bar).position), "sticky");
+      // With a destination the import button needs no extra step.
+      {
+        const tick = page.locator('[data-ltm-source-select="character-outside-current-chat"]');
+        await tick.check();
+        const importSelected = destinationPanel.locator('[data-ltm-source-action="import-selected"]');
+        assert.equal((await importSelected.innerText()).trim(), "Import 1 selected");
+        assert.equal(await importSelected.getAttribute("aria-disabled"), null, "a destination enables Import selected");
+        await tick.uncheck();
+      }
       assert.equal(
         await page
           .locator('[data-ltm-source-preview="chats"] [data-ltm-source-navigator] > :last-child')
@@ -13668,12 +14215,194 @@ async function main() {
         "ltm-destination-scope-control",
         "soup/sources-review: the bar is the card's last element, so it never covers a row",
       );
-      assert.equal(
-        (await destinationScope.locator("[data-ltm-destination-change]").innerText()).trim(),
-        "Change",
-        "soup/sources-destination: the chip offers Change",
-      );
-      assert.equal(await importAllNew.count(), 1, "soup/sources-review: one Import all new");
+      // soup/sources-tidy: the list pane is as tall and as wide as the Vault's list pane, so a long list scrolls in it.
+      {
+        const sourcesList = await page.locator("[data-ltm-source-results]").evaluate((list) => ({
+          heightOffset: window.innerHeight - parseFloat(getComputedStyle(list).maxHeight),
+          overflowY: getComputedStyle(list).overflowY,
+          width: list.getBoundingClientRect().width,
+        }));
+        assert.equal(
+          sourcesList.heightOffset,
+          vaultListMetrics.heightOffset,
+          "the Sources list is capped like the Vault's",
+        );
+        assert.equal(sourcesList.overflowY, "auto");
+        // The Vault and Sources share one list column (ltmListColumn); both lists sit in it.
+        for (const width of [sourcesList.width, vaultListMetrics.width])
+          assert.ok(width >= 271.5 && width <= 320.5, `${width}`);
+      }
+      // soup/sources-tidy: the destination and the import detail open from their own words, one panel at a time.
+      assert.equal(await page.locator("[data-ltm-import-options-toggle]").count(), 0, "no Options button");
+      assert.equal(await destinationPanel.getByRole("button", { name: "Options", exact: true }).count(), 0);
+      assert.equal(await destinationScope.isVisible(), false, "the destination picker starts closed");
+      const destinationToggle = destinationPanel.locator("[data-ltm-destination-toggle]");
+      const detailToggle = destinationPanel.locator("[data-ltm-import-detail-toggle]");
+      const detailPanel = page.locator("[data-ltm-import-detail-panel]");
+      for (const toggle of [destinationToggle, detailToggle]) {
+        assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+        assert.match(await toggle.evaluate((button) => getComputedStyle(button).textDecorationLine), /underline/u);
+      }
+      // soup/sources-popup: the destination and the detail open pop-ups anchored to their buttons, drawn above the
+      // list on the page body (the card clips anything inside it), not in the bar. The bar never grows or moves, and the
+      // pop-up opens upward from the button, left edges aligned, fully inside the window.
+      const barBox = () =>
+        destinationPanel.evaluate((bar) => {
+          const rect = bar.getBoundingClientRect();
+          return [
+            rect.top,
+            rect.height,
+            getComputedStyle(bar).position,
+            window.scrollY,
+            getComputedStyle(bar).maxHeight,
+          ];
+        });
+      const popupGeometry = (popup: ReturnType<typeof page.locator>, toggle: ReturnType<typeof page.locator>) =>
+        popup.evaluate((panel, toggleSelector) => {
+          const rect = panel.getBoundingClientRect();
+          const anchor = document.querySelector(toggleSelector)!.getBoundingClientRect();
+          const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+          return {
+            rect: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right, width: rect.width },
+            anchor: { top: anchor.top, bottom: anchor.bottom, left: anchor.left },
+            view: { width: window.innerWidth, height: window.innerHeight },
+            onTop: Boolean(hit && panel.contains(hit)),
+            insideCard: !panel.closest("[data-ltm-source-navigator]"),
+            focusInside: panel.contains(document.activeElement),
+            id: panel.id,
+          };
+        }, toggleSelector(toggle));
+      const toggleSelector = (toggle: unknown) =>
+        toggle === destinationToggle ? "[data-ltm-destination-toggle]" : "[data-ltm-import-detail-toggle]";
+      const expectPopup = async (
+        popup: ReturnType<typeof page.locator>,
+        toggle: ReturnType<typeof page.locator>,
+        name: string,
+      ) => {
+        // Bring the button into view first, so the click's own scrolling is not read as the bar moving.
+        await toggle.scrollIntoViewIfNeeded();
+        const before = await barBox();
+        await toggle.click();
+        await popup.waitFor();
+        assert.equal(await toggle.getAttribute("aria-expanded"), "true", `${name}: the button says it is open`);
+        const geometry = await popupGeometry(popup, toggle);
+        assert.equal(
+          await toggle.getAttribute("aria-controls"),
+          geometry.id,
+          `${name}: the button points at its pop-up`,
+        );
+        const { rect, anchor, view } = geometry;
+        assert.ok(
+          rect.left >= 0 && rect.top >= 0 && rect.right <= view.width && rect.bottom <= view.height,
+          `${name}: the pop-up is inside the window ${JSON.stringify(rect)}`,
+        );
+        assert.equal(geometry.onTop, true, `${name}: nothing covers or clips the pop-up`);
+        assert.equal(geometry.insideCard, true, `${name}: the pop-up is not inside the clipping card`);
+        assert.ok(rect.bottom <= anchor.top + 2, `${name}: the pop-up opens upward from its button`);
+        assert.ok(
+          Math.abs(rect.left - anchor.left) <= 2 || rect.left <= 9 || rect.right >= view.width - 9,
+          `${name}: the pop-up lines up with its button's left edge or sits against the window edge`,
+        );
+        assert.equal(geometry.focusInside, true, `${name}: the keyboard moves into the pop-up`);
+        assert.deepEqual(await barBox(), before, `${name}: the bar neither grows nor moves while the pop-up is open`);
+        return geometry;
+      };
+      const expectClosedWithFocus = async (
+        popup: ReturnType<typeof page.locator>,
+        toggle: ReturnType<typeof page.locator>,
+        name: string,
+      ) => {
+        assert.equal(await popup.count(), 0, `${name}: the pop-up is gone`);
+        assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+        assert.equal(await toggle.getAttribute("aria-controls"), null);
+        assert.equal(
+          await toggle.evaluate((button) => button === document.activeElement),
+          true,
+          `${name}: focus returns to its button`,
+        );
+      };
+      const destinationPopup = await expectPopup(destinationScope, destinationToggle, "destination");
+      assert.ok(destinationPopup.rect.width <= 512 + 1, "the destination pop-up is at most 32rem wide");
+      // #3076: one heading line (title, info, Close), the chat types on one line, and each chosen place once.
+      {
+        const layout = await destinationScope.evaluate((panel) => {
+          const [head, title, info, close, legend, mode, chips] = [
+            "[data-ltm-destination-head]",
+            "[data-ltm-destination-head] h3",
+            "[data-ltm-destination-head] [data-ltm-info]",
+            "[data-ltm-destination-close]",
+            "legend",
+            "[data-ltm-availability-mode-label]",
+            "[data-ltm-destination-chips]",
+          ].map((selector) => panel.querySelector(selector)!.getBoundingClientRect());
+          return {
+            headFromTop: head!.top - panel.getBoundingClientRect().top,
+            centres: [title, info, close].map((box) => box!.top + box!.height / 2 - head!.top - head!.height / 2),
+            infoAfterTitle: info!.left - title!.right,
+            legendBesideModes: mode!.left >= legend!.right && Math.abs(mode!.top - legend!.top) < 12,
+            aboveChips: chips!.top - panel.getBoundingClientRect().top,
+            text: (panel as HTMLElement).innerText,
+          };
+        });
+        assert.ok(layout.headFromTop <= 14, `the heading is at the top ${JSON.stringify(layout)}`);
+        for (const centre of layout.centres) assert.ok(Math.abs(centre) <= 2, `one line ${JSON.stringify(layout)}`);
+        assert.ok(layout.infoAfterTitle >= 0 && layout.infoAfterTitle <= 12, "the info button follows the title");
+        assert.equal(layout.legendBesideModes, true, `chat types stand on one line ${JSON.stringify(layout)}`);
+        assert.ok(layout.aboveChips <= 130, `no dead space at the top (${layout.aboveChips}px)`);
+        assert.doesNotMatch(layout.text, /Default agent connection|Available in:|Selected locations|Enable another/u);
+        assert.equal(await destinationScope.locator("[data-ltm-destination-chips] > *").count(), 1);
+        if (visualOutputDir) await page.screenshot({ path: join(visualOutputDir, "sources-destination-popup.png") });
+        // The last chat type stays on; the reason shows only after the try, then goes away by itself.
+        const note = destinationScope.locator("[data-ltm-last-mode-note]");
+        const lastMode = destinationScope.locator("[data-ltm-availability-mode-checkbox]:checked");
+        assert.equal(await lastMode.count(), 1);
+        await lastMode.click({ force: true });
+        await note.waitFor();
+        assert.equal(await lastMode.count(), 1, "the last chat type stays checked");
+        assert.equal(await note.evaluate((line) => line.parentElement!.getAttribute("role")), "status");
+        if (visualOutputDir)
+          await page.screenshot({ path: join(visualOutputDir, "sources-destination-popup-last-type.png") });
+        await note.waitFor({ state: "detached", timeout: 10_000 });
+      }
+      await destinationScope.locator("[data-ltm-destination-close]").focus();
+      await page.keyboard.press("Escape");
+      await expectClosedWithFocus(destinationScope, destinationToggle, "Escape on the destination");
+      // The Close button in the picker's head closes it and returns focus too.
+      await destinationToggle.click();
+      await destinationScope.locator("[data-ltm-destination-close]").click();
+      await expectClosedWithFocus(destinationScope, destinationToggle, "Close on the destination");
+      const detailPopup = await expectPopup(detailPanel, detailToggle, "detail");
+      assert.ok(detailPopup.rect.width < destinationPopup.rect.width, "the detail pop-up is sized to its content");
+      assert.equal(await destinationScope.count(), 0, "only one pop-up is open");
+      await detailPanel.locator('[data-ltm-import-detail-choice="standard"]').focus();
+      await page.keyboard.press("Escape");
+      await expectClosedWithFocus(detailPanel, detailToggle, "Escape on the detail");
+      // A press outside closes the pop-up; the press still reaches what was pressed, so focus is not pulled back.
+      await detailToggle.click();
+      await detailPanel.waitFor();
+      await page.locator("[data-ltm-sources-header] h2").click();
+      assert.equal(await detailPanel.count(), 0, "a press outside closes the detail pop-up");
+      assert.equal(await detailToggle.getAttribute("aria-expanded"), "false");
+      await destinationToggle.click();
+      await destinationScope.waitFor();
+      await page.locator("[data-ltm-sources-header] h2").click();
+      assert.equal(await destinationScope.count(), 0, "a press outside closes the destination pop-up");
+      // Pressing the other button swaps the pop-up: one is open at a time.
+      await destinationToggle.click();
+      await destinationScope.waitFor();
+      await detailToggle.click();
+      await detailPanel.waitFor();
+      assert.equal(await destinationScope.count(), 0, "opening the detail closes the destination pop-up");
+      assert.equal(await destinationToggle.getAttribute("aria-expanded"), "false");
+      assert.equal(await detailToggle.getAttribute("aria-expanded"), "true");
+      // Tab past the last control closes the pop-up and the keyboard carries on from its button.
+      await detailPanel.locator('[data-ltm-import-detail-choice="detailed"]').focus();
+      await page.keyboard.press("Tab");
+      assert.equal(await detailPanel.count(), 0, "Tab out of the pop-up closes it");
+      await detailToggle.click();
+      await detailPanel.waitFor();
+      await detailToggle.click();
+      assert.equal(await detailPanel.count(), 0, "its button closes it again");
       assert.equal(
         await page.locator('[data-ltm-source-preview="chats"] [data-ltm-source-group="ready"]').getAttribute("open"),
         "",
@@ -13682,64 +14411,129 @@ async function main() {
       assert.equal(
         await destinationScope.locator('[data-ltm-availability-tab="all"]').isVisible(),
         false,
-        "destination tab rail stays inside the collapsed disclosure",
+        "destination tab rail only exists while the pop-up is open",
       );
-      // soup/sources-mobile: at phone width the open picker unpins and reads in the page's own scroll. Opening scrolls
-      // to it with its "Available in" line held at the top; closing returns the list to where it was.
+      // soup/sources-popup at phone width: both are still pop-ups, near the screen's full width, opening upward above
+      // the pinned bar, with their own scroll when the content is taller than the room.
       const wideViewport = page.viewportSize();
       await page.setViewportSize({ width: 390, height: 844 });
-      const listTop = await destinationPanel.evaluate((bar) => {
-        const spacer = document.createElement("div");
-        spacer.setAttribute("data-ltm-test-spacer", "");
-        spacer.style.height = "2000px";
-        bar.before(spacer);
-        // The app's editor shell is viewport-bound, so its content is the scroller; the harness shell is not.
-        document.querySelector<HTMLElement>("main.mari-editor-shell")!.style.height = "844px";
-        const content = document.querySelector(".mari-editor-content")!;
-        content.scrollTop = 900;
-        return content.scrollTop;
-      });
-      const phoneLayout = () =>
-        destinationPanel.evaluate((bar) => {
-          const content = document.querySelector(".mari-editor-content")!;
-          return {
-            position: getComputedStyle(bar).position,
-            summaryOffset: Math.round(
-              bar.querySelector("summary")!.getBoundingClientRect().top - content.getBoundingClientRect().top,
-            ),
-            scrollTop: content.scrollTop,
-          };
+      assert.equal(await destinationPanel.evaluate((bar) => getComputedStyle(bar).position), "sticky");
+      for (const [popup, toggle, name] of [
+        [destinationScope, destinationToggle, "phone destination"],
+        [detailPanel, detailToggle, "phone detail"],
+      ] as const) {
+        const phone = await expectPopup(popup, toggle, name);
+        assert.ok(phone.rect.width >= 390 - 16 - 1, `${name}: near full width (${phone.rect.width})`);
+        // Its height is capped at the room above its button, so a tall pop-up scrolls inside itself.
+        const toggleTop = (await toggle.boundingBox())?.y ?? 0;
+        const cap = await popup.evaluate((panel) => ({
+          max: Number.parseFloat(panel.style.maxHeight),
+          height: panel.getBoundingClientRect().height,
+          overflowY: getComputedStyle(panel).overflowY,
+        }));
+        assert.ok(
+          cap.max > 0 && cap.max <= toggleTop && cap.height <= cap.max + 1 && cap.overflowY === "auto",
+          `${name}: a tall pop-up scrolls inside itself (${JSON.stringify(cap)}, button top ${toggleTop})`,
+        );
+        if (visualOutputDir)
+          await page.screenshot({ path: join(visualOutputDir, `long-term-memory-${name.replace(" ", "-")}-open.png`) });
+        await page.keyboard.press("Escape");
+        await expectClosedWithFocus(popup, toggle, name);
+      }
+      // soup/sources-popup: on a short phone screen (the keyboard up) with a destination already chosen, its chips must
+      // not squeeze the place list away: searching still shows the matching places, and the pop-up scrolls instead.
+      await page.setViewportSize({ width: 390, height: 520 });
+      await openDestinationPicker(page);
+      await destinationScope.waitFor();
+      assert.ok(await destinationScope.locator("[data-ltm-pill]").count(), "a destination is already chosen");
+      await destinationScope.locator('[data-ltm-availability-search="all"]').fill("Bulk chat 1");
+      const phoneMatch = destinationScope.locator("[data-ltm-availability-target]").first();
+      // What can be seen of the list is its part of the pop-up (that part clips what does not fit), and the match must be
+      // on top where it sits once scrolled to.
+      const seenList = () =>
+        destinationScope.locator("[data-ltm-availability-list]").evaluate((list) => {
+          const part = list.closest("[data-ltm-import-popup] > *") ?? list;
+          return part.getBoundingClientRect().height;
         });
-      assert.equal((await phoneLayout()).position, "sticky", "soup/sources-mobile: the closed bar stays pinned");
-      await destinationScope.locator("summary").click();
-      await page.waitForFunction((top) => document.querySelector(".mari-editor-content")!.scrollTop > top, listTop);
-      const opened = await phoneLayout();
-      assert.equal(opened.position, "static", "soup/sources-mobile: the open picker leaves the pin");
+      const matchOnTop = async () => {
+        await phoneMatch.scrollIntoViewIfNeeded();
+        return phoneMatch.evaluate((row) => {
+          const rect = row.getBoundingClientRect();
+          const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+          return Boolean(hit && row.contains(hit));
+        });
+      };
+      const phoneList = await seenList();
       assert.ok(
-        opened.summaryOffset < 40,
-        `soup/sources-mobile: opening scrolls to the picker (${opened.summaryOffset})`,
+        phoneList >= 120,
+        `short phone: the place list keeps its rows beside a chosen destination (${phoneList}px)`,
       );
-      await page.evaluate(() => (document.querySelector(".mari-editor-content")!.scrollTop += 500));
-      assert.equal(
-        (await phoneLayout()).summaryOffset,
-        opened.summaryOffset,
-        "soup/sources-mobile: the Available in line stays at the top while the picker scrolls",
-      );
-      if (visualOutputDir)
-        await page.screenshot({ path: join(visualOutputDir, "long-term-memory-destination-phone-open.png") });
-      await destinationScope.locator("summary").click();
-      await page.waitForFunction((top) => document.querySelector(".mari-editor-content")!.scrollTop === top, listTop);
-      assert.equal((await phoneLayout()).position, "sticky", "soup/sources-mobile: closing pins the bar again");
-      await page.evaluate(() => {
-        document.querySelector("[data-ltm-test-spacer]")!.remove();
-        document.querySelector<HTMLElement>("main.mari-editor-shell")!.style.height = "";
-      });
+      assert.equal(await matchOnTop(), true, "short phone: a search match can be seen");
+      await page.keyboard.press("Escape");
+      await expectClosedWithFocus(destinationScope, destinationToggle, "short phone destination");
       if (wideViewport) await page.setViewportSize(wideViewport);
-      await destinationScope.locator("summary").click();
-      assert.notEqual(
-        await destinationScope.getAttribute("open"),
-        null,
-        "destination scope expands when the summary is clicked",
+      // soup/sources-tidy: the card reaches the screen's bottom, so the bar rests on it however short the list is.
+      {
+        await page.evaluate(() => {
+          document.querySelector<HTMLElement>("main.mari-editor-shell")!.style.height = `${window.innerHeight}px`;
+          document.querySelector(".mari-editor-content")!.scrollTop = 0;
+        });
+        const barOnScreenBottom = () =>
+          destinationPanel.evaluate((bar) => {
+            const content = document.querySelector(".mari-editor-content")!;
+            return content.getBoundingClientRect().bottom - bar.getBoundingClientRect().bottom;
+          });
+        await page
+          .waitForFunction(() => {
+            const bar = document.querySelector("#ltm-destination-scope-control");
+            const content = document.querySelector(".mari-editor-content");
+            return (
+              bar &&
+              content &&
+              Math.abs(content.getBoundingClientRect().bottom - bar.getBoundingClientRect().bottom) <= 2
+            );
+          })
+          .catch(() => undefined);
+        const shortGap = await barOnScreenBottom();
+        await page.evaluate(() => {
+          document.querySelector<HTMLElement>("main.mari-editor-shell")!.style.height = "";
+        });
+        assert.ok(
+          Math.abs(shortGap) <= 2,
+          `soup/sources-tidy: the import bar rests on the screen's bottom, not the card's (${shortGap}px under it)`,
+        );
+      }
+      // soup/sources-tidy: on desktop the bar is the last thing in the page, so scrolled to the end it sits on the
+      // scroller's bottom edge with nothing under it (the page drops the host's bottom padding).
+      {
+        const gapUnderBar = await destinationPanel.evaluate((bar) => {
+          const spacer = document.createElement("div");
+          spacer.setAttribute("data-ltm-test-spacer", "");
+          spacer.style.height = "2000px";
+          bar.before(spacer);
+          const shell = document.querySelector<HTMLElement>("main.mari-editor-shell")!;
+          shell.style.height = `${window.innerHeight}px`;
+          const content = document.querySelector(".mari-editor-content")!;
+          // Pinned while the list scrolls, then resting at the end of the page.
+          content.scrollTop = content.scrollHeight / 2;
+          const pinned = content.getBoundingClientRect().bottom - bar.getBoundingClientRect().bottom;
+          content.scrollTop = content.scrollHeight;
+          const atEnd = content.getBoundingClientRect().bottom - bar.getBoundingClientRect().bottom;
+          const gap = Math.max(Math.abs(pinned), Math.abs(atEnd));
+          spacer.remove();
+          shell.style.height = "";
+          return gap;
+        });
+        assert.ok(
+          Math.abs(gapUnderBar) <= 2,
+          `soup/sources-tidy: the import bar sits at the bottom of the screen on desktop (${gapUnderBar}px under it)`,
+        );
+      }
+      await destinationToggle.click();
+      assert.equal(
+        await destinationScope.isVisible(),
+        true,
+        "destination scope expands when the destination is clicked",
       );
       assert.equal(
         await destinationPanel.evaluate((bar) => getComputedStyle(bar).position),
@@ -13748,9 +14542,9 @@ async function main() {
       );
       assert.equal(await page.locator('[data-ltm-scope-picker="destination"]').count(), 0);
       assert.equal(await page.locator("[data-ltm-add-destination]").count(), 0);
-      assert.equal(await destinationPanel.getByText("Make memories available in", { exact: true }).count(), 1);
+      assert.equal(await destinationScope.getByText("Make memories available in", { exact: true }).count(), 1);
       assert.deepEqual(
-        await destinationPanel
+        await destinationScope
           .locator("[data-ltm-availability-tab]")
           .evaluateAll((tabs) =>
             tabs.map((tab) => [tab.getAttribute("data-ltm-availability-tab"), tab.getAttribute("aria-selected")]),
@@ -13764,29 +14558,21 @@ async function main() {
         "the destination shares the four place tabs and opens on All",
       );
       // Emptying the default leaves import blocked until a destination is chosen again.
-      assert.equal(await destinationPanel.locator('button[aria-label^="Remove "]').count(), 1);
-      await destinationPanel.locator('button[aria-label^="Remove "]').click();
-      assert.equal(await destinationPanel.locator('button[aria-label^="Remove "]').count(), 0);
+      assert.equal(await destinationScope.locator('button[aria-label^="Remove "]').count(), 1);
+      await destinationScope.locator('button[aria-label^="Remove "]').click();
+      assert.equal(await destinationScope.locator('button[aria-label^="Remove "]').count(), 0);
       assert.equal(
-        (await destinationScope.locator("[data-ltm-destination-scope-summary]").innerText()).trim(),
+        (await destinationToggle.innerText()).trim(),
         "Choose",
         "soup/sources-review: with no destination the chip reads Choose",
       );
-      assert.equal(await destinationScope.locator("[data-ltm-destination-change]").count(), 0);
       // The reason is a screen-reader-only description: no warning sentence and no second link on screen.
       assert.equal(await page.locator("[data-ltm-import-reason], [data-ltm-choose-destination]").count(), 0);
-      assert.equal(await importAllNew.getAttribute("aria-disabled"), "true", "Import all new waits for a destination");
-      const importAllNewReason = await importAllNew.getAttribute("aria-describedby");
       assert.equal(
-        await page.locator(`[id="${importAllNewReason}"][data-ltm-destination-hint]`).textContent(),
-        "Choose a destination before importing scoped memories.",
+        (await destinationPanel.locator("[data-ltm-import-summary] > span").first().innerText()).trim(),
+        "Saving source to:",
       );
       // #1588: the selection bar says why Import is off, and the button points at that reason.
-      const chatsSelectToggle = page
-        .locator('[data-ltm-source-preview="chats"]')
-        .getByRole("button", { name: "Select", exact: true });
-      await chatsSelectToggle.click();
-      await page.locator('[data-ltm-source-status-filter="ready"]').click();
       const firstSourceSelect = page.locator('[data-ltm-source-select="character-outside-current-chat"]');
       await firstSourceSelect.check();
       const importReasonId = await page
@@ -13816,19 +14602,18 @@ async function main() {
       assert.ok(destinationHintBox && destinationHintBox.width <= 1 && destinationHintBox.height <= 1);
       for (const width of [1280, 900, 390]) {
         await page.setViewportSize({ width, height: 844 });
-        await destinationScope.evaluate((details) => {
-          (details as HTMLDetailsElement).open = false;
-        });
+        if ((await destinationToggle.getAttribute("aria-expanded")) === "true") await destinationToggle.click();
         assert.equal(await page.locator("[data-ltm-choose-destination]").count(), 0, `${width}px: no second link`);
-        await destinationScope.locator("summary").scrollIntoViewIfNeeded();
-        await destinationScope.locator("summary").click();
-        assert.equal(await destinationScope.evaluate((details) => (details as HTMLDetailsElement).open), true, width);
-        await destinationScope.locator("summary").waitFor({ state: "visible" });
+        await destinationToggle.scrollIntoViewIfNeeded();
+        await destinationToggle.click();
+        assert.equal(await destinationScope.isVisible(), true, `${width}px: the destination opens the picker`);
         assert.equal(
-          await destinationScope.locator("summary").evaluate((summary) => summary === document.activeElement),
+          await destinationScope.evaluate((panel) => panel.contains(document.activeElement)),
           true,
-          `${width}px: focus lands on the destination summary`,
+          `${width}px: the keyboard moves into the destination pop-up`,
         );
+        if (visualOutputDir && width === 390)
+          await page.screenshot({ path: join(visualOutputDir, "sources-destination-popup-390.png") });
         // #1659: with selection mode on and the destination open, the pane tabs (narrow), status filters, Done and
         // the destination rows all keep 2.75rem.
         assert.deepEqual(
@@ -13836,27 +14621,29 @@ async function main() {
           [],
           `${width}px: Sources tabs and actions fit 2.75rem`,
         );
+        assert.deepEqual(
+          await shortTouchTargets("[data-ltm-destination-scope]"),
+          [],
+          `${width}px: the destination pop-up's tabs fit 2.75rem`,
+        );
       }
       await page.setViewportSize({ width: 1280, height: 900 });
       await firstSourceSelect.uncheck();
-      await page
-        .locator('[data-ltm-source-preview="chats"]')
-        .getByRole("button", { name: "Done", exact: true })
-        .click();
-      await chatsSelectToggle.waitFor();
-      await page.locator('[data-ltm-source-status-filter="all"]').click();
+      // Pressing the source tick outside the pop-up closed it; open it again for the rail checks below.
+      await openDestinationPicker(page);
 
       // The All tab lists every place kind and labels each row with its kind. #1588: the rail renders 100 places
       // at a time, and the fixture's 100 bulk chats push the rest behind "Show more"; a new tab starts again at 100.
-      const destinationShowMore = destinationPanel.locator("[data-ltm-availability-show-more]");
-      assert.equal(await destinationPanel.locator("[data-ltm-availability-target]").count(), 100);
+      const destinationShowMore = destinationScope.locator("[data-ltm-availability-show-more]");
+      await destinationScope.locator("[data-ltm-availability-target]").first().waitFor();
+      assert.equal(await destinationScope.locator("[data-ltm-availability-target]").count(), 100);
       assert.equal((await destinationShowMore.innerText()).trim(), "Show 6 more");
       await destinationShowMore.click();
       // Show more focuses the first place it adds, the 101st row.
       await page.waitForFunction(
         () =>
           document.activeElement ===
-          document.querySelectorAll("#ltm-destination-scope-control [data-ltm-availability-target]")[100],
+          document.querySelectorAll("[data-ltm-destination-scope] [data-ltm-availability-target]")[100],
       );
       assert.equal(await destinationShowMore.count(), 0);
       for (const [target, kind] of [
@@ -13866,44 +14653,44 @@ async function main() {
         ["persona:persona-a", "Persona · Space explorer"],
       ]) {
         assert.match(
-          await destinationPanel.locator(`[data-ltm-availability-target="${target}"]`).innerText(),
+          await destinationScope.locator(`[data-ltm-availability-target="${target}"]`).innerText(),
           new RegExp(kind, "u"),
         );
       }
 
       // Each kind tab shows only its own places; a chat with branches is one Chats row.
-      await destinationPanel.locator('[data-ltm-availability-tab="chat"]').click();
+      await destinationScope.locator('[data-ltm-availability-tab="chat"]').click();
       await destinationShowMore.click();
-      assert.equal(await destinationPanel.locator('[data-ltm-availability-target="chat:desktop-chat"]').count(), 1);
-      assert.equal(await destinationPanel.locator('[data-ltm-availability-target="persona:persona-a"]').count(), 0);
-      assert.equal(await destinationPanel.locator('[data-ltm-availability-target="chat:conversation-a"]').count(), 1);
-      assert.equal(await destinationPanel.locator('[data-ltm-availability-target="chat:valid-group"]').count(), 1);
-      assert.equal(await destinationPanel.locator('[data-ltm-availability-target="chat:overflow-group"]').count(), 0);
-      assert.equal(await destinationPanel.locator('[data-ltm-availability-target="chat:memory-chat"]').count(), 0);
-      await destinationPanel.locator('[data-ltm-availability-search="chat"]').fill("Current Final Branch");
+      assert.equal(await destinationScope.locator('[data-ltm-availability-target="chat:desktop-chat"]').count(), 1);
+      assert.equal(await destinationScope.locator('[data-ltm-availability-target="persona:persona-a"]').count(), 0);
+      assert.equal(await destinationScope.locator('[data-ltm-availability-target="chat:conversation-a"]').count(), 1);
+      assert.equal(await destinationScope.locator('[data-ltm-availability-target="chat:valid-group"]').count(), 1);
+      assert.equal(await destinationScope.locator('[data-ltm-availability-target="chat:overflow-group"]').count(), 0);
+      assert.equal(await destinationScope.locator('[data-ltm-availability-target="chat:memory-chat"]').count(), 0);
+      await destinationScope.locator('[data-ltm-availability-search="chat"]').fill("Current Final Branch");
       assert.equal(
-        await destinationPanel.locator('[data-ltm-availability-target="chat:desktop-chat"]').count(),
+        await destinationScope.locator('[data-ltm-availability-target="chat:desktop-chat"]').count(),
         1,
         "current target is searchable by its display name through the destination filter",
       );
-      await destinationPanel.locator('[data-ltm-availability-search="chat"]').fill("");
-      await destinationPanel.locator('[data-ltm-availability-tab="character"]').click();
-      assert.equal(await destinationPanel.locator('[data-ltm-availability-target="character:character-a"]').count(), 1);
-      assert.equal(await destinationPanel.locator('[data-ltm-availability-target="chat:conversation-a"]').count(), 0);
+      await destinationScope.locator('[data-ltm-availability-search="chat"]').fill("");
+      await destinationScope.locator('[data-ltm-availability-tab="character"]').click();
+      assert.equal(await destinationScope.locator('[data-ltm-availability-target="character:character-a"]').count(), 1);
+      assert.equal(await destinationScope.locator('[data-ltm-availability-target="chat:conversation-a"]').count(), 0);
 
       // Personas are visible and searchable within their category.
-      await destinationPanel.locator('[data-ltm-availability-tab="persona"]').click();
-      assert.equal(await destinationPanel.locator('[data-ltm-availability-target="persona:persona-a"]').count(), 1);
-      const personaSearch = destinationPanel.locator('[data-ltm-availability-search="persona"]');
+      await destinationScope.locator('[data-ltm-availability-tab="persona"]').click();
+      assert.equal(await destinationScope.locator('[data-ltm-availability-target="persona:persona-a"]').count(), 1);
+      const personaSearch = destinationScope.locator('[data-ltm-availability-search="persona"]');
       await personaSearch.fill("Private detective");
-      assert.equal(await destinationPanel.locator('[data-ltm-availability-target="persona:persona-a"]').count(), 0);
-      assert.equal(await destinationPanel.locator('[data-ltm-availability-target="persona:persona-b"]').count(), 1);
+      assert.equal(await destinationScope.locator('[data-ltm-availability-target="persona:persona-a"]').count(), 0);
+      assert.equal(await destinationScope.locator('[data-ltm-availability-target="persona:persona-b"]').count(), 1);
       await personaSearch.fill("");
 
       // All chats picks every chat that still fits the 100-ID limit, then clears them again.
-      await destinationPanel.locator('[data-ltm-availability-tab="chat"]').click();
+      await destinationScope.locator('[data-ltm-availability-tab="chat"]').click();
       await destinationShowMore.click();
-      const allChatsDestination = destinationPanel.locator('[data-ltm-availability-target="chat:all"]');
+      const allChatsDestination = destinationScope.locator('[data-ltm-availability-target="chat:all"]');
       assert.equal(await allChatsDestination.getAttribute("aria-pressed"), "false");
       await allChatsDestination.click();
       assert.equal(await allChatsDestination.getAttribute("aria-pressed"), "true");
@@ -13914,39 +14701,39 @@ async function main() {
         ["chat:valid-group", "false"],
       ]) {
         assert.equal(
-          await destinationPanel.locator(`[data-ltm-availability-target="${target}"]`).getAttribute("aria-pressed"),
+          await destinationScope.locator(`[data-ltm-availability-target="${target}"]`).getAttribute("aria-pressed"),
           pressed,
           target,
         );
       }
-      assert.equal(await destinationPanel.getByText(/some locations can't be added/u).count(), 1);
+      assert.equal(await destinationScope.getByText(/some locations can't be added/u).count(), 1);
       // ponytail: 100 chips squeeze the rail as they did the old list; click through the DOM until the panel scrolls.
       await allChatsDestination.evaluate((element) => (element as HTMLButtonElement).click());
       assert.equal(await allChatsDestination.getAttribute("aria-pressed"), "false");
-      assert.equal(await destinationPanel.locator('button[aria-label^="Remove "]').count(), 0);
+      assert.equal(await destinationScope.locator('button[aria-label^="Remove "]').count(), 0);
 
       // Home/End and Left/Right move focus across the category tabs.
-      await destinationPanel.locator('[data-ltm-availability-tab="chat"]').focus();
-      await destinationPanel.locator('[data-ltm-availability-tab="chat"]').press("Home");
+      await destinationScope.locator('[data-ltm-availability-tab="chat"]').focus();
+      await destinationScope.locator('[data-ltm-availability-tab="chat"]').press("Home");
       await page.waitForFunction(() => document.activeElement?.getAttribute("data-ltm-availability-tab") === "all");
-      await destinationPanel.locator('[data-ltm-availability-tab="chat"]').press("End");
+      await destinationScope.locator('[data-ltm-availability-tab="chat"]').press("End");
       await page.waitForFunction(() => document.activeElement?.getAttribute("data-ltm-availability-tab") === "persona");
       assert.equal(
-        await destinationPanel.locator('[data-ltm-availability-tab="persona"]').getAttribute("aria-selected"),
+        await destinationScope.locator('[data-ltm-availability-tab="persona"]').getAttribute("aria-selected"),
         "true",
       );
-      await destinationPanel.locator('[data-ltm-availability-tab="persona"]').press("ArrowLeft");
+      await destinationScope.locator('[data-ltm-availability-tab="persona"]').press("ArrowLeft");
       await page.waitForFunction(
         () => document.activeElement?.getAttribute("data-ltm-availability-tab") === "character",
       );
       assert.equal(
-        await destinationPanel.locator('[data-ltm-availability-tab="character"]').getAttribute("aria-selected"),
+        await destinationScope.locator('[data-ltm-availability-tab="character"]').getAttribute("aria-selected"),
         "true",
       );
 
       // Build a two-category selection: the current chat, then a persona.
-      await destinationPanel.locator('[data-ltm-availability-tab="chat"]').click();
-      const currentDestination = destinationPanel.locator('[data-ltm-availability-target="chat:desktop-chat"]');
+      await destinationScope.locator('[data-ltm-availability-tab="chat"]').click();
+      const currentDestination = destinationScope.locator('[data-ltm-availability-target="chat:desktop-chat"]');
       assert.match(await currentDestination.innerText(), /^Current\nCurrent Final Branch$/u);
       // #1588: the destination hint is one status line that stays mounted, so emptying the selection is read
       // as a change.
@@ -13959,56 +14746,64 @@ async function main() {
       assert.equal(await destinationHint.textContent(), "Choose a destination before importing scoped memories.");
       await currentDestination.click();
       assert.equal(await destinationHint.textContent(), "");
-      await destinationPanel.locator('button[aria-label^="Remove Current"]').click();
+      await destinationScope.locator('button[aria-label^="Remove Current"]').click();
       assert.equal(await destinationHint.textContent(), "Choose a destination before importing scoped memories.");
       assert.equal(await destinationHintMounted(), true);
       await currentDestination.click();
       assert.equal(await currentDestination.getAttribute("aria-pressed"), "true");
       assert.equal(await destinationHintMounted(), true);
-      assert.equal(await destinationPanel.locator('button[aria-label^="Remove Current"]').count(), 1);
-      await destinationPanel.locator('[data-ltm-availability-tab="persona"]').click();
-      await destinationPanel.locator('[data-ltm-availability-target="persona:persona-a"]').click();
+      assert.equal(await destinationScope.locator('button[aria-label^="Remove Current"]').count(), 1);
+      await destinationScope.locator('[data-ltm-availability-tab="persona"]').click();
+      await destinationScope.locator('[data-ltm-availability-target="persona:persona-a"]').click();
       assert.equal(
-        await destinationPanel
+        await destinationScope
           .locator('[data-ltm-availability-target="persona:persona-a"]')
           .getAttribute("aria-pressed"),
         "true",
       );
       assert.equal(
-        await destinationPanel.locator('button[aria-label^="Remove Persona A (current and future chats)"]').count(),
+        await destinationScope.locator('button[aria-label^="Remove Persona A (current and future chats)"]').count(),
         1,
       );
       // The collapsed summary tracks the current destination selection.
+      assert.doesNotMatch((await destinationToggle.innerText()).trim(), /^Choose$/u);
       assert.doesNotMatch(
-        await destinationScope.locator("[data-ltm-destination-scope-summary]").innerText(),
-        /^Choose$/u,
+        await destinationPanel.locator("[data-ltm-import-summary]").innerText(),
+        /Choose/u,
+        "a chosen destination shows in the bar summary",
       );
-      // Choosing a destination again enables Import all new.
-      assert.equal(
-        await importAllNew.getAttribute("aria-disabled"),
-        null,
-        "a chosen destination enables Import all new",
-      );
+      {
+        const tick = page.locator('[data-ltm-source-select="character-outside-current-chat"]');
+        await tick.check();
+        assert.equal(
+          await destinationPanel.locator('[data-ltm-source-action="import-selected"]').getAttribute("aria-disabled"),
+          null,
+          "a chosen destination enables Import selected",
+        );
+        await tick.uncheck();
+      }
 
+      // Pressing a source tick outside the pop-up closed it; open it again.
+      await openDestinationPicker(page);
       // Capacity: the per-kind 100-ID limit blocks the 100th additional chat.
-      await destinationPanel.locator('[data-ltm-availability-tab="chat"]').click();
+      await destinationScope.locator('[data-ltm-availability-tab="chat"]').click();
       await destinationShowMore.click();
       const toggleBulkDestinationChats = async () => {
         for (let index = 0; index < 99; index += 1)
-          await destinationPanel
+          await destinationScope
             .locator(`[data-ltm-availability-target="chat:bulk-chat-${index}"]`)
             .evaluate((element) => (element as HTMLButtonElement).click());
       };
       await toggleBulkDestinationChats();
-      const blockedBulkChat = destinationPanel.locator('[data-ltm-availability-target="chat:bulk-chat-99"]');
+      const blockedBulkChat = destinationScope.locator('[data-ltm-availability-target="chat:bulk-chat-99"]');
       await blockedBulkChat.evaluate((element) => (element as HTMLButtonElement).click());
       assert.equal(await blockedBulkChat.getAttribute("aria-pressed"), "false", "a place past the limit is not added");
-      assert.equal(await destinationPanel.getByText(/some locations can't be added/u).count(), 1);
+      assert.equal(await destinationScope.getByText(/some locations can't be added/u).count(), 1);
       // Reset the chat selection back to the current chat only.
       await toggleBulkDestinationChats();
 
       // The rail list is the bounded scroll container.
-      const destinationListSelector = "#ltm-destination-scope-control [data-ltm-availability-list]";
+      const destinationListSelector = "[data-ltm-destination-scope] [data-ltm-availability-list]";
       const destinationList = page.locator(destinationListSelector);
       const destinationListHeightAllowance = 400;
       const listMetrics = await destinationList.evaluate((element) => ({
@@ -14053,15 +14848,11 @@ async function main() {
         destinationListSelector,
       );
       await page.setViewportSize({ width: 1280, height: 900 });
-      await page
-        .locator('[data-ltm-source-preview="chats"]')
-        .getByRole("button", { name: "Select", exact: true })
-        .click();
-      await page.locator('[data-ltm-source-status-filter="ready"]').click();
       await page.locator('[data-ltm-source-select="character-outside-current-chat"]').check();
       // soup/sources-destination: changing the destination keeps the entries you ticked.
-      await destinationPanel.locator('[data-ltm-availability-tab="persona"]').click();
-      const personaDestination = destinationPanel.locator('[data-ltm-availability-target="persona:persona-a"]');
+      await openDestinationPicker(page);
+      await destinationScope.locator('[data-ltm-availability-tab="persona"]').click();
+      const personaDestination = destinationScope.locator('[data-ltm-availability-target="persona:persona-a"]');
       await personaDestination.click();
       assert.equal(await personaDestination.getAttribute("aria-pressed"), "false");
       assert.equal(
@@ -14119,26 +14910,27 @@ async function main() {
       );
       // The failed result takes over the column, so return to the list to reach the destination bar.
       await page.getByRole("button", { name: "Back to preview" }).click();
-      await destinationPanel.locator('button[aria-label^="Remove Current"]').click();
+      await openDestinationPicker(page);
+      await destinationScope.locator('button[aria-label^="Remove Current"]').click();
       // A whole chat and a character found by keyboard search import into the chosen places.
-      await destinationPanel.locator('[data-ltm-availability-tab="chat"]').click();
+      await destinationScope.locator('[data-ltm-availability-tab="chat"]').click();
       // The list is collapsed again after the import, so open it before reaching the last chats.
       if (await destinationShowMore.count()) await destinationShowMore.click();
-      await destinationPanel.locator('[data-ltm-availability-target="chat:valid-group"]').click();
+      await destinationScope.locator('[data-ltm-availability-target="chat:valid-group"]').click();
       assert.equal(
-        await destinationPanel
+        await destinationScope
           .locator('[data-ltm-availability-target="chat:valid-group"]')
           .getAttribute("aria-pressed"),
         "true",
       );
-      await destinationPanel.locator('[data-ltm-availability-tab="all"]').click();
-      const destinationAllSearch = destinationPanel.locator('[data-ltm-availability-search="all"]');
+      await destinationScope.locator('[data-ltm-availability-tab="all"]').click();
+      const destinationAllSearch = destinationScope.locator('[data-ltm-availability-search="all"]');
       await destinationAllSearch.fill("Character A");
       await destinationAllSearch.press("Tab");
-      await destinationPanel.locator('[data-ltm-availability-target="character:character-a"]:focus').waitFor();
+      await destinationScope.locator('[data-ltm-availability-target="character:character-a"]:focus').waitFor();
       await page.keyboard.press("Enter");
       assert.equal(
-        await destinationPanel
+        await destinationScope
           .locator('[data-ltm-availability-target="character:character-a"]')
           .getAttribute("aria-pressed"),
         "true",
@@ -14165,31 +14957,12 @@ async function main() {
       await page.locator('[data-ltm-source-tab="characters"]').click();
       await page.locator('[data-ltm-source-preview="characters"]').waitFor();
       await page.locator('[data-ltm-source-preview-status="success"]').waitFor();
-      const allStatusFilter = page.locator('[data-ltm-source-status-filter="all"]');
-      await allStatusFilter.click();
-      await page.locator('[data-ltm-source-status-filter="all"][aria-selected="true"]').waitFor();
-      await allStatusFilter.focus();
-      await allStatusFilter.press("ArrowRight");
-      await page.locator('[data-ltm-source-status-filter="ready"][aria-selected="true"]').waitFor();
-      await page.waitForFunction(
-        () => document.activeElement?.getAttribute("data-ltm-source-status-filter") === "ready",
-      );
-      assert.equal(await page.locator('[data-ltm-source-status-filter="ready"]').getAttribute("aria-selected"), "true");
-      assert.equal(
-        await page.evaluate(() => document.activeElement?.getAttribute("data-ltm-source-status-filter")),
-        "ready",
-      );
       await page.locator('[data-ltm-source-row-status][data-ltm-source-id="character-outside-current-chat"]').waitFor();
       const selectedCharacter = page.locator('[data-ltm-source-select="character-outside-current-chat"]');
-      if (!(await selectedCharacter.isVisible())) {
-        await page
-          .locator('[data-ltm-source-preview="characters"]')
-          .getByRole("button", { name: "Select", exact: true })
-          .click();
-      }
       await selectedCharacter.check();
-      // soup/sources-navigator: the flat list's search, Mode, Reload and status tabs share one header bar, and
-      // "Load more" sits under the list instead of in that bar.
+      // soup/sources-tidy: the flat list's search, one filter button and Reload share one header bar, the filter
+      // panel holds Mode, and "Load more" sits under the list instead of in that bar.
+      await openSourceFilters(page);
       {
         const flatBar = page.locator('[data-ltm-source-preview="characters"] header', {
           has: page.locator("[data-ltm-source-search]"),
@@ -14198,7 +14971,7 @@ async function main() {
           "[data-ltm-source-search]",
           'select[aria-label="Filter sources by chat type"]',
           '[data-ltm-source-action="refresh-preview"]',
-          '[data-ltm-source-status-filter="all"]',
+          "[data-ltm-source-filter-toggle]",
         ])
           assert.equal(await flatBar.locator(control).count(), 1, `the bar holds ${control}`);
         assert.equal(
@@ -14207,7 +14980,7 @@ async function main() {
           "Load more is not in the bar",
         );
         const loadMoreBox = await page.locator('[data-ltm-source-action="load-more"]').boundingBox();
-        const lastRowBox = await page.locator("[data-ltm-source-row-status]").last().boundingBox();
+        const lastRowBox = await page.locator("[data-ltm-source-row-status]:visible").last().boundingBox();
         assert.ok(
           loadMoreBox && lastRowBox && loadMoreBox.y >= lastRowBox.y + lastRowBox.height - 1,
           "Load more sits under the last row",
@@ -14225,12 +14998,116 @@ async function main() {
         sourcePreviewRequests.filter((request) => request.source === "characters").at(-1)?.cursor,
         "characters-page-2",
       );
+      // soup/sources-tidy: from 48rem the list and the chosen source's preview sit side by side. A row chooses what
+      // the right pane shows and does not expand; ticking stays separate from choosing.
+      {
+        const pane = page.locator("[data-ltm-source-preview-pane]");
+        const firstId = "character-outside-current-chat";
+        const secondId = "character-next-page";
+        const openButton = (id: string) => page.locator(`[data-ltm-source-open="${id}"]`);
+        assert.equal(await pane.isVisible(), true, "the preview pane shows at a wide panel");
+        assert.equal(await page.locator("[data-ltm-source-workbench]").count(), 0, "nothing chosen: no preview yet");
+        assert.equal(
+          (await pane.innerText()).trim(),
+          "Choose a source to preview it",
+          "nothing chosen: the pane says what to do",
+        );
+        assert.equal(await page.locator('[data-ltm-surface="sources"] [data-ltm-workspace-pane-tab]').count(), 0);
+        assert.equal(
+          await page.locator("[data-ltm-source-column] [data-ltm-source-row-more]").count(),
+          0,
+          "a wide row has no More button of its own",
+        );
+        await openButton(firstId).click();
+        const paneRegion = pane.locator("[data-ltm-source-pane]");
+        await paneRegion.waitFor();
+        assert.equal(await openButton(firstId).getAttribute("aria-current"), "true", "the chosen row is marked");
+        assert.equal(await openButton(firstId).getAttribute("aria-expanded"), null, "a wide row does not expand");
+        assert.equal(await openButton(firstId).getAttribute("aria-controls"), await paneRegion.getAttribute("id"));
+        assert.equal(
+          await page
+            .locator(`[data-ltm-source-id="${firstId}"][data-ltm-source-row-status]`)
+            .getAttribute("data-ltm-source-focused"),
+          "true",
+        );
+        assert.equal(
+          await page.locator('[role="listitem"] [data-ltm-source-workbench]').count(),
+          0,
+          "the preview is not inline under the row",
+        );
+        // The row carries Import and Hide as icons side by side; the pane only reads.
+        const firstIcons = page.locator(`[data-ltm-source-row-icons="${firstId}"]`);
+        const iconBoxes = await Promise.all(
+          ['[data-ltm-source-action="import"]', '[data-ltm-source-action="hide-from-list"]'].map((action) =>
+            firstIcons.locator(action).boundingBox(),
+          ),
+        );
+        assert.ok(
+          iconBoxes[0] && iconBoxes[1] && iconBoxes[0].y === iconBoxes[1].y && iconBoxes[1].x > iconBoxes[0].x,
+          `a wide row puts Hide beside Import (${JSON.stringify(iconBoxes)})`,
+        );
+        // The rows fade their icons with the Vault's rule (ltmRowRevealCss), which a touch screen skips, so an unchosen row
+        // keeps its icons here.
+        const secondRow = page.locator(`[data-ltm-source-id="${secondId}"][data-ltm-source-row-status]`);
+        assert.equal(await secondRow.getAttribute("data-ltm-row-reveal"), "true");
+        assert.equal(await secondRow.getAttribute("data-ltm-row-selected"), null);
+        // The avatar takes each word's first letter, skipping the bracket.
+        assert.equal((await secondRow.locator("[data-ltm-source-avatar]").innerText()).trim(), "RN");
+        assert.equal(
+          await page
+            .locator(`[data-ltm-source-id="${firstId}"][data-ltm-source-row-status]`)
+            .getAttribute("data-ltm-row-selected"),
+          "true",
+        );
+        assert.equal(
+          await page
+            .locator(`[data-ltm-source-row-icons="${secondId}"][data-ltm-row-hover-actions]`)
+            .evaluate((element) => getComputedStyle(element).opacity),
+          "1",
+        );
+        assert.equal(
+          await paneRegion.locator("[data-ltm-source-action], [data-ltm-source-row-more]").count(),
+          0,
+          "the pane carries no actions for a ready source",
+        );
+        const chosenTitle = await paneRegion.locator("h3").innerText();
+        // Ticking two rows gives the bar's count and leaves the chosen row alone.
+        await page.locator(`[data-ltm-source-select="${firstId}"]`).check();
+        await page.locator(`[data-ltm-source-select="${secondId}"]`).check();
+        await page.locator('[data-ltm-source-action="import-selected"]').getByText("Import 2 selected").waitFor();
+        assert.equal(await openButton(firstId).getAttribute("aria-current"), "true");
+        assert.equal(await openButton(secondId).getAttribute("aria-current"), null);
+        assert.equal(await paneRegion.locator("h3").innerText(), chosenTitle, "ticking does not change the preview");
+        await page.locator(`[data-ltm-source-select="${firstId}"]`).uncheck();
+        await page.locator(`[data-ltm-source-select="${secondId}"]`).uncheck();
+        // Enter on a row's button chooses it and keeps focus there.
+        await openButton(secondId).focus();
+        await page.keyboard.press("Enter");
+        await page.waitForFunction(
+          (id) => document.querySelector(`[data-ltm-source-open="${id}"]`)?.getAttribute("aria-current") === "true",
+          secondId,
+        );
+        assert.equal(await openButton(firstId).getAttribute("aria-current"), null);
+        assert.equal(await openButton(secondId).evaluate((button) => button === document.activeElement), true);
+        await pane.locator(`[id="ltm-source-region-${secondId}"]`).waitFor();
+      }
       // #1588: docked narrow on a wide window, the row checkbox label is a 44px target and the destination panel
       // has no viewport-height cap. soup/sources-review: Sources is one column, so a row's preview opens under it.
       await dockDetailPanel(page, "24rem");
+      await page.locator("[data-ltm-source-pane]").waitFor({ state: "detached", timeout: 5000 });
       assert.equal(
         await touchTargetSize(page.locator('label:has([data-ltm-source-select="character-outside-current-chat"])')),
         "fits",
+      );
+      // #3076: the avatar sits over the target's right edge, and a press there still reaches the checkbox.
+      assert.equal(
+        await page.locator('label:has([data-ltm-source-select="character-outside-current-chat"])').evaluate((label) => {
+          label.scrollIntoView({ block: "center" });
+          const box = label.getBoundingClientRect();
+          return label.contains(document.elementFromPoint(box.right - 2, box.top + box.height / 2));
+        }),
+        true,
+        "the whole checkbox target takes the press",
       );
       const characterRowOpen = page.locator('[data-ltm-source-open="character-outside-current-chat"]');
       assert.equal(await characterRowOpen.getAttribute("aria-expanded"), "false");
@@ -14242,6 +15119,10 @@ async function main() {
       assert.equal(await characterRowOpen.getAttribute("aria-expanded"), "true");
       assert.equal(await characterRowOpen.getAttribute("aria-controls"), await characterRegion.getAttribute("id"));
       await characterRegion.locator("[data-ltm-source-primary-actions]").waitFor();
+      // Below 48rem the preview pane is gone: the row expands inline and keeps its own Import and More buttons.
+      assert.equal(await page.locator("[data-ltm-source-preview-pane]").isVisible(), false);
+      assert.equal(await page.locator("[data-ltm-source-pane]").count(), 0);
+      assert.equal(await characterRowOpen.getAttribute("aria-current"), null);
       // One column: no pane switcher and no side-by-side panes, at this docked width and at any other.
       assert.equal(await page.locator('[data-ltm-surface="sources"] [data-ltm-workspace-pane-tab]').count(), 0);
       assert.equal(await page.locator('[data-ltm-surface="sources"] [data-ltm-workspace-pane]').count(), 0);
@@ -14271,16 +15152,21 @@ async function main() {
       await characterRegion.waitFor({ state: "detached" });
       await characterRowOpen.click();
       await characterRegion.waitFor();
-      // The bar only caps its height while the picker is open, and then stays inside the window.
+      // The bar never caps or grows with the picker: the pop-up scrolls inside itself and stays inside the window.
       const importBar = page.locator("#ltm-destination-scope-control");
-      await destinationScope.evaluate((details) => {
-        (details as HTMLDetailsElement).open = false;
-      });
+      const closedBarHeight = (await importBar.boundingBox())?.height;
+      await openDestinationPicker(page);
       assert.equal(await importBar.evaluate((panel) => getComputedStyle(panel).maxHeight), "none");
-      await destinationScope.evaluate((details) => {
-        (details as HTMLDetailsElement).open = true;
-      });
-      assert.ok(((await importBar.boundingBox())?.height ?? Infinity) <= 900, "an open picker stays inside the window");
+      assert.ok(
+        await destinationScope.evaluate((panel) => {
+          const rect = panel.getBoundingClientRect();
+          return rect.top >= 0 && rect.bottom <= window.innerHeight;
+        }),
+        "an open picker stays inside the window",
+      );
+      assert.equal((await importBar.boundingBox())?.height, closedBarHeight, "the open picker leaves the bar's height");
+      await importBar.locator("[data-ltm-destination-toggle]").click();
+      assert.equal(await destinationScope.count(), 0);
       await dockDetailPanel(page, null);
       if (visualOutputDir)
         await page.screenshot({
@@ -14297,11 +15183,16 @@ async function main() {
         await importPending;
         await route.continue();
       });
+      // Both rows' Import buttons are on screen only in the single column, so dock the panel narrow again.
+      await dockDetailPanel(page, "24rem");
+      await openSourceFilters(page);
       const importingButton = page.locator(
         '[data-ltm-source-action="import"][data-ltm-source-id="character-outside-current-chat"]',
       );
       const idleButton = page.locator('[data-ltm-source-action="import"][data-ltm-source-id="character-next-page"]');
-      const idleIcon = await idleButton.locator("svg").getAttribute("class");
+      // The rows swap icons for text buttons once the panel has measured its new width.
+      await idleButton.getByText("Import", { exact: true }).waitFor();
+      const idleLabel = (await idleButton.textContent())?.trim();
       await importingButton.click();
       try {
         await page.locator('[data-ltm-import-status="pending"]').waitFor();
@@ -14324,8 +15215,8 @@ async function main() {
         const sourceMode = page.getByRole("combobox", { name: "Filter sources by chat type", exact: true });
         assert.match((await sourceMode.getAttribute("class")) ?? "", /\bopacity-50\b/u);
         assert.equal(await sourceMode.evaluate((control) => control.matches(":disabled")), false);
-        // The last selected chat mode is natively disabled for its own reason, so only the others are checked.
-        const lockedModeBoxes = page.locator("#ltm-destination-scope-control [data-ltm-availability-mode-checkbox]");
+        await openDestinationPicker(page);
+        const lockedModeBoxes = page.locator("[data-ltm-destination-scope] [data-ltm-availability-mode-checkbox]");
         assert.equal(
           await lockedModeBoxes.evaluateAll((boxes) =>
             boxes.every((box) => box.getAttribute("aria-disabled") === "true"),
@@ -14363,14 +15254,14 @@ async function main() {
         await lockedTrigger.press("Enter");
         assert.equal(await lockedTrigger.getAttribute("aria-expanded"), "false", "a locked picker does not open");
         assert.equal(
-          await idleButton.locator("svg").getAttribute("class"),
-          idleIcon,
-          "unrelated sources retain their import icon",
+          (await idleButton.textContent())?.trim(),
+          idleLabel,
+          "unrelated sources retain their import label",
         );
         assert.equal(
-          await importingButton.locator("svg").getAttribute("class"),
-          idleIcon,
-          "the active row keeps its default icon while the task surface owns activity",
+          (await importingButton.textContent())?.trim(),
+          idleLabel,
+          "the active row keeps its default label while the task surface owns activity",
         );
         await page.waitForFunction(() => {
           const button = document.querySelector(
@@ -14382,6 +15273,13 @@ async function main() {
           const icon = document.querySelector('[data-ltm-surface="sources"] [data-ltm-source-task-count] svg');
           return Boolean(icon?.getAnimations().some((animation) => animation.playState === "running"));
         });
+        // The open picker's chevron turns over 150ms; let that settle so only the task indicator is counted.
+        await page.waitForFunction(
+          () =>
+            !Array.from(
+              document.querySelectorAll('[data-ltm-surface="sources"] [data-ltm-destination-toggle] svg'),
+            ).some((icon) => icon.getAnimations().length > 0),
+        );
         const animatedIndicators = await page
           .locator('[data-ltm-surface="sources"] svg')
           .evaluateAll(
@@ -14396,7 +15294,9 @@ async function main() {
       await page.locator('[data-ltm-import-status="idle"]').waitFor();
       await page.unroute(importRoute);
       assert.equal(await importingButton.isEnabled(), true);
-      assert.equal(await importingButton.locator("svg").getAttribute("class"), idleIcon);
+      assert.equal((await importingButton.textContent())?.trim(), idleLabel);
+      // The finished import's result replaced the column, so the pop-up that was open over it left with its button.
+      await page.locator("[data-ltm-destination-scope]").waitFor({ state: "detached" });
       // A finished import's result takes over the column, so return to the list before ticking the next row.
       await page.getByRole("button", { name: "Back to preview" }).click();
       await selectedCharacter.check();
@@ -14430,10 +15330,7 @@ async function main() {
           1,
           "a new search keeps the current rows while it loads",
         );
-        assert.equal(
-          await page.locator('[id^="ltm-source-status-characters-panel-"]').getAttribute("aria-busy"),
-          "true",
-        );
+        assert.equal(await page.locator("#ltm-source-results-characters").getAttribute("aria-busy"), "true");
         const searchResponse = page.waitForResponse(
           (response) =>
             response.url().endsWith("/import/preview") && response.request().postDataJSON()?.query === "Navigator",
@@ -14447,10 +15344,7 @@ async function main() {
       await page
         .locator('[data-ltm-source-row-status][data-ltm-source-id="character-next-page"]')
         .waitFor({ state: "detached" });
-      assert.equal(
-        await page.locator('[id^="ltm-source-status-characters-panel-"]').getAttribute("aria-busy"),
-        "false",
-      );
+      assert.equal(await page.locator("#ltm-source-results-characters").getAttribute("aria-busy"), "false");
       await page.locator("[data-ltm-source-search]").fill("");
       await page.locator('[data-ltm-source-row-status][data-ltm-source-id="character-next-page"]').waitFor();
       assert.equal(await selectedCharacter.isChecked(), true);
@@ -14462,6 +15356,7 @@ async function main() {
         await page.locator('[data-ltm-surface="sources"]').innerText(),
         /character card|Summary Prompt|lorebook entries as source notes/iu,
       );
+      await dockDetailPanel(page, null);
       // #1783: on a Chat Messages row with a long chat name, the name is cut and the range stays whole.
       await page.locator('[data-ltm-source-tab="messages"]').click();
       assert.equal(
@@ -14471,33 +15366,207 @@ async function main() {
       );
       await page.locator('[data-ltm-source-id="chat-long:messages:m1"] [data-ltm-source-message-range]').waitFor();
       const rangeViewport = page.viewportSize();
-      // soup/sources-review: a ready row shows its checkbox before Select, an initials avatar and what it imports as.
+      // soup/sources-tidy: a ready row shows its checkbox, an initials avatar and its size, with no "Imports as".
       for (const [sourceId, meta] of [
-        ["chat-long:messages:m1", "120 messages · Imports as Roleplay"],
-        ["chat-long:messages:m121", "1 message · Imports as Roleplay"],
+        ["chat-long:messages:m1", "120 messages"],
+        ["chat-long:messages:m121", "1 message"],
       ]) {
         const readyRow = page.locator(`[data-ltm-source-id="${sourceId}"][data-ltm-source-row-status]`);
         assert.equal(
           await readyRow.locator("[data-ltm-source-select]").isVisible(),
           true,
-          `${sourceId}: checkbox shows before Select`,
+          `${sourceId}: the checkbox is always there`,
         );
         assert.equal((await readyRow.locator("[data-ltm-source-avatar]").innerText()).trim(), "MV");
         assert.equal((await readyRow.locator("[data-ltm-source-meta]").innerText()).trim(), meta);
       }
-      // Ticking one starts selection without pressing Select, and Done still ends it.
+      // Ticking one is all it takes to start a selection; unticking it takes the import button away again.
       await page.locator('[data-ltm-source-select="chat-long:messages:m1"]').check();
       await page
-        .locator('[data-ltm-source-preview="messages"]')
-        .getByText(/\b1 selected\b/iu)
+        .locator('[data-ltm-source-preview="messages"] [data-ltm-source-action="import-selected"]')
+        .getByText("Import 1 selected")
         .waitFor();
       await page.locator('[data-ltm-source-select="chat-long:messages:m1"]').uncheck();
       await page
-        .locator('[data-ltm-source-preview="messages"]')
-        .getByRole("button", { name: "Done", exact: true })
-        .click();
-      // #2731: "Hide from list" moves a row to the Hidden tab and Undo brings it back; Hide selected hides several, and
-      // Show in list returns one. The fixture server lists both rows, so this route plays the hidden list.
+        .locator('[data-ltm-source-preview="messages"] [data-ltm-source-action="import-selected"]')
+        .waitFor({ state: "detached" });
+      // soup/sources-tidy: import follows the ticks. Nothing ticked shows no import button, two ticks read
+      // "Import 2 selected", and Select all ticks every loaded ready row, then reads Clear.
+      {
+        const messagesPreview = page.locator('[data-ltm-source-preview="messages"]');
+        const importSelected = messagesPreview.locator('[data-ltm-source-action="import-selected"]');
+        const readyTicks = messagesPreview.locator('[data-ltm-source-group="ready"] [data-ltm-source-select]');
+        assert.equal(await importSelected.count(), 0, "nothing ticked: no import button in the bar");
+        assert.ok((await readyTicks.count()) >= 2, "the fixture lists at least two ready rows");
+        await readyTicks.nth(0).check();
+        await readyTicks.nth(1).check();
+        assert.equal((await importSelected.innerText()).trim(), "Import 2 selected");
+        const selectAll = messagesPreview.locator("[data-ltm-source-select-all]");
+        assert.equal(
+          await selectAll.evaluate((box) => (box as HTMLInputElement).indeterminate),
+          (await readyTicks.count()) > 2,
+          "Select all shows a dash while only some rows are ticked",
+        );
+        await readyTicks.nth(1).uncheck();
+        await readyTicks.nth(0).uncheck();
+        await importSelected.waitFor({ state: "detached" });
+        await selectAll.click();
+        const tickCount = await readyTicks.count();
+        assert.equal(
+          await readyTicks.evaluateAll((boxes) => boxes.every((box) => (box as HTMLInputElement).checked)),
+          true,
+          "Select all ticks every loaded ready row",
+        );
+        assert.equal((await importSelected.innerText()).trim(), `Import ${tickCount} selected`);
+        assert.equal(await selectAll.isChecked(), true);
+        await selectAll.click();
+        await importSelected.waitFor({ state: "detached" });
+      }
+      // An informative status renders inside its own row: an imported row whose source changed carries its chip.
+      {
+        const chipRoute = "**/api/long-term-memory/import/preview";
+        await page.route(chipRoute, async (route) => {
+          if ((route.request().postDataJSON() ?? {}).source !== "messages") return route.continue();
+          const listed = await (await route.fetch()).json();
+          const samples = listed.samples.map((row: { sourceId: string }) =>
+            row.sourceId.endsWith(":m121")
+              ? {
+                  ...row,
+                  status: "imported",
+                  freshness: "source_updated",
+                  existingNoteId: "note_chip",
+                  existingNoteTitle: "Chip note",
+                }
+              : row,
+          );
+          return route.fulfill({
+            json: { ...listed, samples, importedCount: 1, totals: { ...listed.totals, ready: 1, imported: 1 } },
+          });
+        });
+        const messagesPreview = page.locator('[data-ltm-source-preview="messages"]');
+        try {
+          await messagesPreview.locator('[data-ltm-source-action="refresh-preview"]').click();
+          const importedGroup = messagesPreview.locator('[data-ltm-source-group="imported"]');
+          await importedGroup.waitFor();
+          if ((await importedGroup.getAttribute("open")) === null) await importedGroup.locator("> summary").click();
+          const chippedRow = messagesPreview.locator(
+            '[data-ltm-source-id="chat-long:messages:m121"][data-ltm-source-row-status]',
+          );
+          const chip = chippedRow.locator("[data-ltm-source-status]");
+          await chip.waitFor();
+          assert.notEqual((await chip.innerText()).trim(), "", "the update chip says what changed");
+          const rowBox = (await chippedRow.boundingBox())!;
+          const chipBox = (await chip.boundingBox())!;
+          assert.ok(
+            chipBox.x >= rowBox.x && chipBox.x + chipBox.width <= rowBox.x + rowBox.width,
+            "the update chip sits inside its own row",
+          );
+          assert.equal(
+            await importedGroup.locator("[data-ltm-source-update-chip]").count(),
+            1,
+            "the group summary counts the update",
+          );
+        } finally {
+          await page.unroute(chipRoute);
+          await messagesPreview.locator('[data-ltm-source-action="refresh-preview"]').click();
+          await messagesPreview
+            .locator('[data-ltm-source-id="chat-long:messages:m121"][data-ltm-source-row-status]')
+            .locator("[data-ltm-source-status]")
+            .waitFor({ state: "detached" });
+        }
+      }
+      // Select all stops at the import limit, and the ticks of one group give way to another group's with a
+      // confirmation. The route lists 120 ready rows and one hidden row.
+      {
+        const bulkRoute = "**/api/long-term-memory/import/preview";
+        const bulkRow = (id: string) => ({
+          sourceId: `chat-bulk:messages:b${id}`,
+          title: `Bulk chat, message ${id}`,
+          messageRange: { chatName: "Bulk chat", first: Number(id), last: Number(id) },
+          importMode: "roleplay",
+          mutationCount: 0,
+          summary: "Messages from a bulk chat.",
+          snippet: "Aster: a bulk line.",
+          status: "pending",
+          freshness: "new",
+        });
+        await page.route(bulkRoute, async (route) => {
+          const body = route.request().postDataJSON() ?? {};
+          if (body.source !== "messages") return route.continue();
+          const listed = await (await route.fetch()).json();
+          const ready = Array.from({ length: 120 }, (_, index) => bulkRow(String(index + 1)));
+          const hidden = [{ ...bulkRow("999"), hiddenSourceIds: ["chat-bulk:messages:b999"] }];
+          const samples = body.hidden ? hidden : ready;
+          return route.fulfill({
+            json: {
+              ...listed,
+              scanned: samples.length,
+              draftable: samples.length,
+              samples,
+              totals: { matches: samples.length, ready: 120, imported: 0, hidden: 1 },
+            },
+          });
+        });
+        const messagesPreview = page.locator('[data-ltm-source-preview="messages"]');
+        const readyTicks = messagesPreview.locator('[data-ltm-source-group="ready"] [data-ltm-source-select]');
+        const importSelected = messagesPreview.locator('[data-ltm-source-action="import-selected"]');
+        const selectAll = messagesPreview.locator("[data-ltm-source-select-all]");
+        try {
+          await messagesPreview.locator('[data-ltm-source-action="refresh-preview"]').click();
+          await messagesPreview.locator('[data-ltm-source-select="chat-bulk:messages:b120"]').waitFor();
+          assert.equal(await readyTicks.count(), 120);
+          await selectAll.click();
+          assert.equal((await importSelected.innerText()).trim(), "Import 100 selected");
+          assert.equal(
+            await readyTicks.evaluateAll((boxes) => boxes.filter((box) => (box as HTMLInputElement).checked).length),
+            100,
+            "Select all ticks only the first 100 loaded rows",
+          );
+          assert.equal(
+            (await messagesPreview.locator("[data-ltm-import-limit-hint]").innerText()).trim(),
+            "You can choose up to 100 parts per import.",
+          );
+          assert.equal(await selectAll.isChecked(), true, "a capped Select all shows ticked");
+          assert.equal(await importSelected.getAttribute("aria-disabled"), null, "the capped import is allowed");
+          // Ticking a Hidden row asks first, because it drops the Ready ticks.
+          const hiddenGroup = messagesPreview.locator('[data-ltm-source-group="hidden"]');
+          await hiddenGroup.waitFor();
+          if ((await hiddenGroup.getAttribute("open")) === null) await hiddenGroup.locator("> summary").click();
+          assert.equal(await hiddenGroup.locator("> summary > svg").count(), 1, "the Hidden heading has its chevron");
+          if (visualOutputDir) {
+            await hiddenGroup.scrollIntoViewIfNeeded();
+            await page.screenshot({ path: join(visualOutputDir, "sources-hidden-group.png") });
+          }
+          const hiddenTick = messagesPreview.locator('[data-ltm-source-select="chat-bulk:messages:b999"]');
+          const confirmDialog = page.locator("[data-ltm-confirm-dialog]");
+          await hiddenTick.click();
+          await confirmDialog.waitFor();
+          assert.match(await confirmDialog.innerText(), /Clear 100 selected sources\?/u);
+          await confirmDialog.locator("[data-ltm-confirm-cancel]").click();
+          await confirmDialog.waitFor({ state: "detached" });
+          assert.equal(await hiddenTick.isChecked(), false, "Cancel keeps the Ready ticks and skips the Hidden one");
+          assert.equal((await importSelected.innerText()).trim(), "Import 100 selected");
+          await hiddenTick.click();
+          await confirmDialog.locator("[data-ltm-confirm-ok]").click();
+          await confirmDialog.waitFor({ state: "detached" });
+          await importSelected.waitFor({ state: "detached" });
+          assert.equal(await hiddenTick.isChecked(), true, "confirming ticks the Hidden row");
+          assert.equal(
+            await readyTicks.evaluateAll((boxes) => boxes.filter((box) => (box as HTMLInputElement).checked).length),
+            0,
+            "confirming clears the Ready ticks",
+          );
+          await hiddenTick.uncheck();
+          // Leave the Hidden group closed, as the next block finds it.
+          await hiddenGroup.locator("> summary").click();
+        } finally {
+          await page.unroute(bulkRoute);
+          await messagesPreview.locator('[data-ltm-source-action="refresh-preview"]').click();
+          await messagesPreview.locator('[data-ltm-source-select="chat-long:messages:m121"]').waitFor();
+        }
+      }
+      // #2731: "Hide from list" moves a row to the Hidden group and Undo brings it back; Hide selected hides several,
+      // and Show in list returns one. The fixture server lists both rows, so this route plays the hidden list.
       {
         const hiddenMessages = new Set<string>();
         // An identical branch copy of m121 that the list merges into the m121 row.
@@ -14509,9 +15578,11 @@ async function main() {
         const visibilityRequests: { source: string; sourceIds: string[]; hidden: boolean }[] = [];
         const hidePreviewRoute = "**/api/long-term-memory/import/preview";
         const visibilityRoute = "**/api/long-term-memory/import/source-visibility";
+        let failHiddenList = true;
         await page.route(hidePreviewRoute, async (route) => {
           const body = route.request().postDataJSON() ?? {};
           if (body.source !== "messages") return route.continue();
+          if (body.hidden && failHiddenList) return route.fulfill({ status: 500, json: { error: "Hidden list down" } });
           const listed = await (await route.fetch()).json();
           // The fixture server ignores search for messages, and no row here matches one.
           const found = body.query ? [] : listed.samples;
@@ -14522,7 +15593,9 @@ async function main() {
           // m121 plays an already imported row, so the Hidden tab mixes new and imported rows.
           const samples = body.hidden
             ? hiddenRows.map((row: { sourceId: string }) =>
-                row.sourceId.endsWith(":m121") ? { ...row, status: "covered" } : row,
+                row.sourceId.endsWith(":m121")
+                  ? { ...row, status: "covered", coveredBy: { noteId: "covering-note", title: "Covering memory" } }
+                  : row,
               )
             : found.filter((row: { sourceId: string }) => !hiddenCopies(row).length);
           return route.fulfill({
@@ -14556,45 +15629,182 @@ async function main() {
           const messagesPreview = page.locator('[data-ltm-source-preview="messages"]');
           const messageRow = (id: string) =>
             messagesPreview.locator(`[data-ltm-source-id="chat-long:messages:${id}"][data-ltm-source-row-status]`);
-          const hiddenFilter = messagesPreview.locator('[data-ltm-source-status-filter="hidden"]');
-          // The Engine's tab draws the count in its own badge, the one tabular-nums span.
-          const tabCount = (tab: typeof hiddenFilter) => tab.locator(".tabular-nums").textContent();
+          const hiddenGroup = messagesPreview.locator('[data-ltm-source-group="hidden"]');
+          const readyGroup = messagesPreview.locator('[data-ltm-source-group="ready"]');
+          const openHiddenGroup = async () => {
+            await hiddenGroup.waitFor();
+            if ((await hiddenGroup.getAttribute("open")) === null) await hiddenGroup.locator("> summary").click();
+          };
+          // A row's Hide and Show are icons on the row beside the preview pane, and behind its More actions button
+          // in one column.
+          const rowMenuAction = async (id: string, action: "hide-from-list" | "show-in-list") => {
+            const icons = messagesPreview.locator(`[data-ltm-source-row-icons="chat-long:messages:${id}"]`);
+            if (await icons.isVisible()) {
+              await icons.locator(`[data-ltm-source-action="${action}"]`).click();
+              return;
+            }
+            await messagesPreview.locator(`[data-ltm-source-row-more="chat-long:messages:${id}"]`).click();
+            await messagesPreview
+              .locator(`[data-ltm-source-action="${action}"][data-ltm-source-id="chat-long:messages:${id}"]`)
+              .click();
+          };
           await markToasts(page);
-          await messageRow("m1").locator('[data-ltm-source-action="hide-from-list"]').click();
+          await rowMenuAction("m1", "hide-from-list");
           await messageRow("m1").waitFor({ state: "detached" });
           assert.deepEqual(visibilityRequests.at(-1), {
             source: "messages",
             sourceIds: ["chat-long:messages:m1"],
             hidden: true,
           });
-          assert.match(await hiddenFilter.innerText(), /^Hidden\b/u);
-          assert.equal(await tabCount(hiddenFilter), "1", "the Hidden tab counts the hidden row");
-          assert.equal(
-            await tabCount(messagesPreview.locator('[data-ltm-source-status-filter="all"]')),
-            "1",
-            "All no longer counts it",
+          await hiddenGroup.waitFor();
+          assert.match(
+            await hiddenGroup.locator("> summary").innerText(),
+            /^Hidden · 1$/u,
+            "the Hidden group counts the hidden row",
+          );
+          assert.match(
+            await readyGroup.locator("> summary").innerText(),
+            /· 1$/u,
+            "Ready to import no longer counts it",
           );
           const hiddenToast = newToast(page, "1 source hidden from the list.");
           await hiddenToast.getByRole("button", { name: "Undo" }).click();
           await messageRow("m1").waitFor();
           assert.equal(visibilityRequests.at(-1)?.hidden, false, "Undo shows the row again");
-          assert.equal(await tabCount(hiddenFilter), "0");
+          await hiddenGroup.waitFor({ state: "detached" });
 
           await messagesPreview.locator('[data-ltm-source-select="chat-long:messages:m1"]').check();
           await messagesPreview.locator('[data-ltm-source-select="chat-long:messages:m121"]').check();
           await messagesPreview.locator('[data-ltm-source-action="hide-selected"]').click();
           await messageRow("m121").waitFor({ state: "detached" });
           assert.deepEqual(visibilityRequests.at(-1)?.sourceIds, ["chat-long:messages:m1", "chat-long:messages:m121"]);
-          // With every row hidden, the empty list points at them.
-          await messagesPreview.locator("[data-ltm-source-view-hidden]").click();
-          assert.equal(await hiddenFilter.getAttribute("aria-selected"), "true");
+          // With every row hidden, the Hidden group holds them.
+          await openHiddenGroup();
+          const retryHidden = hiddenGroup.locator('[data-ltm-source-action="retry-hidden"]');
+          await retryHidden.waitFor();
+          failHiddenList = false;
+          await retryHidden.click();
           await messageRow("m1").waitFor();
           await messageRow("m121").waitFor();
           assert.equal(
-            await messagesPreview.locator('[data-ltm-source-action="import-all-new"]').count(),
+            await messagesPreview.locator('[data-ltm-source-action="import-selected"]').count(),
             0,
-            "the Hidden tab offers no Import all new",
+            "nothing ticked in the Hidden group: no import button",
           );
+          // A hidden row that can still be imported offers Import, an imported one does not: as a row icon beside
+          // Show on a wide panel, and in its More actions docked narrow.
+          const checkHiddenRowMenus = async () => {
+            for (const [id, importable] of [
+              ["m1", true],
+              ["m121", false],
+            ] as const) {
+              const icons = messagesPreview.locator(`[data-ltm-source-row-icons="chat-long:messages:${id}"]`);
+              if (await icons.isVisible()) {
+                await icons.locator('[data-ltm-source-action="show-in-list"]').waitFor();
+                if (importable) await icons.locator('[data-ltm-source-action="import"]').waitFor();
+                assert.equal(
+                  await icons.locator('[data-ltm-source-action="import"]').count(),
+                  importable ? 1 : 0,
+                  `${id}: Import beside the hidden row's Show`,
+                );
+                continue;
+              }
+              const more = messagesPreview.locator(`[data-ltm-source-row-more="chat-long:messages:${id}"]`);
+              assert.equal(
+                await messagesPreview
+                  .locator(`[data-ltm-source-action="import"][data-ltm-source-id="chat-long:messages:${id}"]`)
+                  .count(),
+                0,
+                `${id}: a hidden row has no primary Import button`,
+              );
+              await more.click();
+              await messagesPreview.locator("[data-ltm-source-row-menu]").waitFor();
+              assert.equal(
+                await messagesPreview
+                  .locator(`[data-ltm-source-action="import"][data-ltm-source-id="chat-long:messages:${id}"]`)
+                  .count(),
+                importable ? 1 : 0,
+                `${id}: Import in the hidden row's More actions`,
+              );
+              await more.click();
+              await messagesPreview.locator("[data-ltm-source-row-menu]").waitFor({ state: "detached" });
+            }
+          };
+          await checkHiddenRowMenus();
+          // A tick on a hidden row means Show selected, so a failed import ticks nothing and is retried from its results.
+          const failedImportRoute = "**/api/long-term-memory/import/source-notes";
+          let failedImports = 0;
+          await page.route(failedImportRoute, async (route) => {
+            failedImports += 1;
+            await route.fulfill({
+              json: {
+                operationId: "00000000-0000-4000-8000-000000000009",
+                batchStatus: "failed",
+                source: "messages",
+                imported: [],
+                writeFailures: [
+                  {
+                    sourceId: "chat-long:messages:m1",
+                    title: "messages 1–120",
+                    sourceWriteStatus: "failed",
+                    extractionStatus: "not_started",
+                    retryable: true,
+                    error: { code: "source_write_failed", message: `Write failed (${failedImports})` },
+                  },
+                ],
+                missingSourceIds: [],
+                counts: {
+                  requested: 1,
+                  sourceNotesWritten: 0,
+                  succeeded: 0,
+                  failed: 0,
+                  cancelled: 0,
+                  missing: 0,
+                  sourceWriteFailed: 1,
+                },
+              },
+            });
+          });
+          const hiddenIcons = messagesPreview.locator('[data-ltm-source-row-icons="chat-long:messages:m1"]');
+          if (!(await hiddenIcons.isVisible()))
+            await messagesPreview.locator('[data-ltm-source-row-more="chat-long:messages:m1"]').click();
+          await messagesPreview
+            .locator('[data-ltm-source-action="import"][data-ltm-source-id="chat-long:messages:m1"]')
+            .click();
+          const retriedImport = page.waitForRequest(failedImportRoute);
+          await page.getByRole("button", { name: /^Retry failed/u }).click();
+          assert.deepEqual(
+            (await retriedImport).postDataJSON().sourceIds,
+            ["chat-long:messages:m1"],
+            "the results retry the failed hidden row",
+          );
+          // The retry opens its own results, so wait for them before going back to the list.
+          await page.locator("[data-ltm-source-import-failures]").getByText("Write failed (2)").waitFor();
+          await page.getByRole("button", { name: "Back to preview" }).click();
+          await openHiddenGroup();
+          await messageRow("m1").waitFor();
+          assert.equal(
+            await messagesPreview.locator('[data-ltm-source-select="chat-long:messages:m1"]').isChecked(),
+            false,
+            "a failed hidden row is not ticked, which would offer to show it",
+          );
+          assert.equal(
+            await messagesPreview
+              .locator('[data-ltm-source-action="show-selected"], [data-ltm-source-action="import-selected"]')
+              .count(),
+            0,
+            "a failed hidden import leaves nothing selected",
+          );
+          await page.unroute(failedImportRoute);
+          if (await page.locator("[data-ltm-source-preview-pane]").first().isVisible()) {
+            await dockDetailPanel(page, "24rem");
+            await page.locator("[data-ltm-source-preview-pane]").first().waitFor({ state: "hidden" });
+            // The stylesheet hides the pane first; the rows change to their narrow buttons a moment later.
+            await messagesPreview.locator('[data-ltm-source-row-more="chat-long:messages:m1"]').waitFor();
+            await checkHiddenRowMenus();
+            await dockDetailPanel(page, null);
+            await page.locator("[data-ltm-source-preview-pane]").first().waitFor();
+          }
           // A new and an imported row can be ticked together here, and Show selected takes both.
           const hiddenTick = (id: string) =>
             messagesPreview.locator(`[data-ltm-source-select="chat-long:messages:${id}"]`);
@@ -14602,30 +15812,30 @@ async function main() {
           await hiddenTick("m121").check();
           assert.equal(await hiddenTick("m1").isChecked(), true, "ticking an imported row keeps the new one ticked");
           await messagesPreview.locator('[data-ltm-source-action="show-selected"]').click();
-          await messageRow("m121").waitFor({ state: "detached" });
+          await hiddenGroup.waitFor({ state: "detached" });
           assert.deepEqual(visibilityRequests.at(-1), {
             source: "messages",
             sourceIds: ["chat-long:messages:m1", "chat-long:messages:m121"],
             hidden: false,
           });
-          await messagesPreview.locator('[data-ltm-source-status-filter="all"]').click();
           await messageRow("m121").waitFor();
-          await messageRow("m1").locator('[data-ltm-source-action="hide-from-list"]').click();
-          await hiddenFilter.click();
-          await messageRow("m1").locator('[data-ltm-source-action="show-in-list"]').click();
-          await messageRow("m1").waitFor({ state: "detached" });
+          await rowMenuAction("m1", "hide-from-list");
+          await openHiddenGroup();
+          await messageRow("m1").waitFor();
+          await rowMenuAction("m1", "show-in-list");
+          await hiddenGroup.waitFor({ state: "detached" });
           assert.deepEqual(visibilityRequests.at(-1), {
             source: "messages",
             sourceIds: ["chat-long:messages:m1"],
             hidden: false,
           });
-          await messagesPreview.locator('[data-ltm-source-status-filter="all"]').click();
           await messageRow("m1").waitFor();
           await messageRow("m121").waitFor();
           // A row hidden under its branch copy's id shows that copy, even after a search has taken the ticked row out of
           // the results.
           hiddenMessages.add(branchCopy);
-          await hiddenFilter.click();
+          await messagesPreview.locator('[data-ltm-source-action="refresh-preview"]').click();
+          await openHiddenGroup();
           await hiddenTick("m121").check();
           await page.locator("[data-ltm-source-search]").fill("no source says this");
           await messageRow("m121").waitFor({ state: "detached" });
@@ -14638,7 +15848,6 @@ async function main() {
             hidden: false,
           });
           await page.locator("[data-ltm-source-search]").fill("");
-          await messagesPreview.locator('[data-ltm-source-status-filter="all"]').click();
           await messageRow("m121").waitFor();
         } finally {
           await page.unroute(hidePreviewRoute);
@@ -14660,10 +15869,10 @@ async function main() {
           rangeBox.x + rangeBox.width <= rowBox.x + rowBox.width,
           `${sourceId}: the range label is inside the row`,
         );
-        const badgeBox = (await longRow.locator("[data-ltm-source-status]").boundingBox())!;
-        assert.ok(
-          badgeBox.x + badgeBox.width <= rowBox.x + rowBox.width,
-          `${sourceId}: the status badge is inside the row`,
+        assert.equal(
+          await longRow.locator("[data-ltm-source-status]").count(),
+          0,
+          `${sourceId}: a new row shows no status chip`,
         );
         assert.ok(
           (await nameLabel.evaluate((element) => element.clientWidth)) >= 100,
@@ -14694,10 +15903,10 @@ async function main() {
           rangeBox.x + rangeBox.width <= rowBox.x + rowBox.width,
           `${sourceId}: the range label is inside the row`,
         );
-        const badgeBox = (await summaryRow.locator("[data-ltm-source-status]").boundingBox())!;
-        assert.ok(
-          badgeBox.x + badgeBox.width <= rowBox.x + rowBox.width,
-          `${sourceId}: the status badge is inside the row`,
+        assert.equal(
+          await summaryRow.locator("[data-ltm-source-status]").count(),
+          0,
+          `${sourceId}: a new row shows no status chip`,
         );
         assert.equal(
           await nameLabel.evaluate((element) => element.scrollWidth > element.clientWidth),
@@ -14711,15 +15920,100 @@ async function main() {
         .waitFor({ state: "detached" });
       if (rangeViewport) await page.setViewportSize(rangeViewport);
       await page.locator('[data-ltm-source-tab="chats"]').click();
-      await page.locator('[data-ltm-source-status-filter="imported"]').click();
-      assert.match(
-        (await page.locator('[data-ltm-source-status-filter="imported"] .tabular-nums').textContent()) ?? "",
-        /^[1-9]\d*$/u,
+      const importedGroupSummary = page.locator('[data-ltm-source-group="imported"] > summary');
+      assert.equal(
+        await page.locator('[data-ltm-source-group="imported"]').getAttribute("open"),
+        null,
+        "Already imported starts collapsed",
       );
-      const desktopReextractRow = page.locator('[data-ltm-source-id="chat-a:summary-desktop-reextract"]');
+      await importedGroupSummary.click();
+      assert.match(await importedGroupSummary.innerText(), /Already imported · [1-9]\d*/u);
+      const desktopReextractRow = page.locator(
+        '[data-ltm-source-id="chat-a:summary-desktop-reextract"][data-ltm-source-row-status]',
+      );
+      // Docked narrow, the row's More actions button names its menu, and Manage returns focus to that button when its
+      // panel closes. On a wide panel the row has icons instead and the pane has no More button.
+      const desktopReextractId = "chat-a:summary-desktop-reextract";
+      const rowMoreChecks = async () => {
+        await chooseSourceRow(page, desktopReextractId);
+        const rowMore = page.locator(`[data-ltm-source-row-more="${desktopReextractId}"]`);
+        const moreFocused = () =>
+          page.waitForFunction(
+            (id) => document.activeElement?.matches(`[data-ltm-source-row-more="${id}"]`) ?? false,
+            desktopReextractId,
+          );
+        assert.equal(await rowMore.getAttribute("aria-controls"), null, "a closed menu is not referenced");
+        await rowMore.click();
+        const menuId = await rowMore.getAttribute("aria-controls");
+        assert.ok(menuId, "an open More actions button points at its menu");
+        await page.locator(`[id="${menuId}"][data-ltm-source-row-menu]`).waitFor();
+        await page.locator('[data-ltm-row-menu-action="manage"]').click();
+        const rowManage = page.locator("[data-ltm-source-operation-workbench]");
+        await rowManage.waitFor();
+        await rowManage.locator("[data-ltm-source-operation-close]").click();
+        await rowManage.waitFor({ state: "detached" });
+        await moreFocused();
+        // Escape closes the menu and keeps focus on the button.
+        await rowMore.click();
+        await page.locator("[data-ltm-source-row-menu]").waitFor();
+        await page.keyboard.press("Escape");
+        await page.locator("[data-ltm-source-row-menu]").waitFor({ state: "detached" });
+        await moreFocused();
+      };
+      const sourcePanes = page.locator("[data-ltm-source-preview-pane]").first();
+      const wideSourcePane = await sourcePanes.isVisible();
+      if (!wideSourcePane) await rowMoreChecks();
+      if (wideSourcePane) {
+        await chooseSourceRow(page, desktopReextractId);
+        // An imported row carries Re-extract and Hide as icons.
+        const reextractIcons = page.locator(`[data-ltm-source-row-icons="${desktopReextractId}"]`);
+        await reextractIcons.locator('[data-ltm-source-action="re-extract"]').waitFor();
+        await reextractIcons.locator('[data-ltm-source-action="hide-from-list"]').waitFor();
+        assert.equal(await page.locator("[data-ltm-source-pane] [data-ltm-source-row-more]").count(), 0);
+        const desktopOpen = page.locator(`[data-ltm-source-open="${desktopReextractId}"]`);
+        const paneTitle = page.locator("[data-ltm-source-pane] h3");
+        // Narrowing the panel while focus is in the pane moves focus to the chosen row's button, not to the page.
+        await paneTitle.focus();
+        await dockDetailPanel(page, "24rem");
+        await sourcePanes.waitFor({ state: "hidden" });
+        await page.waitForFunction(
+          (id) => document.activeElement?.matches(`[data-ltm-source-open="${id}"]`) ?? false,
+          desktopReextractId,
+        );
+        await dockDetailPanel(page, null);
+        await sourcePanes.waitFor();
+        // The panel can narrow while an operation hides the list: the layout must follow it all the same.
+        await page.locator("[data-ltm-source-pane] [data-ltm-source-management] > summary").click();
+        await page.locator('[data-ltm-source-pane] [data-ltm-source-management-action="copy"]').click();
+        const crossManage = page.locator("[data-ltm-source-operation-workbench]");
+        await crossManage.waitFor();
+        await dockDetailPanel(page, "24rem");
+        await crossManage.locator("[data-ltm-source-operation-close]").click();
+        await crossManage.waitFor({ state: "detached" });
+        await page
+          .locator(`[data-ltm-source-row-more="${desktopReextractId}"]`)
+          .waitFor({ state: "visible", timeout: 5000 });
+        assert.equal(await page.locator("[data-ltm-source-pane]").count(), 0, "narrowed under an operation: no pane");
+        assert.equal(
+          await desktopOpen.getAttribute("aria-expanded"),
+          "true",
+          "narrowed under an operation: inline row",
+        );
+        // And the other way: widening under an operation brings the pane back.
+        await dockDetailPanel(page, null);
+        await sourcePanes.waitFor();
+        await page.locator(`[data-ltm-source-pane][id="ltm-source-region-${desktopReextractId}"]`).waitFor();
+        assert.equal(await desktopOpen.getAttribute("aria-expanded"), null, "widened again: the row does not expand");
+        await dockDetailPanel(page, "24rem");
+        await sourcePanes.waitFor({ state: "hidden" });
+        await rowMoreChecks();
+        await dockDetailPanel(page, null);
+        await sourcePanes.waitFor();
+      }
       // Tab reaches the name of an imported row, which has no Import button, and Enter opens the row's preview
-      // under it (#1584).
-      await page.locator('[data-ltm-source-status-filter="imported"]').focus();
+      // under it (#1584). On a wide panel a different row is chosen first, so the Enter below is what chooses this one.
+      await chooseSourceRow(page);
+      await importedGroupSummary.focus();
       const reextractRowNameFocused = () =>
         page.evaluate(
           () => document.activeElement?.matches('[data-ltm-source-open="chat-a:summary-desktop-reextract"]') ?? false,
@@ -14728,12 +16022,36 @@ async function main() {
       assert.equal(await reextractRowNameFocused(), true, "Tab reaches the name of the imported source row");
       const sourceDetailsRequestPromise = page.waitForRequest(
         (request) =>
-          request.method() === "POST" && request.url().includes("/api/long-term-memory/import/source-details"),
+          request.method() === "POST" &&
+          request.url().includes("/api/long-term-memory/import/source-details") &&
+          (request.postData() ?? "").includes(desktopReextractId),
       );
       await page.keyboard.press("Enter");
       await page.locator("[data-ltm-source-workbench] h3", { hasText: "Desktop re-extract source" }).waitFor();
       const sourceDetailsRequest = (await sourceDetailsRequestPromise).postDataJSON() as Record<string, unknown>;
       assert.equal(Object.hasOwn(sourceDetailsRequest, "chatId"), false);
+      if (wideSourcePane) {
+        // On a wide panel the chosen row's "Go to preview" is the next stop after its name, hidden until focused, and
+        // it moves focus to the pane's title so the keyboard need not pass the later rows.
+        assert.equal(
+          await page.locator("[data-ltm-source-skip]").count(),
+          1,
+          "only the chosen row carries Go to preview",
+        );
+        await page.keyboard.press("Tab");
+        const skipFocused = await page.evaluate(() => {
+          const active = document.activeElement as HTMLElement | null;
+          const box = active?.getBoundingClientRect();
+          return {
+            skip: active?.matches("[data-ltm-source-skip]") ?? false,
+            text: active?.innerText,
+            wide: (box?.width ?? 0) > 20,
+          };
+        });
+        assert.deepEqual(skipFocused, { skip: true, text: "Go to preview", wide: true });
+        await page.keyboard.press("Enter");
+        await page.waitForFunction(() => document.activeElement?.matches("[data-ltm-source-pane] h3") ?? false);
+      }
       await page.locator("[data-ltm-source-management] > summary").click();
       await page.locator('[data-ltm-source-management-action="copy"]').click();
       const sourceOperationWorkbench = page.locator("[data-ltm-source-operation-workbench]");
@@ -14862,6 +16180,7 @@ async function main() {
       // visible lock text, and a press or click sends nothing.
       await page.locator('[data-ltm-source-tab="characters"]').click();
       await page.locator('[data-ltm-source-preview="characters"]').waitFor();
+      await chooseSourceRow(page);
       const lockedImport = page.locator('[data-ltm-source-action="import"]:visible').first();
       assert.equal(await lockedImport.getAttribute("aria-disabled"), "true");
       assert.equal(await lockedImport.evaluate((button) => button.hasAttribute("disabled")), false);
@@ -14909,6 +16228,7 @@ async function main() {
       assert.match(await desktopSourcesNavigation.innerText(), /1 source failed/u);
       await desktopSourcesNavigation.click();
       await page.locator('[data-ltm-surface="sources"]').waitFor();
+      await openSourceFilters(page);
       await page
         .getByRole("combobox", { name: "Filter sources by chat type", exact: true })
         .first()
@@ -14939,18 +16259,69 @@ async function main() {
       // soup/sources-review: the lorebook list is one column too, with no pane switcher.
       await page.locator('[data-ltm-surface="sources"] [data-ltm-source-column]').waitFor();
       assert.equal(await page.locator('[data-ltm-surface="sources"] [data-ltm-workspace]').count(), 0);
-      if ((await destinationScope.getAttribute("open")) === null) {
-        await destinationScope.locator("summary").click();
-      }
-      const destinationChipRemovers = destinationPanel.locator('button[aria-label^="Remove "]');
+      await openDestinationPicker(page);
+      const destinationChipRemovers = destinationScope.locator('button[aria-label^="Remove "]');
       while (await destinationChipRemovers.count()) await destinationChipRemovers.first().click();
-      await destinationPanel.locator('[data-ltm-availability-tab="chat"]').click();
+      await destinationScope.locator('[data-ltm-availability-tab="chat"]').click();
       await destinationShowMore.click();
-      const wholeChatDestination = destinationPanel.locator('[data-ltm-availability-target="chat:conversation-a"]');
+      const wholeChatDestination = destinationScope.locator('[data-ltm-availability-target="chat:conversation-a"]');
       await wholeChatDestination.click();
       assert.equal(await wholeChatDestination.getAttribute("aria-pressed"), "true");
+      // The pop-up floats over the list; close it before using the rows it covers.
+      await page.locator("[data-ltm-destination-toggle]").first().click();
+      await destinationScope.waitFor({ state: "detached" });
+      // soup/sources-tidy: from 48rem the lorebooks follow the workstation: the books on the left, the chosen
+      // book's entries on the right, and a prompt in the right pane until one is chosen.
+      assert.equal(
+        await page
+          .locator("[data-ltm-lorebook-list] [data-ltm-source-split]")
+          .evaluate((el) => getComputedStyle(el).display),
+        "grid",
+      );
+      assert.match(
+        await page.locator("[data-ltm-source-preview-pane] [data-ltm-source-pane-empty]").innerText(),
+        /Choose a lorebook/u,
+      );
+      // soup/sources-tidy: the prompt sits in the middle of the pane, not in its top corner.
+      {
+        const offCentre = await page
+          .locator("[data-ltm-source-preview-pane] [data-ltm-source-pane-empty]")
+          .evaluate((empty) => {
+            const pane = empty.closest("[data-ltm-source-preview-pane]")!.getBoundingClientRect();
+            const text = empty.firstElementChild!.getBoundingClientRect();
+            return {
+              x: Math.abs(text.left + text.width / 2 - (pane.left + pane.width / 2)),
+              y: Math.abs(text.top + text.height / 2 - (pane.top + pane.height / 2)),
+              tall: pane.height > text.height * 2,
+            };
+          });
+        assert.ok(
+          offCentre.x <= 2 && offCentre.y <= 2 && offCentre.tall,
+          `soup/sources-tidy: the pane prompt is centred (${JSON.stringify(offCentre)})`,
+        );
+      }
       await page.locator('[data-ltm-lorebook-id="lorebook_mobile_fixture"]').click();
       assert.equal(await page.locator('[data-ltm-lorebook-workbench="lorebook_mobile_fixture"]').isVisible(), true);
+      assert.equal(
+        await page.locator('[data-ltm-source-list-pane] [data-ltm-lorebook-id="lorebook_mobile_fixture"]').count(),
+        1,
+        "the book is listed in the left pane",
+      );
+      assert.equal(
+        await page
+          .locator('[data-ltm-source-preview-pane] [data-ltm-lorebook-workbench="lorebook_mobile_fixture"]')
+          .count(),
+        1,
+        "its entries are in the right pane",
+      );
+      assert.equal(
+        await page.locator('[data-ltm-lorebook-id="lorebook_mobile_fixture"]').getAttribute("aria-current"),
+        "true",
+      );
+      assert.equal(
+        await page.locator('[data-ltm-lorebook-id="lorebook_mobile_fixture"]').getAttribute("aria-expanded"),
+        null,
+      );
       await page.locator('[data-ltm-lorebook-entry="entry_mobile_harbor"]').waitFor();
       assert.match(
         await page.locator('[data-ltm-lorebook-entry="entry_mobile_harbor"]').innerText(),
@@ -14965,11 +16336,12 @@ async function main() {
       assert.doesNotMatch(lorebookDetailText, /1 entries|entries ·/u);
       assert.match(await page.locator('[data-ltm-lorebook-id="lorebook_mobile_fixture"]').innerText(), /\b1 entry\b/u);
       // soup/sources-navigator: the lorebook navigator is the same bar as the flat list.
+      await openSourceFilters(page);
       for (const control of [
         "[data-ltm-source-search]",
         'select[aria-label="Filter sources by chat type"]',
         '[data-ltm-source-action="refresh-preview"]',
-        '[data-ltm-source-status-filter="ready"]',
+        "[data-ltm-source-filter-toggle]",
       ])
         assert.equal(
           await page.locator("[data-ltm-lorebook-browser]").locator(control).count(),
@@ -15138,6 +16510,7 @@ async function main() {
           countGate = new Promise<void>((resolve) => {
             releaseCount = resolve;
           });
+          await chooseSourceRow(page);
           await page.locator('[data-ltm-source-action="import"][data-ltm-source-id]').first().click();
           const openReviewButton = liveImportResult.locator('[data-ltm-source-action="review-imported-drafts"]');
           await openReviewButton.waitFor();
@@ -15173,6 +16546,40 @@ async function main() {
           // The result is portaled into this host, so it would be on screen once the host is.
           await page.locator("div.contents[data-ltm-source-task-result-workbench]").waitFor({ state: "attached" });
           assert.equal(await liveImportResult.count(), 0, "a closed result stays closed after leaving Sources");
+
+          // An import started in setup has no selection key. Retrying its restored result keeps Sources on screen.
+          await page.evaluate(() => {
+            const key = "marinara-long-term-memory-source-task-v1";
+            const task = JSON.parse(sessionStorage.getItem(key)!);
+            delete task.contract.selectionKey;
+            delete task.dismissedAt;
+            for (const item of task.safeResult.items) item.retryable = true;
+            sessionStorage.setItem(key, JSON.stringify(task));
+          });
+          const setupProps = await page.evaluate(
+            () =>
+              (
+                document.querySelector("marinara-capability-long-term-memory") as HTMLElement & {
+                  capabilityProps: object;
+                }
+              ).capabilityProps,
+          );
+          await page.reload();
+          await page.evaluate((props) => {
+            const element = document.createElement("marinara-capability-long-term-memory") as HTMLElement & {
+              capabilityProps?: unknown;
+            };
+            element.setAttribute("view", "detail");
+            element.capabilityProps = props;
+            document.body.append(element);
+          }, setupProps);
+          await openPage("sources");
+          const retryRestored = page.locator('[data-ltm-source-action="retry-restored"]');
+          await page.locator("[data-ltm-latest-source-task]").or(retryRestored).first().waitFor();
+          if (!(await retryRestored.isVisible())) await page.locator("[data-ltm-latest-source-task]").click();
+          await retryRestored.click();
+          await liveImportResult.getByRole("button", { name: "Back to preview" }).click();
+          await page.locator('[data-ltm-source-tab="characters"]').waitFor();
         } finally {
           releaseCount();
           pendingDraftCount = previousDraftCount;
@@ -15207,7 +16614,7 @@ async function main() {
           await page.locator('[data-ltm-surface="detail"]').waitFor();
           await page.locator('[data-ltm-control="navigation"][data-ltm-destination="sources"]').first().click();
           await page.locator('[data-ltm-source-tab="chats"]').click();
-          await page.locator('[data-ltm-source-status-filter="imported"]').click();
+          await page.locator('[data-ltm-source-group="imported"] > summary').click();
           await page.locator('[data-ltm-source-open="chat-a:summary-desktop-reextract"]').click();
           const waitingReextract = page.locator('[data-ltm-source-inspector-action="re-extract"]');
           await waitingReextract.waitFor();

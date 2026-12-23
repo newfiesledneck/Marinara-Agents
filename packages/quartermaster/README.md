@@ -4,7 +4,7 @@ A per-chat RPG character sheet and inventory manager with equip slots around you
 portrait, a full inventory with item locations, saved outfits, and AI-generated images — in a
 draggable floating dock, plus a native Tracker Panel view.
 
-**Requires a Marinara Engine release after 2.5.3** (Capability API 1.867). Roleplay only (no Game
+**Requires a Marinara Engine release after 2.5.4** (Capability API 1.877). Roleplay only (no Game
 Mode yet), persona only (no party/NPC support yet).
 
 ## Install and enable
@@ -179,13 +179,16 @@ An agent that reads each turn's narration and keeps your inventory in sync on it
 removing items, equipping and unequipping them (individually or as a full saved outfit) as the
 story calls for it. Its prompt is fully editable from the Agents menu, within the constraints of
 the JSON output it needs to produce. (A customized prompt keeps your version after updates, so
-reset it to the default to pick up new slots or rules from a newer version.) It targets specific changes each turn rather than re-stating
+reset it to the default to pick up new slots or rules from a newer version.) Each change it reports quotes the words from the latest message that show it, and a change whose
+words aren't in the message is left out. It targets specific changes each turn rather than re-stating
 the whole inventory, so an item it doesn't mention is never at risk of being dropped, no matter how
 large your inventory gets.
 
 - **Build Wardrobe**: describe a style in plain language and get back a proposed set of new items
   and outfits to review before anything's added — it'll reuse wearable items you already have
-  instead of always inventing new ones. Uses the *same* connection as the tracking agent (set once
+  instead of always inventing new ones, and can give one with no slot a slot. Outfit pieces it
+  couldn't place are listed under Skipped when it's done. Set how many outfits you want in the
+  **Outfits** box (3 to start, up to 10). Uses the *same* connection as the tracking agent (set once
   in the Agents menu — switch it there and both move together). Hidden items are left out unless
   you turn on "Build Wardrobe can use hidden items". Whenever a proposal uses a hidden item, you
   see its details beside the new ones and choose **Overwrite with new details**, **Keep hidden
@@ -302,6 +305,24 @@ and every bundled icon, and writes `artifacts/quartermaster-<version>.zip` — r
 overwrite an already-released version's artifact file if you forget to bump `VERSION` first.
 
 ## Changelog
+
+### 0.4.0
+- The Agent has a new default prompt. Each change it reports quotes the latest message, and a
+  change whose words aren't there is left out. A customized prompt keeps working; reset it to
+  get the new one.
+- The Agent remembers the slot of an item it puts on, and is told which slots you turned off.
+- Slot names like "Clothing Torso" or "shoes" now reach the right slot. A word that could mean
+  several slots, like "torso", leaves the item in the bag.
+- When the Agent leaves out where an item is, a worn item stays on.
+- Build Wardrobe has an Outfits box (3 to start, up to 10) and makes exactly that many, each
+  with its own items. Pieces it couldn't place are listed under Skipped. It can give an existing
+  item with no slot one, and only offers the slots you have turned on.
+
+### 0.3.9
+- Quartermaster also runs in the Marinara phone apps when Marinara runs on the phone itself.
+  Nothing changes on a computer.
+- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep
+  the Quartermaster they have.
 
 ### 0.3.8
 - You can retry a portrait change after a failed persona save, even after a restart.

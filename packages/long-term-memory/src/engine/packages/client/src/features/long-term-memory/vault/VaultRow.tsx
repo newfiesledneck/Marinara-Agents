@@ -4,7 +4,7 @@ import type { LtmNote } from "../../../../../shared/src/features/agents/long-ter
 import { Button, Chip, ClickSurface, IconButton } from "../shared-controls";
 import { labelKeys, localizedLabel } from "../display-labels";
 import { useLtmTranslation } from "../localization";
-import { hasExplicitScope } from "./vault-shared";
+import { hasExplicitScope, rowPlaceText, type RowPlace } from "./vault-shared";
 
 type NoteActionEvent = { preventDefault: () => void; stopPropagation: () => void };
 
@@ -32,8 +32,8 @@ type VaultRowProps = {
   fromBranchChatId?: string;
   fromBranchText?: string;
   fromBranchLabel?: string;
-  /** Where the memory is available; a plain array the row compares by value, so a new array does not re-render it. */
-  places?: readonly string[];
+  /** Where the memory is available; the row compares the entries by value, so a new array does not re-render it. */
+  places?: readonly RowPlace[];
   /** The short age ("2 hr. ago"), already worded; empty when the note has no usable timestamp. */
   updatedText?: string;
   /** The tooltip for the age: "Updated" and the full date and time. */
@@ -82,6 +82,8 @@ export const VaultRow = memo(function VaultRow({
       data-ltm-note-type={note.type}
       data-ltm-note-source={note.type === "source" || undefined}
       data-ltm-note-actions-open={actionsOpen || undefined}
+      data-ltm-row-reveal
+      data-ltm-row-selected={selected || undefined}
       className={`group relative border-b border-[var(--border)]/70 p-2 ${selected ? "bg-[var(--primary)]/10" : ""}`}
     >
       {selected ? (
@@ -126,27 +128,53 @@ export const VaultRow = memo(function VaultRow({
               <ChevronRight aria-hidden="true" size="0.875rem" className="shrink-0" />
             </span>
             {hasChips ? (
-              <span className="mt-1 flex flex-wrap gap-1 text-xs">
+              // One line: place pills shrink and cut with "…", the full name stays in the title and the text.
+              <span data-ltm-row-chips className="mt-1 flex min-w-0 gap-1 overflow-hidden text-xs">
                 {/* The type is the heading the row sits under. An active memory is the normal case, so only the other states earn a chip. */}
                 {note.status !== "active" ? (
-                  <Chip>{localizedLabel(note.status, localizeUi, labelKeys.status)}</Chip>
+                  <Chip className="shrink-0">{localizedLabel(note.status, localizeUi, labelKeys.status)}</Chip>
                 ) : null}
-                {originLabel ? <Chip>{originLabel}</Chip> : null}
-                {places?.slice(0, maxPlacePills).map((place, index) => (
+                {originLabel ? <Chip className="shrink-0">{originLabel}</Chip> : null}
+                {places?.slice(0, maxPlacePills).map((place, index) =>
+                  place.chat ? (
+                    <Chip
+                      key={index}
+                      tone="muted"
+                      data-ltm-row-place
+                      title={rowPlaceText(place)}
+                      className="grid min-w-0"
+                      style={sharedLine}
+                    >
+                      <span data-ltm-row-place-chat className="truncate">
+                        {place.chat}
+                      </span>
+                      <span>{"\u00a0-\u00a0"}</span>
+                      <span data-ltm-row-place-branch className="truncate">
+                        {place.label}
+                      </span>
+                    </Chip>
+                  ) : (
+                    <Chip
+                      key={index}
+                      tone="muted"
+                      data-ltm-row-place
+                      title={place.label}
+                      className="flex min-w-0 items-center gap-1"
+                    >
+                      {everywhere ? <Globe aria-hidden="true" size="0.75rem" className="shrink-0" /> : null}
+                      <span className="truncate">{place.label}</span>
+                    </Chip>
+                  ),
+                )}
+                {places && places.length > maxPlacePills ? (
                   <Chip
-                    key={index}
                     tone="muted"
                     data-ltm-row-place
-                    className={everywhere ? "inline-flex items-center gap-1" : ""}
+                    className="shrink-0"
+                    title={places.slice(maxPlacePills).map(rowPlaceText).join(", ")}
                   >
-                    {everywhere ? <Globe aria-hidden="true" size="0.75rem" className="shrink-0" /> : null}
-                    {place}
-                  </Chip>
-                ))}
-                {places && places.length > maxPlacePills ? (
-                  <Chip tone="muted" data-ltm-row-place title={places.slice(maxPlacePills).join(", ")}>
                     +{places.length - maxPlacePills}
-                    <span className="sr-only"> ({places.slice(maxPlacePills).join(", ")})</span>
+                    <span className="sr-only"> ({places.slice(maxPlacePills).map(rowPlaceText).join(", ")})</span>
                   </Chip>
                 ) : null}
               </span>
@@ -184,6 +212,7 @@ export const VaultRow = memo(function VaultRow({
           <div
             data-ltm-note-actions-desktop
             data-ltm-row-actions="inline"
+            data-ltm-row-hover-actions
             className="shrink-0 flex-col items-start gap-1 pt-1 text-[var(--muted-foreground)]"
           >
             <IconButton
@@ -248,6 +277,12 @@ export const VaultRow = memo(function VaultRow({
 
 const maxPlacePills = 2;
 
+/**
+ * A branch pill shares its line: grid gives the free space to both names equally and stops a short one at its own
+ * width, so the other name takes what is left. Only when both are long are both cut, each at about half.
+ */
+const sharedLine = { gridTemplateColumns: "minmax(0, max-content) auto minmax(0, max-content)" };
+
 /** Props compare by value (`updatedText` and `updatedTitle` included), except `places`, which is rebuilt on every render of the list. */
 function sameRow(previous: VaultRowProps, next: VaultRowProps) {
   const keys = new Set([...Object.keys(previous), ...Object.keys(next)]) as Set<keyof VaultRowProps>;
@@ -257,6 +292,8 @@ function sameRow(previous: VaultRowProps, next: VaultRowProps) {
   }
   return (
     previous.places?.length === next.places?.length &&
-    (previous.places ?? []).every((place, index) => place === next.places?.[index])
+    (previous.places ?? []).every(
+      (place, index) => place.label === next.places?.[index]?.label && place.chat === next.places?.[index]?.chat,
+    )
   );
 }

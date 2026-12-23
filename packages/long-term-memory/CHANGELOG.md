@@ -1,5 +1,45 @@
 # Long-Term Memory changelog
 
+## 1.8.6 — 2026-12-23
+
+- Long-Term Memory also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.
+- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Long-Term Memory they have.
+
+## 1.8.5 — 2026-12-23
+
+- Sources: rows are only as tall as their text, and with a mouse the search box and buttons are smaller, so the list fits more. Touch screens keep the larger buttons.
+- Sources: "Select all" is now a checkbox at the top of the ready list. Avatars sit evenly between checkbox and text, with a border so they show in dark mode.
+- Sources: the Ready to import, Already imported and Hidden headings have an arrow, so you can see they collapse.
+- Sources: the "Saving source to" window shows the chosen places once, with its title, info button and Close on one line. A "Default agent connection" line that had nothing to do with saving is gone.
+- Chat types: "Enable another chat type before disabling the last one" now shows for a few seconds when you try to turn off the last one, not all the time.
+- Hidden messages: with a mouse, a row's buttons show only while you point at it, tab to it or have it open. (#3076)
+
+## 1.8.4 — 2026-12-23
+
+- On a wide screen, Long-Term Memory now fills the whole width instead of stopping at 1440px with empty space on both sides. The lists on the left of Memories, Review, Sources and Activity get wider too, so longer titles fit.
+
+## 1.8.3 — 2026-12-23
+
+- Sources: when importing a hidden source fails, its row is no longer ticked for "Show selected". Retry it with "Retry failed" on the results or with the row's own Import or Re-extract button.
+- Sources: the Hidden group's Retry button is off while the list loads. (#3071)
+
+## 1.8.2 — 2026-12-22
+
+- Sources is now one tidy column. Tick the sources you want and press "Import n selected"; "Import all new" is gone. One button opens the filters, and hidden and already imported sources sit in their own groups under the list.
+- The import bar shows where sources are saved and in how much detail. Press either one to change it.
+- On a wide panel, the list and the chosen source's preview (or a lorebook's entries) sit side by side.
+- Hidden messages: each row shows its first message, and an eye button unhides it from the AI.
+- With a mouse, row icons in the Vault and on wide Sources show only on the row you point at, tab to or open. On a touch screen they stay visible.
+- Sources rows show a character's plain name, without the "(1)" that tells two same-named cards apart, and avatars use the first letter of each word. (#3064)
+
+## 1.8.1 — 2026-12-22
+
+- Vault: a memory from another branch names that branch once on its row, and a row's place pills stay on one line. Long chat and branch names are cut to share the line; hover a pill for the full name.
+- Vault: a branch you never renamed shows with its chat's name, as in "Dragon Story - New Branch 2", instead of "New Branch - New Branch (472)".
+- Vault editor: linked memories show their titles when the linked memory is saved somewhere else, and each arrow in the side panel turns only with its own section.
+- Review: cards show a risk label only for medium- and high-risk suggestions, no longer quote internal source tags as evidence, and say what a suggestion does once instead of twice.
+- Review: you can now edit a new memory's keywords and links, and a suggested link's relation and target, before adding it. (#3063)
+
 ## 1.8.0 — 2026-12-17
 
 - Your memories move to Long-Term Memory's own folder in Marinara's data folder, data/package-data/long-term-memory/long-term-memory. The first start after the update copies everything there from data/long-term-memory, checks every copy, and leaves the old folder as it was. Long-Term Memory no longer reads or writes the old folder, so you can delete it yourself once your memories are all there.

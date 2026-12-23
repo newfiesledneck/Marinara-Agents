@@ -14,5 +14,12 @@
       "3d-avatar-maker-wardrobe-clothes",
       "3d-avatar-maker-wardrobe-accessories"
     ]
+  },
+  "quartermaster": {
+    "branch": "feat/quartermaster-wardrobe",
+    "commit": "84d1240cf03f10d288ed5aa38e1288bea355b622",
+    "ids": [
+      "quartermaster"
+    ]
   }
 }

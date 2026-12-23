@@ -93,7 +93,11 @@ export interface GenerateJsonRequest<T extends object> {
    * recalls' and its chapter's small memories' text too): what the fit may leave out when the prompt does not fit (see
    * the header). Without it nothing in the prompt gives way.
    */
-  memory?: ForgeMemoryContext & { recalls?: ForgeMemoryContext; pool?: ForgeMemoryContext };
+  memory?: ForgeMemoryContext & {
+    recalls?: ForgeMemoryContext;
+    pool?: ForgeMemoryContext;
+    evidence?: ForgeMemoryContext;
+  };
   /**
    * How long a prompt with cache marks asks to stay cached (see the header): five minutes unless it asks for an hour.
    * The connection's Extended token caching (1 hour) wins over it when on.
@@ -451,7 +455,7 @@ export async function generateJson<T extends object>(
   const messages = request.memory
     ? forgeComposeMemoryPrompt(
         () => lored,
-        [request.memory.recalls, request.memory.pool, request.memory].filter(Boolean),
+        [request.memory.recalls, request.memory.pool, request.memory, request.memory.evidence].filter(Boolean),
       )
     : lored;
   /**
@@ -549,6 +553,26 @@ export const planLane = (runId: string) => `${runId}#plan`;
  */
 export function runContentWrite<T>(runId: string, write: () => Promise<T>): Promise<T> {
   return runForeground(`${runId}#content`, write);
+}
+
+// A date or hangout waits for the foreground and settings queues only when ready to save.
+// Cancel can release the slot while queued. Once the write starts, wait for its real outcome (#2939).
+export function saveBackgroundPlan<T>(
+  runId: string,
+  signal: AbortSignal | undefined,
+  save: () => Promise<T>,
+): Promise<T> {
+  signal?.throwIfAborted();
+  return new Promise((resolve, reject) => {
+    const stopWaiting = () => reject(signal?.reason);
+    signal?.addEventListener("abort", stopWaiting, { once: true });
+    const start = () => {
+      signal?.removeEventListener("abort", stopWaiting);
+      signal?.throwIfAborted();
+      return save();
+    };
+    void runForeground(runId, () => runContentWrite(runId, start)).then(resolve, reject);
+  });
 }
 
 /**

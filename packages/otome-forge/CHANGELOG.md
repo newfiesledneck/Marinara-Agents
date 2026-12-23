@@ -1,5 +1,27 @@
 # Otome Hearth release notes
 
+## 0.89.3 — 2026-12-23
+
+- Otome Hearth also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.
+- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Otome Hearth they have.
+
+## 0.89.2 — 2026-12-23
+
+- You can leave the app while a scene is being written. When you come back, Hearth asks for the scene again, so it no longer stays on “Writing the next scene…” after your phone cut the connection. Hearth does the same for a scene you chose to Rewrite, and one tap never rewrites it twice. Only Cancel stops the writing.
+
+## 0.89.1 — 2026-12-23
+
+- Wardrobe and the story keep the original picture if background removal leaves a blank sprite. For supported PNGs, Hearth also checks whether most of the figure disappeared against a bright, solid background. Update Marinara Engine too so Hearth can rebuild cut-outs from earlier cleanup revisions without spending image credits.
+
+## 0.89.0 — 2026-12-23
+
+- You can play a game or leave the Album while Hearth plans a Hangout with friends. When you’re ready, open Album → Hangouts and choose Continue. You can also cancel a pending plan or try again if it fails.
+
+## 0.88.0 — 2026-12-22
+
+- When you return to a familiar place with a love interest, Hearth can remind the writer where you went together and what they said there. It can find an earlier explanation even if the chapter summary left it out.
+- Tell one love interest about your past and Hearth can remember who heard it. Another can learn it later, even from a letter. The chapter summary checks for new revelations and leaves earlier ones alone.
+
 ## 0.87.1 — 2026-12-20
 
 - On Dates and in Memories, Allow means a theme can appear when it fits. The planner uses the premise and your choices to decide what belongs in the scene. The narrator follows that plan and your limits.

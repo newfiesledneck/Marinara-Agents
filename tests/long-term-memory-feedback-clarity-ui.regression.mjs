@@ -97,13 +97,24 @@ assert.match(workspace, /restoredImportResult\.writeFailures\?\.map\(\(failure\)
 // #1588: the destination panel follows the page, with no window-height cap; its place list caps itself.
 assert.match(
   workspaceScreen,
-  /<div\s+id="ltm-destination-scope-control"\s+role="group"\s+aria-labelledby=\{labelId\}\s+data-ltm-import-bar\s+className="z-10 flex min-h-0 flex-col gap-2 border-t border-\[var\(--border\)\] p-3"\s*>/u,
+  /<div\s+id="ltm-destination-scope-control"\s+role="group"\s+aria-label=\{localizeUi\("ui\.longTermMemory\.sourcesworkspace\.makeMemoriesAvailableIn"\)\}\s+data-ltm-import-bar\s+onKeyDown=\{closeOnEscape\}\s+className="z-10 flex min-h-0 flex-col gap-2 border-t border-\[var\(--border\)\] p-3"\s*>/u,
 );
 // #1420: the destination place list is the shared availability rail.
 assert.match(workspaceScreen, /<AvailabilityTabRail[\s\S]*disabled=\{disabled\}[\s\S]*onToggle=\{toggleRail\}/u);
 assert.doesNotMatch(workspaceScreen, /ltm-bulk-destination-list|data-ltm-availability-action/u);
-assert.match(workspaceScreen, /<details\s+data-ltm-destination-scope[^>]*className="group min-h-0 gap-3"[^>]*>/u);
-assert.match(workspaceScreen, /data-ltm-destination-scope-summary/u);
+// soup/sources-popup: the picker is a pop-up the destination button opens, drawn on the page body so the card cannot
+// clip it; it is not a details element behind Options and not an in-place panel.
+assert.match(
+  workspaceScreen,
+  /<ImportPopup\s+id=\{destinationPanelId\}[\s\S]*?data=\{\{ "data-ltm-destination-scope": true \}\}/u,
+);
+assert.match(workspaceScreen, /createPortal\([\s\S]*document\.body/u);
+assert.match(workspaceScreen, /data-ltm-destination-toggle/u);
+assert.match(workspaceScreen, /data-ltm-import-detail-toggle/u);
+assert.doesNotMatch(workspaceScreen, /data-ltm-import-options|importOptions/u);
+// #3076: the pop-up shows the chosen places once, as chips, and says nothing about connections.
+assert.match(workspaceScreen, /data-ltm-destination-chips/u);
+assert.doesNotMatch(workspaceScreen, /data-ltm-destination-scope-summary|data-ltm-import-mode-summary/u);
 assert.doesNotMatch(
   workspace,
   /<StatusSurface busy>\s*<Loader2 aria-hidden="true" size="0\.875rem" className="animate-spin" \/>/u,
@@ -126,9 +137,23 @@ assert.match(
   "a picked one-chat group offers its hand-hidden messages",
 );
 assert.match(workspace, /allBranchesPicked = branchChats\.length > 1 && branchPick === ""/u);
-assert.equal((workspaceScreen.match(/<Tabs<SourceStatusFilter>/gu) ?? []).length, 1, "one status tab set");
+assert.doesNotMatch(
+  workspaceScreen,
+  /data-ltm-source-status-filter|import-all-new|data-ltm-source-view-hidden/u,
+  "no status tabs or import-all-new",
+);
+assert.equal(
+  (workspaceScreen.match(/data-ltm-source-group="/gu) ?? []).length,
+  3,
+  "Ready, Already imported and Hidden groups",
+);
+assert.equal((workspaceScreen.match(/data-ltm-source-filter-toggle/gu) ?? []).length, 1, "one filter button");
 assert.equal((workspaceScreen.match(/data-ltm-source-action="load-more"/gu) ?? []).length, 1, "one Load more");
-assert.equal((workspace.match(/<SourceLoadMore\b/gu) ?? []).length, 2, "Load more sits under each list");
+assert.equal(
+  (workspace.match(/<SourceLoadMore\b/gu) ?? []).length,
+  3,
+  "Load more sits under each list and the Hidden group",
+);
 assert.doesNotMatch(workspace, /data-ltm-source-action="cancel-import"|data-ltm-lorebook-action="cancel-import"/u);
 // soup/sources-result: the outcome leads, Open Review is the primary action and the diagnostics collapse.
 assert.match(workspace, /data-ltm-import-result-outcome/u);
@@ -213,7 +238,7 @@ assert.equal(
   "Memory settings reset to defaults, but the reindex failed: {{error}}",
 );
 assert.equal(locale["ui.longTermMemory.sourcesworkspace.syncSelected_8c57bdb"], undefined);
-assert.equal(locale["ui.longTermMemory.sourcesworkspace.refreshSelectedSources"], "Refresh selected sources");
+assert.equal(locale["ui.longTermMemory.sourcesworkspace.importAllNew"], undefined);
 assert.equal(locale["ui.longTermMemory.activityview.totalTokens"], "Total: {{count}} tokens");
 // #1210: the switch gates recall explanations only (extraction/apply logging is separate), lives on the Activity
 // page, saves on its own, and says it applies from the next reply.
@@ -275,7 +300,6 @@ for (const key of [
   "memoryvault.availabilityScopeHelp",
   "memoryvault.bulkAvailabilityHelp",
   "memoryvault.bulkImplicitAllPlaces",
-  "sourcesworkspace.searchEveryAvailableCharacterLorebookAndChat",
 ])
   assert.doesNotMatch(locale[`ui.longTermMemory.${key}`], /branch/iu, key);
 assert.doesNotMatch(locale["ui.longTermMemory.memoryvault.bulkAvailabilityHelp"], /All chats or All branches/u);
@@ -399,7 +423,10 @@ assert.doesNotMatch(availabilityTabRail, /border-t border-\[var\(--marinara-edit
 assert.doesNotMatch(availabilityTabRail, /aria-expanded/u);
 assert.doesNotMatch(availabilityTabRail, /group-open:rotate-90/u);
 assert.doesNotMatch([vault, workspaceScreen].join("\n"), /currentIds=/u);
-assert.match(vault, /useQuery\(scopeTargetsQueryOptions\(props\.chatId\)\)/u);
+assert.match(
+  vault,
+  /useQuery\(\{\s*\.\.\.scopeTargetsQueryOptions\(props\.chatId\),\s*select: withPlaceGroupLabels,?\s*\}\)/u,
+);
 assert.doesNotMatch(workspace, /id: `branch:\$\{chat\.id\}`/u);
 assert.match(workspace, /destinationScopeLimitReached/u);
 assert.match(workspace, /hasDestinationScopeCapacity\(target\.destinationScope\)/u);
@@ -622,7 +649,10 @@ assert.doesNotMatch(onboarding, /@media \(min-width: 768px\)/u);
 // The scrollers fit a short or zoomed viewport: no 20rem floor, and dvh so mobile chrome cannot inflate the cap.
 // A vh line above it covers browsers without dvh; a 10rem floor stops a very short window collapsing the list.
 const dvhCap = /max-height: calc\(100vh - 12rem\);\s*max-height: max\(10rem, calc\(100dvh - 12rem\)\);/u;
-assert.match(vault, dvhCap);
+// soup/sources-tidy: the Vault list and the Sources list share one bounded-list builder, so they cannot drift apart.
+assert.match(workspaceLayout, dvhCap);
+assert.match(vault, /ltmBoundedListCss\("ltm-workspace", /u);
+assert.match(workspace, /ltmBoundedListCss\("ltm-sources", /u);
 assert.doesNotMatch(vault, /max\(20rem, calc\(100vh/u);
 assert.match(activity, new RegExp(`\\[data-ltm-debug-list\\] \\{\\s*${dvhCap.source}`, "u"));
 assert.doesNotMatch(activity, /maxHeight: "calc\(/u);
@@ -804,7 +834,7 @@ assert.match(vault, /<SearchPicker[\s\S]*testId="link"/u);
 assert.doesNotMatch(vault, /<datalist|TargetPicker/u);
 assert.match(sharedControls, /Escape[\s\S]*closeRef\.current\(true\)/u);
 assert.match(sharedControls, /focus\(\{ preventScroll: true \}\)/u);
-assert.match(workspaceLayout, /minmax\(17rem, 20rem\)/u);
+assert.match(workspaceLayout, /minmax\(17rem, clamp\(20rem, 23%, 28rem\)\)/u);
 assert.match(workspaceLayout, /minmax\(16rem, 22rem\)/u);
 assert.match(workspaceLayout, /prefers-reduced-motion/u);
 assert.match(types, /onSaveRequest\?: \(save:/u);
@@ -980,6 +1010,8 @@ assert.match(workspace, /data-ltm-import-result-modes=/u);
 assert.match(workspace, /data-ltm-retry-modes/u);
 assert.match(workspace, /\.\.\.\(contract\.modes\?\.length \? \{ modes: contract\.modes \} : \{\}\)/u);
 assert.equal(locale["ui.longTermMemory.sourcesworkspace.retryUsesModes"], "Retries with {{modes}}");
+// Sources rows name a character plainly; the numbered label is for the pickers.
+assert.match(workspace, /\[character\.id, character\.name \?\? character\.label\]/u);
 // Re-extract locks on any running source task, stays focusable and points at the lock reason.
 assert.match(workspace, /const reextractLocked = importRunning \|\| !availabilityReady;/u);
 assert.match(workspace, /const reextractActionProps = lockedActionProps\(reextractLocked, reextractReasonId\);/u);
@@ -989,7 +1021,7 @@ assert.match(
   /const reextractReasonId = importRunning \? importLockId : !availabilityReady \? availabilityWaitId : undefined;/u,
 );
 assert.match(workspace, /id=\{availabilityWaitId\}/u);
-assert.equal(workspace.match(/\{\.\.\.reextractActionProps\}/gu)?.length, 3);
+assert.equal(workspace.match(/\{\.\.\.reextractActionProps\}/gu)?.length, 5);
 assert.doesNotMatch(workspace, /(?<!aria-)disabled=\{reextractDisabled\}/u);
 assert.equal(workspace.match(/disabled=\{reextractLocked\}/gu)?.length, 2);
 assert.equal(workspace.match(/lockReasonId=\{reextractReasonId\}/gu)?.length, 2);
@@ -1042,7 +1074,9 @@ assert.match(api, /if \(!requestedIds\.length\) return \[\] as T\[\]/u);
 assert.match(api, /new URLSearchParams/u);
 assert.match(api, /undefined, signal/u);
 assert.match(api, /const missingIds = requestedIds\.filter/u);
-assert.doesNotMatch(reviewQueue, /requestAllNotes/u);
+// Review reads only its cards' context. The whole library loads only for the link picker, once a link editor opens.
+assert.equal(reviewQueue.match(/requestAllNotes</gu)?.length ?? 0, 1);
+assert.match(reviewQueue, /queryFn: \(\) => requestAllNotes<LtmNote>\("\/notes\?"\),\s*enabled: linkEditorOpen,/u);
 assert.match(reviewQueue, /requestNotesByIds<LtmNote>\(contextNoteIds, signal, true\)/u);
 assert.match(reviewQueue, /"review-context", contextNoteIds/u);
 assert.match(reviewQueue, /row\.disposition !== "new"/u);
@@ -1482,7 +1516,7 @@ assert.equal(workspace.match(/(?<!aria-)disabled=\{activeSourceTask !== null\}/g
 assert.match(workspace, /\{\.\.\.lockedActionProps\(importRunning, importLockId\)\}[\s\S]{0,60}retry-re-extract/u);
 assert.match(workspace, /lockReasonId=\{importLockId\}/u);
 // Each locked Re-extract and Retry handler guards itself: Enter still fires onClick on an aria-disabled button.
-assert.equal(workspace.match(/if \(reextractLocked\) return;/gu)?.length, 2);
+assert.equal(workspace.match(/if \(reextractLocked\) return;/gu)?.length, 3);
 assert.match(workspace, /if \(!reextractLocked\) void reextract\(item\.note\.id\)/u);
 assert.match(workspace, /if \(!importRunning\)\s+void reextract\(\s*retryableReextract/u);
 assert.match(workspace, /describedBy=\{importLockId\}/u);
@@ -1510,8 +1544,8 @@ assert.match(availabilityTabRail, /aria-disabled=\{disabled \|\| undefined\}/u);
 assert.match(sourceScopeCombobox, /aria-disabled=\{disabled \|\| undefined\}/u);
 assert.match(sourceScopeCombobox, /const choose = \(id: string\) => \{\s+if \(disabled\) return;/u);
 // The destination panel's chat-mode group is the shared ModeCheckboxes (#soup shared picker).
-assert.match(sharedControls, /disabled=\{isLast\}/u);
-assert.match(sharedControls, /aria-disabled=\{disabled \|\| undefined\}/u);
+// #3076: the last box is aria-disabled, never `disabled`, so trying to clear it can say why.
+assert.match(sharedControls, /aria-disabled=\{disabled \|\| isLast \|\| undefined\}/u);
 assert.match(sharedControls, /onChange=\{\(\) => \{\s+if \(disabled\) return;/u);
 assert.match(workspaceScreen, /<ModeCheckboxes[\s\S]*disabled=\{availabilityDisabled \|\| disabled\}/u);
 assert.match(workspaceScreen, /describedBy=\{disabled \? `\$\{labelId\}-lock` : undefined\}/u);
@@ -1693,7 +1727,7 @@ for (const value of [
 
 // A memory another package or Advanced Memory added says so in the Vault list and editor header.
 assert.match(vaultRow, /originLabel\?: string/u, "VaultRow takes a plain origin label");
-assert.match(vaultRow, /originLabel \? <Chip>\{originLabel\}<\/Chip>/u, "VaultRow renders the origin chip");
+assert.match(vaultRow, /originLabel \? <Chip[^>]*>\{originLabel\}<\/Chip>/u, "VaultRow renders the origin chip");
 assert.match(vault, /function originLabelKey\(/u, "the vault derives the origin from the note");
 assert.match(
   vault,
