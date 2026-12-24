@@ -170,3 +170,77 @@ To take the same measurement again:
   text to copy: frames a second (average and slowest 1%), average draw calls and triangles, canvas size,
   the graphics card's name, the quality preset and each setting in it. That is the way to get phone
   numbers. The test page's counter and Measure give a frame rate only on a real graphics card.
+
+## Shadows, 2026-12-20
+
+The release after 0.9.0 adds shadows from the sun and the moon (**Settings → Display → Graphics → Shadows
+from the sun and moon**). One shadow map is drawn each frame before the picture, round the player and a little
+ahead of where the camera looks. Its size goes with the draw distance, so it follows the Quality preset:
+
+| Preset | Shadows | Map                 | Reach                 |
+| ------ | ------- | ------------------- | --------------------- |
+| Low    | off     | none                | none                  |
+| Medium | on      | 1024 by 1024 texels | 56 m across (5.5 cm a texel) |
+| High   | on      | 2048 by 2048 texels | 80 m across (3.9 cm a texel) |
+
+Turned on by hand under Low's draw distance, it uses Medium's map. The counts below are from the picture
+tour (`tour.json`) at 1280 by 720 and at the phone size (390 by 844), Medium, shadows off
+(`--set sunShadows=false`) and on. Shadows off draws exactly what the game drew before this release in every
+view above ground. The draw time is how long one picture took the software renderer (SwiftShader), the mean
+of three: it only compares the two runs on this machine and says nothing of a real device.
+
+| View                   | 1280 × 720 off       | 1280 × 720 on        | ×    | Phone off            | Phone on             | ×    |
+| ---------------------- | -------------------- | -------------------- | ---- | -------------------- | -------------------- | ---- |
+| Town square, noon      | 294, 1.91 M, 513 ms  | 436, 2.88 M, 634 ms  | 1.48 | 247, 1.57 M, 228 ms  | 389, 2.54 M, 306 ms  | 1.57 |
+| Street, dusk           | 242, 1.87 M, 543 ms  | 242, 1.87 M, 556 ms  | 1.00 | 202, 1.64 M, 197 ms  | 202, 1.64 M, 204 ms  | 1.00 |
+| Town from outside      | 350, 1.64 M, 456 ms  | 439, 2.53 M, 604 ms  | 1.25 | 327, 1.34 M, 166 ms  | 409, 2.12 M, 216 ms  | 1.25 |
+| Open country, noon     | 193, 1.55 M, 419 ms  | 306, 2.51 M, 506 ms  | 1.59 | 112, 0.69 M, 176 ms  | 222, 1.62 M, 211 ms  | 1.98 |
+| River                  | 192, 1.55 M, 337 ms  | 310, 2.54 M, 409 ms  | 1.61 | 168, 1.13 M, 176 ms  | 283, 2.07 M, 204 ms  | 1.68 |
+| Mountain side          | 184, 1.33 M, 280 ms  | 310, 2.33 M, 346 ms  | 1.68 | 153, 1.05 M, 136 ms  | 274, 1.99 M, 170 ms  | 1.79 |
+| Town square, night     | 293, 1.88 M, 510 ms  | 435, 2.85 M, 695 ms  | 1.48 | 250, 1.57 M, 229 ms  | 392, 2.54 M, 301 ms  | 1.57 |
+| Rain                   | 293, 1.88 M, 513 ms  | 293, 1.88 M, 573 ms  | 1.00 | 250, 1.57 M, 225 ms  | 250, 1.57 M, 237 ms  | 1.00 |
+| Snow                   | 273, 1.88 M, 701 ms  | 273, 1.88 M, 763 ms  | 1.00 | 230, 1.59 M, 291 ms  | 230, 1.59 M, 295 ms  | 1.00 |
+| Spell in the air       | 317, 1.88 M, 522 ms  | 459, 2.85 M, 712 ms  | 1.45 | 274, 1.58 M, 242 ms  | 416, 2.55 M, 287 ms  | 1.52 |
+| Journal map            | 292, 1.88 M, 613 ms  | 434, 2.85 M, 721 ms  | 1.49 | 249, 1.57 M, 233 ms  | 391, 2.54 M, 296 ms  | 1.57 |
+| Open country, low sun  | 137, 1.16 M, 306 ms  | 227, 1.88 M, 595 ms  | 1.66 | 111, 0.89 M, 138 ms  | 185, 1.46 M, 204 ms  | 1.67 |
+| Town, night sky        | 247, 2.09 M, 195 ms  | 386, 3.11 M, 291 ms  | 1.56 | 221, 1.60 M, 90 ms   | 360, 2.58 M, 161 ms  | 1.63 |
+| Long shadows, 07:30    | 241, 1.88 M, 562 ms  | 381, 2.99 M, 1005 ms | 1.58 | 199, 1.63 M, 186 ms  | 333, 2.70 M, 394 ms  | 1.67 |
+| Square from above      | 305, 1.96 M, 512 ms  | 440, 2.92 M, 667 ms  | 1.44 | 264, 1.53 M, 212 ms  | 399, 2.48 M, 294 ms  | 1.51 |
+| Moonlit road           | 117, 0.62 M, 317 ms  | 218, 1.51 M, 415 ms  | 1.86 | 95, 0.38 M, 116 ms   | 189, 1.20 M, 164 ms  | 1.99 |
+| Inside a house         | 56, 0.08 M, 12 ms    | 56, 0.08 M, 12 ms    | 1.00 | 28, 0.08 M, 8 ms     | 28, 0.08 M, 10 ms    | 1.00 |
+| Cave mouth             | 106, 0.60 M, 328 ms  | 162, 0.96 M, 496 ms  | 1.53 | 87, 0.37 M, 123 ms   | 136, 0.64 M, 208 ms  | 1.56 |
+
+Each cell is draw calls, triangles and draw time. Inside a cave, a cave system and a cavern there is no sun,
+so nothing changes there. The three low-sun rows (Town from outside, Open country at low sun, Long shadows) were
+measured again after the casting margin grew with a low sun (below); that run shared the machine with other
+work, so its draw times are high and only its calls and triangles compare.
+
+- **What it costs:** where shadows show, about 1.5 times the draw calls, a million more triangles and a fifth
+  to a third more drawing time in software. No view reaches twice its calls. The phone's open country and
+  moonlit road come closest (1.98 and 1.99), because its narrow picture draws few trees while the shadow map
+  draws all those round the player.
+- **Not drawn when there's nothing to see:** in rain, snow and heavy weather, under a new moon and while the
+  sun is on the horizon the map is left as it was and not drawn again (Street at dusk, Rain and Snow above),
+  so those views cost what they did before.
+- **What casts:** buildings, walls, doors, props, awnings, lamp posts, trees, rocks, stumps, people and
+  creatures. The ground, streets, paving and water take shadows and cast none; small plants, grass, the sky,
+  clouds, weather, smoke, glows, spells and name tags have nothing to do with them. Trees take none either,
+  since a shadow on their leaf cards shows as speckles. Leaves cast leaf-shaped shadows through their
+  cut-outs at no extra cost: three's depth pass keeps a cut-out's shape.
+- **Only what's near:** trees and rocks are drawn into the map only within about 62 m of its middle (they go
+  first in each model's instances, so the map draws the first ones only); the rest, out to the detailed trees'
+  180 m, are left out. A building, door or prop model whose copies are all more than about 55 m from the map's
+  middle is skipped. That took the low-sun view from 2.07 times its calls to 1.34. With the sun low those
+  margins grow, from 15 m past the map's reach to 30 m (light.js castMargin), so that long shadows from just
+  outside it don't appear all at once when the map moves on: the low-sun views went from 1.34 to 1.66 times
+  their calls, and the others did not change.
+- **Instanced and merged scenery** already draws in few calls: each kit model is one call however many copies
+  there are, and the simple town is one mesh each for buildings, props and the rest.
+- **The map's camera** reaches from the tallest thing that can cast into the map (about 80 m back along the
+  light with Medium's map) to its far corners (about 50 m past the player), 129 m in all, so its depth bias is
+  about 2 cm and a figure's shadow meets its feet even under a low sun. Shadows fade out toward the far end, so
+  the map's end never shows as a line.
+- **The map holds still** between steps of a fifth of a degree as the sun or moon moves (about every two
+  thirds of a second of the game's day), so shadow edges don't shimmer from frame to frame. Switching shadows
+  off lets the map go.
+- Inside a house or below ground there is no sun and no shadow pass.

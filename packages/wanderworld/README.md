@@ -46,7 +46,7 @@ there, so a phone and a computer stay in step. Each browser writes only the worl
 made on one never drops out of another's list. If one world is played in two browsers at the same moment,
 the browser that saved it first keeps it and the other one loads that save, so don't do that.
 
-## What it does now (0.10.0)
+## What it does now (0.11.0)
 
 ### The world
 
@@ -606,7 +606,8 @@ every setting that changes what the AI costs.
 - **Settings:** the rows under **Display → Graphics** are resolution, smooth edges, draw distance (Tiny to
   Max; what costs the most is measured in [docs/PERFORMANCE.md](docs/PERFORMANCE.md)), the creature detail
   distance (past it creatures and people are drawn in a lighter distant version: Near 20 m, Normal 35 m, Far
-  60 m, or always full detail), trees and plants, rocks and boulders, shadows, a frame rate limit (and
+  60 m, or always full detail), trees and plants, rocks and boulders, shadows under people, shadows from the
+  sun and moon (the patch under people fades where these show), a frame rate limit (and
   slower drawing while a picture is painted), detail on or off for the ground, trees, furniture, buildings
   and people, and the animation. Under **Display → On screen** are text size, the clock, where you are, the
   controls hint, a frame rate counter and **Show explanations**. **Controls** has walk and run speed, camera
@@ -616,9 +617,9 @@ every setting that changes what the AI costs.
   Each setting has an (i) that explains it, and Regenerate this world is under **World → Places**.
 - **Quality:** the choice at the top of **Settings → Display → Graphics**. **Low**, **Medium** and **High**
   each set the rows that trade looks for speed: resolution, ground detail, draw distance, creature detail
-  distance, trees and plants, rocks and boulders, detailed trees out to, shadows, detailed trees, rocks and
-  plants, furniture and props, buildings, and people without a 3D model. Low is 720p with near draw
-  distance, sparse trees and rocks, simple ground and people, and no detailed trees, props or buildings;
+  distance, trees and plants, rocks and boulders, detailed trees out to, both kinds of shadow, detailed trees,
+  rocks and plants, furniture and props, buildings, and people without a 3D model. Low is 720p with near draw
+  distance, sparse trees and rocks, simple ground and people, and no shadows or detailed trees, props or buildings;
   Medium is the starting set (1080p, Medium draw distance); High is 1440p with a Far draw distance and 2×
   trees and rocks. It shows **Custom** when your settings match none of the three. Smooth edges and the
   frame rate limit are not part of it.
@@ -626,7 +627,8 @@ every setting that changes what the AI costs.
   (it asks for one first), then gives a result to copy and send. The result is a few lines: the version, the
   frames a second on average and over the slowest 1% of frames, draw calls and triangles a frame, the canvas
   size and pixel ratio, the graphics renderer (and whether it draws in software), the screen size, the
-  Quality choice with the values of the rows it covers, the world's size and settlement, and the platform. It
+  Quality choice with the values of the rows it covers, whether shadows from the sun and moon were drawn and
+  how big their map was, the world's size and settlement, and the platform. It
   holds nothing about the world's people or lore.
 - A place you're beside counts with the one you're in (**Settings → World → Places → Places you're beside count too**): on a river's bank,
   by a pond's shore, at the foot of the mountains, at a cave's mouth, beside a road or near a place out
@@ -703,8 +705,10 @@ every setting that changes what the AI costs.
   changing weather some clear mornings start in mist, and a winter world gets snow for rain. The sky
   fades from the horizon to a deeper colour overhead; the sun rises in the east and sets in the west, the
   moon changes shape from night to night, stars come out on clear nights, and clouds drift over and
-  thicken with the weather until a storm covers the sky. **Clouds** and **Stars** (**Settings → Display →
-  Graphics**) turn those off.
+  thicken with the weather until a storm covers the sky. The light follows the sun: warm and long at dawn
+  and dusk, white at noon, and at night a blue moonlight that is brighter the fuller the moon is. Buildings,
+  trees and people cast shadows that soften as the sun sinks and fade under cloud. **Clouds**, **Stars** and
+  **Shadows from the sun and moon** (**Settings → Display → Graphics**) turn those off.
 
 It reads your personas, characters, character folders, lorebooks, connections, prompt presets and 3D
 Avatars models from Marinara, and changes none of them. The server part keeps your saved worlds, scene

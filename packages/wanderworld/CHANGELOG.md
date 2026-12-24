@@ -1,5 +1,13 @@
 # Wanderworld release notes
 
+## 0.11.0 — 2026-12-20
+
+- New: light that follows the sun. It is gold at dawn and dusk and white at midday. At night the moon lights the land, more the fuller it is, so a moonless night is darker than a full-moon one.
+- New: real shadows. Buildings, trees and people cast them; they are long at low sun and fade under cloud. Shadows from the sun and moon in Settings → Display → Graphics turns them off, and Low quality leaves them off. They cost extra drawing: on a slow device, try them off.
+- The soft patch under a figure fades where a real shadow falls.
+- Bright things such as snow and pale walls in full sun keep their detail.
+- Saved worlds are unchanged.
+
 ## 0.10.0 — 2026-12-20
 
 - New: caves of three sizes. A mouth opens on a small cave of a few chambers, a cavern of great halls with pillars and pools, or a cave system of fifteen to twenty-six chambers with branches, loops, dead ends, squeezes and two or three ways down, each to a place of its own.
