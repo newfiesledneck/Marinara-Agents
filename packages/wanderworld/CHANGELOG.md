@@ -1,5 +1,14 @@
 # Wanderworld release notes
 
+## 0.12.0 — 2026-12-24
+
+- New: things to find below ground. Chests to open, veins of ore and crystal to mine, mushrooms to gather, and old camps, carts and remains to search. The best chests are in the lair and in hidden chambers, and their richest treasure waits until the party is level 5.
+- New: hidden chambers behind fallen rock. A character who notices one, or reads a note that points at it, opens it with no roll. Otherwise, search it from close by with a Perception or Investigation check, once a game day. Hidden ways need a check in Settings turns the checks off.
+- New: the Journal's map shows the level you're in below ground, filled in as you explore. Map of the level you're in in Settings turns it off.
+- New world has Things to find below: a few, some or plenty.
+- Fixed: gathering while the inventory was slow to answer could lose another change saved at that moment.
+- Saved worlds are unchanged. A world taken back to 0.11.0 forgets its opened chests and maps.
+
 ## 0.11.0 — 2026-12-20
 
 - New: light that follows the sun. It is gold at dawn and dusk and white at midday. At night the moon lights the land, more the fuller it is, so a moonless night is darker than a full-moon one.

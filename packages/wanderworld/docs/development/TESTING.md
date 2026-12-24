@@ -72,15 +72,17 @@ node packages/wanderworld/dev/tour.mjs --out <folder> [--mobile] [--only name,na
 
 The tour starts the server on a free port with an empty data folder, opens the page in headless Chromium,
 makes the world `tour-seed-1` from the New world screen with fixed choices, and saves a numbered PNG for
-each name in `VIEWS` at the top of `tour.mjs`: 21 views, from the town square at noon to the inside of a
+each name in `VIEWS` at the top of `tour.mjs`: 24 views, from the town square at noon to the inside of a
 small cave, a chamber of a cave system with its branches and a cavern's hall. Four show the light and shadows:
 long shadows in a street at 07:30, the square from above at noon, a road under a full moon and the inside of a
-house in the evening. The views below ground come last, and the three inside each set the first cave's mouth
-to open on that size. `--mobile` uses a 390 by 844 window. `--set` starts the game with settings of your own
-as well as the tour's, such as `--set sunShadows=false` to see what shadows cost. `tour.json` in the folder
-lists the views, each one's draw calls, triangles and the time it took to draw (`frameMs`, three draws
-averaged), and any console errors the page gave. The time is the software renderer's, so it is only for
-comparing two runs on the same machine.
+house in the evening. The views below ground come last: the three inside each set the first cave's mouth to
+open on that size, and after them come a chest at the end of a dead end, a vein being mined and the Journal's
+map of a level part explored. The test page has no inventory, so the vein's pick is swung by the tour.
+`--mobile` uses a 390 by 844 window. `--set` starts the game with settings of your own as well as the
+tour's, such as `--set sunShadows=false` to see what shadows cost. `tour.json` in the folder lists the
+views, each one's draw calls, triangles and the time it took to draw (`frameMs`, three draws averaged), and
+any console errors the page gave. The time is the software renderer's, so it is only for comparing two runs
+on the same machine.
 
 The same command gives the same pictures on the same machine and browser: the page's frames are stepped by
 hand at a fixed time step, `Math.random` is seeded, and each picture is drawn on frames that do not move

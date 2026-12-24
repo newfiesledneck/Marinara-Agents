@@ -73,7 +73,8 @@ reads it, and whether it exists today or is planned.
 
 - Holds: the kinds of place below ground (`deep.kinds`), the sizes of natural place and what lore calls
   them, what a cave's mouth opens on (`deep.mouths`, else `deep.first`), what each kind's way further down
-  leads to, and how many creatures stand at each kind of spot (`deep.counts`).
+  leads to, and how many creatures stand at each kind of spot (`deep.counts`). What there is to find there
+  (`deep.finds`) has a section of its own, below.
 - Shape:
   - `first`: a kind below ground, what a mouth opens on when the pack has no `mouths`: `first: "cave"`.
   - `mouths` (optional): `mix`, the share of each natural kind a world's mouths open on by default, and
@@ -114,6 +115,64 @@ reads it, and whether it exists today or is planned.
   roof heights and
   fog (`deep.js` `ROOF`, `FOG_RANGE`), and the way down from a dungeon or a stronghold, which
   `dungeon.js` always makes into a cave, by its own chances.
+
+## Things to find
+
+- Holds: what there is to find below ground (`deep.finds`): how much of each kind of find a level has, what a
+  chest, a camp or remains holds, what mining and gathering give there, and what gives a hidden chamber away and
+  how hard it is to find.
+- Shape:
+  - `amounts`: New world's choice, by id, as a share the counts are scaled by:
+    `amounts: { few: 0.5, some: 1, many: 1.6 }`. `deeper`: how much more again for each level below the first
+    (`0.2`).
+  - `places`: by kind below ground, `counts` of `chest`, `vein`, `growth`, `remains` and `hidden`, each
+    `[least, most]` at a share of 1, and the sorts of `remains` it has:
+    `system: { counts: { chest: [3, 5], vein: [3, 5], growth: [3, 5], remains: [2, 3], hidden: [1, 2] }, remains: ["camp", "fallen", "cart"] }`.
+    Besides these, the lair (a built place's boss room) always has a chest, and so does each hidden chamber. A
+    built place has no veins, growth or hidden chambers, since its walls are kit pieces.
+  - `chests`: one entry for each depth from 1, the last for any deeper: the ruleset's treasure tier for its
+    coin and what comes with it (`srd.js` `SRD_LOOT`, rolled by `combat.js` `lootOf`), the tier of the best
+    chests (`best`: the lair's and a hidden chamber's), and how many `goods` beside:
+    `{ tier: "treasure_low", best: "treasure_mid", goods: [1, 2] }`. The SRD itself has no treasure tables;
+    these are the ruleset package's, the same ones a beaten creature's pockets use.
+  - `tierFrom`: the party level a treasure tier is given from, by tier: `{ treasure_high: 5 }`. A chest or
+    remains with a tier its party is below gives the tier below it instead (in `SRD_LOOT`'s order), so a
+    party under level 5 never finds rare magic things in a chest, however deep: the creatures below ground
+    are scaled to the party, so any party can reach the deepest chest. The same chest gives the same for the
+    same party level.
+  - `goods`: `[name, depth]` pairs, each an item the game has and the depth it's found from:
+    `["Chain shirt", 4]`.
+  - `remains`: by sort (a cold `camp`, someone `fallen`, a miner's `cart`), its `goods`, how many it holds
+    (`take`), a treasure tier for its coin or `null`, and the share that leave a `note` to read.
+  - `veins`: by kind, what mining gives (`gives`, the commoner first, as `gatherRoll` reads a list: of two,
+    the second comes about a third of the time; the surface's five-long `mine` list gives its last, the gem,
+    about an eighth of the time), the ore's `colour`, and `crystal: true` with `from` (a depth) for one that
+    grows as crystals: `crystal: { gives: ["Stone", "Rough gem"], crystal: true, from: 2 }`. `growth`: what
+    gathering gives.
+  - `hidden`: `signs`, what gives a hidden way away and the SRD skill that finds it
+    (`{ draught: "perception", glow: "perception", stones: "investigation" }`), and `dc`, the check's DC at
+    each depth. The player notices a way when their passive score in that skill (10 and its modifier) makes
+    the DC as they come near, or when they read a note pointing at it: a noticed way is marked on the map and
+    opens with no roll. One not noticed is searched from close by with the skill's check; a failed search
+    gets the same d20 for the rest of that game day (`findplay.js`), so it's tried again the next day.
+- Read by: `finds.js` (how many, what's held, notes, the checks), `deepcave.js` (`naturalFinds`, `findLook`:
+  veins' kinds and colours, the signs), `dungeon.js` (`builtFinds`), and `land.js` (`FIND_AMOUNTS`, the
+  amounts' ids in order of their shares, for New world and `ww:finds`).
+- Checked: there are amounts, each a lowercase id with a share from 0 to 4, and `deeper` from 0; every kind
+  below ground is counted, only with kinds of find, each a range from 0, and has remains the pack describes;
+  chests have at least one depth, each with the ruleset's tiers and goods as a range; every good, remains'
+  good, vein's and growth's yield is an item the game has (a shop's stock, what gathering finds or what's
+  made) with a price (`vendor.js` `worth`; `setting.js` `itemNamed` and `knownItem`); a remains' note share is
+  from 0 to 1; there's a vein of ore that isn't crystal; there are signs, each found by one of the SRD's
+  skills; every DC is a whole number from 5 to 30; and `tierFrom` is there, each of its tiers the
+  ruleset's and each level a whole number from 1 to 20.
+- Status: exists. The words are the interface catalog's (`locales/en/finds.json`): a new amount needs
+  `land.finds.<id>`, a new sort of remains `finds.prompt.<sort>` and `finds.remains.<sort>.searched`, and a
+  new sign `finds.prompt.<sign>` (offered once it's noticed) and `finds.hidden.noticed`, `found` and
+  `missed.<sign>`; rubble not yet noticed is offered as `finds.prompt.search`. Still in code: how
+  each find looks (`deepcave.js` `findLook`, from the kit and simple shapes), how far apart things stand, and
+  the share of notes that point at a hidden chamber, the lair or a way down (`finds.js`). Chests aren't locked
+  or trapped, since the game has no rules for locks and traps yet.
 
 ## Who lives where
 

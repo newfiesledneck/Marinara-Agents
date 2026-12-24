@@ -46,7 +46,7 @@ there, so a phone and a computer stay in step. Each browser writes only the worl
 made on one never drops out of another's list. If one world is played in two browsers at the same moment,
 the browser that saved it first keeps it and the other one loads that save, so don't do that.
 
-## What it does now (0.11.0)
+## What it does now (0.12.0)
 
 ### The world
 
@@ -858,6 +858,31 @@ every roll, and no AI call is made in a real-time fight unless **The AI writes f
   down is shallow: its mouth says "Look into the shallow cave" in place of "Go in", and shows a card for
   a scene there. A stronghold's gate, a ruin over a dungeon and a cave a quest sends you into always lead
   down, the first two straight into the stronghold or the dungeon.
+- **Things to find below ground**: chests to open, veins of ore and crystal to mine, mushrooms to gather,
+  and old camps, carts and the remains of someone who came before to search. The best chests are the
+  lair's, beside its strongest, and the hidden chambers'; every dead end without a way down has something,
+  and one at a dead end holds a little more. A chest holds coin and things by the SRD's treasure tables for
+  its depth and the game's own goods, worth more deeper down; the best chests' top tier, with rare magic
+  things, comes only to a party of level 5 or more (the creatures below suit the party, so any party can
+  reach them). A chest that's been opened stays empty and is drawn darker, and so is a camp, a cart or
+  remains that's been searched. Mining and gathering work as they do above ground (a pickaxe to mine, the
+  same roll, a spot giving again after its days); a crystal vein mostly gives stone, and now and then a
+  gem. Some walls hide a small chamber with a chest in it, behind fallen rock given away by a draught, a
+  glow through a crack or loose stones. A character whose passive Wisdom (Perception) or Intelligence
+  (Investigation), 10 and the skill's modifier, makes its DC notices it on coming near, and so does one who
+  reads a note pointing at it: it's marked on the map and opens with no roll. Not noticed, it's only
+  rubble, searched from close by with that check by the 5e rules; a failed search can be tried again the
+  next game day (leaving the level or loading the game gives no new roll). Some remains leave a note, and a
+  few of those point at the hidden chamber, the lair or a way down. Below ground, the Journal's map is the
+  level's own, filled in as you explore: the chambers you've walked into and the passages you've walked
+  along, the way up, each way down you've seen in its colour, the lair, and what you've noticed and not yet
+  taken; a hidden chamber and its way only once they're open. Each level keeps its own map and its own
+  state, so going back up shows what you saw there. A dungeon or a stronghold has chests (its old chests
+  open now) and remains; hidden chambers, veins and growth are in natural caves only. New world's **Things
+  to find below** (a few, some, plenty; `ww:finds:few`, `ww:finds:some` or `ww:finds:many` on the world's
+  lore entry) says how much. **Settings → World → Places → Caves and dungeons** has **Map of the level
+  you're in** and **Hidden ways need a check** (off: anyone opens any hidden way). Chests aren't locked or
+  trapped: the game has no rules for locks and traps yet.
 - **Creatures by the SRD**: a creature's HP, AC, attack and damage are the 5e SRD's where it has
   the creature (a wolf is its wolf, a stag its elk, the dragon its red dragon wyrmling), a setting
   that's on to begin with. Off, and for cattle, the alpaca and the shiba, they're the game's own.

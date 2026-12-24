@@ -23,6 +23,7 @@ Each area has its own file, so a reviewer reads one area at a time:
 | `help.json` | `help.` | Help's sections, the credits, the keyword guide's prose and the chat commands' help |
 | `journal.json` | `journal.` | The Journal's tabs, a person's page and the relationships window |
 | `fight.json` | `fight.` | The fight display: turn cards, the log, creature cards, conditions and what a blow or spell reports |
+| `finds.json` | `finds.` | Things to find below ground: their prompts, what's found and said, the notes left there, and the level's map |
 | `inventory.json` | `inventory.` | The sheet's words, items, crafting and shops |
 | `land.json` | `land.` | The land choices New world and Regenerate share |
 | `menu.json` | `menu.` | The main menu and Load world |

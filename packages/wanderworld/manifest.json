@@ -10,7 +10,7 @@
   },
   "id": "wanderworld",
   "name": "Wanderworld",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "A walkable low-poly 3D world on its own Home tab: towns, farms and wild land made from a seed, lived in by your characters, who keep their own days. Walk it as your persona, talk to people with AI replies, start scenes, and illustrate the moment. Alpha. Install it, restart Marinara Engine when prompted, then open Home → Wanderworld.",
   "engine": {
     "min": "2.4.6",
@@ -220,8 +220,8 @@
     },
     {
       "path": "client.js",
-      "sha256": "4fc65614735320f527ceb26deea9688f8eb704c560ba22f57ad6ad4488319143",
-      "bytes": 3679659
+      "sha256": "72cd6f1c2d644c0f1c5fbe4e35cf74c1011ad4f48f0b0134941959cc130269a6",
+      "bytes": 3727588
     },
     {
       "path": "server.mjs",
