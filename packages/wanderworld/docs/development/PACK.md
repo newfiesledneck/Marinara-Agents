@@ -235,6 +235,63 @@ reads it, and whether it exists today or is planned.
   are in `deepcave.js`; and the dungeon torches' light is `TORCH_LIGHT` in
   `dungeon.js`.
 
+## Effects
+
+- Holds: how spells, blows, fires and the little things in the air look (`effects`, `EFFECTS` in
+  `pack.js`). The code (`fx.js`, `fxlooks.js`, `fxworld.js`, `spellfx.js`) knows the sprites, the shapes
+  and the fields and decides when and where; every look is here, so another setting restyles all of it
+  without code.
+- Status: in use. `checkPack` checks all of it (`fxlooks.js checkEffects`). A pack with no effects, or with any part
+  missing or wrong, still runs: the game reads it through `fullEffects`, which gives every missing table as empty, so
+  it simply draws less (and a campfire is still the game's logs, plain flame and light).
+
+`recipes` are the emitters, by name. Each is a burst of `count` particles, or `rate` a second while it
+runs (a projectile's head and trail, a fire, something held on a creature), of one `sprite`:
+
+| Field | What |
+| --- | --- |
+| `sprite` | `glow`, `spark`, `flame`, `smoke`, `ring`, `star`, `shard`, `wisp`, `rune`, `drop`, `leaf`, `dust`, `scorch`, `frost`, `slash`, `mote`, `splat` (drawn in code: there are no texture files) |
+| `blend` | `add` (light added to the picture: fire, magic, sparks) or `alpha` (laid over it: smoke, dust, a scorch) |
+| `count`, `rate` | how many at once (0 to 200), how many a second (0 to 400); one of them above 0 |
+| `life` | a least and most, in seconds (0.02 to 30) |
+| `shape`, `radius` | where they start and which way they go: `point`, `sphere`, `shell` (a negative speed draws them in), `disc` and `ring` (flat), `cone`, `line` |
+| `speed`, `rise`, `gravity`, `drag`, `wander`, `drift` | how they move: m/s, m/s upward, m/s² down, a share a second, a random push, a wind along x and z |
+| `size`, `colour`, `alpha` | one to three values over the life (start, middle, end); sizes in metres, colours as numbers |
+| `spin`, `upright` | turning (rad/s), and standing upright (flames) in place of a random turn |
+| `face`, `stretch` | `camera`, `stretch` (along the way it moves, by `stretch` seconds of it), `ground` (flat, a mark) |
+| `lit` | takes the light of where it is (smoke, dust) in place of glowing |
+| `light` | a light it borrows for a moment: `colour`, `strength`, `range`, `seconds` |
+| `flash` | a bright flash, left out when the player's system asks for less motion |
+| `from` | the least Display → Effects → Amount it's drawn at: `low` (what a fight needs), `normal`, `high` |
+| `reach` | metres from the camera past which it isn't made |
+
+The rest name recipes:
+
+- `flight`: drawn along a spell in flight, the first untinted (its core), the rest in the spell's colour; `impact`:
+  thrown out where a spell lands on one target, in its colour.
+- The code also draws a few recipes by name, which `checkEffects` requires: `lightning-arc`, `lightning-glow`,
+  `hold-rune`, `area-glow`, `gather`, `gather-glow`, `douse-steam`, `hex-head` and `radiant-trail`
+  (`fxlooks.js NEEDED_RECIPES`).
+
+- `damage`: a look for each of the SRD's kinds of damage (all thirteen; checked against combat.js
+  `DAMAGE_TYPES`): `colour`, `gather` (at the hands while casting), `head` and `trail` (what flies),
+  `burst`, `mark` (left on the ground), and optionally `fall` (light from above) and `shake`. `plain` is
+  the kind whose look a spell takes when its damage has none.
+- `kinds`: what a spell does besides harm (held, running, slowed, hindered, marked, calmed, mending, a
+  shove, the two reactions, and one that comes to nothing): `colour`, `burst`, `held` (while it lasts).
+- `blows`: a swing's arc and a hit by the weapon's kind of damage (and `unarmed`), what a hit throws off
+  by what it struck (`struck`, with `kin` naming one for each SRD kin, `ghosts`, and `armoured`, the AC
+  from which armour sparks), `crit`, `miss`, `block`, `fall`, `fallSpirit`, an arrow's `head` and
+  `trail`, the `number` recipe and the numbers' colours, and how hard the camera shakes.
+- `fires`: each kind of fire's `emitters` (a recipe with a `rate` and where above the fire it starts),
+  how far it's drawn in full and at all (`near`, `far`) and its `light`. The game lights `campfire`,
+  `embers` (one put out) and `campsite`; `deepFires` names the pieces below ground that burn and the
+  light colours of camps with no fire piece; `roomFires` maps a room's glows (`hearth`, `forge`,
+  `candle`) to fires.
+- `ambient`: `fireflies` (with their `hours`), `motes`, `drips` (and their `splash`), `mist`, `glint`
+  (every so many seconds) and `shimmer`, each a recipe and how many at most.
+- `work`: what a stroke at a vein or a tree, a chest opened, rubble cleared and a level gained throw off.
+
 ## Ways to move
 
 - Holds: what can climb, glide, fly or float, and what lets it (a winged body, a spell, later a

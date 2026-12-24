@@ -2,15 +2,15 @@
   "schemaVersion": 2,
   "capabilityApi": {
     "major": 1,
-    "minor": 66
+    "minor": 877
   },
   "builtAgainst": {
-    "engineVersion": "2.5.2",
-    "engineCommit": "fc0333c3fe978cda5e0b919bd6faec985901704e"
+    "engineVersion": "2.5.4",
+    "engineCommit": "63f7652897f57867a85f2adf73eb2d3f4f7546f0"
   },
   "id": "wanderworld",
   "name": "Wanderworld",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "A walkable low-poly 3D world on its own Home tab: towns, farms and wild land made from a seed, lived in by your characters, who keep their own days. Walk it as your persona, talk to people with AI replies, start scenes, and illustrate the moment. Alpha. Install it, restart Marinara Engine when prompted, then open Home → Wanderworld.",
   "engine": {
     "min": "2.4.6",
@@ -22,7 +22,8 @@
   "entrypoints": {
     "agents": "agents.json",
     "client": "client.js",
-    "server": "server.mjs"
+    "server": "server.mjs",
+    "phoneServer": "phone-server.js"
   },
   "contributions": {
     "slots": [
@@ -220,13 +221,18 @@
     },
     {
       "path": "client.js",
-      "sha256": "72cd6f1c2d644c0f1c5fbe4e35cf74c1011ad4f48f0b0134941959cc130269a6",
-      "bytes": 3727588
+      "sha256": "24dbc22f74aaa237f0db2d59e56b3e3cba8f44b4ccef5b0f6a5f630d2cff6585",
+      "bytes": 3815528
     },
     {
       "path": "server.mjs",
-      "sha256": "261abd339af469bf9e585ec301e42621c49fb1433156979398e06170754b016e",
-      "bytes": 195527
+      "sha256": "3e1818d1db90fc52397da4e3ec09c846a5295b7a45a215e1d714d6939d415b1e",
+      "bytes": 198683
+    },
+    {
+      "path": "phone-server.js",
+      "sha256": "440b13893f782dcf65ca0a7f51da5d4504e6b6e0e8d9154e2cf361e105cca537",
+      "bytes": 110100
     },
     {
       "path": "wanderworld-icon.webp",

@@ -436,6 +436,12 @@
     "conversation-calls": {
       "versions": [
         {
+          "version": "1.6.1",
+          "date": "2026-12-24",
+          "notes": "- Fixed: the microphone in calls on an iPhone or iPad. The mic button turned off again, or speech-to-text heard nothing, because Marinara's page used a sound mode that leaves another app's music playing, and an iPhone or iPad gives no microphone in that mode. A call now leaves that mode when you turn the mic on and goes back to it when the call ends. Music from another app may pause in between. (#3097)",
+          "highlight": false
+        },
+        {
           "version": "1.6.0",
           "date": "2026-12-19",
           "notes": "- Open Character volume in a call to set up Push to talk. Hold the mic button or a letter key while you speak and release it to send. Open mic still works as before. (#3018)\n- To keep the mic from picking up replies, turn on Pause mic during replies and choose how long to wait afterward. Local Whisper and provider audio also let you set noise suppression and the length of a pause that ends your turn. Calls asks compatible versions of the Engine to keep playing replies in a background tab. (#3018)",
@@ -547,12 +553,6 @@
           "version": "1.1.2",
           "date": "2026-10-12",
           "notes": "- Characters can call you on their own again. With the call command on, a character who decides to call you now rings with an incoming call. Before this, nothing happened.",
-          "highlight": true
-        },
-        {
-          "version": "1.1.1",
-          "date": "2026-10-09",
-          "notes": "- Mic recording calls no longer lose some of your speech with \"Selected provider/model cannot receive provider-native audio input.\"\n- A call left in a background tab or behind other windows no longer cuts a sentence into pieces at short pauses. It now waits until it has heard about 3 seconds of quiet, so replies there can take a little longer.",
           "highlight": true
         }
       ]
@@ -1220,6 +1220,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.89.4",
+          "date": "2026-12-24",
+          "notes": "- When the model can't write a scene, Hearth stops and tells you, also if you left the app in the meantime. Choose Try again or Switch connection. Since 0.89.2, coming back to the app could start the failed scene over each time, so you kept waiting and paid for every attempt.",
+          "highlight": false
+        },
+        {
           "version": "0.89.3",
           "date": "2026-12-23",
           "notes": "- Otome Hearth also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Otome Hearth they have.",
@@ -1331,12 +1337,6 @@
           "version": "0.81.0",
           "date": "2026-12-17",
           "notes": "- New in Your cast: Export Bibles saves every love interest’s bible and your own in one file, with each portrait it can read. A card doesn’t always become the same bible twice, so the file lets you, or anyone you share it with, start a story with the same cast. Only bibles and portraits go into it; affection, memories and chapters stay in the story. A story made before 0.54.0 has no bible for you, so its file leaves you out until you choose Create your bible on your card.\n- New in setup: Import Bibles, at the end of the Story step, starts a new story from such a file. Its love interests fill the Cast step and its protagonist, if the file has one, is a third choice in You. You still pick their pronouns and can add or remove anyone. Nobody from the file gets a new bible, anyone whose portrait came with them keeps it instead of being painted, and the world is planned around their bibles. (#2925)",
-          "highlight": true
-        },
-        {
-          "version": "0.80.0",
-          "date": "2026-12-17",
-          "notes": "- Two new image styles for Pony-family SDXL models, Pony and Pony (AutismMix), in Image prompt style under Settings → Images and in setup's Connections step. Pony starts every picture's prompt with score_9, score_8_up, score_7_up, masterpiece, best quality, absurdres, and adds score_5 to score_1 with the usual quality negatives to the negative prompt. Pony (AutismMix) starts with the same score tags, and its own negatives are only text, watermark, logo and signature, since its author says generic quality negatives make pictures worse. Otome Hearth still adds the negatives it uses for framing and ratings with either style. The score tags come before your own Image style, except on a NovelAI connection, which keeps NovelAI's own tag order. Thanks to Teashrock for the request. (#2938)",
           "highlight": true
         }
       ]
@@ -2122,6 +2122,12 @@
     "wanderworld": {
       "versions": [
         {
+          "version": "0.13.0",
+          "date": "2026-12-24",
+          "notes": "- New: effects for magic and combat. Each spell flies and lands in its own look, by its form and damage type. Blows flash by what they strike, with damage numbers and a bigger critical hit. A beaten creature goes over instead of dropping at once.\n- New: fires. The campfire has flames, embers, smoke and a flickering light, and burns down to embers when put out. Torches, hearths, the forge and candles follow.\n- New: life in the air. Fireflies, dust in the light, drips in caves, glints on things to find.\n- Settings → Display → Effects sets the amount, and turns damage numbers, camera shake, bright flashes and life in the air on or off.\n- The server part now runs in the phone apps and signs in on Android installs. Its secure connection to the Engine is checked on every call.\n- A few spells land a moment later than before. Saved worlds are unchanged.",
+          "highlight": true
+        },
+        {
           "version": "0.12.0",
           "date": "2026-12-24",
           "notes": "- New: things to find below ground. Chests to open, veins of ore and crystal to mine, mushrooms to gather, and old camps, carts and remains to search. The best chests are in the lair and in hidden chambers, and their richest treasure waits until the party is level 5.\n- New: hidden chambers behind fallen rock. A character who notices one, or reads a note that points at it, opens it with no roll. Otherwise, search it from close by with a Perception or Investigation check, once a game day. Hidden ways need a check in Settings turns the checks off.\n- New: the Journal's map shows the level you're in below ground, filled in as you explore. Map of the level you're in in Settings turns it off.\n- New world has Things to find below: a few, some or plenty.\n- Fixed: gathering while the inventory was slow to answer could lose another change saved at that moment.\n- Saved worlds are unchanged. A world taken back to 0.11.0 forgets its opened chests and maps.",
@@ -2233,12 +2239,6 @@
           "version": "0.7.53",
           "date": "2026-11-20",
           "notes": "- Races for the built-in body: dwarf, halfling, gnome, elf, half-elf, half-orc and tiefling, each its own shape instead of a human made smaller (a dwarf broad and short-legged, a gnome with a big head and long fingers). The Look card has Race, Tusks, Horns, Tail and Facial hair (a moustache, a goatee and four beards); anyone may wear any. Clothes, underwear and long hair follow a race's build. Lore words (ww:looks:dwarf) and your build's race set it, and there's a ready-made preset for each.\n- Anthro wolf: the tail sweeps back and away from the legs, the claws grow from the fingertips and toes, and the eyes follow the Eyes slider.",
-          "highlight": false
-        },
-        {
-          "version": "0.7.52",
-          "date": "2026-11-20",
-          "notes": "- Anthro bodies in the Look card: a wolf and a dragon, male and female, with their own sliders (muzzle, ears or horns, tail length and thickness), fur or scale colours (the dragon's in the ten draconic ancestries), wings shown or hidden, and presets. They wear the human clothes, apart from hats, hair and footwear for now. A dragonborn gets the dragon body unless another is chosen.\n- Every Look slider now starts at the body's own shape, with left smaller and right bigger and both ends labelled. Your own character's untouched sliders start neutral.",
           "highlight": false
         }
       ]

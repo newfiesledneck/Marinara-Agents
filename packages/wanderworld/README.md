@@ -46,7 +46,7 @@ there, so a phone and a computer stay in step. Each browser writes only the worl
 made on one never drops out of another's list. If one world is played in two browsers at the same moment,
 the browser that saved it first keeps it and the other one loads that save, so don't do that.
 
-## What it does now (0.12.0)
+## What it does now (0.13.0)
 
 ### The world
 
@@ -210,6 +210,8 @@ the browser that saved it first keeps it and the other one loads that save, so d
 Wanderworld has a server part (`server.mjs`): code Marinara loads into its own server when it starts. It
 isn't a second server. Because Marinara only loads it at startup, Marinara needs a restart after
 installing or updating Wanderworld; until then the game says it "isn't fully loaded".
+When Marinara runs on the phone itself, in the phone apps, the server part runs from its phone build
+(`phone-server.js`).
 With it running:
 
 - **Conversations in character:** people answer in their own words, written by your model from their card,
@@ -441,7 +443,8 @@ every setting that changes what the AI costs.
   a call of its own that holds only that person's knowledge. The chat window's **Scene** button, or
   `/scene …`, starts a scene right where you stand: with whoever's near and your party, with the narrator
   as well, or with the narrator alone when nobody else is there. What you do is narrated even with
-  nobody about. `/camp` lights a campfire for you and your party, and talking to someone offers joining
+  nobody about. `/camp` lights a campfire for you and your party (glowing logs in a ring of stones, its light
+  on everyone round it); put out, it hisses and burns down to embers. Talking to someone offers joining
   what they're doing.
 - **Strangers and people you know:** someone you haven't met is a Stranger, over their head and in what's
   written, until you learn their name: they say it, a note names them, they join you, or you say you know
@@ -709,6 +712,23 @@ every setting that changes what the AI costs.
   and dusk, white at noon, and at night a blue moonlight that is brighter the fuller the moon is. Buildings,
   trees and people cast shadows that soften as the sun sinks and fade under cloud. **Clouds**, **Stars** and
   **Shadows from the sun and moon** (**Settings → Display → Graphics**) turn those off.
+- **Effects:** a spell gathers light at your hands, flies or falls or spreads in its own way (a bolt, a fan,
+  a line, a volley, light from above, a wave round you, a missile that bursts over its area, a charm drawn
+  in round its target), and lands in the look of its kind of damage: flame and smoke for fire, ice shards
+  and frost for cold, jagged arcs for lightning, rings and dust for thunder, and so on for all thirteen
+  kinds, with a mark left on the ground and a flash of light. Mending rises in green motes; a spell that
+  holds, slows or frightens stays on its target while it lasts, and one that misses or is saved against
+  fizzles. A swing leaves an arc by the weapon's kind, a hit a flash and sparks, chips or a puff by what was
+  struck, a critical hit a gold burst, a miss a whiff, and a creature beaten goes over onto its side in a
+  cloud of dust. Numbers rise over whoever is hit (red when it's you), and the camera shakes for a hard
+  blow. Fires burn with layered flames, embers and smoke: your campfire, the town's campsites, a room's
+  hearth, forge and candles, and the torches and camp fires below ground. Fireflies come out near trees
+  and water at night, dust hangs in a room's light, caves drip, a chest still to be opened glints, and a
+  way down shimmers. **Settings → Display → Effects** sets the **Amount** (Off, Low, Normal, High; Low
+  keeps a fight's effects in a cheap form and draws no fires or life in the air), and switches **Damage
+  numbers**, **Camera shake**, **Bright flashes** and **Life in the air**. Shake is off at first on a
+  touch screen, and shake and flashes are off when your system asks for less motion, unless you turn
+  them on. The quality presets set the Amount: Low, Normal and High.
 
 It reads your personas, characters, character folders, lorebooks, connections, prompt presets and 3D
 Avatars models from Marinara, and changes none of them. The server part keeps your saved worlds, scene
@@ -1436,6 +1456,13 @@ still count, and come first.
   plans, world setup from cards and lorebooks, pictures and the gallery, the AI assistant, scene plans, scene creation, and scene contexts and recaps, plus a
   scene origin for Marinara. Every request body is checked there, and so is what a model answers: the
   assistant's changes are read field by field (`readAssistant`) before the client ever sees them.
+  The connection list and pictures come from Marinara's own API at 127.0.0.1. When Marinara serves HTTPS,
+  that call names Marinara as each request reached it and checks its certificate against that name (Node's
+  `https`, read as the file loads), on a connection of its own. On an Android app install the call carries
+  the app's local secret (`MARINARA_ANDROID_SECRET`), which goes only to Marinara's own address and never
+  follows a redirect. `phone-server.js` is the phone apps' build of the same file, made by Marinara's own
+  tool with `WANDERWORLD_PHONE_BUILD` defined: there the call is a plain `fetch`, which the app answers
+  itself, and the file never reads Node's modules.
   `src/assistant.js` is the assistant's chat (`src/assistant-context.js` chooses what goes with a message,
   `src/assistant-edits.js` what you may change in a proposal, `src/undo.js` takes a set of changes back); `main.js` (`applyAssistantEdits`) checks each change against
   the world, shows it, and makes it through the same setters the Journal uses. `src/ai.js` is the client's side of

@@ -244,3 +244,299 @@ work, so its draw times are high and only its calls and triangles compare.
   thirds of a second of the game's day), so shadow edges don't shimmer from frame to frame. Switching shadows
   off lets the map go.
 - Inside a house or below ground there is no sun and no shadow pass.
+
+## Effects, 2026-12-24
+
+The Effects release draws spells, blows, fires and what's in the air with one pool of particles (`src/fx.js`): at most
+three draw calls, one for light added to the picture, one for smoke and dust laid over it (sorted far to near) and
+one for numbers over everything, each only while it has something in it. A few lights are kept in each scene for
+flashes to borrow (none at Low), so a flash never changes a scene's number of lights. The player's campfire keeps
+its one light, as before.
+
+A fire's flames are drawn out to its reach (70 m for a campsite) and fade into its plain flame over the last fifth of
+that, so crossing the reach shows no step. Past it the fire is a point of light. At night the fog ends near 140 m and
+the camera's far plane is 160 m, so at the default draw distance a fire is a point of light to about 120 m.
+
+The most particles alive at once, by **Settings → Display → Effects → Amount** (fx.js `CAPS`):
+
+| Amount | Light | Smoke and dust | Numbers | Flash lights | What's drawn |
+| ------ | ----- | -------------- | ------- | ------------ | ------------ |
+| Off    | 0     | 0              | 0       | 0            | nothing |
+| Low    | 220   | 60             | 40      | 0            | a fight's effects, fewer of each (0.45×); no fires' flames, no life in the air |
+| Normal | 900   | 260            | 80      | 2            | everything |
+| High   | 1800  | 520            | 120     | 3            | everything, 1.35× as many |
+
+Light particles are small and cheap to fill; smoke and dust are the big quads that cost a phone the most, so they
+are kept to about a quarter of the light. The worst case below fills about 95% of Normal's smoke cap and 85% of
+its light cap.
+
+### The picture tour, before and after
+
+Each cell is draw calls, triangles and the draw time in software (SwiftShader). Before is `a61399079` (0.12.0), after is
+this release, both with each preset's settings (`--set` with the preset's values). Four tours ran at once on the same
+machine, so the times compare only roughly: the calls and triangles are what to read. The five new views (spell
+mid-flight, spell impact, melee hit, campfire at night, torch-lit dungeon) have no before.
+
+- Where nothing is happening, the calls are the same as before at every preset, give or take one: at Normal and High,
+  inside a house or a cave the motes in the air and a cave's drips are one call.
+- **Low adds no draw call** in any view with nothing happening, and the spell view drops from 74 to 50 calls (68 to 44 on
+  the phone): the old spell effects were a mesh each, the pool is one call.
+- The "town, night sky" view drew its moonlight shadows before and doesn't now (386 to 248 calls at Medium). That view's
+  shadow map depends on what the views before it did (the map is drawn again only when the light has moved), and the
+  new views come before it. Taken on its own (`--only town-night-sky`, Medium), it draws 386 calls and 3.11 M triangles
+  before and after.
+
+#### 1280 × 720, Low
+
+| View | Before | After |
+| --- | --- | --- |
+| town-square-noon | 49, 0.15 M, 207 ms | 49, 0.15 M, 212 ms |
+| street-dusk | 34, 0.16 M, 197 ms | 34, 0.16 M, 185 ms |
+| town-from-outside-dawn | 31, 0.15 M, 158 ms | 31, 0.15 M, 99 ms |
+| open-country-noon | 32, 0.16 M, 191 ms | 32, 0.16 M, 245 ms |
+| river | 29, 0.15 M, 160 ms | 29, 0.15 M, 139 ms |
+| mountain-side | 24, 0.14 M, 97 ms | 24, 0.14 M, 100 ms |
+| town-square-night | 50, 0.15 M, 186 ms | 50, 0.15 M, 189 ms |
+| rain | 50, 0.15 M, 198 ms | 50, 0.15 M, 206 ms |
+| snow | 51, 0.21 M, 359 ms | 51, 0.21 M, 346 ms |
+| spell-in-the-air | 74, 0.16 M, 176 ms | 50, 0.15 M, 258 ms |
+| spell-mid-flight | – | 51, 0.17 M, 196 ms |
+| spell-impact | – | 52, 0.17 M, 198 ms |
+| melee-hit | – | 55, 0.16 M, 212 ms |
+| journal-map | 49, 0.15 M, 187 ms | 49, 0.16 M, 253 ms |
+| open-country-dusk-sun | 16, 0.07 M, 144 ms | 16, 0.07 M, 122 ms |
+| town-night-sky | 37, 0.16 M, 28 ms | 37, 0.16 M, 30 ms |
+| town-long-shadows | 33, 0.16 M, 227 ms | 33, 0.16 M, 231 ms |
+| square-noon-shadows | 49, 0.15 M, 200 ms | 49, 0.15 M, 294 ms |
+| moonlit-road | 25, 0.15 M, 146 ms | 25, 0.15 M, 144 ms |
+| campfire-at-night | – | 44, 0.10 M, 205 ms |
+| inside-a-house | 6, 0.01 M, 5 ms | 6, 0.01 M, 6 ms |
+| cave-mouth | 18, 0.08 M, 180 ms | 18, 0.08 M, 183 ms |
+| inside-a-cave | 15, 0.03 M, 35 ms | 15, 0.03 M, 35 ms |
+| cave-system-branch | 24, 0.12 M, 48 ms | 24, 0.12 M, 46 ms |
+| cavern-hall | 28, 0.12 M, 32 ms | 28, 0.12 M, 32 ms |
+| torch-lit-dungeon | – | 38, 0.28 M, 132 ms |
+| chest-in-a-dead-end | 34, 0.19 M, 51 ms | 34, 0.19 M, 97 ms |
+| mining-a-vein | 19, 0.10 M, 27 ms | 19, 0.10 M, 36 ms |
+| journal-level-map | 28, 0.18 M, 40 ms | 28, 0.18 M, 34 ms |
+
+#### 1280 × 720, Medium
+
+| View | Before | After |
+| --- | --- | --- |
+| town-square-noon | 436, 2.88 M, 1265 ms | 434, 2.88 M, 733 ms |
+| street-dusk | 242, 1.87 M, 1055 ms | 242, 1.87 M, 833 ms |
+| town-from-outside-dawn | 439, 2.53 M, 904 ms | 436, 2.53 M, 592 ms |
+| open-country-noon | 306, 2.51 M, 639 ms | 307, 2.51 M, 592 ms |
+| river | 310, 2.54 M, 437 ms | 311, 2.54 M, 494 ms |
+| mountain-side | 310, 2.33 M, 411 ms | 310, 2.33 M, 433 ms |
+| town-square-night | 435, 2.85 M, 738 ms | 434, 2.85 M, 831 ms |
+| rain | 293, 1.88 M, 723 ms | 291, 1.88 M, 947 ms |
+| snow | 273, 1.88 M, 838 ms | 271, 1.88 M, 1191 ms |
+| spell-in-the-air | 459, 2.85 M, 771 ms | 434, 2.85 M, 822 ms |
+| spell-mid-flight | – | 482, 2.74 M, 767 ms |
+| spell-impact | – | 482, 2.74 M, 759 ms |
+| melee-hit | – | 423, 2.78 M, 1052 ms |
+| journal-map | 434, 2.85 M, 699 ms | 432, 2.87 M, 1178 ms |
+| open-country-dusk-sun | 227, 1.88 M, 443 ms | 228, 1.88 M, 458 ms |
+| town-night-sky | 386, 3.11 M, 318 ms | 248, 2.09 M, 283 ms |
+| town-long-shadows | 381, 2.99 M, 744 ms | 381, 2.99 M, 914 ms |
+| square-noon-shadows | 440, 2.92 M, 788 ms | 438, 2.92 M, 739 ms |
+| moonlit-road | 218, 1.51 M, 591 ms | 219, 1.51 M, 441 ms |
+| campfire-at-night | – | 254, 1.76 M, 608 ms |
+| inside-a-house | 56, 0.08 M, 72 ms | 57, 0.08 M, 18 ms |
+| cave-mouth | 162, 0.96 M, 490 ms | 162, 0.96 M, 526 ms |
+| inside-a-cave | 53, 0.11 M, 92 ms | 54, 0.11 M, 48 ms |
+| cave-system-branch | 62, 0.23 M, 51 ms | 63, 0.23 M, 129 ms |
+| cavern-hall | 56, 0.29 M, 57 ms | 57, 0.29 M, 60 ms |
+| torch-lit-dungeon | – | 48, 0.34 M, 252 ms |
+| chest-in-a-dead-end | 84, 0.29 M, 62 ms | 85, 0.29 M, 70 ms |
+| mining-a-vein | 35, 0.20 M, 54 ms | 36, 0.20 M, 40 ms |
+| journal-level-map | 55, 0.30 M, 59 ms | 56, 0.30 M, 86 ms |
+
+#### 1280 × 720, High
+
+| View | Before | After |
+| --- | --- | --- |
+| town-square-noon | 484, 4.67 M, 1558 ms | 482, 4.67 M, 1017 ms |
+| street-dusk | 265, 3.30 M, 1421 ms | 265, 3.30 M, 1042 ms |
+| town-from-outside-dawn | 514, 4.90 M, 1092 ms | 511, 4.90 M, 1508 ms |
+| open-country-noon | 361, 4.29 M, 1059 ms | 362, 4.29 M, 1294 ms |
+| river | 349, 3.84 M, 648 ms | 350, 3.84 M, 709 ms |
+| mountain-side | 358, 3.28 M, 628 ms | 358, 3.28 M, 591 ms |
+| town-square-night | 484, 4.60 M, 1144 ms | 483, 4.60 M, 979 ms |
+| rain | 311, 3.38 M, 765 ms | 309, 3.38 M, 1051 ms |
+| snow | 287, 3.36 M, 1039 ms | 285, 3.36 M, 1157 ms |
+| spell-in-the-air | 508, 4.60 M, 889 ms | 483, 4.60 M, 909 ms |
+| spell-mid-flight | – | 542, 4.99 M, 1250 ms |
+| spell-impact | – | 542, 4.99 M, 1139 ms |
+| melee-hit | – | 468, 4.42 M, 1379 ms |
+| journal-map | 483, 4.60 M, 1064 ms | 481, 4.63 M, 1060 ms |
+| open-country-dusk-sun | 297, 3.02 M, 816 ms | 298, 3.02 M, 876 ms |
+| town-night-sky | 427, 4.94 M, 520 ms | 258, 3.65 M, 370 ms |
+| town-long-shadows | 432, 4.79 M, 1469 ms | 432, 4.79 M, 1045 ms |
+| square-noon-shadows | 489, 4.82 M, 1130 ms | 487, 4.82 M, 1123 ms |
+| moonlit-road | 258, 2.41 M, 764 ms | 259, 2.41 M, 734 ms |
+| campfire-at-night | – | 301, 3.18 M, 1142 ms |
+| inside-a-house | 56, 0.08 M, 15 ms | 57, 0.08 M, 17 ms |
+| cave-mouth | 188, 1.79 M, 729 ms | 188, 1.79 M, 740 ms |
+| inside-a-cave | 53, 0.11 M, 37 ms | 55, 0.11 M, 51 ms |
+| cave-system-branch | 62, 0.24 M, 58 ms | 64, 0.24 M, 68 ms |
+| cavern-hall | 56, 0.29 M, 45 ms | 58, 0.29 M, 60 ms |
+| torch-lit-dungeon | – | 49, 0.34 M, 207 ms |
+| chest-in-a-dead-end | 84, 0.33 M, 64 ms | 86, 0.33 M, 86 ms |
+| mining-a-vein | 35, 0.22 M, 36 ms | 37, 0.22 M, 43 ms |
+| journal-level-map | 55, 0.30 M, 50 ms | 57, 0.30 M, 54 ms |
+
+#### Phone (390 × 844), Low
+
+| View | Before | After |
+| --- | --- | --- |
+| town-square-noon | 43, 0.15 M, 84 ms | 43, 0.15 M, 104 ms |
+| street-dusk | 27, 0.15 M, 71 ms | 27, 0.15 M, 60 ms |
+| town-from-outside-dawn | 26, 0.15 M, 40 ms | 26, 0.15 M, 33 ms |
+| open-country-noon | 22, 0.10 M, 81 ms | 22, 0.10 M, 87 ms |
+| river | 24, 0.15 M, 56 ms | 24, 0.15 M, 55 ms |
+| mountain-side | 20, 0.14 M, 35 ms | 20, 0.14 M, 57 ms |
+| town-square-night | 44, 0.15 M, 67 ms | 44, 0.15 M, 57 ms |
+| rain | 44, 0.15 M, 89 ms | 44, 0.15 M, 67 ms |
+| snow | 45, 0.21 M, 98 ms | 45, 0.21 M, 187 ms |
+| spell-in-the-air | 68, 0.15 M, 124 ms | 44, 0.15 M, 67 ms |
+| spell-mid-flight | – | 27, 0.15 M, 62 ms |
+| spell-impact | – | 28, 0.15 M, 56 ms |
+| melee-hit | – | 43, 0.15 M, 72 ms |
+| journal-map | 43, 0.15 M, 67 ms | 43, 0.15 M, 66 ms |
+| open-country-dusk-sun | 13, 0.06 M, 47 ms | 13, 0.06 M, 40 ms |
+| town-night-sky | 29, 0.15 M, 26 ms | 29, 0.15 M, 16 ms |
+| town-long-shadows | 26, 0.15 M, 67 ms | 26, 0.15 M, 121 ms |
+| square-noon-shadows | 43, 0.15 M, 105 ms | 43, 0.15 M, 80 ms |
+| moonlit-road | 18, 0.14 M, 59 ms | 18, 0.14 M, 69 ms |
+| campfire-at-night | – | 38, 0.14 M, 85 ms |
+| inside-a-house | 6, 0.01 M, 3 ms | 6, 0.01 M, 3 ms |
+| cave-mouth | 16, 0.08 M, 76 ms | 16, 0.08 M, 79 ms |
+| inside-a-cave | 14, 0.03 M, 29 ms | 14, 0.03 M, 27 ms |
+| cave-system-branch | 16, 0.12 M, 25 ms | 16, 0.12 M, 23 ms |
+| cavern-hall | 20, 0.12 M, 14 ms | 20, 0.12 M, 20 ms |
+| torch-lit-dungeon | – | 26, 0.27 M, 76 ms |
+| chest-in-a-dead-end | 19, 0.19 M, 30 ms | 19, 0.19 M, 47 ms |
+| mining-a-vein | 16, 0.10 M, 13 ms | 16, 0.10 M, 16 ms |
+| journal-level-map | 22, 0.17 M, 20 ms | 22, 0.17 M, 23 ms |
+
+#### Phone (390 × 844), Medium
+
+| View | Before | After |
+| --- | --- | --- |
+| town-square-noon | 389, 2.54 M, 343 ms | 389, 2.54 M, 354 ms |
+| street-dusk | 202, 1.64 M, 236 ms | 202, 1.64 M, 390 ms |
+| town-from-outside-dawn | 409, 2.12 M, 243 ms | 409, 2.12 M, 238 ms |
+| open-country-noon | 222, 1.62 M, 253 ms | 223, 1.62 M, 241 ms |
+| river | 283, 2.07 M, 240 ms | 284, 2.07 M, 238 ms |
+| mountain-side | 274, 1.99 M, 285 ms | 274, 1.99 M, 218 ms |
+| town-square-night | 392, 2.54 M, 436 ms | 393, 2.54 M, 482 ms |
+| rain | 250, 1.57 M, 369 ms | 250, 1.57 M, 283 ms |
+| snow | 230, 1.59 M, 432 ms | 230, 1.59 M, 341 ms |
+| spell-in-the-air | 416, 2.55 M, 441 ms | 393, 2.54 M, 403 ms |
+| spell-mid-flight | – | 329, 2.27 M, 278 ms |
+| spell-impact | – | 329, 2.27 M, 281 ms |
+| melee-hit | – | 370, 2.41 M, 496 ms |
+| journal-map | 391, 2.54 M, 417 ms | 391, 2.54 M, 460 ms |
+| open-country-dusk-sun | 185, 1.46 M, 223 ms | 186, 1.46 M, 203 ms |
+| town-night-sky | 360, 2.58 M, 189 ms | 222, 1.60 M, 118 ms |
+| town-long-shadows | 333, 2.70 M, 458 ms | 333, 2.70 M, 305 ms |
+| square-noon-shadows | 399, 2.48 M, 463 ms | 399, 2.48 M, 324 ms |
+| moonlit-road | 189, 1.20 M, 184 ms | 190, 1.20 M, 185 ms |
+| campfire-at-night | – | 254, 1.57 M, 287 ms |
+| inside-a-house | 28, 0.08 M, 12 ms | 29, 0.08 M, 11 ms |
+| cave-mouth | 136, 0.64 M, 348 ms | 136, 0.64 M, 302 ms |
+| inside-a-cave | 50, 0.11 M, 32 ms | 51, 0.11 M, 38 ms |
+| cave-system-branch | 31, 0.21 M, 42 ms | 32, 0.21 M, 38 ms |
+| cavern-hall | 29, 0.28 M, 32 ms | 30, 0.28 M, 28 ms |
+| torch-lit-dungeon | – | 36, 0.33 M, 97 ms |
+| chest-in-a-dead-end | 32, 0.25 M, 61 ms | 33, 0.25 M, 37 ms |
+| mining-a-vein | 26, 0.19 M, 21 ms | 27, 0.19 M, 21 ms |
+| journal-level-map | 37, 0.29 M, 28 ms | 38, 0.29 M, 31 ms |
+
+#### Phone (390 × 844), High
+
+| View | Before | After |
+| --- | --- | --- |
+| town-square-noon | 431, 3.53 M, 415 ms | 431, 3.53 M, 428 ms |
+| street-dusk | 223, 2.47 M, 311 ms | 223, 2.47 M, 498 ms |
+| town-from-outside-dawn | 482, 3.41 M, 450 ms | 482, 3.41 M, 694 ms |
+| open-country-noon | 276, 2.84 M, 428 ms | 277, 2.84 M, 623 ms |
+| river | 327, 2.73 M, 534 ms | 328, 2.73 M, 373 ms |
+| mountain-side | 319, 2.35 M, 406 ms | 319, 2.35 M, 320 ms |
+| town-square-night | 432, 3.54 M, 532 ms | 433, 3.54 M, 429 ms |
+| rain | 259, 2.36 M, 348 ms | 259, 2.36 M, 341 ms |
+| snow | 238, 2.36 M, 380 ms | 238, 2.36 M, 386 ms |
+| spell-in-the-air | 456, 3.55 M, 426 ms | 433, 3.54 M, 770 ms |
+| spell-mid-flight | – | 403, 3.70 M, 411 ms |
+| spell-impact | – | 403, 3.70 M, 447 ms |
+| melee-hit | – | 417, 3.47 M, 467 ms |
+| journal-map | 431, 3.54 M, 631 ms | 431, 3.55 M, 421 ms |
+| open-country-dusk-sun | 253, 2.09 M, 404 ms | 254, 2.09 M, 437 ms |
+| town-night-sky | 401, 3.65 M, 323 ms | 235, 2.47 M, 155 ms |
+| town-long-shadows | 382, 3.80 M, 871 ms | 382, 3.80 M, 492 ms |
+| square-noon-shadows | 437, 3.77 M, 737 ms | 437, 3.77 M, 444 ms |
+| moonlit-road | 236, 1.73 M, 414 ms | 237, 1.73 M, 332 ms |
+| campfire-at-night | – | 300, 2.30 M, 489 ms |
+| inside-a-house | 28, 0.08 M, 29 ms | 29, 0.08 M, 11 ms |
+| cave-mouth | 165, 0.94 M, 439 ms | 165, 0.94 M, 340 ms |
+| inside-a-cave | 50, 0.11 M, 70 ms | 52, 0.11 M, 33 ms |
+| cave-system-branch | 31, 0.22 M, 35 ms | 33, 0.22 M, 36 ms |
+| cavern-hall | 29, 0.28 M, 29 ms | 31, 0.28 M, 26 ms |
+| torch-lit-dungeon | – | 37, 0.33 M, 115 ms |
+| chest-in-a-dead-end | 32, 0.29 M, 40 ms | 34, 0.29 M, 44 ms |
+| mining-a-vein | 26, 0.22 M, 22 ms | 28, 0.22 M, 25 ms |
+| journal-level-map | 37, 0.29 M, 44 ms | 39, 0.29 M, 34 ms |
+
+### A worst case: five casters by a campfire at night in heavy rain
+
+Five spells at once each half second (fireballs, a lightning bolt, a cone of cold, a poison cloud, an eldritch
+blast), a sword blow with a critical hit, the player struck, by the player's campfire at 23:00 in heavy rain. Mean of
+five pictures, each 9 frames after a round of casting (`fxshots.mjs` in the release's scratch notes).
+
+| Settings | Calls | Triangles | Draw time | Particles | Light / smoke |
+| -------- | ----- | --------- | --------- | --------- | ------------- |
+| 1280 × 720, effects off | 141 | 0.78 M | 811 ms | 0 | 0 / 0 |
+| 1280 × 720, Low | 43 | 0.07 M | 275 ms | 243 | 191 / 53 |
+| 1280 × 720, Medium | 143 | 0.78 M | 882 ms | 1010 | 776 / 249 |
+| 1280 × 720, High | 160 | 1.79 M | 1171 ms | 1959 | 1526 / 483 |
+| Phone, effects off | 110 | 0.54 M | 303 ms | 0 | 0 / 0 |
+| Phone, Low | 21 | 0.06 M | 111 ms | 239 | 186 / 57 |
+| Phone, Medium | 113 | 0.54 M | 254 ms | 1010 | 806 / 248 |
+| Phone, High | 126 | 0.97 M | 472 ms | 1966 | 1521 / 494 |
+
+- The effects cost 2 or 3 draw calls in a fight and a few thousand triangles (two for each particle); the rest of each
+  row is the scene. The draw time of a full fight is within the noise of the same view with effects off on this
+  machine; on a phone the cost to watch is the smoke's overdraw, which the smoke cap bounds.
+- A frame of effects makes no objects of its own: `tests/wanderworld-effects.regression.mjs` measures what the code
+  makes over 1,200 busy frames with V8's sampling heap profiler and holds it under 512 bytes a frame (numbers V8 boxes
+  where it hasn't optimized the code; an object a particle would be thousands).
+- Not measured: a real phone's frame rate. Settings → Debug → Measure on one, in a fight, is the next reading to take.
+
+### Overdraw and shaders, after review
+
+The caps count particles, not the screen they cover, and big soft quads on a narrow screen are what a phone pays
+for. Each layer is now held to a share of the screen (fx.js `COVER`, in screens: the sum of its quads' areas), and
+no single quad may fill more of the picture's height than a share (`TALLEST`: smoke and dust 0.3, light 0.45);
+past it the layer's quads are shrunk, and a quad nearer the eye than about 1.6 m fades.
+
+| Amount | Light | Smoke and dust |
+| ------ | ----- | -------------- |
+| Low    | 1     | 0.5            |
+| Normal | 2.5   | 1.2            |
+| High   | 4     | 2              |
+
+The worst case on the phone (390 × 844), smoke and dust layer, measured from the game's own camera as the screen
+area of the quads drawn (mean of eight pictures):
+
+| Amount | Before | After |
+| ------ | ------ | ----- |
+| Low    | 0.83   | 0.37  |
+| Normal | 4.9    | 0.82  |
+| High   | 8.32   | 1.51  |
+
+The layers' shaders are made when a place is come to (`renderer.compile` with the layers shown for it), not at the
+first spell: in a fight after the world loads the renderer's number of programs stays the same from the first cast
+on (108 before and through six rounds of casting on the test page).

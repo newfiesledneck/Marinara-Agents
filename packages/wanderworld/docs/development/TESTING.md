@@ -72,11 +72,13 @@ node packages/wanderworld/dev/tour.mjs --out <folder> [--mobile] [--only name,na
 
 The tour starts the server on a free port with an empty data folder, opens the page in headless Chromium,
 makes the world `tour-seed-1` from the New world screen with fixed choices, and saves a numbered PNG for
-each name in `VIEWS` at the top of `tour.mjs`: 24 views, from the town square at noon to the inside of a
+each name in `VIEWS` at the top of `tour.mjs`: 29 views, from the town square at noon to the inside of a
 small cave, a chamber of a cave system with its branches and a cavern's hall. Four show the light and shadows:
 long shadows in a street at 07:30, the square from above at noon, a road under a full moon and the inside of a
-house in the evening. The views below ground come last: the three inside each set the first cave's mouth to
-open on that size, and after them come a chest at the end of a dead end, a vein being mined and the Journal's
+house in the evening. Five show the effects, staged by the tour as the game calls them: a fire bolt on its
+way, a fireball bursting, a critical sword blow on someone in the square, the player's campfire at night, and a
+dungeon by torchlight. The views below ground come last: the four inside each set the first cave's mouth to
+open on that kind, and after them come a chest at the end of a dead end, a vein being mined and the Journal's
 map of a level part explored. The test page has no inventory, so the vein's pick is swung by the tour.
 `--mobile` uses a 390 by 844 window. `--set` starts the game with settings of your own as well as the
 tour's, such as `--set sunShadows=false` to see what shadows cost. `tour.json` in the folder lists the

@@ -1,5 +1,14 @@
 # Wanderworld release notes
 
+## 0.13.0 — 2026-12-24
+
+- New: effects for magic and combat. Each spell flies and lands in its own look, by its form and damage type. Blows flash by what they strike, with damage numbers and a bigger critical hit. A beaten creature goes over instead of dropping at once.
+- New: fires. The campfire has flames, embers, smoke and a flickering light, and burns down to embers when put out. Torches, hearths, the forge and candles follow.
+- New: life in the air. Fireflies, dust in the light, drips in caves, glints on things to find.
+- Settings → Display → Effects sets the amount, and turns damage numbers, camera shake, bright flashes and life in the air on or off.
+- The server part now runs in the phone apps and signs in on Android installs. Its secure connection to the Engine is checked on every call.
+- A few spells land a moment later than before. Saved worlds are unchanged.
+
 ## 0.12.0 — 2026-12-24
 
 - New: things to find below ground. Chests to open, veins of ore and crystal to mine, mushrooms to gather, and old camps, carts and remains to search. The best chests are in the lair and in hidden chambers, and their richest treasure waits until the party is level 5.
