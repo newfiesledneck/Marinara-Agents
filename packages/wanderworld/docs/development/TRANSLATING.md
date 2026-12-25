@@ -30,6 +30,7 @@ Each area has its own file, so a reviewer reads one area at a time:
 | `new-world.json` | `newWorld.` | The New world steps and the AI's review |
 | `quests.json` | `quests.` | The words of the quests the game writes itself (a rescue's request, what to tell the one who asked, how it ends) |
 | `settings.json` | `settings.` | The Settings window: every setting's label, options and explanation |
+| `spells.json` | `spells.` | Aiming a spell, what's running and what can be done with it, and what casting outside a fight says |
 
 A file is a flat JSON object of keys and their English text. The first part of a key names its area,
 and the file is that name in kebab case (`newWorld.` lives in `new-world.json`).

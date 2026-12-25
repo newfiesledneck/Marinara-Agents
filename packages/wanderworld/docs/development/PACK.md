@@ -245,6 +245,10 @@ reads it, and whether it exists today or is planned.
   missing or wrong, still runs: the game reads it through `fullEffects`, which gives every missing table as empty, so
   it simply draws less (and a campfire is still the game's logs, plain flame and light).
 
+`kinds` has a look for each of the lights people carry and leave (`light`, `dancing`, `daylight`, `flame`) beside
+those for conditions: its `colour` is what the real light shines in (`lights.js`). `start.goods` is what a new
+character has with them (`[{ name, description, quantity }]`, a torch here); `checkPack` checks each.
+
 `recipes` are the emitters, by name. Each is a burst of `count` particles, or `rate` a second while it
 runs (a projectile's head and trail, a fire, something held on a creature), of one `sprite`:
 

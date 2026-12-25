@@ -46,7 +46,7 @@ there, so a phone and a computer stay in step. Each browser writes only the worl
 made on one never drops out of another's list. If one world is played in two browsers at the same moment,
 the browser that saved it first keeps it and the other one loads that save, so don't do that.
 
-## What it does now (0.13.0)
+## What it does now (0.14.0)
 
 ### The world
 
@@ -456,7 +456,7 @@ every setting that changes what the AI costs.
   you, a card says so and offers **Talk to them**, **Say something** (a moment), **Play it as a scene** or
   **Stop aggressive approaches**, which you can turn back on in **Settings → People → Around you**. Nothing
   happens unless you act: they don't strike first.
-- **Use things** with E, a click or a tap: sit on benches, read and pin to the noticeboard, swim, and open a
+- **Use things** with E, or a double click or tap: sit on benches, read and pin to the noticeboard, swim, and open a
   door, a cave or the fountain for a card of things to do (go in, knock, toss a coin…) plus your own line
   and who comes along. With AI on, what you choose plays out as a moment, or as a full scene with "Play it
   as a scene" (**Settings → World → Places → Walk into buildings** goes into furnished rooms, which are unfinished).
@@ -502,15 +502,15 @@ every setting that changes what the AI costs.
   one from home), and Send dog home and Send horse home (each asks once more first), and the Journal's Party tab lists
   your animals, and the dog of anyone travelling with you, with Send home and Call along.
 - **A world that goes on without you** (by rules alone: no AI call, and only while Wanderworld is open).
-  People who spend time together grow a little closer, slowly: a step for an evening, two a day at
-  most, a tier in a few weeks. Two short-tempered people sometimes have words instead, and friends who
+  People who spend time together grow a little closer, slowly: a step for every 2 hours together, 6 a day at
+  most, a tier in about 4 days. Two short-tempered people sometimes have words instead, and friends who
   never meet drift apart. Each relationship has a Lock (it never moves by itself) and an Attraction
   level with its own lock, in **Journal → People → Edit people**; one set by hand moves on from there.
   **Journal → People → Relationships** ends with **Lately**, the record of it, and coming back to the town or the country after
   a few hours away says what happened there. **Settings → People → Relationships** has a switch for each part.
 - **Out in the country, more to find:** a gallows, a pillory and sometimes a cage beside a watchtower,
   crystals pushing up among the standing stones, a signpost off the corner of an inn or a cottage.
-- **Market days and festivals:** once a week it's market day, once in four weeks an evening festival;
+- **Market days and festivals:** every 3 days it's market day, every 12 an evening festival;
   for those hours a good share of the town gathers in the market square, and a line says so
   (`src/events.js`; rules only, with a switch, **Market days and festivals**, in **Settings → World → Places**).
 - **Your household (Journal → Home):** move into any house that stands empty, with whichever of the
@@ -600,11 +600,11 @@ every setting that changes what the AI costs.
   **As recorded** leaves the clips alone. Running, work and fighting are as recorded either way.
 - **Controls.** Computer: WASD walks, Shift runs (Ctrl on its own turns running on or off), Space jumps, C
   sits or lies down, drag (left or middle mouse button) or the arrow keys look around, the wheel or + / −
-  zoom, a click on the ground walks there, E uses. Esc closes the window in front first (an info card, a
+  zoom, a double click on the ground walks there, E uses. Esc closes the window in front first (an info card, a
   Look card, a panel, the noticeboard, whichever is on top), then ends a conversation, stands you up or gets
   you off a horse. **Settings → Controls → Keys** gives any action another key; the arrow keys, + and −,
   the number keys, Esc, Enter and Tab can't be changed. Touch screen: the stick walks (all the way out
-  runs), dragging elsewhere looks around, pinching zooms, Use or a tap uses, and Jump and Sit are by your
+  runs), dragging elsewhere looks around, pinching zooms, Use or a double tap uses, and Jump and Sit are by your
   thumb. A notice fades after 4 to 14 seconds, by its length, unless it reports a failure or asks you to act.
 - **Settings:** the rows under **Display → Graphics** are resolution, smooth edges, draw distance (Tiny to
   Max; what costs the most is measured in [docs/PERFORMANCE.md](docs/PERFORMANCE.md)), the creature detail
@@ -666,7 +666,7 @@ every setting that changes what the AI costs.
   land allows it, by a roll of a d20 with one of the sheet's attributes: under 8 finds nothing, 18 or more
   finds two (chopping only with a tool that adds to the roll). What's found is added to Quartermaster's
   sheet through its own routes, so there is one inventory, and gathering needs Quartermaster. A patch takes
-  a day to give again (**Days until a spot gives again**), and a felled tree 7 days to regrow. What each kind
+  3 hours to give again (**Hours until a spot gives again**), and a felled tree a day to regrow. What each kind
   yields, and the lines said, are the setting pack's (`pack.js` `gather`). Where a cave's way in and a
   gathering prompt are both in reach, the way in wins.
 - Tools and crafting (`src/craft.js`): chopping, mining and fishing each need their tool carried, told
@@ -677,7 +677,7 @@ every setting that changes what the AI costs.
   tool is in the hand while it is used.
 - Shops (`src/vendor.js`; stage 4 of the plan): a smithy, a shop, a tavern and an inn trade, each as
   one or more kinds of shop from the setting pack (`pack.js` `vendors`: what a kind stocks, wants and
-  is named). Shelves are picked per shop and restocking period (every three days at first, **Days between a
+  is named). Shelves are picked per shop and restocking period (every 12 hours at first, **Hours between a
   shop's restocking**) and kept with the world. Buying and selling move things and the purse on
   Quartermaster's sheet; a shop pays half the price for what it deals in and a quarter for anything else.
   **Settings → World → Shops** sets a building's trades by hand and makes shops of empty houses. With **The AI
@@ -699,11 +699,14 @@ every setting that changes what the AI costs.
   counts as summer. A world starts in the season its lore names. Setting the season in the Journal starts it
   from today. **Season** set to anything but **As this world has it** holds that season whatever the world
   says. This is stage 1 of the plan in `docs/CONCEPT.md` ("The RPG plan").
-- A day lasts 20 minutes at normal speed, with dawn, dusk and lamps lit at night. **Time** set to **Always
-  day** or **Always night** (**Settings → World → Time and weather**) stops the clock, and with it seasons,
-  journeys, restocks, regrowth and new quests. **Weather** (same tab, off at first): mist, fog, rain and
+- `/wait 3`, `/wait morning`, `/wait until 7` or **Wait** on the hotbar lets hours go by where you are, with no danger near
+  (**Settings → World → Time and weather → Waiting**). A wait on your feet of under 4 hours restores nothing; a longer one, or any
+  sitting or lying down, rests you as long. Spells and torches burn down by 6 minutes an hour, as they do when you walk. Your spell slots and prepared spells still need a sleep.
+- An hour lasts 6 minutes at normal speed and a day 2 hours 24 minutes, with dawn, dusk and lamps lit at night. **Time** set to **Always
+  day** or **Always night** (**Settings → World → Time and weather**) holds the sun still; seasons, restocks,
+  regrowth and new quests then move on only as you sleep, wait or travel. **Weather** (same tab, off at first): mist, fog, rain and
   snow, the last three light, medium or heavy, and thunderstorms with lightning and thunder. **Changing**
-  turns every few minutes, mostly clear; any other choice keeps that weather all the time. Each kind has its
+  turns about every 12 minutes of play, mostly clear; any other choice keeps that weather all the time. Each kind has its
   own visibility in metres, the same at every draw distance; the draw distance only cuts it shorter. With
   changing weather some clear mornings start in mist, and a winter world gets snow for rain. The sky
   fades from the horizon to a deeper colour overhead; the sun rises in the east and sets in the west, the
@@ -716,13 +719,15 @@ every setting that changes what the AI costs.
   a line, a volley, light from above, a wave round you, a missile that bursts over its area, a charm drawn
   in round its target), and lands in the look of its kind of damage: flame and smoke for fire, ice shards
   and frost for cold, jagged arcs for lightning, rings and dust for thunder, and so on for all thirteen
-  kinds, with a mark left on the ground and a flash of light. Mending rises in green motes; a spell that
-  holds, slows or frightens stays on its target while it lasts, and one that misses or is saved against
-  fizzles. A swing leaves an arc by the weapon's kind, a hit a flash and sparks, chips or a puff by what was
+  kinds, with a mark left on the ground and a flash of light. A spell is drawn as big as it is: a Fireball fills its 6
+  metres, a cone or a line runs to its end, and a Fire Bolt is a small hit. Higher levels and higher slots are brighter,
+  thicker and longer, and a critical hit or a killing blow is a little larger. Mending rises in green motes; a spell that
+  holds, slows or frightens stays on its target while it lasts, and one with a single target that
+  misses or is saved against fizzles. A swing leaves an arc by the weapon's kind, a hit a flash and sparks, chips or a puff by what was
   struck, a critical hit a gold burst, a miss a whiff, and a creature beaten goes over onto its side in a
   cloud of dust. Numbers rise over whoever is hit (red when it's you), and the camera shakes for a hard
   blow. Fires burn with layered flames, embers and smoke: your campfire, the town's campsites, a room's
-  hearth, forge and candles, and the torches and camp fires below ground. Fireflies come out near trees
+  hearth, forge and candles, a smithy's coals, and the torches and camp fires below ground. Fireflies come out near trees
   and water at night, dust hangs in a room's light, caves drip, a chest still to be opened glints, and a
   way down shimmers. **Settings → Display → Effects** sets the **Amount** (Off, Low, Normal, High; Low
   keeps a fight's effects in a cheap form and draws no fires or life in the air), and switches **Damage
@@ -761,7 +766,7 @@ back and can't be fought. Towns, inns and cottages are safe at first (**Where pe
   attack unless you Disengaged. Creatures with bows or spells use them. An optional class of your
   own adds Second Wind, Action Surge, Cunning Action, Rage and Extra Attack by level, and the
   numbers a turn gives can be set by hand. Companions and creatures
-  take turns by the same rules, and a bar along the top shows the order. With **Turn-based: spells use slots** on, a spell takes a spell slot of its level or higher, as the SRD has it, and mana
+  take turns by the same rules, and a bar along the top shows the order. With **Spells use slots** on, a spell takes a spell slot of its level or higher, as the SRD has it, and mana
   is left alone; a sleep gives the slots back.
 - **A narrated moment.** When a creature gets to you, or you press Attack with one in reach, the
   game rolls one exchange of blows at once and the AI tells it as rolled.
@@ -777,13 +782,35 @@ your fists. A creature's HP, AC, attack and damage are in `src/pack.js` (`foes`)
 every roll, and no AI call is made in a real-time fight unless **The AI writes fight talk** is on.
 
 - **Spells** come from the 5e SRD and from you. **Inventory → Sheet** lists the
-  SRD's spells, cantrips to ninth level (96 in `src/srd.js`), and each
+  SRD's spells, cantrips to ninth level (100 in `src/srd.js`), and each
   one added becomes a line of your sheet whose description is its rule: "Cantrip. 1d10 fire damage.
   Range 24." or "Level 1. 2 mana. 3d6 fire damage. Dexterity save for half. Range 5." You can
   rewrite it, and write your own the same way. A cantrip costs no mana; a spell costs its level in
   mana, the level of the spell slot it would take. A spell is a spell attack (a d20 plus your proficiency bonus and the modifier of your casting ability,
   your class's, else Intelligence) against AC, a saving throw against 8 plus the same, or needs no roll. Being stunned, paralyzed, restrained or incapacitated holds a target
   where it stands; being frightened sends it running. A healing spell mends you.
+- **Casting outside a fight** (**Settings → Inventory → Combat → Cast outside fights**, on at first). Choose a
+  spell, then a spot, or someone or something (tapped twice, or **Cast**), or "On me". It costs what it always does: mana, or spell slots with
+  **Spells use slots** on. With fights on Real time or
+  Turn-based, attack spells strike the creature ahead and can start a fight, and a person only if you selected them; otherwise they harm and anger no one. Outside a fight a minute's spell
+  lasts 5 minutes of play, ten minutes' lasts 20, an hour's lasts an hour, and longer ones last until you sleep; by
+  turns a minute is 10 rounds. What's running shows at the top left with its time, and can be ended there.
+- **Selecting** One tap or click selects a person, a
+  creature, a thing or a spot on the ground, and does nothing else; V selects the next creature or person near. A ring
+  and a line at the top left show what is selected, and spells go there without being aimed; one that can't says so. Two
+  quick taps, a finger held, a right-click or the button on that line (Talk, Enter, Leave, Sit, Ride, Use, Go) do the thing or
+  walk there, and the selection ends once that's done. Tap the name to let go. In a fight one tap aims, uses or walks.
+- **Spells by class** (**Settings → Inventory → 5e rules**, on at first): with a class chosen, the Sheet offers that
+  class's spells only, and counts cantrips, spells known (or in a wizard's book) and prepared by the ruleset's tables.
+  What's prepared can be changed from a sleep until you cast one of them. Spells from before stay, marked "other class"
+  or "over", and can be cast. Off, or with no class, any spell can be added.
+- **The hotbar** has buttons for spells, cantrips, items and actions on tabs. **Inventory → Sheet → Hotbar buttons**
+  chooses and orders them. It can be a row, a column or a block, scroll or take more rows, be moved and sized, be
+  joined to the chat window, or be hidden (B). Hidden, the chat window has Jump, Sit, Run, the torch and the spell to cast under **Actions**, which folds away. It fits a phone at its first size, Small.
+- **Lights.** A torch, lantern or candle lights the way when used, and can be put out, put down and picked up, with the **Torch** button under Actions as well. Everyone
+  starts with two torches. One hand holds one flame. Light, Dancing Lights, Daylight, Continual Flame and Produce Flame are lights too, and fire, lightning and glowing spells and weapons light the place while they last. A spell you concentrate on takes its glow with it when your concentration ends. **Settings
+  → World → Time and weather → How dark it is** sets nights to Very dark, Dark or Dim. **Torches and
+  lanterns** there switches carried lights off, and **Settings → Display → On screen → What's running** hides the list.
 - **Resting.** Mana and HP come back slowly while you sit or lie down, and fully when you sleep.
 - **Your companions fight too.** Each has a class from the SRD (**Inventory → Sheet → Your
   companions**), which gives them a weapon and spells. They strike what comes within reach, cast at
@@ -791,15 +818,14 @@ every roll, and no AI call is made in a real-time fight unless **The AI writes f
   they fight (see "Your party" below), creatures go for them as well as for you, and they fight in real
   time and on their own turn in turn-based combat. One at 0 HP is out of the fight for about 45 seconds
   and gets up with half its HP, or rolls death saving throws if those are on. Nobody dies.
-- **Running from a fight.** A creature runs only when badly hurt. The blow that first leaves it a
-  quarter of its HP or less (half, for a coward) has it make a Wisdom saving throw against DC 10, and
-  it runs if it fails. Undead, oozes, constructs, the mindless and anything that can't be frightened
-  never run; elementals, plants and a creature by its den roll twice and keep the better. You can
-  chase one that runs and strike it, and it keeps running when hit. By turns it stays in the order
-  and spends its turns on the Dash action until it is 24 metres from you. After a minute it has its
-  nerve back and may come for you again, and then it joins the fight once. The saving throw and the
-  condition immunities are the SRD's; the quarter of its HP, DC 10, the den and the minute are
-  Wanderworld's own.
+- **Running from a fight.** Few creatures do: a beast or an outlaw that is badly hurt and the last of its group. The blow
+  that first leaves it a quarter of its HP or less (half, for a coward) has it make a Wisdom saving throw against DC 10,
+  twice, and it runs if both fail. The chat says why. It limps, slower than you run, so it can be caught, and it keeps
+  running when hit. One by its den, dragons, giants and monsters fight on; undead, oozes, constructs, elementals,
+  plants, the mindless and anything that can't be frightened never run. **Settings → Inventory → Combat → Creatures
+  flee** can be **Never**, or **Sometimes**: any that is badly hurt, with one saving throw. By turns it stays in the order
+  and spends its turns on the Dash action until it is 24 metres from you. After a minute it has its nerve back and may
+  come for you again. The saving throw and the condition immunities are the SRD's; the rest is Wanderworld's own.
 - **What spells leave**: a spell's rule says what it does besides damage, taken from the SRD:
   held (paralyzed, restrained, incapacitated, asleep, prone), frightened, slowed, blinded or
   hindered (its attacks rolled twice, the worse counting), marked (your blows on it rolled twice,
@@ -886,7 +912,7 @@ every roll, and no AI call is made in a real-time fight unless **The AI writes f
   things, comes only to a party of level 5 or more (the creatures below suit the party, so any party can
   reach them). A chest that's been opened stays empty and is drawn darker, and so is a camp, a cart or
   remains that's been searched. Mining and gathering work as they do above ground (a pickaxe to mine, the
-  same roll, a spot giving again after its days); a crystal vein mostly gives stone, and now and then a
+  same roll, a spot giving again after its hours); a crystal vein mostly gives stone, and now and then a
   gem. Some walls hide a small chamber with a chest in it, behind fallen rock given away by a draught, a
   glow through a crack or loose stones. A character whose passive Wisdom (Perception) or Intelligence
   (Investigation), 10 and the skill's modifier, makes its DC notices it on coming near, and so does one who
@@ -912,9 +938,9 @@ every roll, and no AI call is made in a real-time fight unless **The AI writes f
   In real-time combat someone you attack fights back (**People you attack fight back**, on at first): they swing
   their class's weapon or cast its spells at you, rolled against your AC or your saving throw,
   until they're down to a third of their HP or you leave them alone.
-- **The beaten** lie where they fell for a few minutes. An animal can be harvested (hide, meat),
+- **The beaten** lie where they fell for 20 minutes, longer while a fight is on. An animal can be harvested (hide, meat),
   an outlaw searched (coins, what they carried), and either carried and put down. What you beat
-  stays gone for two days.
+  stays gone for 6 hours.
 - **Defeat.** At 0 HP you go down, and nobody dies for good. **When your HP runs out** then decides:
   **Come to where you fell** (up with 1 HP), **Wake at home** (at your door with half your HP, in the
   square with no home) or **Stay down until Respawn** (lie there until you press it, then wake at home).
@@ -926,9 +952,9 @@ every roll, and no AI call is made in a real-time fight unless **The AI writes f
   + and −, the number keys, Esc, Enter or Tab).
 - **Hotkeys.** The number keys 1 to 0 each do what you set in Inventory → Hotkeys: cast one spell,
   use up something you carry, or put on and take off something that has a slot in Quartermaster.
-  The ones you've set are buttons in the chat window too.
+  The ones you've set are buttons on the hotbar too.
 
-Every number of days, minutes and cost above is a setting under **Settings → Inventory**.
+Every number of hours, minutes and cost above is a setting under **Settings → Inventory**.
 
 ### Holds and throws
 
@@ -1080,7 +1106,7 @@ and that can be switched off.
 - **Standing.** Journal → Factions shows how each faction regards you, from −100 to 100, in words:
   Hated, Hostile, Wary, Neutral, Liked, Trusted, Honoured. It moves a little with what you do. An
   errand for one of its people, creatures beaten on its land and trading at its shops (once a day)
-  raise it. A blow at one of its guards lowers it, and beating one lowers it more. It moves at most 10
+  raise it. A blow at one of its guards lowers it, and beating one lowers it more. It moves at most 20
   a day, and helping a faction lowers your standing with its enemies by a third as much. The slider
   sets it by hand, and Lock keeps it where it is. It's saved with the world.
 - **What it changes**, each with its own switch in **Settings → World → Factions**:
@@ -1201,8 +1227,8 @@ own rules. The AI is only called to describe a region when you arrive, and only 
   - **Coach**, at an inn or a tavern, goes to any region you've been to in half the time, for a fare
     for each region on the way (Settings: free to 40 coins), taken from your coins. You arrive at the
     inn there.
-  - The hours pass on the way (not with **Settings → World → Time and weather → Time** on **Always day** or **Always night**), and everyone is
-    where that hour has them. Your party and their animals come along.
+  - The hours pass on the way (with **Settings → World → Time and weather → Time** on **Always day** or **Always night**
+    the sun stays where it is), and everyone is where that hour has them. Your party and their animals come along.
   - Sometimes two or three hostile creatures of the land you arrive in are waiting on the road ahead
     (Settings: off, rare or often; half as often by coach; only kinds that are on in Settings →
     Creatures).
@@ -1439,7 +1465,9 @@ still count, and come first.
 - `src/social.js` moves relationships on with time spent together and keeps the record of it;
   `src/memory.js` is each person's own memories; `src/household.js` the rules for the player's home
   (empty houses, moving, who's asked in and out, visits, furniture); `src/events.js` market days and
-  festivals. All four are plain rules with no model call, each with its own regression suite.
+  festivals; `src/selecting.js` what the player has selected; `src/glows.js` the lights that are the maintainer's own
+  and not the SRD's. All are plain rules with no model call, each with its own regression suite. `dev/play-check.mjs` plays a sleep, a journey and a fight
+  on the test page.
 - `src/relationships.js` holds relationship kinds, tiers and warmth, temperaments, and reading
   relationships from lore keywords; `src/dialogue.js` the set conversations; `src/interactions.js` the
   things you can do with doors and things, and the scene requests they make.

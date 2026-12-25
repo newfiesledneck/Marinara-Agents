@@ -2122,6 +2122,12 @@
     "wanderworld": {
       "versions": [
         {
+          "version": "0.14.0",
+          "date": "2026-12-25",
+          "notes": "- New: cast spells anywhere, not only in a fight. Tap or click to select a person, a thing or a spot; tap twice, hold or right-click to talk, use it or walk there. A spell goes to what is selected.\n- New: a hotbar for spells, items and actions, in tabs. Move it, size it, join it to the chat or hide it with B.\n- New: light. Light, Dancing Lights, Continual Flame and Daylight, and torches, lanterns and candles to carry. \"How dark it is\" sets the nights.\n- The clock is slower: a game hour takes 6 minutes. Wait (/wait 3) skips hours. Regrow, restock and return times are in hours now.\n- \"Spells by class\" is on. Spells you already had stay, marked.\n- Creatures flee rarely. Bodies stay 20 minutes. Markets come every 3 days, festivals every 12.\n- When updating: a time speed above 1x becomes 8x. Nights are darker, and Dim is nearest to before. Going back to 0.13.0 loses the hotbar layout and running spells.",
+          "highlight": true
+        },
+        {
           "version": "0.13.0",
           "date": "2026-12-24",
           "notes": "- New: effects for magic and combat. Each spell flies and lands in its own look, by its form and damage type. Blows flash by what they strike, with damage numbers and a bigger critical hit. A beaten creature goes over instead of dropping at once.\n- New: fires. The campfire has flames, embers, smoke and a flickering light, and burns down to embers when put out. Torches, hearths, the forge and candles follow.\n- New: life in the air. Fireflies, dust in the light, drips in caves, glints on things to find.\n- Settings → Display → Effects sets the amount, and turns damage numbers, camera shake, bright flashes and life in the air on or off.\n- The server part now runs in the phone apps and signs in on Android installs. Its secure connection to the Engine is checked on every call.\n- A few spells land a moment later than before. Saved worlds are unchanged.",
@@ -2233,12 +2239,6 @@
           "version": "0.7.54",
           "date": "2026-11-20",
           "notes": "- Standing and walking, relaxed: the animation library's own stance has the feet wide, the arms held out and the elbows bent, as if ready for a fight. People now let their arms hang by their sides and stand with their feet nearer together, a female body a little more so, with a narrower walk. Menu → Settings → Display → Standing and walking: By their body, Relaxed or Graceful for all, or As recorded. Running, working and fighting are unchanged.\n- Hair fits every race: the skin no longer shows through the hairline and temples of an elf, a halfling or a gnome.",
-          "highlight": false
-        },
-        {
-          "version": "0.7.53",
-          "date": "2026-11-20",
-          "notes": "- Races for the built-in body: dwarf, halfling, gnome, elf, half-elf, half-orc and tiefling, each its own shape instead of a human made smaller (a dwarf broad and short-legged, a gnome with a big head and long fingers). The Look card has Race, Tusks, Horns, Tail and Facial hair (a moustache, a goatee and four beards); anyone may wear any. Clothes, underwear and long hair follow a race's build. Lore words (ww:looks:dwarf) and your build's race set it, and there's a ready-made preset for each.\n- Anthro wolf: the tail sweeps back and away from the legs, the claws grow from the fingertips and toes, and the eyes follow the Eyes slider.",
           "highlight": false
         }
       ]

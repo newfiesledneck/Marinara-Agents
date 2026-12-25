@@ -91,9 +91,44 @@ hand at a fixed time step, `Math.random` is seeded, and each picture is drawn on
 time. The frame rate of the tour says nothing about a real device. Headless Chromium draws WebGL in
 software (SwiftShader).
 
+On a machine with a graphics card, set `WANDERWORLD_GPU=1` to draw with it. The pictures are the same
+to the eye, a frame takes a few milliseconds where software takes half a second, and `frameMs` then means
+something for that card. Leave it unset to compare pictures pixel for pixel across machines.
+
 The tour uses the headless shell revision that the repository's Playwright expects. If that one is not
 installed it uses the newest one in the browsers folder and says so, and its pictures may differ in small
 ways from those of the expected one. It does not install anything.
+
+## The cast tour
+
+```bash
+node packages/wanderworld/dev/cast-tour.mjs --out <file.json> [--only <text>] [--port <number>]
+```
+
+The cast tour casts every spell in the game on the test page and writes down what happened as data: what was
+said and refused, what it cost, HP, conditions and concentration before and after, and which effects were asked
+for. It covers near, far, behind and several creatures, companions, people, fights in real time and by turns, the
+spells that answer something by themselves, creatures and companions who cast, and, with fights off, every kind of
+target and each way of paying. Nothing is drawn, and the dice
+are seeded again before each cast, so the same code gives the same file, byte for byte.
+
+Run it before and after a change to casting (`src/casting.js`, and what it calls) that shouldn't change play, and
+compare the two files. Compare a run with `--only` to another with the same text: a few of the numbers in the
+record depend on what was cast earlier in the run. `WANDERWORLD_GPU=1` works as it does for the picture tour.
+
+`tests/fixtures/wanderworld-casts.json` holds some of this record's numbers for `tests/wanderworld-casting.regression.mjs`.
+
+## The hotbar's layout
+
+```bash
+node packages/wanderworld/dev/hotbar-check.mjs [--port <number>]
+```
+
+This measures the hotbar on the test page at the sizes of three phones and a tablet, upright and on their side, in
+every shape and size, while a spell is aimed and with a weapon drawn, and then the chips of what's running, the bar's
+menu, the Wait card and the bar's page on the sheet. It fails when the bar is out of view, over the stick, the
+buttons or the chat, or has a button that can't be pressed. Run it after a change to `src/hotbar.js`,
+`src/casthud.js`, or where `src/hud.js` puts things. It is not part of the pull request workflow.
 
 ## Checks that need no browser
 

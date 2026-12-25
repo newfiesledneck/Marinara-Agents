@@ -1,5 +1,15 @@
 # Wanderworld release notes
 
+## 0.14.0 — 2026-12-25
+
+- New: cast spells anywhere, not only in a fight. Tap or click to select a person, a thing or a spot; tap twice, hold or right-click to talk, use it or walk there. A spell goes to what is selected.
+- New: a hotbar for spells, items and actions, in tabs. Move it, size it, join it to the chat or hide it with B.
+- New: light. Light, Dancing Lights, Continual Flame and Daylight, and torches, lanterns and candles to carry. "How dark it is" sets the nights.
+- The clock is slower: a game hour takes 6 minutes. Wait (/wait 3) skips hours. Regrow, restock and return times are in hours now.
+- "Spells by class" is on. Spells you already had stay, marked.
+- Creatures flee rarely. Bodies stay 20 minutes. Markets come every 3 days, festivals every 12.
+- When updating: a time speed above 1x becomes 8x. Nights are darker, and Dim is nearest to before. Going back to 0.13.0 loses the hotbar layout and running spells.
+
 ## 0.13.0 — 2026-12-24
 
 - New: effects for magic and combat. Each spell flies and lands in its own look, by its form and damage type. Blows flash by what they strike, with damage numbers and a bigger critical hit. A beaten creature goes over instead of dropping at once.
