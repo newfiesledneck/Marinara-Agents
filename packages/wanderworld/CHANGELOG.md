@@ -1,5 +1,13 @@
 # Wanderworld release notes
 
+## 0.14.1 — 2026-12-25
+
+- Fixed: closing a conversation the moment it opened could stop the game. Opening another at once could bring two greetings.
+- Fixed: a creature that had given up the chase still counted as a fight, so taps went on aiming where they should select.
+- Fixed: tapping again on what was selected could leave it selected after you reached it. Something selected and then used with E is let go of.
+- Fixed: falling in a turn-based fight left the turn bar on screen.
+- Saved worlds are unchanged.
+
 ## 0.14.0 — 2026-12-25
 
 - New: cast spells anywhere, not only in a fight. Tap or click to select a person, a thing or a spot; tap twice, hold or right-click to talk, use it or walk there. A spell goes to what is selected.

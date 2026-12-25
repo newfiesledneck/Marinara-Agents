@@ -2122,6 +2122,12 @@
     "wanderworld": {
       "versions": [
         {
+          "version": "0.14.1",
+          "date": "2026-12-25",
+          "notes": "- Fixed: closing a conversation the moment it opened could stop the game. Opening another at once could bring two greetings.\n- Fixed: a creature that had given up the chase still counted as a fight, so taps went on aiming where they should select.\n- Fixed: tapping again on what was selected could leave it selected after you reached it. Something selected and then used with E is let go of.\n- Fixed: falling in a turn-based fight left the turn bar on screen.\n- Saved worlds are unchanged.",
+          "highlight": false
+        },
+        {
           "version": "0.14.0",
           "date": "2026-12-25",
           "notes": "- New: cast spells anywhere, not only in a fight. Tap or click to select a person, a thing or a spot; tap twice, hold or right-click to talk, use it or walk there. A spell goes to what is selected.\n- New: a hotbar for spells, items and actions, in tabs. Move it, size it, join it to the chat or hide it with B.\n- New: light. Light, Dancing Lights, Continual Flame and Daylight, and torches, lanterns and candles to carry. \"How dark it is\" sets the nights.\n- The clock is slower: a game hour takes 6 minutes. Wait (/wait 3) skips hours. Regrow, restock and return times are in hours now.\n- \"Spells by class\" is on. Spells you already had stay, marked.\n- Creatures flee rarely. Bodies stay 20 minutes. Markets come every 3 days, festivals every 12.\n- When updating: a time speed above 1x becomes 8x. Nights are darker, and Dim is nearest to before. Going back to 0.13.0 loses the hotbar layout and running spells.",
@@ -2233,12 +2239,6 @@
           "version": "0.7.55",
           "date": "2026-11-20",
           "notes": "- Clothes, the first batch refitted: leather armour and the brigandine are tailored to the body instead of hanging off it, the pauldrons, the leather armour's shoulder pads and the tassets are overlapping plates fixed in place, and the bikini's cords go all the way round with bows on the hips (they used to sink under the skin). Bikini armour and the barbarian harness sit on the body too.\n- Faces and beards: elf and tiefling women lose the gaunt shelf under the eyes, halfling and gnome women have smooth human faces, the half-orc woman is a woman, and beards grow from the cheeks and chin and turn with the head.\n- Anthro wolf: the head tapers into the muzzle from the front, without the puffy cheeks under the eyes. Anthro dragon: a much deeper neck, underwear that fits before any slider moves, and a neck that draws in under a collar.",
-          "highlight": false
-        },
-        {
-          "version": "0.7.54",
-          "date": "2026-11-20",
-          "notes": "- Standing and walking, relaxed: the animation library's own stance has the feet wide, the arms held out and the elbows bent, as if ready for a fight. People now let their arms hang by their sides and stand with their feet nearer together, a female body a little more so, with a narrower walk. Menu → Settings → Display → Standing and walking: By their body, Relaxed or Graceful for all, or As recorded. Running, working and fighting are unchanged.\n- Hair fits every race: the skin no longer shows through the hairline and temples of an elf, a halfling or a gnome.",
           "highlight": false
         }
       ]
