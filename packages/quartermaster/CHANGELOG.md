@@ -1,5 +1,14 @@
 # Quartermaster changelog
 
+## 0.7.0 — 2026-12-26
+
+- Replace persona's real avatar on equip is gone. To show an outfit's picture as the chat's
+  avatar, add the outfit to the card's Wardrobe with Avatar while worn ticked (Export for Card)
+  and wear it from there.
+- If the setting had changed your persona's avatar, Quartermaster puts your own avatar back when
+  Marinara starts or you open the dock, and deletes its copy. An avatar you changed yourself since
+  stays as it is.
+
 ## 0.6.0 — 2026-12-26
 
 - The dock shows the card's Wardrobe: its Forms on top, its outfits with the rest. Wearing one

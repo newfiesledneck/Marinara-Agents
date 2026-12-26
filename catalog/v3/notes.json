@@ -1380,6 +1380,12 @@
     "quartermaster": {
       "versions": [
         {
+          "version": "0.7.0",
+          "date": "2026-12-26",
+          "notes": "- Replace persona's real avatar on equip is gone. To show an outfit's picture as the chat's\n  avatar, add the outfit to the card's Wardrobe with Avatar while worn ticked (Export for Card)\n  and wear it from there.\n- If the setting had changed your persona's avatar, Quartermaster puts your own avatar back when\n  Marinara starts or you open the dock, and deletes its copy. An avatar you changed yourself since\n  stays as it is.",
+          "highlight": true
+        },
+        {
           "version": "0.6.0",
           "date": "2026-12-26",
           "notes": "- The dock shows the card's Wardrobe: its Forms on top, its outfits with the rest. Wearing one\n  changes what the chat wears, as Chat Settings does. Quartermaster never changes the card.\n- Set a footprint or extract items on a card outfit to give it slots. Quartermaster keeps them\n  in a linked copy.\n- From Card copies a card outfit or Form into Quartermaster. Update from Card brings over later\n  card edits.\n- Export for Card saves an outfit or Form, with its portrait, for the card editor's Wardrobe\n  import. Choose Append there.\n- Build Wardrobe is now Generate Outfits, and can make a Form.\n- The Agent sees Forms and card outfits and can change them. Let the tracker change outfits\n  (Auto, On, Off) sets whether it may. Auto leaves it off where Persona Stats runs, or the\n  Character Tracker with your card in the cast.\n- The narrator hears what the card doesn't already say: a Quartermaster Form or outfit and the\n  other items.",
@@ -1491,12 +1497,6 @@
           "version": "0.1.34",
           "date": "2026-11-17",
           "notes": "- Item and outfit pictures paint when Marinara was installed with its Android app. The Engine\n  there refused Quartermaster's requests with \"401: Android local authentication required\"; they\n  now carry the app's local secret, as the `mari` command's do.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.33",
-          "date": "2026-11-01",
-          "notes": "- The item editor's Delete file / Unlink choice closes if the item's image changes while it's\n  open, so Delete never removes a different file than the one it names.\n- A failed Unlink in the item editor can be tried again.\n- The [i] details on bag cards stay inside the dock after they load.",
           "highlight": false
         }
       ]

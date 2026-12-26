@@ -5975,7 +5975,7 @@
         },
         "id": "quartermaster",
         "name": "Quartermaster",
-        "version": "0.6.0",
+        "version": "0.7.0",
         "description": "An RPG character sheet and inventory for Roleplay: equip gear around your persona's portrait, save outfits, get AI art for items, and let it keep everything in step with the story. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode.",
         "engine": {
           "min": "2.5.3",
@@ -6004,18 +6004,18 @@
           },
           {
             "path": "client.js",
-            "sha256": "83d93c14d28ebff19d053af80635a6efb9a6b70d56930367a4cdfb54068e231b",
-            "bytes": 442574
+            "sha256": "aa177dfc9fe1e9f19e39ffd302d7ed156e40a1d6465ea9a80095e1546fe3e8e1",
+            "bytes": 439406
           },
           {
             "path": "server.mjs",
-            "sha256": "4f77033deb571e589f45b09bc53758ad2a9fe9139248a33016f389a397a54ff0",
-            "bytes": 292011
+            "sha256": "b21901dc4e4c02acfe30266f63dcc65746f94622fbc550b2921d149bf2fa95f7",
+            "bytes": 293219
           },
           {
             "path": "phone-server.js",
-            "sha256": "230785384dfa8728ca35b0d73b8d5007aeeacef52c0332a99c5a9951452b5c41",
-            "bytes": 110058
+            "sha256": "031be23721a6c3977bef05f99244415fe9836b31fe00cf047d9da703df02c0ab",
+            "bytes": 110964
           },
           {
             "path": "icons/armor_legs.webp",
@@ -6142,9 +6142,9 @@
       "iconUrl": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/dev-catalog/artwork/agent-covers/quartermaster.png",
       "documentationUrl": "https://github.com/newfiesledneck/Marinara-Agents/blob/dev-catalog/packages/quartermaster/README.md",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/dev-catalog/artifacts/quartermaster-0.6.0.zip",
-        "sha256": "01fd51935638c7d382b39b37d830f33707e039536eefbd14b667d6e7fa4cde46",
-        "bytes": 889225
+        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/dev-catalog/artifacts/quartermaster-0.7.0.zip",
+        "sha256": "32c9d638853c010ed1179eaae25a1fa1c227c86b0a760a6e63a67443b5b41990",
+        "bytes": 888171
       }
     },
     {

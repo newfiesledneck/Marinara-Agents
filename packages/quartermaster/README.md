@@ -100,8 +100,8 @@ Generate Outfits):
 - The dock shows which outfit is worn: the one you or the Agent put on last, as long as its linked
   items are still in their slots. Otherwise, the saved outfit that matches what you're wearing.
 - Give an outfit its own portrait (uploaded or generated) and the dock shows that in place of
-  your persona's usual avatar whenever it's equipped. An opt-in setting can push this to your
-  persona's *real* Marinara avatar too — see "Before enabling..." below before turning it on.
+  your persona's usual avatar whenever it's equipped. For Marinara to show it as the chat's
+  avatar too, see "Outfit pictures as your avatar" below.
 - **Hide** an outfit from its ⋯ menu to keep it from the agent (see Hidden Items below).
 
 ## The Card Wardrobe
@@ -343,28 +343,36 @@ other tracker sections — click it to expand three independently-collapsible su
 
 Hidden items and outfits are marked Hidden here too.
 
-## Before enabling "replace persona's real avatar on equip"
+## Outfit pictures as your avatar
 
-Two things worth knowing: every change adds a permanent entry to the persona's version history
-(no way to turn that off), and other screens showing that avatar (chat header, persona picker) can
-take a moment to visually catch up — a Marinara caching quirk outside Quartermaster's control. The
-dock's own portrait display always updates instantly either way; this setting only affects the
-persona's *real* avatar elsewhere in Marinara.
+Quartermaster no longer changes your persona's avatar. Marinara does it through the card's
+Wardrobe: an outfit or Form whose picture has **Avatar while worn** ticked becomes the chat's
+avatar while the chat wears it.
 
-It works only when the chat's player is a persona. In a chat where you play a character card, the
-setting can't be turned on and the character's avatar is never changed.
+1. On the outfit's ⋯ menu, choose **Export for Card…**, keep **Avatar while worn** ticked under
+   its portrait, and save the file.
+2. In the card editor, open the Wardrobe, choose Import and pick **Append**.
+3. Back in the dock, **Link to Card** on the outfit, then **Equip** it. The chat wears the card
+   item, and Marinara shows its picture.
 
-A persona has one real avatar across all its chats. When you turn replacement off,
-Quartermaster removes that chat's copies. If another chat's outfit is still on the
-persona, its picture stays in place. Turning replacement off there restores the original.
+### Updating from 0.6.0 or earlier
 
-If another edit reaches the sheet before your settings save, reload Marinara and try
-again. The portrait stays in place. If Marinara couldn’t save the persona, check its
-picture and retry the switch after you reload.
+Up to 0.6.0, the setting "Replace persona's real avatar on equip" could put an outfit's portrait on
+your persona itself. Quartermaster puts back the avatar the persona had before, and deletes its
+copies of the portrait, in two places:
 
-If the sheet rejects an outfit after the avatar changes, check the persona in the
-original chat. If you switched chats and left the tab, the warning waits for the
-browser to display it before the countdown begins.
+- When Marinara starts, any persona still showing one of those copies gets its own avatar back,
+  whichever chat made the copy.
+- When you open the dock in a chat that used the setting, that chat's remaining copies are deleted.
+  Copies saved before 0.3.5 are only known to their chat, so this is also when a persona gets its
+  avatar back from one of those.
+
+If you changed the avatar yourself since, yours stays and only the copy is deleted. If the persona
+was deleted, only the copy goes. A copy that any persona still shows is never deleted. A copy from
+before 0.3.5 that another persona shows stays until you open the dock while playing that persona.
+
+If something stops the cleanup (Marinara couldn't save the persona, say), it's tried again the
+next time Marinara starts or the dock opens.
 
 ## Planned
 
@@ -407,6 +415,15 @@ and every bundled icon, and writes `artifacts/quartermaster-<version>.zip` — r
 overwrite an already-released version's artifact file if you forget to bump `VERSION` first.
 
 ## Changelog
+
+### 0.7.0
+- The setting "Replace persona's real avatar on equip" is removed, with its warnings. Use the card
+  Wardrobe's **Avatar while worn** instead; see "Outfit pictures as your avatar" above.
+- When Marinara starts, and when you open the dock in a chat that used the setting, Quartermaster
+  puts back your persona's own avatar and deletes its copy of the portrait. An avatar you changed
+  yourself since stays, and a copy any persona still shows is never deleted. A failed step is tried
+  again at the next start or the next time the dock opens.
+- Old sheets and export files still load. Their avatar setting is ignored.
 
 ### 0.6.0
 - The dock shows the Wardrobe of the card you play: its Forms on top, its outfits with
