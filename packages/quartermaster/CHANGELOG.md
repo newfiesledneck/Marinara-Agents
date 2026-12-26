@@ -1,5 +1,18 @@
 # Quartermaster changelog
 
+## 0.5.0 — 2026-12-26
+
+- Outfits take a set of slots, their footprint. Edit an outfit to tick them, or let the model
+  suggest them from its description. Outfits from before keep the slots of their items.
+- Equipping an outfit moves other items in its slots to the bag and leaves the rest on.
+- Take Off on the worn outfit removes its items. Unequip other items takes off everything else.
+- While an outfit you put on is worn, its slots refuse other items until you take it off.
+- Extract Items turns an outfit's description into items to review before they're added.
+  Edit Items links, unlinks or adds an outfit's items.
+- The Agent is told the worn outfit's slots and can take it off.
+- The narrator hears about the worn outfit once.
+- Build Wardrobe's outfits get their slots.
+
 ## 0.4.0 — 2026-12-23
 
 - The Agent has a new default prompt. Each change it reports quotes the latest message, and a

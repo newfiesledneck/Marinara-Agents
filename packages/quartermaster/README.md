@@ -64,10 +64,41 @@ rings, a coat over a suit jacket.
 **Saved outfits** snapshot your current equip state under a name, and can carry their own
 description text too (the whole-look description — this feeds both outfit-portrait generation and
 Build Wardrobe):
-- Equip/Unequip, edit, or **resnapshot** it (update it to whatever's currently equipped) any time.
-- The dock shows which outfit (if any) is currently active — and it *stays* marked as equipped
-  even if you add something extra on top (a pickup, an accessory). Only swapping out one of the
-  outfit's own pieces actually unequips it.
+- Equip, take off, edit, or **resnapshot** it (update it to whatever's currently equipped) any time.
+- Each outfit takes a set of slots, its **footprint**. Some of those slots hold the outfit's
+  **linked items**; the rest just belong to the outfit (plate armour that covers your head with no
+  helmet item, or a dress that covers your legs as well as your torso). An outfit saved before
+  footprints existed takes the slots of its linked items.
+- **Equipping** an outfit puts its linked items in their slots and moves anything else in its
+  footprint to the Bag. Items in other slots stay on: a tank top under plate armour stays on when the
+  armour goes on, and when it comes off.
+- **Take Off** (on the worn outfit's card, and in the Tracker Panel) moves its linked items to the
+  Bag and leaves everything else on. **Unequip All** takes off everything. While an outfit is worn,
+  **Unequip other items** under Unequip All takes off everything that isn't part of it.
+- While an outfit you or the Agent put on is worn, its footprint slots are its own. Equipping
+  another item into one tells you to take the outfit off first, and an empty footprint slot shows
+  the outfit's name, greyed out. Taking one of its linked items off by hand means the outfit is no
+  longer worn. An outfit that only matches what you're wearing (from before 0.5.0) doesn't lock
+  its slots until you equip it again.
+- Turning Underwear, Armor or Weapons slots on while an outfit is worn puts on its pieces for those
+  slots, and turning them off takes those pieces off; the outfit stays worn either way.
+- **Edit** an outfit to set its footprint: tick the slots it takes and press Save slots. A slot with
+  a linked item shows the item; unticking it unlinks that item (the window says so before you save),
+  and the item stays in your inventory. On the worn outfit, an item in a slot you tick goes to the
+  Bag. **Suggest from description** (also **Suggest Slots** in the
+  ⋯ menu) asks the model to read the outfit's description and ticks the slots it describes, each
+  with the words it came from. Weapon and Extra wearable slots are listed but left unticked. Pieces
+  it isn't sure about are listed under the grid. Nothing is saved until you press Save slots.
+- **Extract Items** (⋯ menu) reads the description the same way and proposes one item per piece,
+  for you to rename, describe, move to another slot, remove, or swap for an item you already have.
+  Two items for one slot are marked until you fix them. Nothing is created until you press Save; then
+  the items are created and linked, and the footprint gains their slots. A dress fills one slot and
+  keeps its second slot in the footprint.
+- **Edit Items** (⋯ menu) opens the same window for any outfit: link or unlink items, change their
+  slots, or add new ones. Removing an item from the outfit keeps its slot in the footprint. Items
+  you add to the worn outfit go on straight away.
+- The dock shows which outfit is worn: the one you or the Agent put on last, as long as its linked
+  items are still in their slots. Otherwise, the saved outfit that matches what you're wearing.
 - Give an outfit its own portrait (uploaded or generated) and the dock shows that in place of
   your persona's usual avatar whenever it's equipped. An opt-in setting can push this to your
   persona's *real* Marinara avatar too — see "Before enabling..." below before turning it on.
@@ -184,6 +215,9 @@ words aren't in the message is left out. It targets specific changes each turn r
 the whole inventory, so an item it doesn't mention is never at risk of being dropped, no matter how
 large your inventory gets.
 
+The Agent is told which slots the worn outfit takes. An item it puts in one of them goes to the Bag
+instead, so the outfit stays on, and it can take the whole outfit off when the story says so.
+
 - **Build Wardrobe**: describe a style in plain language and get back a proposed set of new items
   and outfits to review before anything's added — it'll reuse wearable items you already have
   instead of always inventing new ones, and can give one with no slot a slot. Outfit pieces it
@@ -220,7 +254,8 @@ equipped items to anything that reads the persona's appearance, like Illustrator
 feeds in Settings → Appearance:
 - **Off**, **Outfit Name**, **Outfit Description**, or **Outfit Name + Description** — for the
   saved outfit you're wearing. With no matching outfit (or a hidden one, or one without that text),
-  it uses the matching equipped-item option instead.
+  it uses the matching equipped-item option instead. Items you wear that aren't part of the outfit
+  follow as "Also wearing …".
 - **Equipped Item Names**, **Equipped Item Descriptions**, or **Equipped Item Names +
   Descriptions** — every item you're wearing, outermost layers first. An item with no description
   uses its name.
@@ -229,6 +264,10 @@ Names and descriptions are written as "Red baseball hat, A weathered red basebal
 sneakers, A pair of sporty black sneakers." Outfit portrait prompts use the same choice. Leave the
 macro out, and it does nothing — no forced changes to your persona.
 
+The narrator also gets a short inventory note each turn. Its "Equipped" line lists the items that
+aren't part of the worn outfit. The outfit itself is described there only when the macro isn't in
+your persona's Appearance, so the narrator reads about it once.
+
 ## Tracker Panel
 
 The chevron above the Engine's native Tracker Panel opens the Dock.
@@ -236,7 +275,7 @@ The chevron above the Engine's native Tracker Panel opens the Dock.
 The Tracker Panel itself also always shows its own "Quartermaster" section alongside the Engine's
 other tracker sections — click it to expand three independently-collapsible sub-sections:
 - **Equipped** — with a one-click unequip per item.
-- **Outfits** — with equip/unequip buttons.
+- **Outfits** — with Equip and Take Off buttons.
 - **Inventory** — everything not currently equipped, grouped by where it's kept (Bag first, then
   each named stash as its own labeled group), so you're never seeing an item listed twice.
 
@@ -306,6 +345,40 @@ and every bundled icon, and writes `artifacts/quartermaster-<version>.zip` — r
 overwrite an already-released version's artifact file if you forget to bump `VERSION` first.
 
 ## Changelog
+
+### 0.5.0
+- Outfits have a footprint: every slot they take while worn. Some slots hold the outfit's linked
+  items, the rest just belong to it (plate armour that covers your head with no helmet). Set it by
+  ticking slots in Edit Outfit, or press Suggest from description (also Suggest Slots in the ⋯
+  menu) to have the model read the description and tick what it describes, each slot with the words
+  it came from. Weapon and Extra wearable slots come back unticked. Nothing saves until you press
+  Save slots. An outfit from before 0.5.0 takes the slots of its linked items, so nothing changes
+  until you edit it.
+- Equipping an outfit puts its items on and moves other items in its footprint to the Bag. Items in
+  other slots stay on. Before, everything else came off.
+- The worn outfit's card and the Tracker Panel have Take Off, which moves its items to the Bag and
+  leaves the rest on. Before, that button took off everything. Unequip other items, under Unequip
+  All while an outfit is worn, takes off everything that isn't part of it.
+- While an outfit is worn, equipping another item into one of its slots is refused with a message
+  saying to take the outfit off first, and its empty slots show the outfit's name. This applies to
+  outfits put on from 0.5.0; one that only matches what you wear doesn't lock its slots. Accepting
+  a held change or a Revert that would put an item in one of those slots puts it in the Bag. A
+  Revert that puts an outfit's piece back makes that outfit worn again.
+- The outfit you or the Agent put on last is the one shown as worn, as long as its items are still
+  in their slots. Before, the dock guessed from what was equipped.
+- Extract Items (⋯ menu) reads an outfit's description and proposes its items to rename, move,
+  remove or swap for one you have, before anything is created. Edit Items opens the same window for
+  any outfit.
+- The Agent is told which slots the worn outfit takes. An item it puts in one goes to the Bag,
+  unless the same turn takes off the outfit's piece there ("takes off her helm and puts on her straw
+  hat" works in either order). Its
+  default prompt has a takeOffOutfit answer for taking the outfit off; reset a customized prompt to
+  get it.
+- The appearance macro's "Also wearing" and the narrator's Equipped line list only items that aren't
+  part of the worn outfit. The narrator's note describes the outfit itself only when the macro isn't
+  in your persona's Appearance.
+- Build Wardrobe's outfits save their footprint, including the slot of a piece that clashed with
+  another.
 
 ### 0.4.0
 - The Agent has a new default prompt. Each change it reports quotes the latest message, and a

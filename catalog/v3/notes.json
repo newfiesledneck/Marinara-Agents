@@ -1380,6 +1380,12 @@
     "quartermaster": {
       "versions": [
         {
+          "version": "0.5.0",
+          "date": "2026-12-26",
+          "notes": "- Outfits take a set of slots, their footprint. Edit an outfit to tick them, or let the model\n  suggest them from its description. Outfits from before keep the slots of their items.\n- Equipping an outfit moves other items in its slots to the bag and leaves the rest on.\n- Take Off on the worn outfit removes its items. Unequip other items takes off everything else.\n- While an outfit you put on is worn, its slots refuse other items until you take it off.\n- Extract Items turns an outfit's description into items to review before they're added.\n  Edit Items links, unlinks or adds an outfit's items.\n- The Agent is told the worn outfit's slots and can take it off.\n- The narrator hears about the worn outfit once.\n- Build Wardrobe's outfits get their slots.",
+          "highlight": true
+        },
+        {
           "version": "0.4.0",
           "date": "2026-12-23",
           "notes": "- The Agent has a new default prompt. Each change it reports quotes the latest message, and a\n  change whose words aren't there is left out. Reset a customized prompt to get it.\n- The Agent sees the items in each outfit, so putting them on equips the outfit.\n- The Agent remembers the slot of an item it puts on, and is told which slots you turned off.\n- Slot names like \"Clothing Torso\" or \"shoes\" reach the right slot. A word that could mean\n  several, like \"torso\", leaves the item in the bag.\n- When the Agent leaves out where an item is, a worn item stays on.\n- Recent Item Updates shows the quote behind each change, and its Unsure notes.\n- The dock shows the latest changes when it opens, and quantities show in full.\n- Build Wardrobe has an Outfits box (1 to start, up to 10) and makes that many, each with its\n  own items. Pieces it couldn't place are listed under Skipped. A ring whose Extra wearable\n  slot is taken moves to the next free one. It can give an item with no slot one.",
@@ -1492,12 +1498,6 @@
           "date": "2026-10-28",
           "notes": "- Attempted fix for item images going missing. An uploaded or generated image now stays with its\n  item, even after a rename. Images uploaded before this update are kept on rename too.\n- A dropped connection no longer hides item images until you reload.\n- Item editor: a line under the name shows which image file the item uses. Unlink sends this\n  chat's item back to matching by name without deleting the file.\n- Bag cards have an [i] on the image with the same details. Deleting an image file moved to the\n  × in the item editor, which says the file is shared by every chat and offers Unlink instead.\n- A new image never replaces another item's file: it's saved as \"apple (1).png\" and so on.\n- Item names with characters like \"/\" upload correctly.",
           "highlight": true
-        },
-        {
-          "version": "0.1.31",
-          "date": "2026-10-25",
-          "notes": "- No changes you'll notice: a code comment was corrected.",
-          "highlight": false
         }
       ]
     },
