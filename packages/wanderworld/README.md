@@ -46,7 +46,7 @@ there, so a phone and a computer stay in step. Each browser writes only the worl
 made on one never drops out of another's list. If one world is played in two browsers at the same moment,
 the browser that saved it first keeps it and the other one loads that save, so don't do that.
 
-## What it does now (0.14.1)
+## What it does now (0.15.0)
 
 ### The world
 
@@ -720,7 +720,9 @@ every setting that changes what the AI costs.
   in round its target), and lands in the look of its kind of damage: flame and smoke for fire, ice shards
   and frost for cold, jagged arcs for lightning, rings and dust for thunder, and so on for all thirteen
   kinds, with a mark left on the ground and a flash of light. A spell is drawn as big as it is: a Fireball fills its 6
-  metres, a cone or a line runs to its end, and a Fire Bolt is a small hit. Higher levels and higher slots are brighter,
+  metres, a cone or a line runs to its end, and a Fire Bolt is a small hit. Over an area it is one shape in its kind's look: a
+  ball of fire that breaks up into smoke and leaves a scorch, a burst of frost, branching lightning, a ring of pressed air, a
+  column of light, or one sheet swept out from the hands for a cone. Higher levels and higher slots are brighter,
   thicker and longer, and a critical hit or a killing blow is a little larger. Mending rises in green motes; a spell that
   holds, slows or frightens stays on its target while it lasts, and one with a single target that
   misses or is saved against fizzles. A swing leaves an arc by the weapon's kind, a hit a flash and sparks, chips or a puff by what was
@@ -782,7 +784,7 @@ your fists. A creature's HP, AC, attack and damage are in `src/pack.js` (`foes`)
 every roll, and no AI call is made in a real-time fight unless **The AI writes fight talk** is on.
 
 - **Spells** come from the 5e SRD and from you. **Inventory → Sheet** lists the
-  SRD's spells, cantrips to ninth level (100 in `src/srd.js`), and each
+  SRD's spells, cantrips to ninth level (103 in `src/srd.js`), and each
   one added becomes a line of your sheet whose description is its rule: "Cantrip. 1d10 fire damage.
   Range 24." or "Level 1. 2 mana. 3d6 fire damage. Dexterity save for half. Range 5." You can
   rewrite it, and write your own the same way. A cantrip costs no mana; a spell costs its level in
@@ -792,9 +794,60 @@ every roll, and no AI call is made in a real-time fight unless **The AI writes f
 - **Casting outside a fight** (**Settings → Inventory → Combat → Cast outside fights**, on at first). Choose a
   spell, then a spot, or someone or something (tapped twice, or **Cast**), or "On me". It costs what it always does: mana, or spell slots with
   **Spells use slots** on. With fights on Real time or
-  Turn-based, attack spells strike the creature ahead and can start a fight, and a person only if you selected them; otherwise they harm and anger no one. Outside a fight a minute's spell
-  lasts 5 minutes of play, ten minutes' lasts 20, an hour's lasts an hour, and longer ones last until you sleep; by
-  turns a minute is 10 rounds. What's running shows at the top left with its time, and can be ended there.
+  Turn-based, spells for one target strike the creature ahead and can start a fight, and a person only if you selected them; otherwise they harm and anger no one. Outside a fight a minute's spell
+  lasts 5 minutes of play, ten minutes' lasts 20, an hour's lasts an hour, and longer ones last until you sleep. In a
+  fight, and while a spell has someone in it to harm, a minute is 10 rounds of six seconds. What's running shows at the top left with its time, and can be ended there.
+- **Placing spells.** A spell with an area is drawn on the ground at its true size before it's cast, with a ring round
+  everyone it would catch. Tap where it goes, or which way for a cone or a line, then tap there again or press Cast; with
+  a mouse one click casts. A wall takes two points, where it starts and where it ends, at least 1.5 metres apart, and Ring makes some of them round.
+  Meteor Swarm takes four places, one after another. Fire Storm's ten cubes lie in one row or two, from the first point toward
+  the second. These spells reach as far as the SRD says, up to 60 metres, and the camera moves back while you place one wider
+  than the view.
+  It turns red when it's too far off or something is in the way, and Cancel or Esc stops. By turns it takes the action.
+  In a spell you write yourself, Area 6 (cone) is a cone 6 metres long, (cube) a side, (line) a length, and a plain Area 6 a
+  radius.
+- **Spells that stay.** Walls, webs, vines, clouds, Moonbeam, Spirit Guardians and the rest stay for as long as the spell
+  lasts, drawn at every Effects setting. Each does what the SRD says to whoever walks into it or is in it as a turn starts
+  or ends. That happens once a turn for each spell: where two of the same spell overlap, only the stronger acts. Outside
+  turn-based fights a turn is six seconds. Forbiddance, Guardian of Faith, Spirit Guardians and Prismatic Wall spare
+  whoever cast them and their side. All the others catch you and your companions as well.
+  They slow, hide or block the way as the SRD has it. You can see through a wall of
+  fire, ice, wind or blades. Thick clouds, thorns, a prismatic wall and a wall of fire stop aim into and through them,
+  except at arm's reach. A Wall of Ice stops walkers, arrows and spells in both directions, although you see through it. Each 3 metres of it has AC 12 and 30 HP,
+  fire does it double damage, and creatures that find no way round attack it, as you can. A broken part leaves a gap, with
+  cold air that hurts whoever comes through. Creatures walk round one that would hurt them when the way round is
+  at most 14 metres longer, unless whoever they are after stands in it; mindless ones walk through. With a longer way they come through it, and with
+  no way at all, a river at both ends say, they wait outside. Companions walk out of
+  one that would hurt them and wait outside it. The line at the top left ends a spell, moves Moonbeam and Flaming
+  Sphere, and turns Gust of Wind. Call Lightning and Sunbeam can be aimed again while they last, from that line or with the
+  same button: by turns for an action, otherwise once every six seconds, and for no mana or slot. Anyone concentrating on a
+  spell, a companion or a creature too, can lose it when hurt. Entangle holds those it springs up under and only slows who comes later, as the SRD has it. A place keeps up to
+  eight spells; one more ends the oldest. With fights off they harm no one.
+- **What some of them also do.** Fire sets a web alight: it hurts whoever is in it and is gone in a round. A strong wind
+  blows Stinking Cloud away, and Gust of Wind slows only those who walk against it. A Wind Wall turns arrows and
+  bolts aside, but not a giant's rock, and small flying creatures can't pass it. Sleet Storm and Earthquake can break the
+  concentration of anyone in them. From its fifth round a Storm of Vengeance is slow going, hides everyone in it and
+  stops bows. A Prismatic Wall has seven layers, each with its own damage or effect, and can blind whoever comes within 6 metres. Cold
+  damage of 25 or more ends its red layer, a strong wind the orange one, and force damage of 60 or more the yellow one.
+- **Getting free.** An action breaks you out of a web, vines or tentacles, on an Athletics check against the spell's DC
+  (tentacles allow Acrobatics too). Press Break free; outside turn-based fights you can try every six seconds. Hold
+  Person, Slow, blindness and similar spells allow a saving throw at the end of each turn. Hideous Laughter also allows one
+  each time its target is hurt. Weird and Phantasmal Killer do their damage at each failed save, and end at one that succeeds. Fear allows one only out of its caster's sight. Companions
+  and creatures do the same.
+- **Whom a spell takes.** Sleep and Color Spray roll the hit points they take in and start with whoever has the fewest,
+  your own side included. Slow takes the six creatures nearest its middle and spares its caster's side. Thunderwave and Gust of
+  Wind push you and your companions as they push creatures, as far as there is room. Stinking Cloud takes an action from
+  whoever fails the save, but they can still walk. Being hurt wakes a sleeper and frees whoever a Hypnotic Pattern holds; a creature
+  that's charmed or calmed leaves the fight until it's struck. Knocked down in a turn-based fight, anyone stays down until
+  their own turn, and getting up takes half their movement.
+- **Long casts.** Glyph of Warding, Symbol, Forbiddance, Prayer of Healing, Regenerate and Dream take minutes or longer in
+  the SRD, so they can't be cast in a fight. Outside one you stand still for four seconds while a bar fills. Moving,
+  being hurt or a fight starting stops the cast, and it costs nothing.
+- **What's missing from these spells.** Nobody is deafened, turned to stone or sent to another plane. After three failed
+  saves in a Prismatic Wall you stay held for the rest of a minute instead. Earthquake asks for its save as each creature's own turn ends,
+  which is how the ruleset package has it. Divine Word strikes one creature and blinds it if it has 40
+  hit points or fewer: it stuns, slays and banishes nobody. Nobody can shake a sleeper awake. Prismatic Spray does fire damage to everyone in it, not a ray rolled for each. A web burns all at once rather than a piece at a time. Prismatic Wall's
+  green layer needs Passwall, which isn't in the game, so the layers from there on can't be ended.
 - **Selecting** One tap or click selects a person, a
   creature, a thing or a spot on the ground, and does nothing else; V selects the next creature or person near. A ring
   and a line at the top left show what is selected, and spells go there without being aimed; one that can't says so. Two
@@ -830,7 +883,7 @@ every roll, and no AI call is made in a real-time fight unless **The AI writes f
   held (paralyzed, restrained, incapacitated, asleep, prone), frightened, slowed, blinded or
   hindered (its attacks rolled twice, the worse counting), marked (your blows on it rolled twice,
   the better counting), charmed or calmed (it stops fighting until hurt), pushed back (Thunderwave),
-  an area that catches everything near the target (Fireball), and healing the caster for half
+  an area that catches everyone in it (Fireball), and healing the caster for half
   (Vampiric Touch). With spell slots on, the sheet and
   the spell buttons show slots where mana was.
 - **Aimed for you**: a spell or a bow with nothing in front of you turns you to the nearest enemy
@@ -851,7 +904,7 @@ every roll, and no AI call is made in a real-time fight unless **The AI writes f
 - **Dying, concentration and cover**: death saving throws at 0 HP (a setting), spells that need
   concentration and can be broken by a blow, and half cover from trees and boulders. Creatures keep
   or lose their nerve as the ruleset says, and pick whom to go for.
-- **Spells to the ninth level**: the SRD's 96, growing with your level or the slot they're cast
+- **Spells to the ninth level**: the SRD's 99, growing with your level or the slot they're cast
   from, each kind with a look of its own (cone, beam, volley, light from above, touch).
 - **A build from the SRD**: race, class, fighting style, background and skills, with what each class
   has by level (Sneak Attack, Ki, Rage, Lay on Hands, Divine Smite and more), usable in real time

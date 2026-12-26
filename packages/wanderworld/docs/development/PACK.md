@@ -280,7 +280,11 @@ The rest name recipes:
 - `damage`: a look for each of the SRD's kinds of damage (all thirteen; checked against combat.js
   `DAMAGE_TYPES`): `colour`, `gather` (at the hands while casting), `head` and `trail` (what flies),
   `burst`, `mark` (left on the ground), and optionally `fall` (light from above) and `shake`. `plain` is
-  the kind whose look a spell takes when its damage has none.
+  the kind whose look a spell takes when its damage has none. `blast` is how it looks over a whole area, as one shape
+  (`blasts.js`): `style` (`fire`, `frost`, `lightning`, `pressure`, `light`, `implode`, `splash`), `colours` (three, hot to
+  cool) and `pieces` (recipes: the few sparks or flakes thrown out of it). Without one, an area is filled with `burst`.
+- `areas`: spells seen by their own look over an area (most do no harm), by their id in the ruleset: `style` (`drift`, `weave`, `hush`, `glimmer`,
+  `slow`, `dread`, `hues`) and `colours` (three, light to dark). One that isn't here has its `kinds` look over its area.
 - `kinds`: what a spell does besides harm (held, running, slowed, hindered, marked, calmed, mending, a
   shove, the two reactions, and one that comes to nothing): `colour`, `burst`, `held` (while it lasts).
 - `blows`: a swing's arc and a hit by the weapon's kind of damage (and `unarmed`), what a hit throws off

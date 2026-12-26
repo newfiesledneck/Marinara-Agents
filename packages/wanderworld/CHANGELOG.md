@@ -1,5 +1,14 @@
 # Wanderworld release notes
 
+## 0.15.0 — 2026-12-25
+
+- New: spells you place. An area goes where you tap, a wall takes two points, a cone or line takes a direction. A marker shows what it covers; tap there again or press Cast.
+- New: spells that stay. Walls, clouds, Web, Entangle, Moonbeam and the like last as long as the spell and act on whoever is in them or passes through. Creatures and companions go round or walk out.
+- New: a held creature or player saves again each turn, or uses Break free. A spell that takes minutes to cast needs four seconds standing still, and can't be cast in a fight.
+- Each effect has its own look, sized to the spell. Fireball is one blast, Wall of Fire a sheet you can see through.
+- In turn-based fights, holds and zones count by the round. Many spells now last what the ruleset gives: Sleep and Faerie Fire a minute, not 12 seconds.
+- Saved worlds are unchanged. A spell already on a sheet keeps its old length until added again. Going back to 0.14.1 ends placed spells.
+
 ## 0.14.1 — 2026-12-25
 
 - Fixed: closing a conversation the moment it opened could stop the game. Opening another at once could bring two greetings.

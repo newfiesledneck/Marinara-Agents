@@ -7279,7 +7279,7 @@
         },
         "id": "wanderworld",
         "name": "Wanderworld",
-        "version": "0.14.1",
+        "version": "0.15.0",
         "description": "A walkable low-poly 3D world on its own Home tab: towns, farms and wild land made from a seed, lived in by your characters, who keep their own days. Walk it as your persona, talk to people with AI replies, start scenes, and illustrate the moment. Alpha. Install it, restart Marinara Engine when prompted, then open Home → Wanderworld.",
         "engine": {
           "min": "2.4.6",
@@ -7490,8 +7490,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "b51c5d57f88683d7ddbfc9d812ea2c8aa335fe1fccfbcc43639232a35c35e70a",
-            "bytes": 3944754
+            "sha256": "761fcc7a62fbbb7d63aef7e2401b91cd44948b82a0a29ac1a5114e7c79fb4acc",
+            "bytes": 4073417
           },
           {
             "path": "server.mjs",
@@ -8381,9 +8381,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/dev-catalog/artwork/agent-covers/wanderworld.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/dev-catalog/artifacts/wanderworld-0.14.1.zip",
-        "sha256": "7398a5a51362536adb6113fe07ccf9eb988ce390fba30fdfaa968675ea2d4d8c",
-        "bytes": 83385797
+        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/dev-catalog/artifacts/wanderworld-0.15.0.zip",
+        "sha256": "29786574ca0283fe62084f70d1123d1ac944e669a74d65d1d187d32359aca66d",
+        "bytes": 83514460
       },
       "documentationUrl": "https://github.com/newfiesledneck/Marinara-Agents/blob/dev-catalog/packages/wanderworld/README.md"
     },
