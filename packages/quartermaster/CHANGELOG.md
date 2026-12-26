@@ -1,5 +1,22 @@
 # Quartermaster changelog
 
+## 0.6.0 — 2026-12-26
+
+- The dock shows the card's Wardrobe: its Forms on top, its outfits with the rest. Wearing one
+  changes what the chat wears, as Chat Settings does. Quartermaster never changes the card.
+- Set a footprint or extract items on a card outfit to give it slots. Quartermaster keeps them
+  in a linked copy.
+- From Card copies a card outfit or Form into Quartermaster. Update from Card brings over later
+  card edits.
+- Export for Card saves an outfit or Form, with its portrait, for the card editor's Wardrobe
+  import. Choose Append there.
+- Build Wardrobe is now Generate Outfits, and can make a Form.
+- The Agent sees Forms and card outfits and can change them. Let the tracker change outfits
+  (Auto, On, Off) sets whether it may. Auto leaves it off where Persona Stats runs, or the
+  Character Tracker with your card in the cast.
+- The narrator hears what the card doesn't already say: a Quartermaster Form or outfit and the
+  other items.
+
 ## 0.5.0 — 2026-12-26
 
 - Outfits take a set of slots, their footprint. Edit an outfit to tick them, or let the model
