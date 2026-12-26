@@ -1,5 +1,14 @@
 # Wanderworld release notes
 
+## 0.16.0 — 2026-12-26
+
+- New: the land. Mountains, valleys, gorges, rivers with fords and bridges, and lakes, in five sizes from 320 m to 1,600 m across. New world shows a preview before you start.
+- New: towns planned to fit their ground. Streets bend, squares take many shapes, walls have gates sized to them, and no two towns share a layout.
+- New: caves, dungeons and strongholds are places you walk into and stay in. Every world has a cave. They are dark unless lit, so carry a torch or cast Light. A quest can send you to free a captive and walk them home.
+- New: Journal → Days keeps a summary of each day, week and month. It needs no AI.
+- Aimed spells and shots stop at houses, town walls and hills. Placed spells work below ground.
+- An older world is rebuilt once on the new land. Names, your home and your party stay. Felled trees, gathered spots and what was done in natural caves start again.
+
 ## 0.15.0 — 2026-12-25
 
 - New: spells you place. An area goes where you tap, a wall takes two points, a cone or line takes a direction. A marker shows what it covers; tap there again or press Cast.

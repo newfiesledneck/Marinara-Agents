@@ -70,15 +70,32 @@ Short findings from the code that shape the plan.
 
 **The land** (`src/land.js`, `src/world.js`)
 
-- Ground height is a smooth formula: a few waves for hills, a ramp up to a ridge on the mountain
-  sides, and flat pads cut for the town and each outpost. There's no noise and no stored terrain.
-- Everyone follows the ground with no idea of slope. The player, townsfolk and animals take their
-  height from the formula each frame, and collision is flat circles and boxes. A cliff drawn today
-  could be walked straight up.
-- Townsfolk and animals find their way by walking straight or hopping between waypoints. Nothing
-  routes them round a slope or a drop.
-- Water is one level for the whole world: a river ribbon and pond discs, all flat at the same
-  height. There's no sea, no lake above that level and no waterfall.
+- (Since the land work) Ground height is a stored grid with a point every 2 m (`src/terrain.js`): noise
+  shaped into hills, ranges, valleys, crags and plateaus, worn by water, with level ground for the town
+  and each place. `src/ways.js` holds the rules for walking on it.
+- The player can't climb ground steeper than 0.84 m for each metre along, and slides off anything much
+  steeper. Animals keep to the same slopes. Townsfolk and companions follow the ground's height and
+  don't ask about slope yet.
+- Roads and paths are found over the land, round what's too steep, and graded so they can be walked both
+  ways. A road comes onto a place's ground by its open front, not through its houses and fences.
+  Townsfolk and animals still walk straight or hop between waypoints.
+- Hollows: a walker slides along a face too steep to stand on, so they can come down into ground that
+  a grid of steps says nobody reaches. `hollowsOf` in `src/ways.js` follows the walker's own rule from
+  the town outward and finds what has no way back. A patch of gentle ground counts as one place, so
+  only its edges and the steep ground are gone over metre by metre. `openHollows` in `src/land.js` cuts
+  a way out of each one of 4 m² or more, then looks again only where the ground moved. A way out has to
+  work on ground 5% steeper than it is, so none depends on the exact spot. A few worlds keep a small
+  hollow: the way into those is a long scramble along a cliff that works from one spot and not the next.
+- Whoever changes the ground or a bridge after `createLand` (a settlement being laid out) calls
+  `land.groundSettled(mine)` once, after the last change and before anything is read off the land. It
+  opens any hollow that made and works out again what can be reached. `mine(x, z)` says which ground is
+  the settlement's own, which it leaves alone. Roads keep their number and their start.
+- A place with no way to it gets a path. If that fails it's moved and the land made again. If it's
+  still cut off after that and nobody asked for it (the seed added it: `spare` in the landscape), it's
+  left out. A mill whose ground didn't come out level counts as cut off.
+- Every body of water has its own level: a river that runs downhill in reaches, rapids and falls, lakes,
+  tarns and ponds in the land's hollows, and streams that run out of the lakes (`src/water.js`). There's
+  no sea.
 - Trees and rocks are dropped at random over the whole region, which is why it reads as one even
   forest. Nothing clumps. Rivers, ponds and roads are kept clear, but steep ground isn't. Small
   plants (grass, flowers, ferns) grow only round the town and at the foot of some trees; the open

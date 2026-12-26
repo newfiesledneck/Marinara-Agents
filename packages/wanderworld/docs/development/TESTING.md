@@ -64,6 +64,38 @@ Not covered:
   console, and the Engine's own `/api/scene/create` answer is fixed.
 - The Engine's admin secret, the debug setting, and any real connection or persistence limits.
 
+## The cave check
+
+```bash
+node packages/wanderworld/dev/cave-check.mjs [--port number] [--only name,name]
+```
+
+Plays what `main.js` ties together below ground on the test page, in real time, and fails where one of them doesn't
+hold: the screen stays up till a cave is ready (`arriving`), walking away while one is made (`leaving`), falls and their
+harm (`falling`), a dodge roll at a face of rock (`rolling`), blows and spells over a ledge and through rock
+(`reaching`), the same in a fight by turns (`turning`), a burst round a corner and a companion with rock in the way
+(`bursting`), a blow that knocks the player off an edge (`knocking`), a companion at an edge (`following`), the player
+seen through a creature in front of the camera (`seeing`), a captive got out each
+way, walked back and sent home (`rescuing`), the same with their captors asleep (`sleeping`), a cave lit by a torch and a
+Light spell and dark without (`lighting`), a Wall of Fire in a corridor and a Fireball by rock (`burning`), a fight by
+turns with a hold and a spell on the ground running (`holding`), a spell put down by a chest, a door and a captive
+(`placing`), the line for somebody in the dark with nothing lit (`unlit`), a day below as the summary has it (`summing`),
+"How dark it is" changed while below (`darkening`), the light at the mouth by day and night
+(`dawning`), one mouth gone into while another's cave is made (`changing`), and the picture on the loading screen and a lit
+torch in the hand (`waiting`; `--shots <folder>` keeps the pictures, of these and of others). It draws with the graphics card, and takes some
+minutes. The rules themselves are plain functions with tests of their own (`underfoot.js`).
+
+## The same in every browser
+
+```bash
+node packages/wanderworld/dev/same-caves.mjs
+```
+
+Makes 164 levels below ground here and in Chromium and compares them to the last bit, then again with every one of
+Math's own functions a last digit out. A few are pinned in `tests/wanderworld-same-caves.regression.mjs`, which also
+keeps those functions out of the files that shape a level (`src/exact.js` has ones that give the same everywhere). It
+takes about two minutes.
+
 ## The picture tour
 
 ```bash
@@ -72,14 +104,20 @@ node packages/wanderworld/dev/tour.mjs --out <folder> [--mobile] [--only name,na
 
 The tour starts the server on a free port with an empty data folder, opens the page in headless Chromium,
 makes the world `tour-seed-1` from the New world screen with fixed choices, and saves a numbered PNG for
-each name in `VIEWS` at the top of `tour.mjs`: 29 views, from the town square at noon to the inside of a
+each name in `VIEWS` at the top of `tour.mjs`: 40 views, from the town square at noon to the inside of a
 small cave, a chamber of a cave system with its branches and a cavern's hall. Four show the light and shadows:
 long shadows in a street at 07:30, the square from above at noon, a road under a full moon and the inside of a
-house in the evening. Five show the effects, staged by the tour as the game calls them: a fire bolt on its
-way, a fireball bursting, a critical sword blow on someone in the square, the player's campfire at night, and a
-dungeon by torchlight. The views below ground come last: the four inside each set the first cave's mouth to
-open on that kind, and after them come a chest at the end of a dead end, a vein being mined and the Journal's
-map of a level part explored. The test page has no inventory, so the vein's pick is swung by the tour.
+house in the evening. Five after the road show what grows (the world is made with "Woods and meadows" and
+"Meadow and heath"): a meadow with a wood's edge beyond, a grove on a rise, the river's reeds and birches,
+heath on high ground and the tufts close up. Each looks for the spot on a fixed sweep of the land that best
+shows it, so the same world always gives the same view. Five show the effects, staged by the tour as the game
+calls them: a fire bolt on its way, a fireball bursting, a critical sword blow on someone in the square, the
+player's campfire at night, and a dungeon by torchlight. The views below ground come last: the four inside each
+set the first cave's mouth to open on that kind, and after them come a chest at the end of a dead end, a vein being mined and the Journal's
+map of a level part explored, then six of what a cave is made of: a cavern's biggest hall from its way in, the
+view down from a hall's shelf, partway down a system's steepest passage, a pit's rim and its way out, the way into
+the lair, and a door to a built place (where the cave has none, the view is from where you come in). The test page
+has no inventory, so the vein's pick is swung by the tour.
 `--mobile` uses a 390 by 844 window. `--set` starts the game with settings of your own as well as the
 tour's, such as `--set sunShadows=false` to see what shadows cost. `tour.json` in the folder lists the
 views, each one's draw calls, triangles and the time it took to draw (`frameMs`, three draws averaged), and
@@ -135,3 +173,12 @@ buttons or the chat, or has a button that can't be pressed. Run it after a chang
 `node tests/wanderworld-dev-page.regression.mjs` starts the server on a free port and checks the page, the
 bundle, a kit file, an Engine endpoint, a package route and a save. It is not part of the pull request
 workflow's list of tests yet.
+
+## The land's tests
+
+`tests/wanderworld-land.regression.mjs` and `tests/wanderworld-cover.regression.mjs` go through a sample of the
+seeds they have. Set `WANDERWORLD_FULL=1` to go through them all, which takes several minutes, after a change to
+the land and before a release.
+
+`tests/wanderworld-same-land.regression.mjs` pins the worlds of a few seeds. If you meant to change the land, run
+it with `WANDERWORLD_PRINT=1` and put what it prints in `PINNED`.

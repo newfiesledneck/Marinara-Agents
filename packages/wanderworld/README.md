@@ -46,28 +46,39 @@ there, so a phone and a computer stay in step. Each browser writes only the worl
 made on one never drops out of another's list. If one world is played in two browsers at the same moment,
 the browser that saved it first keeps it and the other one loads that save, so don't do that.
 
-## What it does now (0.15.0)
+## What it does now (0.16.0)
 
 ### The world
 
 - **A settlement of its own kind:** a hamlet round a green, a village with a stall market, a town with a
-  fountain square, or a city; laid out as a grid, a crossroads, along one street or round the market, or
-  (when you choose them) as scattered houses with no streets, round a pond with the houses along the edge,
-  or in four quarters with a green between them. Ground a layout leaves open inside the settlement gets a
-  pond where there's room, a few houses off the streets, gardens, meadows and trees. The
-  market in the middle or off to one side, stone walls and gates (new cities have them), and cobbled streets
+  fountain square, or a city; laid out round its market, along the road, round a green, planned with straight
+  avenues and squares, or as farms and houses spread along lanes. It stands on the land as it lies, on level
+  ground or a hillside, by a river or over it, in one of many forms: a lane that goes no further, houses round one
+  yard, a high street with back streets, a bend with a green in its crook. Streets cross streams by fords,
+  footbridges and culverts, and climb by steps where they're steep. The
+  market in the middle or off to one side; hedges, a palisade or a stone wall round it, with towers or without, and
+  as many gates as the wall is long enough for (cities always have a stone one); and cobbled streets
   with sidewalks or dirt paths (New world, or left to the seed). In a town: a town hall, a temple, a tavern
   and shops round the square with market stalls and benches; homes, a smithy and fenced gardens along cobbled
   streets with kerbed sidewalks, flowers and clutter by the doors, ivy, wagons and meadows on empty lots.
   Shops have striped awnings and hanging signs on painted boards; iron lamp posts light the streets at night,
   windows glow, and smoke rises from chimneys.
-- **The land:** hills, mountain ranges along some edges, a winding river with plank bridges on piers, and
+- **The land:** hills, crags and mountain ranges you can walk up by their paths, a river that runs downhill
+  through a valley, a gorge or gravel bars, with falls, fords and plank bridges, lakes with streams running out
+  of them, and
   places out in the country: hamlets of a few houses round a green (town2, town3…), farms with a barn and
   fenced fields, wayside inns and cottages at the end of their own dirt roads (never in the river), landmarks
   (ruins, a watchtower, standing stones, a graveyard, a watermill on the bank, a pond to swim in), and caves
   up on the hillsides with no road to them. Roads join neighbouring hamlets, and inns stand by the road to a
   hamlet or farm. Each world chooses its own in New world, or leaves it to the seed (`src/land.js`,
   `src/caves.js`).
+- **What grows:** a map of cover made from the seed: open meadow with lone trees, groves (more often on a
+  rise), woods with clearings, heath with heather and scrub on high ground, reeds and birches along the
+  water, and fields round the settlement and its farms, with soft edges between them. New world's **How
+  wooded** (open country to deep forest) and **Open ground** (meadow, heath or both) set the mix, or leave
+  it to the seed. Trees and rocks keep off steep ground, water, roads, the streets, doorways and cave mouths
+  (`src/cover.js`, the setting pack's `cover`). Deer and stags graze the open land, wolves keep to the woods,
+  and a wood counts as forest for the monsters that live in one.
 - **Regions:** at the edge of the world, "Travel to <region>" takes you and your party into the next
   region, with its own land, settlement and people made from the world's seed. Each region keeps its own
   place names, lore, groups, homes and shops; characters who didn't come along wait at home. Each trip
@@ -201,7 +212,8 @@ the browser that saved it first keeps it and the other one loads that save, so d
   asks what New world asks about the land (hills, mountains, river, settlement, layout, walls, market,
   streets, world size, more settlements, farms, landmarks, places out in the country), each starting as
   it is, so a world can be made bigger or given more places; a map shows the result before you agree.
-  Optionally a new town layout too. Every name and link moves to the same kind of place.
+  The five sizes are Small (320 m across), Normal (640 m), Large (960 m), Huge (1,280 m) and Massive
+  (1,600 m). Optionally a new town layout too. Every name and link moves to the same kind of place.
 - **How many shops:** New world and Regenerate take an "at least" and an "at most" for each trade.
   Shops are built to reach the least; any over the most sell something else, or shut.
 
@@ -460,7 +472,8 @@ every setting that changes what the AI costs.
   door, a cave or the fountain for a card of things to do (go in, knock, toss a coin…) plus your own line
   and who comes along. With AI on, what you choose plays out as a moment, or as a full scene with "Play it
   as a scene" (**Settings → World → Places → Walk into buildings** goes into furnished rooms, which are unfinished).
-- **The Journal** (J): **Here**; **Quests**; **People** (a roster by faction, what everyone's doing right
+- **The Journal** (J): **Here**; **Quests**; **Days** (what changed each day, week and month: see Days, weeks and
+  months); **People** (a roster by faction, what everyone's doing right
   now, an overview of every relationship, and Edit people: a window per person with everything Wanderworld
   keeps about them — body, voice, temperament, home and work, their day, and relationships both ways — to
   change and Save or Cancel); **Party**; **Home**; **Places** (the setup tree); **Factions**; **Map** (the
@@ -609,7 +622,8 @@ every setting that changes what the AI costs.
 - **Settings:** the rows under **Display → Graphics** are resolution, smooth edges, draw distance (Tiny to
   Max; what costs the most is measured in [docs/PERFORMANCE.md](docs/PERFORMANCE.md)), the creature detail
   distance (past it creatures and people are drawn in a lighter distant version: Near 20 m, Normal 35 m, Far
-  60 m, or always full detail), trees and plants, rocks and boulders, shadows under people, shadows from the
+  60 m, or always full detail), trees and plants (this device's share of what the world grows), rocks and
+  boulders, grass and flowers (tufts near you), shadows under people, shadows from the
   sun and moon (the patch under people fades where these show), a frame rate limit (and
   slower drawing while a picture is painted), detail on or off for the ground, trees, furniture, buildings
   and people, and the animation. Under **Display → On screen** are text size, the clock, where you are, the
@@ -620,9 +634,11 @@ every setting that changes what the AI costs.
   Each setting has an (i) that explains it, and Regenerate this world is under **World → Places**.
 - **Quality:** the choice at the top of **Settings → Display → Graphics**. **Low**, **Medium** and **High**
   each set the rows that trade looks for speed: resolution, ground detail, draw distance, creature detail
-  distance, trees and plants, rocks and boulders, detailed trees out to, both kinds of shadow, detailed trees,
+  distance, trees and plants, rocks and boulders, grass and flowers, detailed trees out to, both kinds of
+  shadow, detailed trees,
   rocks and plants, furniture and props, buildings, and people without a 3D model. Low is 720p with near draw
-  distance, sparse trees and rocks, simple ground and people, and no shadows or detailed trees, props or buildings;
+  distance, sparse trees and rocks, simple ground and people, and no shadows, grass and flowers, or detailed
+  trees, props or buildings;
   Medium is the starting set (1080p, Medium draw distance); High is 1440p with a Far draw distance and 2×
   trees and rocks. It shows **Custom** when your settings match none of the three. Smooth edges and the
   frame rate limit are not part of it.
@@ -642,13 +658,18 @@ every setting that changes what the AI costs.
   and weather → Season** holds another one. With **Settings → Display → Graphics → Seasonal colours and
   snow** off, only winter's snowy ground shows. It is a tint in each material's shader (`seasonOn` in
   `src/world.js`), so the trees are the same trees all year. Snowy highlands are always under snow.
-  - Winter: snow on the ground, the leaves, the bushes and the tops of bark and stones, and in patches
-    on roads, paths, streets and the square. Grass, ferns, flowers, clover and mushrooms aren't drawn,
-    and drifts lie under the trees.
-  - Autumn: each broadleaf tree and bush turns yellow, orange or red, the grass is dry, and the flowers
-    and clover are gone. Pines stay green.
-  - Spring: the cherry trees are in blossom (they're green the rest of the year), and the other
-    broadleaf trees and the grass are a fresher green.
+  - Winter: snow on the ground, the evergreens, the bushes, the tops of bark and stones and the tiled roofs,
+    and in patches on roads, paths, streets, bridges and the square. Broadleaf trees stand bare but for a few leaves.
+    Grass, ferns, flowers, clover and mushrooms aren't drawn, drifts lie under the trees, and ponds and lakes
+    freeze out from their edges (the ice is only to look at: you still wade or swim there).
+  - Autumn: each broadleaf tree and bush turns yellow, orange or red, then drops its leaves on the woods'
+    floor. The grass is dry, and the flowers and clover are gone. Pines stay green.
+  - Spring: the cherry trees are in blossom (they're green the rest of the year), the other broadleaf
+    trees and the grass are a fresher green, and the rivers run brown from the thaw.
+  - The far country wears it too, and the daylight and the haze lean with it: warm and close in autumn,
+    cold in winter, clearest in summer.
+  - With **Seasons change** on, nothing turns overnight: over the last quarter of a season and the first
+    quarter of the next, the two run into each other (`yearAt` in `src/weather.js`).
   - The birches are orange in autumn, their leaves' own colour, and green otherwise.
 - A character sheet for each persona in each world (`src/sheet.js`; stage 2 of the plan): level,
   experience, HP, mana, AC, six attributes and whatever the player adds, each switchable. The ticked
@@ -696,8 +717,8 @@ every setting that changes what the AI costs.
 - The year can turn (**Settings → World → Time and weather → Seasons change**, off at first): each
   season lasts a number of the world's days that you type in (**A season lasts (days)**), then the next
   begins and the chat says so. The order is spring, summer, autumn, winter, and a world with no season
-  counts as summer. A world starts in the season its lore names. Setting the season in the Journal starts it
-  from today. **Season** set to anything but **As this world has it** holds that season whatever the world
+  counts as summer. A world starts in the season its lore names. A season set in the Journal, or there when
+  the setting is switched on, counts as half way through, so the land doesn't jump. **Season** set to anything but **As this world has it** holds that season whatever the world
   says. This is stage 1 of the plan in `docs/CONCEPT.md` ("The RPG plan").
 - `/wait 3`, `/wait morning`, `/wait until 7` or **Wait** on the hotbar lets hours go by where you are, with no danger near
   (**Settings → World → Time and weather → Waiting**). A wait on your feet of under 4 hours restores nothing; a longer one, or any
@@ -706,9 +727,11 @@ every setting that changes what the AI costs.
   day** or **Always night** (**Settings → World → Time and weather**) holds the sun still; seasons, restocks,
   regrowth and new quests then move on only as you sleep, wait or travel. **Weather** (same tab, off at first): mist, fog, rain and
   snow, the last three light, medium or heavy, and thunderstorms with lightning and thunder. **Changing**
-  turns about every 12 minutes of play, mostly clear; any other choice keeps that weather all the time. Each kind has its
+  turns about every 12 minutes of play; any other choice keeps that weather all the time. Each kind has its
   own visibility in metres, the same at every draw distance; the draw distance only cuts it shorter. With
-  changing weather some clear mornings start in mist, and a winter world gets snow for rain. The sky
+  changing weather some clear mornings start in mist, a winter world gets snow for rain, and **Weather by
+  season** (on at first) gives each season its own odds: showers and mist in spring, clear days and storms in
+  summer, rain, mist and fog in autumn, snow and clear cold spells in winter. The sky
   fades from the horizon to a deeper colour overhead; the sun rises in the east and sets in the west, the
   moon changes shape from night to night, stars come out on clear nights, and clouds drift over and
   thicken with the weather until a storm covers the sky. The light follows the sun: warm and long at dawn
@@ -837,7 +860,8 @@ every roll, and no AI call is made in a real-time fight unless **The AI writes f
 - **Whom a spell takes.** Sleep and Color Spray roll the hit points they take in and start with whoever has the fewest,
   your own side included. Slow takes the six creatures nearest its middle and spares its caster's side. Thunderwave and Gust of
   Wind push you and your companions as they push creatures, as far as there is room. Stinking Cloud takes an action from
-  whoever fails the save, but they can still walk. Being hurt wakes a sleeper and frees whoever a Hypnotic Pattern holds; a creature
+  whoever fails the save, but they can still walk. Several spells can be on a creature at once, and
+  one that ends leaves the others. Being hurt wakes a sleeper and frees whoever a Hypnotic Pattern holds; a creature
   that's charmed or calmed leaves the fight until it's struck. Knocked down in a turn-based fight, anyone stays down until
   their own turn, and getting up takes half their movement.
 - **Long casts.** Glyph of Warding, Symbol, Forbiddance, Prayer of Healing, Regenerate and Dream take minutes or longer in
@@ -862,7 +886,7 @@ every roll, and no AI call is made in a real-time fight unless **The AI writes f
   joined to the chat window, or be hidden (B). Hidden, the chat window has Jump, Sit, Run, the torch and the spell to cast under **Actions**, which folds away. It fits a phone at its first size, Small.
 - **Lights.** A torch, lantern or candle lights the way when used, and can be put out, put down and picked up, with the **Torch** button under Actions as well. Everyone
   starts with two torches. One hand holds one flame. Light, Dancing Lights, Daylight, Continual Flame and Produce Flame are lights too, and fire, lightning and glowing spells and weapons light the place while they last. A spell you concentrate on takes its glow with it when your concentration ends. **Settings
-  → World → Time and weather → How dark it is** sets nights to Very dark, Dark or Dim. **Torches and
+  → World → Time and weather → How dark it is** sets nights and caves to Very dark, Dark or Dim. **Torches and
   lanterns** there switches carried lights off, and **Settings → Display → On screen → What's running** hides the list.
 - **Resting.** Mana and HP come back slowly while you sit or lie down, and fully when you sleep.
 - **Your companions fight too.** Each has a class from the SRD (**Inventory → Sheet → Your
@@ -877,7 +901,8 @@ every roll, and no AI call is made in a real-time fight unless **The AI writes f
   running when hit. One by its den, dragons, giants and monsters fight on; undead, oozes, constructs, elementals,
   plants, the mindless and anything that can't be frightened never run. **Settings → Inventory → Combat → Creatures
   flee** can be **Never**, or **Sometimes**: any that is badly hurt, with one saving throw. By turns it stays in the order
-  and spends its turns on the Dash action until it is 24 metres from you. After a minute it has its nerve back and may
+  and spends its turns on the Dash action until it is 24 metres from you. If two
+  turns of running get it nowhere, it turns and fights. After a minute it has its nerve back and may
   come for you again. The saving throw and the condition immunities are the SRD's; the rest is Wanderworld's own.
 - **What spells leave**: a spell's rule says what it does besides damage, taken from the SRD:
   held (paralyzed, restrained, incapacitated, asleep, prone), frightened, slowed, blinded or
@@ -937,31 +962,62 @@ every roll, and no AI call is made in a real-time fight unless **The AI writes f
   `kit/creatures/rigged-<family>.pack.png`). The mimic, the shrub and the roper lie in wait as what they
   pretend to be until they move or strike. The shambling mound, the otyugh and the roper are rare. Each
   fights by its SRD stat block.
-- **Caves that go down**: "Go in" at a cave's mouth takes you and your party down into the rock, a level
-  at a time, four levels down at most. A mouth opens on one of three sizes of natural place: a small cave
-  of a few chambers with a fork or a side chamber; a cavern of great halls with rock pillars, pools,
-  fallen rocks, glowing crystals and sometimes a ruined tower, a camp or a shrine; or a cave system, a web
-  of many chambers with branches, loops, dead ends (each with a crystal grotto, a pool or a glowing heap of
-  fallen rock at its end), pool chambers, narrow squeezes, high halls, long galleries and more than one way
-  further down. Each way down glows in a colour of its own, and its prompt names where it leads ("Go down to
-  the cavern"); each leads to a place of its own. Below those lie more caves, a dungeon or a stronghold. New
-  world's **Caves** (a mix of sizes, or mostly one) and **Cave passages** (straight, winding, twisting)
-  choose what a world's mouths open on, and `ww:caves` and `ww:passages` on the world's lore entry do the
-  same. It's dark: you carry a light, and the rock between the camera and you isn't drawn. Creatures
-  that suit the place live there, picked for your level and tougher the deeper you go, more of them and
-  more kinds the bigger the place, spread through it with the strongest in its lair, the chamber furthest
-  in on foot, ringed by fallen rock, strewn with bones and lit red, and none near where you arrive.
-  Fights work as they do outside. The same cave always leads to the same places. If you close the game or load the world while below, you come back at the cave's mouth. **Settings → World → Places → Caves and dungeons** has **Caves lead
-  down** (off, and a cave's mouth shows a card for a scene), **How many caves lead down** and **Creatures in
-  caves and dungeons**. Beside a cave's mouth, **Go in** comes before any gathering prompt. A cave that doesn't lead
-  down is shallow: its mouth says "Look into the shallow cave" in place of "Go in", and shows a card for
-  a scene there. A stronghold's gate, a ruin over a dungeon and a cave a quest sends you into always lead
-  down, the first two straight into the stronghold or the dungeon.
+- **Caves**: "Go in" at a cave's mouth takes you and your party into the rock, and every mouth leads somewhere.
+  Every new world has at least one, in a hillside you can walk to, unless **Out in the country** is set to Nothing.
+  A mouth opens on one of three sizes of natural place, each one place from its mouth to its far end, with no
+  holes to another level: deeper is further in. A small cave is a handful of spaces with a hall among them; a
+  cavern is great halls joined by wide throats; a cave system is many spaces in zones, minutes to walk from the
+  mouth to its far end. Each grows from its mouth by one of the setting pack's forms (going down, climbing,
+  around one vast hall, a long rift, a maze of loops) and is dressed as one of its characters (limestone,
+  crystal, fungus, broken rock). Floors slope, step into terraces and drop; great halls open out of low
+  squeezes, with shelves raised along their walls (some you come in on, looking down into the hall), pits with
+  a scree way back out (where one has none, keep pushing at its side and you climb out), columns and buttresses, stalactites and stalagmites, boulders and hanging rock. Where a hall has the
+  room, something has been built in it and lived in since: a ruined keep, a stockade, a shrine on its steps, the head
+  of a mine; each with whoever keeps it and a chest. Bandits, goblins, kobolds, hobgoblins or orcs hold a stockade or a
+  keep. A chasm may have a bridge of planks. What you come in to differs:
+  a ledge over a hall, a scramble down, the shore of a pool, a wide overhang, a ladder down a shaft. Passages
+  pinch and swell, and some climb as stairs of flowstone. A branch goes down deep and another often climbs high,
+  now and then to where daylight comes through the roof. You can't walk up a rise too steep and you can fall
+  off an edge: a fall of 3 m or more costs 1d6 for every 3 m (**Falling hurts**). Now and then an old door or a
+  barred gate in the far part leads into a dungeon or a stronghold; its prompt says what it is. New world's
+  **Caves** (a mix of sizes, or mostly one), **Cave passages** (straight, winding, twisting), **How deep**
+  (shallow, deep, very deep) and **What caves are like** (a mix, or mostly limestone, crystal, fungus or broken
+  rock) choose what a world's mouths open on, and `ww:caves`, `ww:passages`, `ww:depth` and `ww:rock` on the
+  world's lore entry do the same. It's dark,
+  and the only light is from what gives it: a torch, lantern or candle you've lit, a light you've cast or a spell that
+  burns, fires (a camp's, the lair's, torches by
+  a door), a faint glow from crystals and glowing fungus, and daylight at the mouth and where a roof opens to the
+  sky. A great hall shows by its lights in the dark, crystals high in its roof among them, and its drips echo. The first time you stand in the dark with nothing
+  lit, a line says so ("It's dark. Light a torch."), once in each place you go into. With **Torches and lanterns** off
+  it points to the setting instead. **Settings → World → Time and weather → How
+  dark it is** sets how much can be made out past the reach of a light: **Very dark** (next to nothing), **Dark**
+  (the floor and the walls right by you, the default) or **Dim** (enough to walk and fight by). Dungeons and
+  strongholds are as dark, lit by the torches and fires in them. The light at a mouth is the sky's: bright by day,
+  low and warm at dawn and dusk, dimmer in rain, the moon's at night and none at a new moon. The
+  camera stops short of rock and walls, and rises over a rise, to keep you in sight; a creature, a giant mushroom or an
+  arch that covers you from it is drawn thin there, so you show through (Display → **See yourself through things**). The screen stays dark on the
+  way in, or says **Loading…** over a picture of the mouth, until the place is ready to be seen. What's in the air there (flames and smoke,
+  drips, mist over a pool, spores, dust in the daylight) goes by Display's **Effects**. Creatures that suit the place live there, picked for your level and tougher the further in
+  and the deeper you go, more of them and more kinds the bigger the place, with the strongest in its lair at
+  the far end, ringed by fallen rock, strewn with bones and lit red, and none near where you arrive. They come
+  for you by the ways there are, round pits and up a shelf's ramp, hold where there's none (one you've hurt follows you further, up to 22 m, till it hasn't seen you for some
+  seconds), and one that
+  shoots needs to see you: rock is in the way of arrows and spells (a spell can't be aimed through it, and a burst goes round none), and a
+  column or a boulder is cover. A blow reaches about 1.6 m up or down, or further across a steep
+  slope, with a long weapon or where one of the two stands tall; if it can't, you're told whether they're too far above
+  or below. These two rules hold for everyone, in real time and by turns, above ground too, and a dungeon's walls stop
+  arrows and spells as rock does. So does a door there till someone comes up to it and it opens; a grate that's down is
+  half cover. Otherwise fights work as they do outside. The same cave is always the same place. If you close the game or load the world
+  while below, you come back at the cave's mouth. **Settings → World → Places → Caves and dungeons** has
+  **Caves you can go into** (off, and a cave's mouth shows a card for a scene), **Creatures in caves and
+  dungeons** and **Falling hurts**. Beside a cave's mouth, **Go in** comes before any gathering prompt. A
+  stronghold's gate and a ruin over a dungeon lead straight into the stronghold or the dungeon.
 - **Things to find below ground**: chests to open, veins of ore and crystal to mine, mushrooms to gather,
   and old camps, carts and the remains of someone who came before to search. The best chests are the
-  lair's, beside its strongest, and the hidden chambers'; every dead end without a way down has something,
+  lair's, beside its strongest, and the hidden chambers'; a cave with no door at its far end keeps a hoard in
+  its lair, its best chest heaped round with coin and holding several rolls of its tier's treasure; every dead end has something,
   and one at a dead end holds a little more. A chest holds coin and things by the SRD's treasure tables for
-  its depth and the game's own goods, worth more deeper down; the best chests' top tier, with rare magic
+  how far in it is and the game's own goods, worth more further in; the best chests' top tier, with rare magic
   things, comes only to a party of level 5 or more (the creatures below suit the party, so any party can
   reach them). A chest that's been opened stays empty and is drawn darker, and so is a camp, a cart or
   remains that's been searched. Mining and gathering work as they do above ground (a pickaxe to mine, the
@@ -972,11 +1028,11 @@ every roll, and no AI call is made in a real-time fight unless **The AI writes f
   reads a note pointing at it: it's marked on the map and opens with no roll. Not noticed, it's only
   rubble, searched from close by with that check by the 5e rules; a failed search can be tried again the
   next game day (leaving the level or loading the game gives no new roll). Some remains leave a note, and a
-  few of those point at the hidden chamber, the lair or a way down. Below ground, the Journal's map is the
-  level's own, filled in as you explore: the chambers you've walked into and the passages you've walked
-  along, the way up, each way down you've seen in its colour, the lair, and what you've noticed and not yet
-  taken; a hidden chamber and its way only once they're open. Each level keeps its own map and its own
-  state, so going back up shows what you saw there. A dungeon or a stronghold has chests (its old chests
+  few of those point at the hidden chamber, the lair or a door. Below ground, the Journal's map is the
+  cave's own, filled in as you explore: the spaces you've walked into, shaded lighter the higher they are, with
+  each shelf's edge and each pit drawn, the passages you've walked along, the way out, each door you've seen,
+  the lair, and what you've noticed and not yet taken; a hidden chamber and its way only once they're open. Each cave, and each dungeon or stronghold
+  behind a door, keeps its own map and its own state, so coming back shows what you saw there. A dungeon or a stronghold has chests (its old chests
   open now) and remains; hidden chambers, veins and growth are in natural caves only. New world's **Things
   to find below** (a few, some, plenty; `ww:finds:few`, `ww:finds:some` or `ww:finds:many` on the world's
   lore entry) says how much. **Settings → World → Places → Caves and dungeons** has **Map of the level
@@ -1222,9 +1278,31 @@ no AI; the AI can write them too, one call a quest (**Settings → Quests → Th
   regions marks it with "!". A region a quest sends you to is given its purpose (a bandit stronghold,
   outposts, a ruin, a hillside of caves) when you accept, and keeps it.
 - **What a quest owns.** A hunt's creatures are put in the world at its spot and stay through the
-  monsters' respawns until it's done. A captive sits on the first level below the quest's cave (in a
-  gaol's cell when there is one, in a natural cave's lair otherwise), and that cave always leads down while the quest needs it. To rescue one,
-  walk up and free them, then tell the person who asked; the captive finds their own way home.
+  monsters' respawns until it's done. A captive is held on the first level below the quest's cave, and that cave always
+  leads down while the quest needs it.
+- **Captives** (`captives.js`). The quest says which cave, who has them and what you can do. They're held in a stockade's
+  cage, a gaol's cell, a ruined keep or a corner well in, with two or three bandits, goblins, kobolds, hobgoblins or orcs
+  right by them (your settings and level decide which). The level's map marks them once you're near. The captors talk
+  first. Go up to them or to the captive for a card with every way out, what it takes and what happens if it fails:
+  - **Fight**: all of those few, and whatever else is near enough to join in. With them down, cut the captive loose.
+  - **Persuade, lie or threaten**: a Persuasion, Deception or Intimidation check. Fail, and the price goes up; caught
+    lying, they won't deal with you that day, unless there are fewer of them; a bad threat is a fight.
+  - **Pay**: the price goes by your level and by who's held, and it's on the button. The reward covers the
+    first price asked, not a dearer one after words that failed, or at a higher level later.
+  - **Cut the ropes unseen**: Stealth against what they notice. Fail, and they attack (with fights off, the price goes up,
+    as it does for a bad threat).
+  - **Spells on the captors**: with every one of them asleep, stunned or held fast, the ropes are cut with no check. In a
+    turn-based fight that takes your action. Charmed captors don't fight until they're struck, and with all of them
+    charmed your talk checks have advantage.
+
+  The captive then comes with you as one of your party. They're no fighter: they keep back, can be hurt, and come round
+  after the fight if they fall, as a companion does. Bring them to whoever asked for the whole reward, or talk to them
+  and send them home alone for half. Parting any other way (**Send home** in your party list, or travelling on while they wait) sends them
+  home too. All of it works without AI; with AI conversations on they answer in their own words, and the model is told
+  only what they lived through: not your card, your sheet, the world's lore or your other quests. That goes for a line
+  the AI writes for them in a fight too. **Settings → Quests →
+  Freed captives come with you** off: once freed they go home by themselves, and you tell whoever asked, for the
+  whole reward.
 - **When things go wrong.** If someone a quest needs is gone from the world, a place has changed, or
   time ran out, the quest repairs itself where it can (another place of the kind), takes a turn when it
   has one (someone else saw it too, their kin hears the news, you make it right with the one you wrongly
@@ -1239,6 +1317,64 @@ The game sets the rewards, not the AI: coins by the quest's length and your leve
 when Quartermaster keeps it. Whoever gave you the work thinks better of you for it, and work for one of
 a faction's people raises your standing with that faction.
 
+### Days, weeks and months
+
+**Journal → Days** keeps a summary of each day: how things stood in the morning and how they stood when the day
+ended. What went up and came back down in between isn't listed. The game works it out by its own rules, and
+none of it is sent to the AI or kept as anyone's memory.
+
+- **Today** shows the day so far. **Days**, **Weeks** and **Months** list what's over, newest first. A row is
+  one line until you tap it, and quiet days in a row share a line ("Days 4 to 6: quiet.").
+  Spells cast don't make a day, a week or a month eventful: with nothing else in it, it is quiet, and its line
+  ends with the spells ("Day 4: quiet. Cast: Light").
+- **What it follows:** your level, quests, the people you've met and how they see you, your party, your home,
+  faction standing, regions reached and the first time down a cave, fights, close calls, finds (chests, remains,
+  hidden ways, what you gathered and made), spells learned and prepared, the spells you cast and how many times,
+  scenes played, the season and storms, captives you freed, townsfolk who fell out or grew closer, and money.
+  Money needs Quartermaster.
+- **Fights** tell how it went for each creature: beaten, charmed or calmed, put to sleep, or run from you, whether
+  it lost its nerve, chose to go, or was driven off by Fear or Turn Undead. A creature is in one of those only,
+  the last that happened to it that day. Creatures held, people you knocked out and times you were beaten are
+  told too. What your companions do counts with yours, except for the spells cast, which are yours alone.
+- **Close calls:** you went down and pulled through, you were held and broke free (once a fight, however many
+  tries it took), or a companion went down.
+- **When a day ends:** at 4 in the morning, or when you go to sleep for the night. That is a sleep of 4 hours
+  or more that begins after 20:00, or any sleep that runs past 4:00. The day ends as you lie down, so what
+  the sleep restores belongs to the new day. A nap ends nothing, and neither does a second sleep the same
+  night. Hours waited or travelled across 4:00 end the day too. What a journey brings, such as a new region,
+  counts for the day you set out. With **Settings → World → Time and weather** set to always day or always
+  night there is no 4:00, so a day ends when the hours you sleep, wait and travel add up to 24. A day that is
+  open when you make that change stays open until then. Nothing passes while the game is closed.
+- **Weeks and months:** seven days make a week and four weeks a month, whatever a season's length is set to.
+  A week or a month keeps what changed across it and the events that last that long: a chest opened is told
+  for its day, being beaten and close calls for their week, creatures beaten or calmed and spells cast for the
+  month. The last 28 days, 26 weeks and 60
+  months are kept.
+- **The card on waking:** after a sleep, a wait or a journey that ended a day, a card at the top of the screen
+  shows up to four lines of the day and a button to the Journal. These come first, in this order:
+  1. You were beaten, or went down and pulled through.
+  2. Someone was lost or freed: a companion fell or left, a tie ended, someone moved out, a captive was freed.
+  3. A new region.
+  4. A quest done or failed.
+  5. A new level.
+
+  Room left over goes to the first other line of each kind of thing, in the Journal's order. A row in the Journal
+  that is shut shows its first two lines by the same rule.
+
+- **Closing the card:** it closes by itself, or by a tap anywhere on it, **Close** or Esc. It doesn't show during a
+  fight. While you aim or place a spell, hold a long cast, are held, talk, or have a window or a choice open, it
+  waits until you're free. On a phone it takes no control's place: the chat window moves down for as long as the
+  card is up, or the card stands beside it on a phone held sideways. A quiet day has no card,
+  and spells cast alone leave it quiet.
+- **Copy as text** under a day, a week or a month copies it as plain text, and **Copy everything as text**
+  copies all that's kept, oldest first. That is the way to put it in a lorebook for now.
+- **Settings → World → Days** switches the summary off, switches the card off, and has a switch for each kind
+  of thing. Switching the summary off drops today so far and keeps the days before; switched on again, today
+  starts from that moment. A kind switched off is still kept, so it's back when you switch it on. **Delete the history**, at
+  the foot of the tab, asks once more first.
+
+A world made before the summary existed starts its history on the day you next open it.
+
 ### Regions and travel
 
 Every region beyond home is made the first time you go there, from the world's seed and where it lies
@@ -1252,7 +1388,10 @@ own rules. The AI is only called to describe a region when you arrive, and only 
     cottages in the forest, ponds in a marsh, a lake about 50 m across at a lakeside, caves in the hills
     and badlands);
   - trees, rocks and ground (pines under snow in the highlands, dead trees and mud in a marsh, bare
-    dirt and boulders in the badlands);
+    dirt and boulders in the badlands), and how wooded it is from the world's own How wooded (a forest is
+    deeper wood, farmland and hills more open, hills and badlands heath), easing back to the world's own
+    near its edges so no line shows in the trees where two regions meet; a region with no land of its own
+    leans its own seed's way;
   - weather: a marsh is often misty, the badlands seldom see rain, and the highlands are always in
     winter;
   - monsters, with **Settings → Creatures → How many → Only where they'd be found** on: forest, marsh, snow and
@@ -1360,6 +1499,10 @@ lists any it didn't understand, and why.
 | `ww:settlement:city (hamlet, village, town, city)`                                                    | the entry keyed ww:world | The main settlement's size, where New world left it on Surprise me. (ww:town3 adds two hamlets.)             |
 | `ww:walls, ww:size:large, ww:season:winter`                                                           | the entry keyed ww:world | Walls, the world's size (small, normal, large, huge, massive), and the season (winter lies under snow).      |
 | `ww:caves:systems (mix, small, caverns, systems), ww:passages:twisting (straight, winding, twisting)` | the entry keyed ww:world | Which caves lie below the mouths and how much their passages bend, where New world left them on Surprise me. |
+| `ww:wooded:deep (open, light, mixed, heavy, deep), ww:ground:heath (mixed, meadow, heath)`             | the entry keyed ww:world | How wooded the land is and what its open ground is, where New world left them on Surprise me.                |
+| `ww:hills:rugged (flat, gentle, rolling, rugged), ww:peaks:towering (low, high, towering)`            | the entry keyed ww:world | How hilly the land is and how high its mountains stand, where New world left them on Surprise me.            |
+| `ww:river:gorge (yes, valley, gorge, braided, no), ww:lakes:many (none, few, many)`                   | the entry keyed ww:world | What river the land has and how many lakes, where New world left them on Surprise me.                        |
+| `ww:depth:deeper (shallow, deep, deeper), ww:rock:crystal (mix, limestone, crystal, fungal, broken)` | the entry keyed ww:world | How deep the world's caves go, and what most of them are like, where New world left it on Surprise me. |
 
 **Factions and regions**
 
@@ -1463,7 +1606,7 @@ still count, and come first.
   provider charged. Only Wanderworld's own calls are in it: the call that plans a scene is listed, but a scene's own replies
   are not, because they come from Marinara.
   Anything shaped like a key in a provider's error message is hidden before it is shown.
-- The scattered, pond and quarters layouts are only built when chosen; "Surprise me" picks from the first four.
+- On steep or wet ground a settlement may have fewer homes than its size asks for: none is built where nobody could get to it.
 - Paralyzed, stunned or asleep, you, a companion or a creature fails Strength and Dexterity saves
   without a roll, as the SRD has it. A hit on someone paralyzed or asleep (the SRD's unconscious) from
   within 1.5 m is a critical hit. Simpler than the SRD on purpose: a blow that lands always deals at
@@ -1488,6 +1631,9 @@ still count, and come first.
   boxes in a 2D grid, not a physics engine). `src/land.js` makes the land (hills, mountains, the river,
   places out in the country and their roads); `src/caves.js` carves cave mouths; `src/fixtures.js` builds
   lamp posts, the fountain, lit windows, chimney smoke and awnings.
+- A seed makes the same land in every browser. `src/exact.js` has the sines, powers and shuffles that whatever
+  shapes a world uses: `Math.sin` and its like may differ in the last digit from one browser to another, and a
+  planner turns that into another road (`tests/wanderworld-same-land.regression.mjs` keeps it so).
 - `src/buildings.js` is the parts kit (a building is a spec chosen from fixed menus) and `src/houses.js`
   assembles a building from the village kit on its 2 m grid; both versions share a footprint and door.
   `styleFor` dresses each building from where it stands (tints, ridge, windows, dormers, porch, ivy)
@@ -1577,18 +1723,19 @@ house's room is.
 - `deepPlan(seed, depth, kind)` gives a level's plan: a cave or a cavern from `src/deepcave.js`, a
   dungeon or a stronghold from `src/dungeon.js`. The seed comes from the world's seed, the cave, the
   depth and which way down was taken on each level above (`deepSeed`), so the same entrance and route
-  always lead to the same place, and two ways down to two places with creatures of their own. `leadsDown` says which of a
-  world's caves lead down at all.
-- `deepcave.js` lays out a cave (an entry chamber, one or two chambers along winding passages, a side
-  den) or a cavern (one big chamber with pillars, water, rubble, crystals and sometimes a ruined tower,
-  a camp or a shrine from the kit). Passages are never narrower than 3 m. The rock's edge is the rooms
-  and passages worn back by noise, which only ever widens them (`openAt`), and the colliders are the
-  rock beside the floor, half a metre at a time.
-- `createDeep(plan)` builds the level: for a cave or cavern, one merged mesh of floor, walls and roof
-  carved from `openAt` by marching squares (2,000 to 10,000 triangles); for a dungeon or stronghold,
-  `dungeon.js buildDungeon`. A shader change leaves out whatever is between the camera and the player,
-  and the roof just over them. The player carries a light, and only the four of a level's own lights
-  nearest the player are lit.
+  always lead to the same place. Every mouth leads into one natural place, whole (`wayDown`); only a door in it leads
+  on, to a built one.
+- `deepcave.js` grows a cave, a cavern or a cave system from its mouth by one of the pack's forms: spaces with heights,
+  floors and roofs of their own, joined by passages (`layout`), the sort of place the mouth opens on (`ARRIVALS`), and
+  what stands in them. `hollow.js` answers how high the floor and the roof are anywhere in it; `openAt` how far into
+  the open a point is. `deepbuilt.js` has what's built in the halls (the pack's `built` says which and how often),
+  each set on ground made level for it (a room's `pads`, which also cut the rock back round a door). `footing.js` is
+  what can be walked up and what's a fall, and `underfoot.js` the player's steps, rolls and falls by it.
+- `createDeep(plan)` builds the level: a natural one's rock in tiles, those near the player first, each vertex with the
+  light the level's fires throw there and how much daylight reaches it (`setSky`); a built one by `dungeon.js
+  buildDungeon`, its masonry lit by a picture of its torches' light (`lightField`). Nothing is cut away: the camera
+  keeps to where the player's in sight (`cameraSpot`). The lights nearest the player are real lamps, a few at a time,
+  and anything may add one (`addLight`).
 - Creatures down there are a herd of their own (`herd.js`, given the level as its world), from
   `creaturesFor(plan, level)`: kinds by the kind of place, no tougher than the party's level allows,
   at the plan's spawn spots. While the player is below, `main.js` keeps the world's own herd aside
@@ -1643,13 +1790,13 @@ connects them to the running game, and main.js calls it from a few places marked
   change of region and every ten seconds, repairing a stage or failing it to its branch.
 - `questEvent(quest, event)` is the only way a stage moves on. The events come from the game: a
   conversation begun (`talk`), the zone check once a second (`at`, `have`), a creature beaten (`beat`),
-  a level entered (`deep`), a captive freed (`free`), a choice in the Journal (`choose`).
+  a level entered (`deep`), a captive freed (`free`) or sent home alone (`part`), a choice in the Journal (`choose`).
 - `questFromWords` checks what the AI wrote (server.mjs `/quest-write`, one call, 700 tokens at most),
   matching each name to an id by whole words or by a place's kind. `adaptQuest` puts in the stage the
   `/quest-adapt` call wrote. Both calls show in Settings → Debug like any other.
 - What a quest puts in the world: `questSpawns` gives a hunt's creatures to `herd.js setSpawns` (as the
-  lore's are), and `spawnKeep` their ids for `respawn`'s `keep`. `captivesAt` and `captiveSpot` put a
-  captive on a cave's first level, and `needsCave` makes that cave lead down.
+  lore's are), and `spawnKeep` their ids for `respawn`'s `keep`. `captivesAt` says who is on
+  a cave's first level (`captives.js` `heldAt` where, and by whom), and `needsCave` makes that cave lead down.
 - Regions: `questplay.js questRegion` gives the region a quest targets its purpose on Accept, through
   the same rule as `factions.js purposeAhead`, and the regions it can target come from `aheadOf`. Those
   two are where richer travel between regions connects.
@@ -1657,6 +1804,38 @@ connects them to the running game, and main.js calls it from a few places marked
   for. `tests/wanderworld-quests.regression.mjs` plays every built-in kind through, fails each stage
   in turn, feeds in AI-shaped quests with names the world hasn't got, round-trips the save, and checks
   that a quest's region keeps its purpose and its creatures stay through a respawn.
+
+### Days, weeks and months
+
+`src/daybook.js` is the model, as plain data in and out. It names no feature. `src/daykinds.js` registers the
+kinds of thing the game follows today, `src/dayplay.js` runs it in the game (it is `core.days`), and
+`src/dayview.js` draws the Journal's tab, the card and the switches in Settings. main.js calls it from a few
+places marked "Days".
+
+- In the morning `look` asks every category how things stand. When the day ends it asks again, `net` keeps
+  what differs, and the same answers become the next morning, so no change falls between two days. A record
+  holds ids, names and numbers. `told` makes the words from `src/locales/en/days.json` when it's shown.
+- `save.daybook` is `{ open, days, weeks, months }`. `open` is today: its number, the world's count of days as
+  last seen with the clock running, the morning's values and the events so far. A day is `{ from, to, v, e }`: `v` the changes (`{ c, s, n, a, b }`: category, subject,
+  name, value then, value now) and `e` the events (`{ c, w, n, q, k }`: category, what, name, how many, and
+  how long it lasts: day, week or month). A quiet day is `{ from, to }`. `checkDaybook` checks the shape
+  only and knows no category.
+- `rolled` makes a week from its days and a month from its weeks: each value from where it first stood to
+  where it last did, dropped if those are the same; counts added up; events kept by how long they last.
+  `tidied` makes every span that is over, however many at once, and then drops what is past 28 days, 26
+  weeks and 60 months. A day is never dropped before its week is made.
+- **To follow something new**, call `addCategory` from the feature's own file with an id, an order, a title
+  key, `values(core, api)` and `say({ changes, events, span })`, and put its lines in the catalog. Note what
+  happens with `core.days?.note(id, { what, name, keep, count })`. A line that should lead the card is returned as
+  `[line, LEAD.…]` (`firstOf` picks the card's lines). `note` with an `id` can be taken back by a later one
+  (`instead`), or kept to once a day (`once`); `fight` keeps it to once a fight. The save's checker, the Journal and
+  Settings need no change: the switch in Settings is made from the registry. The comment on `addCategory`
+  has every field.
+- `dayplay.js` says at its top when a day ends and how each case is settled. passing.js calls it before and
+  after hours go by at once, so a sleep's day closes with the values from before the sleep.
+- Nothing of it is told in the chat, because the chat's lines are what prompts are made from.
+  `tests/wanderworld-days.regression.mjs` checks that, each category, every way a day ends, the roll-ups,
+  the limits, the save, a category added from outside, and what's drawn and copied.
 
 ### Regions beyond home and the quest hook
 

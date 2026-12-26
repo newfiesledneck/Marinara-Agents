@@ -118,7 +118,7 @@ A sketch of the saved shape (`save.quests`):
 | defeat near     | so many of a kind of creature are beaten near a place               |
 | defeat a named  | a quest-owned foe is beaten (or, by choice, spared)                 |
 | escort          | a person reaches a place alive and with the player                  |
-| rescue          | a captive is freed, then the player reports back                    |
+| rescue          | a captive is freed, then walked back to whoever asked               |
 | find            | a clue is learned from the right person, or a spot is searched      |
 | choose          | the player picks one of two or more endings, each with its own next |
 | come back later | a set time has passed (optional; "come back tomorrow")              |
@@ -266,13 +266,13 @@ What there is now:
   another, a dungeon or a stronghold (the pack's `down` tables); a dungeon or a keep to a cave.
 - Natural places are one merged mesh each, carved from the plan's rooms and passages worn back by
   noise (never narrower than 3 m), with colliders from the same shape. Caverns have pillars, a pool or a
-  stream, rubble, crystals and sometimes a ruined tower, a camp or a shrine from the kit; cave systems
+  stream, rubble, crystals and sometimes a camp or a shrine from the kit; cave systems
   have pillared high halls, long galleries, pool chambers, something at the end of every dead end and
   narrow squeezes. Each level's lair is ringed by fallen rock, with bones and a light of its own. Not yet: a lost
   village's houses in a cavern, and uneven floors (the plan's `floorAt` is left unused: the floor is flat).
 - It's dark: the player's light, glowing crystals, a little daylight at the way out, and the four of a
-  level's own lights nearest the player. The rock, roof or wall between the camera and the player is
-  cut away by a shader, and so is the roof just over them.
+  level's own lights nearest the player. The camera stops short of rock and walls, or rises over them, to keep
+  the player in sight (deep.js `cameraSpot`).
 - Creatures and fights below ground: the level's creatures are a herd of their own, of the kinds that
   suit the place, picked by the party's level and depth (Settings: creatures on or off). Real-time and
   turn-based fights, companions' fighting, searching the beaten and the beaten staying away all work
@@ -454,7 +454,7 @@ main.js at places marked "Quests". `tests/wanderworld-quests.regression.mjs` pla
   `questTracked`, `questBoard` (the noticeboard's posted quest), `questOffered` and `loreQuests`.
 - Goal verbs built: talk, go, bring, gather, defeat near, deep (go down into a cave, to a depth, by any of
   its ways down), rescue
-  (free a captive), region (reach another region) and choose. Not yet: defeat a named foe, escort, find
+  (free a captive), escort (walk them back), region (reach another region) and choose. Not yet: defeat a named foe, find
   (searching a spot), come back later.
 - Section 1's checks: `checkQuest` before a quest is offered (every id is here, the settings allow each
   verb: no gather or bring without an inventory, no deep or rescue with the deep places off, no defeat
@@ -480,7 +480,7 @@ main.js at places marked "Quests". `tests/wanderworld-quests.regression.mjs` pla
   below the quest's cave, which only one way reaches (the ways down from it lead to other places, none
   holding the captive, so whichever one the player tries first, the captive is still up there), and which
   always leads down while a
-  quest needs it. "Free <name>" frees them. A captive is a person from the kit, sitting.
+  quest needs it. `captives.js` has the ways to get them out, and the `escort` goal the walk back.
 - Settings → Debug: "Finish this stage", "Fail this stage", "Show this quest's state", for the tracked one.
 - Rewards: coins by length and level (into Quartermaster's inventory when it's there), the giver thinks
   better of you (+8), and a faction member's quest raises that faction's standing by 6, counted whole.

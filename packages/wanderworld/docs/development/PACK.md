@@ -13,12 +13,13 @@ which returns a list of problems in plain sentences, or an empty list for a pack
 contract. `tests/wanderworld-setting.regression.mjs` checks that the fantasy pack passes and that
 packs broken in each way below fail with the right problem.
 
-`checkPack` takes `{ bodies }` as a second argument: the creatures the game has a body for
-(`animals.js` `ANIMALS`). With it, every creature named below ground must have a body. It's an
-argument because `setting.js` is imported by `land.js`, and importing `animals.js` from there would
-make a loop through `world.js`. The game runs `checkPack` on the built-in pack once when `deep.js` loads
-(it imports both the pack and `animals.js`, and `main.js` imports it at start-up), with the bodies, and
-reports the problems in one `console.error` line; the game goes on.
+`checkPack` takes `{ bodies, nature }` as a second argument: the creatures the game has a body for
+(`animals.js` `ANIMALS`) and the kit's nature models (`kit/generic/nature/index.json`). With them,
+every creature named below ground must have a body and every model out in the country must be the
+kit's. It's an argument because `setting.js` is imported by `land.js`, and importing `animals.js` from
+there would make a loop through `world.js`. The game runs `checkPack` on the built-in pack once when
+`deep.js` loads (it imports both the pack and `animals.js`, and `main.js` imports it at start-up),
+with the bodies, and reports the problems in one `console.error` line; the game goes on.
 
 Each section below says what it holds, its shape with a short example from the fantasy pack, who
 reads it, and whether it exists today or is planned.
@@ -72,49 +73,95 @@ reads it, and whether it exists today or is planned.
 ## Below ground
 
 - Holds: the kinds of place below ground (`deep.kinds`), the sizes of natural place and what lore calls
-  them, what a cave's mouth opens on (`deep.mouths`, else `deep.first`), what each kind's way further down
-  leads to, and how many creatures stand at each kind of spot (`deep.counts`). What there is to find there
-  (`deep.finds`) has a section of its own, below.
+  them, what a cave's mouth opens on (`deep.mouths`, else `deep.first`), how a natural place grows and what
+  it looks like (`deep.forms`, `deep.characters`), how deep a world's caves go (`deep.depths`, `deep.looks`),
+  the doors from a natural place to a built one, and how many creatures stand at each kind of spot
+  (`deep.counts`). What there is to find there (`deep.finds`) has a section of its own, below.
 - Shape:
   - `first`: a kind below ground, what a mouth opens on when the pack has no `mouths`: `first: "cave"`.
   - `mouths` (optional): `mix`, the share of each natural kind a world's mouths open on by default, and
     `mostly`, the share of the one kind a world chose in New world or by lore (the others share the rest
     as in the mix): `mouths: { mix: { cave: 0.45, cavern: 0.25, system: 0.3 }, mostly: 0.7 }`.
   - `kinds`: an object by kind id (2 to 16 lowercase letters). Each has `dwellers` (see "Who lives
-    where") and, optionally, `down`: `[kind, below]` pairs tried in order against one roll from 0 to
-    1. The shares must rise and the last must be 1, so every roll leads somewhere. Example:
-    `cave: { down: [["cavern", 0.5], ["dungeon", 0.78], ["stronghold", 0.9], ["cave", 1]], … }`.
-  - A natural kind (one carved from the rock: the small cave, the cavern, the cave system) also has a
-    `size` and `words`. `size` holds `rooms` (chambers, the way in among them; a cavern's great halls),
-    `loops` (passages that make a way round), `downs` (ways further down) and `kinds` (how many kinds of
-    common creature live there), each `[least, most]`; `deeper`, rooms more for each level below the
-    first; and `most`, the most creatures on one level. `words` are what lore calls the size
-    (`ww:caves:systems`). Example:
-    `system: { words: ["systems", "cave systems", "system"], size: { rooms: [15, 20], deeper: 2, loops: [1, 3], downs: [2, 3], kinds: [4, 6], most: 30 }, … }`.
+    where"). A built kind (a dungeon, a stronghold) has its way down chosen by `dungeon.js`.
+  - A natural kind (one carved from the rock: the small cave, the cavern, the cave system) is one place from
+    its mouth to its far end, with no way down: deeper is further in. It has a `size`, `words`, `zones` and,
+    optionally, `doors`.
+    - `size`: `spaces` (chambers and halls, the way in among them), `halls` (how many are great halls),
+      `loops` (passages that make a way round) and `kinds` (how many kinds of common creature), each
+      `[least, most]` of whole numbers; `hall` and `room` (metres across a great hall and another space),
+      `roof` (metres to a great hall's roof at its highest), `gap` (metres of passage between two spaces),
+      `rise` (metres from the lowest floor to the highest) and `reach` (metres walked from the mouth to the
+      furthest point), each `[least, most]` of metres; and `most`, the most creatures in the place.
+    - `words`: what lore calls the size (`ww:caves:systems`).
+    - `zones`: `reach` (metres walked) and `drop` (metres down) for each tier of danger further in, and
+      `most`, the highest tier (at most 4). Creatures, chests and a hidden way's check go by the tier of
+      the zone they're in.
+    - `doors`: the `share` of these places with a door to a built place in their furthest part, and `to`,
+      `[kind, below]` pairs tried in order against one roll from 0 to 1 (the shares rise, the last is 1,
+      and none names a natural kind).
+    Example:
+    `system: { words: ["systems", "cave systems", "system"], size: { spaces: [22, 32], halls: [3, 5], hall: [32, 48], room: [11, 19], roof: [15, 26], gap: [10, 26], rise: [40, 100], reach: [600, 1500], loops: [2, 4], kinds: [4, 6], most: 30 }, zones: { reach: 260, drop: 22, most: 4 }, doors: { share: 0.45, to: [["dungeon", 0.55], ["stronghold", 1]] }, … }`.
+    A built kind (one with no `size`) may have `stone`: its masonry's `wall` and `floor` colours, how much `moss` is
+    on it (0 to 1) and its `paving` (`"slabs"` or `"setts"`):
+    `dungeon: { stone: { wall: 0x6f7468, floor: 0x5b5f58, moss: 0.7, paving: "setts" }, dwellers: … }`.
+  - `forms`: how a natural place grows, one picked by its `weight` for each place: `spine` (the rise over run
+    of its way in, least and most, from -0.45 to 0.45), `deep` and `high` (the share with a branch going down
+    deep, and one climbing high), `stretch` (how long and narrow its spaces are), `bigger` (its great halls'
+    size), `shelves` (the share of its halls with a shelf along a wall), `highEntry` (of those, the share come
+    into high on the shelf), `wander` (how much its way in turns) and `loops` (ways round besides its size's).
+    `arrivals` (optional) is how likely each sort of first space is at its mouth: `chamber`, `throat`, `slot`,
+    `hollow`, and `squeeze`, `slope` and `ledge`, which open on a hall (deepcave.js `ARRIVALS`; none given, each as
+    likely): `arrivals: { slope: 3, ledge: 2, squeeze: 1 }`.
+    Example: `descent: { weight: 3, spine: [-0.34, -0.14], deep: 1, high: 0.4, shelves: 0.7, highEntry: 0.55 }`.
+  - `characters`: what a natural place looks like and what's in it, one picked by its `weight`: `wall` and
+    `floor` (dark and light colours), `fog` (the colour of the dark far off), `glow` (the colour its glowing
+    things give), and how much it has of `terraces`, `columns`, `spikes` (stalactites and stalagmites),
+    `crystals`, `fungus`, `pools`, `rubble`, `pits` and `chasms`. `gems` (optional) lists its crystals' colours,
+    one to a cluster, which its light takes too: `gems: [0x8a74ff, 0x5f96ff, 0xd070e8]`. `rock` (optional) is what
+    its walls are like, each from 0 to 1: `beds` (level layers), `cracks`, `streaks` (pale runs of lime) and `rust`:
+    `rock: { beds: 0.95, cracks: 0.2, streaks: 1, rust: 0.12 }`. `passages` (optional) lists the sorts most of its
+    passages are, from `setting.js` `PASSAGE_SORTS`: `passages: ["throat", "gully", "low"]`.
+  - `depths` (optional): how deep a world's caves go, by name (New world's How deep): `grade` and `rise`, scales
+    on how steeply they climb and fall and the rise they're made for, and `chain`, spaces more or fewer on a
+    deep branch: `deeper: { grade: 1.3, rise: 1.35, chain: 1 }`.
+  - `looks` (optional): `mostly`, the share of a world's caves of the character it chose (New world's What
+    caves are like).
+  - `holders` (optional): who holds what's built in a natural cave, by what it is, creature ids each with a model
+    and a row in the ruleset: `holders: { stockade: ["bandit", "goblin"] }`. One kind is picked for each. What's built
+    with none here is lived in by whatever lives in the cave.
+  - `captors` (optional): who takes people for a quest to get back. `count` is the least and most by a captive, `kinds`
+    each creature id with the DC of the three checks that talk it round:
+    `captors: { count: [2, 3], kinds: { goblin: { persuasion: 14, deception: 11, intimidation: 11 } } }`. A kind needs its
+    name in the plural in `locales/en/quests.json` (`quests.captors.<id>`).
   - `counts`: least and most by spot tag: `counts: { den: [2, 4], guard: [1, 2], … }`.
 - Read by: `land.js` (`DEEP_KINDS` is the kinds' ids in order, `CAVE_SIZES` those with a size, which New
   world's Caves choice offers; `factions.js` and `regions.js`, for what a quest's deep place may be, use
-  them through `land.js`), `keywords.js` (`words`, for
-  `ww:caves`), `deepcave.js` (`size`, and `downKind` reads the `down` table of each natural kind), and
-  `deep.js` (`mouthKind` uses `mouths` or `first`; `NATURAL` is the kinds with a size; `creaturesFor` uses
-  `dwellers`, `counts`, and a size's `kinds` and `most`).
-- Checked: `first` is a kind; every kind `down` names exists; the shares rise and end at 1; counts
-  are whole numbers with the least no more than the most, and there is a count for each spot tag the
-  generators place (`den`, `guard`, `captive`, `boss`, `wander`). The kinds `cave`, `cavern` and
-  `system` must exist and have a `down` and a `size`: `deepcave.js` and `dungeon.js` still name them in
-  code. A size's ranges are whole numbers, least no more than most, rooms from 2, ways down from 1 and
-  kinds from 1; `deeper` is a whole number from 0; `most` is from 1 to 40, no more creatures on one level
-  than a world's own herd outside by default. A sized kind has words, and no word (nor `mix`) names two
-  sizes. `mouths`, when given, opens only on sized kinds, by number shares that add up to 1, and its
-  `mostly` is a share above 0 and up to 1.
+  them through `land.js`), `keywords.js` (`words`, for `ww:caves`), `deepcave.js` (`size`, `zones`, `doors`,
+  `forms`, `characters`, `depths`, `looks`), `deep.js` (`mouthKind` uses `mouths` or `first`; `NATURAL` is the
+  kinds with a size; `creaturesFor` uses `dwellers`, `counts`, and a size's `kinds` and `most`; the rock's
+  colours and the fog come from the character).
+- Checked: `first` is a kind; counts are whole numbers with the least no more than the most, and there is a
+  count for each spot tag the generators place (`den`, `guard`, `captive`, `boss`, `wander`, and `keeper`, the stronger one at the end of a branch, chosen as a
+  boss is). The kinds
+  `cave`, `cavern` and `system` must exist and have a `size`: `deepcave.js` and `dungeon.js` still name them
+  in code. A size's counts are whole numbers, least no more than most, spaces from 3 and kinds from 1; its
+  metres are numbers, least no more than most, and none past the generator's limits (setting.js `DEEP_LIMITS`); `most`
+  is from 1 to 120 (only the creatures within the fog are moved and drawn). A sized kind has words, and no word (nor `mix`) names two sizes; it has
+  zones with a reach and a drop above 0; its doors' share is from 0 to 1, and every kind they lead to exists
+  and is built, with shares that rise and end at 1. Every form and character is an object of numbers from 0, a
+  form's spine is in range, and a character has two colours for its walls and its floor and, when given, a
+  colour for its glow and its fog. `mouths`, when given, opens only on sized kinds, by number shares that add
+  up to 1, and its `mostly` is a share above 0 and up to 1.
 - Status: exists. The kind names `cave`, `cavern` and `system` are still fixed in code, so a pack can't
-  rename or drop them. A kind's name at a way down ("Go down to the cavern") is the interface catalog's
-  `hud.prompt.downTo.<kind>`, so a new kind needs that line too. Still in code: which generator builds each
-  kind (`deep.js` `deepPlan`), the chambers' shapes and how a passage bends (`deepcave.js` `CHAMBERS`,
-  `TWISTS`), the fewest creatures' spots on a level and how far apart they stand (`FEWEST`, `NEAREST`), the
-  roof heights and
-  fog (`deep.js` `ROOF`, `FOG_RANGE`), and the way down from a dungeon or a stronghold, which
-  `dungeon.js` always makes into a cave, by its own chances.
+  rename or drop them. A door's prompt ("Go through the old door") is the interface catalog's
+  `hud.prompt.doorTo.<kind>`, else `hud.prompt.door`; a built level's way down ("Go down to the cavern") is
+  `hud.prompt.downTo.<kind>`, so a new kind needs those lines too. Still in code: which generator builds each
+  kind (`deep.js` `deepPlan`), the shapes the spaces take and how a passage bends (`deepcave.js` `shapeOf`,
+  `TWISTS`), the kit pieces a cave is dressed with (`deepcave.js` `KIT`), the fewest creatures' spots in a
+  place and how far apart they stand (`FEWEST`, `NEAREST`), the fog's reach (`deep.js` `FOG_RANGE`,
+  `FOG_OPEN`), and the way down from a dungeon or a stronghold, which `dungeon.js` always makes into a cave, by
+  its own chances.
 
 ## Things to find
 
@@ -129,7 +176,9 @@ reads it, and whether it exists today or is planned.
     `[least, most]` at a share of 1, and the sorts of `remains` it has:
     `system: { counts: { chest: [3, 5], vein: [3, 5], growth: [3, 5], remains: [2, 3], hidden: [1, 2] }, remains: ["camp", "fallen", "cart"] }`.
     Besides these, the lair (a built place's boss room) always has a chest, and so does each hidden chamber. A
-    built place has no veins, growth or hidden chambers, since its walls are kit pieces.
+    built place has no veins, growth or hidden chambers, since its walls are kit pieces. `pay` (optional) is the
+    share of its coin (`coin`) and its goods and gathered things (`goods`) a find there gives, so that a place with
+    many finds pays about as much for the time as one with few: `pay: { coin: 0.75, goods: 0.8 }`.
   - `chests`: one entry for each depth from 1, the last for any deeper: the ruleset's treasure tier for its
     coin and what comes with it (`srd.js` `SRD_LOOT`, rolled by `combat.js` `lootOf`), the tier of the best
     chests (`best`: the lair's and a hidden chamber's), and how many `goods` beside:
@@ -188,9 +237,70 @@ reads it, and whether it exists today or is planned.
 - Read by: `deep.js` `creaturesFor`.
 - Checked: each kind has a non-empty `common` list and a `boss` list, and with `bodies` given, every
   name has a body.
-- Status: below ground exists. Surface habitats are planned: they are `animals.js` `HABITATS`
-  (creature → `["water", "caves", "ruins", …]`) today, and move with the next release that reworks
-  the creatures out in the country.
+- Status: below ground exists. Out in the country, which kinds of cover the deer, stags, foxes and
+  wolves keep to is the pack's (`cover.animals`, below). The monsters' habitats are still
+  `animals.js` `HABITATS` (creature → `["water", "caves", "ruins", …]`); a cover kind's `habitat`
+  word (a wood is `"forest"`) joins the words a spot has for them.
+
+## What grows
+
+- Holds: what grows out in the country and where: the kinds of cover a land is made of, the kit models
+  of each, New world's "How wooded" and "Open ground", how a region's land leans, the tufts near the
+  camera, and which kinds of cover the country's animals keep to.
+- Shape: `cover`, with
+  - `models`: `{ trees, rocks, plants }`, each kit model name → the size it's drawn at
+    (`"pine-1": 0.9`).
+  - `gone`: by season, the starts of plant names that aren't there (`winter: ["fern", "grass", …]`). A
+    tuft sort whose name starts so is gone too.
+  - `kinds`: the kinds of cover, by id, in the order a spot's weights are kept. Each has `trees`,
+    `rocks` and `undergrowth` (how many, times the old even forest: `1` is a tree to about 110 m² at
+    Display's 2×), `sizes` (`[least, most]` for its trees), `foot` (the share of its trees with a
+    plant at their foot), `mix` and `plants` (model → weight), `tufts` (sort → how many in a 3 m
+    patch), and, when it has them, `clumps` (its trees grow in clumps), `clearings` (it opens into
+    meadow here and there) and `habitat` (a word for monsters). The fantasy pack has `meadow`,
+    `grove`, `wood`, `heath`, `wet` (reeds and birches along the water), `farm` (fields round a
+    settlement and its farms) and `fell` (bare high ground above the tree line and faces too steep to
+    root on):
+    `wood: { trees: 3.6, clearings: true, rocks: 0.8, undergrowth: 1, sizes: [0.9, 1.2], foot: 0.45,
+    mix: { "pine-1": 3, … }, plants: { "fern-1": 3, … }, tufts: { grass: 1.2 }, habitat: "forest" }`.
+  - `tufts`: each sort's `shape` (`blades`, `blooms`, `mound` or `stalks`, as `tufts.js` draws them),
+    `height` in metres, `colours`, and `wading` (how deep in water it grows, for reeds).
+  - `wooded`: New world's How wooded, least wooded first: each the share of the land that's `wood`
+    and `grove`, and how often the seed picks it (`odds`). `ground`: Open ground, each the share of
+    the open land that's heath, with its `odds`.
+  - `wet` and `farm`: how far from the water's edge the wet margin reaches, and how far out from the
+    settlement and each farm or hamlet the fields go (metres).
+  - `heights`: `treeLine` and `snowLine`, each a share of how high the world's mountains stand
+    (`terrain.js` `alpineFor`): no tree grows above the first, and snow lies above the second.
+  - `terrain`: how far the land's shape moves the cover, each from 0 to 1: woods toward hollows
+    (`woodLow`) and lower slopes (`woodSlope`) and away from the heights (`woodHigh`), heath onto high
+    ground (`heathHigh`), and the band below the tree line where fell takes over (`fellBand`).
+  - `lands`: what each of `regions.js` `LANDS` does: steps of How wooded (`wooded: 2`), its own open
+    ground, how much wider its wet margin and fields are, more or fewer `rocks` and `plants`, more
+    or less of some trees (`mix`: a model name's start → times), and how high its mountains stand
+    against a home world's (`lift`).
+  - `animals`: creature id → the kinds of cover it keeps to (`deer: ["meadow", "grove", "farm",
+    "heath"]`).
+- Read by: `cover.js` (the cover map and the choices), `world.js` (trees, rocks and undergrowth),
+  `tufts.js`, `herd.js` (where the country's animals start) and `land.js` (New world's choices).
+- Checked: the seven kinds the code gives a role are there; the tree and snow lines are shares; every model is drawn at a size, and with
+  `{ nature }` given (the kit's nature models) is one of the kit's; each kind's numbers are in range,
+  it grows only the pack's own trees and plants, and its tufts are sorts the pack has; each tuft has a
+  shape `tufts.js` draws, a height and colours; How wooded has two choices or more, each more wooded
+  than the one before, with shares that fit; Open ground's shares are from 0 to 1; each land's lean is
+  within the choices; and each animal keeps to the pack's kinds and, with `bodies`, has a body.
+- Status: exists, in `pack.js` `COVER`.
+
+## Settlements
+
+- Holds: how this setting's settlements grow, in `towns`.
+- Shape: `leanings` gives the odds for each layout (`market`, `street`, `green`): `strung`, `wind` and
+  `branch` as a least and most, `hearts`, `clumps` and `green` as a chance from 0 to 1, and `shapes`, the
+  kinds of place it favors (star, tee, twin, loop, core, bend, high). A layout needs odds for star, tee or bend,
+  the only ones small enough for a hamlet. `sizes` gives each kind of building's plot, its width and depth as a
+  least and most in meters. `streets` holds the parts street names are made from: `first` (at least 48, so no
+  name comes up twice in a city) and `last`, for a `street` and for a `lane`.
+- Read by: `town/grow.js` and `zones.js`. Checked by `checkPack`.
 
 ## Trades
 
@@ -229,8 +339,8 @@ reads it, and whether it exists today or is planned.
 ## Colours and light
 
 - Holds: the sky's palette, the light below ground and other colours that belong to the setting.
-- Status: planned. Today the sky's colours are in `world.js` and `sky.js`; the player's torch below
-  ground (`0xffb36a`), the rock and floor colours and the fog are in `deep.js`; the crystals', fires',
+- Status: planned. Today the sky's colours are in `world.js` and `sky.js`; a torch's light below
+  ground (`TORCH`), the rock and floor colours and the fog are in `deep.js`; the crystals' are each character's `gems`; fires',
   daylight's and the lair's lights and each way down's glow by where it leads (`LAIR_LIGHT`, `DOWN_GLOW`)
   are in `deepcave.js`; and the dungeon torches' light is `TORCH_LIGHT` in
   `dungeon.js`.
@@ -296,7 +406,7 @@ The rest name recipes:
   `embers` (one put out) and `campsite`; `deepFires` names the pieces below ground that burn and the
   light colours of camps with no fire piece; `roomFires` maps a room's glows (`hearth`, `forge`,
   `candle`) to fires.
-- `ambient`: `fireflies` (with their `hours`), `motes`, `drips` (and their `splash`), `mist`, `glint`
+- `ambient`: `fireflies` (with their `hours`), `motes`, `drips` (and their `splash`), `mist`, `beams`, `grit`, `ripples`, `glint`
   (every so many seconds) and `shimmer`, each a recipe and how many at most.
 - `work`: what a stroke at a vein or a tree, a chest opened, rubble cleared and a level gained throw off.
 
@@ -314,13 +424,20 @@ A later contributor can work down this list. Each item names where the fantasy t
 - The outposts and landmarks out in the country, and what the land needs for each: `land.js`
   `OUTPOST_KINDS`, `LANDMARK_KINDS`, `PLACE_KINDS`, `flatOf`, `landscapeNeeds`.
 - Names for places and people: `zones.js` `TOWN_NAMES`, `INN_NAMES`, `COTTAGE_NAMES`,
-  `CAVE_NAMES`, `FARM_NAMES`, `LANDMARK_NAMES`, and what's said of being near each (`besideWords`).
+  `CAVE_NAMES`, `FARM_NAMES`, `LANDMARK_NAMES`, `STREET_NAMES` (for the grid only), and what's said of being near each (`besideWords`).
 - Town building kinds and their models: `world.js`, `buildings.js`, `houses.js`, `fixtures.js`.
 - The generators for each kind below ground, their roofs and fog, how their chambers are shaped and
   their passages bend, and a dungeon's or stronghold's way down: `deep.js` `deepPlan`, `ROOF`,
   `FOG_RANGE`; `deepcave.js` `CHAMBERS`, `TWISTS`; `dungeon.js` (variants crypt, ruin, vault and keep).
 - Cave and dungeon pieces: `deepcave.js` `KIT`, `dungeon.js` `PROPS`.
-- Surface habitats: `animals.js` `HABITATS`.
+- The monsters' habitats out in the country: `animals.js` `HABITATS`.
+- What the land's ground looks like in each region's land (dirt, rock, sand and snow): `world.js`
+  `LAND_LOOK`; the town's garden plants, `GARDEN_PLANTS`; and how each kit tree's leaves wear the
+  seasons, told apart by their texture's name in `addNature`.
+- The roles of the seven kinds of cover (`setting.js` `NAMED_COVER`: open meadow, the woods' clearings,
+  heath on high ground, the wet margin, the fields round a settlement, fell above the tree line), and the
+  shapes of tuft
+  (`tufts.js`).
 - Colours and light: see "Colours and light".
 - The server's own words: `server.mjs` `LORE_KINDS` (its fallback list), the sentence after the list
   ("Square, fountain, taverns, shops, smithies, temples, halls and homes stand in town1"), the

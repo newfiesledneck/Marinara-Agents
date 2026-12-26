@@ -129,8 +129,8 @@ The densities were renamed in 0.5.86: 0.5× above is Normal now, 1× is 2×, 10�
 ## Baseline at 0.7.66, 2026-12-20
 
 Counts per view from the picture tour, taken before the Display quality presets and the Measure button
-were added. Defaults throughout, which is what the Medium preset sets, so the numbers are for Medium. The
-world is `tour-seed-1` (a town with a grid layout, walls, a river and two mountains), and the tour sets
+were added. The views above ground draw less since the cover map: see "Meadows and groves" below.
+Defaults throughout, which is what the Medium preset sets, so the numbers are for Medium. The world is `tour-seed-1` (a town with a grid layout, walls, a river and two mountains), and the tour sets
 every animal count to 0, so a world with animals draws somewhat more. The canvas was 1280 by 720.
 
 | View                  | Draw calls | Triangles |
@@ -183,9 +183,10 @@ ahead of where the camera looks. Its size goes with the draw distance, so it fol
 | Medium | on      | 1024 by 1024 texels | 56 m across (5.5 cm a texel) |
 | High   | on      | 2048 by 2048 texels | 80 m across (3.9 cm a texel) |
 
-Turned on by hand under Low's draw distance, it uses Medium's map. The counts below are from the picture
-tour (`tour.json`) at 1280 by 720 and at the phone size (390 by 844), Medium, shadows off
-(`--set sunShadows=false`) and on. Shadows off draws exactly what the game drew before this release in every
+Turned on by hand under Low's draw distance, it uses Medium's map. (For the same views since the cover map,
+with shadows off and on, see "Meadows and groves" below.) The counts below are from the picture tour
+(`tour.json`) at 1280 by 720 and at the phone size (390 by 844), Medium, shadows off (`--set sunShadows=false`)
+and on. Shadows off draws exactly what the game drew before this release in every
 view above ground. The draw time is how long one picture took the software renderer (SwiftShader), the mean
 of three: it only compares the two runs on this machine and says nothing of a real device.
 
@@ -244,6 +245,118 @@ work, so its draw times are high and only its calls and triangles compare.
   thirds of a second of the game's day), so shadow edges don't shimmer from frame to frame. Switching shadows
   off lets the map go.
 - Inside a house or below ground there is no sun and no shadow pass.
+
+## Meadows and groves, 2026-12-24
+
+The release after 0.11.0 lays trees, rocks and plants by a cover map (open meadow, groves, woods with clearings,
+heath, the wet margin by the water and fields round the settlement) in place of one even forest, and adds tufts of
+grass, flowers, heather and reeds near the camera (**Settings → Display → Graphics → Grass and flowers**, on in
+Medium and High, off in Low). The tour's world is `tour-seed-1` as before, now made with How wooded "Woods and
+meadows" and Open ground "Meadow and heath", the middle choices; the seed itself picks other mixes. Each cell is
+draw calls and triangles before → after, Medium, at 1280 by 720 and the phone size (390 by 844), with shadows from
+the sun and moon off and on. The five views marked new are this release's, so they have only an after.
+
+| View | 1280 × 720, shadows off | 1280 × 720, shadows on | Phone, shadows off | Phone, shadows on |
+| ---- | ----------------------- | ---------------------- | ------------------ | ----------------- |
+| Town square, noon | 294, 1.91 M → 270, 1.48 M | 436, 2.88 M → 403, 2.44 M | 247, 1.57 M → 223, 1.30 M | 389, 2.54 M → 356, 2.25 M |
+| Street, dusk | 242, 1.87 M → 224, 1.41 M | 242, 1.87 M → 224, 1.41 M | 202, 1.64 M → 188, 1.27 M | 202, 1.64 M → 188, 1.27 M |
+| Town from outside | 350, 1.64 M → 349, 1.44 M | 439, 2.53 M → 426, 2.20 M | 327, 1.34 M → 311, 1.24 M | 409, 2.12 M → 374, 1.95 M |
+| Open country, noon | 193, 1.55 M → 181, 1.19 M | 306, 2.51 M → 282, 2.04 M | 112, 0.69 M → 87, 0.34 M | 222, 1.62 M → 186, 1.18 M |
+| River | 192, 1.55 M → 177, 1.22 M | 310, 2.54 M → 270, 2.06 M | 168, 1.13 M → 144, 0.95 M | 283, 2.07 M → 233, 1.76 M |
+| Mountain side | 184, 1.33 M → 175, 1.16 M | 310, 2.33 M → 283, 2.02 M | 153, 1.05 M → 140, 0.94 M | 274, 1.99 M → 242, 1.76 M |
+| Town square, night | 293, 1.88 M → 271, 1.48 M | 435, 2.85 M → 404, 2.43 M | 250, 1.57 M → 228, 1.29 M | 392, 2.54 M → 361, 2.24 M |
+| Rain | 293, 1.88 M → 271, 1.48 M | 293, 1.88 M → 271, 1.48 M | 250, 1.57 M → 228, 1.29 M | 250, 1.57 M → 228, 1.29 M |
+| Snow | 273, 1.88 M → 257, 1.48 M | 273, 1.88 M → 257, 1.48 M | 230, 1.59 M → 214, 1.31 M | 230, 1.59 M → 214, 1.31 M |
+| Spell in the air | 317, 1.88 M → 295, 1.48 M | 459, 2.85 M → 428, 2.44 M | 274, 1.58 M → 252, 1.30 M | 416, 2.55 M → 385, 2.25 M |
+| Journal map | 292, 1.88 M → 270, 1.48 M | 434, 2.85 M → 403, 2.43 M | 249, 1.57 M → 227, 1.29 M | 391, 2.54 M → 360, 2.24 M |
+| Open country, low sun | 137, 1.16 M → 123, 0.89 M | 227, 1.88 M → 180, 1.38 M | 111, 0.89 M → 95, 0.81 M | 185, 1.46 M → 146, 1.28 M |
+| Town, night sky | 247, 2.09 M → 222, 1.59 M | 386, 3.11 M → 358, 2.59 M | 221, 1.60 M → 189, 1.23 M | 360, 2.58 M → 325, 2.19 M |
+| Long shadows, 07:30 | 241, 1.88 M → 223, 1.41 M | 381, 2.99 M → 355, 2.43 M | 199, 1.63 M → 185, 1.25 M | 333, 2.70 M → 309, 2.25 M |
+| Square from above | 305, 1.96 M → 281, 1.47 M | 440, 2.92 M → 414, 2.42 M | 264, 1.53 M → 239, 1.31 M | 399, 2.48 M → 372, 2.26 M |
+| Moonlit road | 117, 0.62 M → 113, 0.55 M | 218, 1.51 M → 198, 1.32 M | 95, 0.38 M → 98, 0.37 M | 189, 1.20 M → 181, 1.10 M |
+| Meadow and a wood's edge (new) | 100, 0.55 M | 183, 1.22 M | 87, 0.47 M | 167, 1.11 M |
+| Grove on a rise (new) | 207, 1.28 M | 252, 1.52 M | 114, 0.80 M | 157, 1.04 M |
+| River, reeds and birches (new) | 134, 0.95 M | 164, 1.12 M | 80, 0.36 M | 110, 0.53 M |
+| Heath on high ground (new) | 190, 1.27 M | 279, 2.10 M | 139, 1.10 M | 228, 1.90 M |
+| Ground cover close up (new) | 79, 0.28 M | 95, 0.37 M | 49, 0.21 M | 62, 0.30 M |
+| Inside a house | 56, 0.08 M → 56, 0.08 M | 56, 0.08 M → 56, 0.08 M | 28, 0.08 M → 28, 0.08 M | 28, 0.08 M → 28, 0.08 M |
+| Cave mouth | 106, 0.60 M → 91, 0.35 M | 162, 0.96 M → 112, 0.46 M | 87, 0.37 M → 59, 0.24 M | 136, 0.64 M → 76, 0.34 M |
+
+Below ground (inside a cave, a cave system's branch, a cavern's hall, the chest, the vein and the level's map)
+every count is the same before and after.
+
+- **Fewer and better-placed trees cost less:** over the 16 views above ground that both runs have, draw calls went
+  down 7 to 9% and triangles 14 to 21% (1280 × 720 with shadows: 5,589 → 5,156 calls, 39.4 M → 32.6 M triangles;
+  the phone with shadows: 4,924 → 4,460 calls, 33.2 M → 28.6 M), tufts included. In town the saving is the
+  forest no longer standing round it; out in the country it's the open land between the woods.
+- **What a world's How wooded costs:** at Display's 2×, a Normal world has about 330 trees on "Open country",
+  390 on "A few woods", 540 on "Woods and meadows", 720 on "Well wooded" and 915 on "Deep forest" (the mean
+  over 12 seeds, tests/wanderworld-cover.regression.mjs), against about 900 in the even forest before. A deep
+  forest is the one choice that draws as many trees as the old forest did, gathered into its woods.
+- **Tufts on their own** (the same 1280 × 720 run with `--set groundCover=false`): 2 to 3 draw calls and 26 k to
+  51 k triangles in each view out in the country, none in town (they don't grow in its streets) and none indoors
+  or below ground. They're one instanced mesh for each sort of tuft, never more than 6,000 tufts, laid again
+  only when the player has moved 2 m; they cast no shadow, so the shadow map doesn't draw them.
+- **Low:** Grass and flowers are off, and nothing is made for them, so they cost nothing there. The tour with
+  every Low setting but the resolution (`--set` with the preset's other values; the resolution changes only the
+  picture's size): over the 16 views above ground, 633 → 629 draw calls and 2.4 M → 2.1 M
+  triangles before and after. The same Low run with Grass and flowers switched on by hand draws 2 to 3 calls and
+  15 k to 25 k triangles more in each view out in the country, and nothing more in town or below ground.
+
+## The land work, 2026-12-24
+
+Taken with a headless Chromium drawing on the maintainer's graphics card (1280 × 720, Direct3D 11), so the
+milliseconds are that card's, not a phone's. One world of each size (rugged hills, two ranges, a river, a few
+lakes). "Before" is the land as it was at the end of the water work.
+
+| World, preset | Draws and triangles: square | Out in the country | By the river | Memory (JS heap) | Scene's shapes |
+| --- | --- | --- | --- | --- | --- |
+| Small, Low | 31, 0.24 M → 32, 0.27 M | 15, 0.04 M → 15, 0.06 M | 28, 0.24 M → 29, 0.27 M | 103 → 77 MB | 46 → 24 MB |
+| Normal, Low | 33, 0.29 M → 32, 0.31 M | 24, 0.22 M → 25, 0.24 M | 30, 0.29 M → 31, 0.31 M | 148 → 167 MB | 74 → 28 MB |
+| Normal, Medium | 428, 5.12 M → 442, 3.74 M | 232, 2.97 M → 173, 1.65 M | 299, 4.56 M → 327, 1.79 M | 304 → 254 MB | 105 → 57 MB |
+| Normal, High | 459, 7.10 M → 470, 6.50 M | 267, 4.63 M → 210, 3.41 M | 345, 6.73 M → 359, 4.04 M | 364 → 254 MB | 105 → 57 MB |
+| Massive, Low | 35, 0.56 M → 36, 0.55 M | 27, 0.50 M → 30, 0.49 M | 28, 0.50 M → 32, 0.49 M | 386 → 188 MB | 229 → 55 MB |
+| Massive, High | 472, 8.62 M → 493, 7.95 M | 330, 9.47 M → 301, 6.94 M | 308, 7.57 M → 253, 6.42 M | 703 → 364 MB | 281 → 88 MB |
+
+Running 105 m across country, a frame's work and drawing (median, slowest 5%, the slowest, how many of 420 took
+over 50 ms). The slowest is the first, where the test sets the player down somewhere new:
+
+| World, preset | Before | After |
+| --- | --- | --- |
+| Normal, Low | 4.4, 8.3, 86 ms, 1 | 1.6, 3.2, 24 ms, 0 |
+| Normal, Medium | 8.1, 14.2, 271 ms, 4 | 8.7, 14.2, 121 ms, 1 |
+| Normal, High | 8.8, 18.6, 221 ms, 5 | 9.1, 14.3, 113 ms, 1 |
+| Massive, Low | 4.3, 8.2, 139 ms, 2 | 2.8, 5.0, 44 ms, 0 |
+| Massive, High | 11.2, 44.3, 366 ms, 12 | 10.5, 35.1, 140 ms, 2 |
+
+- **Buildings:** a house from the kit is a hundred and more pieces. Only those the camera may see within half of
+  "Detailed trees out to" are drawn that way (90 m on Medium); further off each is four walls and a roof.
+- **Trees and rocks:** a world is laid out with as many as Display asks for (at least 2×), not the most there can
+  be. Asking for more than it was laid out with lays it out again once Settings is closed (indoors, in a cave or in a
+  fight, once you're out of it).
+- **The ground:** each chunk shares its points and holds them in small numbers (a tenth of the memory), and is
+  built a few rows a frame while you walk.
+- **The loading screen** stays up until the shaders are ready and the first frames run evenly.
+- **Low has a horizon now:** the far country in its plain form, one draw of 33 k triangles at Small, 47 k at
+  Normal and 112 k at Massive. Running across country again with it (2026-12-25, the same card, 420 frames,
+  run twice): Normal took 0.9 to 1.8 ms a frame (median), 2.0 to 3.6 ms for the slowest 5% and 16 ms at worst;
+  Massive 1.2 to 1.8, 2.5 to 4.1 and 21 ms. That leaves out the first frame, where the test sets the player down
+  somewhere new (213 to 284 ms).
+- **Making a world:** finding the hollows nobody gets out of (`hollowsOf`) makes it slower, more so the more steep
+  ground there is. Processor seconds for ten worlds of each size, average and slowest, without the search and with it
+  (three runs at once on a busy machine, so only the two columns compare):
+
+  | World | Without | With |
+  | --- | --- | --- |
+  | Small | 1.0, 1.6 | 1.2, 1.8 |
+  | Normal | 1.7, 2.2 | 2.4, 3.9 |
+  | Large | 5.0, 24.2 | 4.2, 6.8 |
+  | Huge | 4.5, 6.8 | 7.0, 15.1 |
+  | Massive | 10.0, 26.5 | 13.1, 30.0 |
+
+  (Without it, a place cut off had all the land made again, up to four times: that's Large's 24. Now it gets a path.)
+  What's left is mostly the first look over the steep ground, step by step from every metre of it. While it's being
+  made a Massive world takes 170 to 350 MB more at its peak than without; none of it is kept.
 
 ## Effects, 2026-12-24
 

@@ -19,6 +19,7 @@ Each area has its own file, so a reviewer reads one area at a time:
 | File | Keys start with | What's in it |
 |---|---|---|
 | `common.json` | `common.` | Words several areas use, and the `_meta` of the language |
+| `days.json` | `days.` | Journal → Days: its views, the card on waking, the text to copy, and each kind of thing's lines |
 | `hud.json` | `hud.` | The bar, chat, Look card, shop, Inventory window and sheet, fight bar, cards and prompts over the world |
 | `help.json` | `help.` | Help's sections, the credits, the keyword guide's prose and the chat commands' help |
 | `journal.json` | `journal.` | The Journal's tabs, a person's page and the relationships window |
@@ -96,6 +97,12 @@ files stay the ones a translator edits. `src/clips.js` imports its JSON the same
   builds by hand (`settings.keys.label`).
 - A picker option outside Settings is `<area>.<picker>.<stored value>`: `land.hills.rugged`. The stored
   value is the option's id and never changes; only its words move to the catalog.
+- The daily summary keeps stored values in a world's history and finds their words the same way:
+  `days.people.tier.<kind>.tier<0 to 3>` (relationships.js `KINDS`), `days.standing.step.step<0 to 6>`
+  (factions.js `STANDING_WORDS`) and `days.season.name.<season>`. They end in a word and its number, not in a
+  bare number, because a key that ends in a number is a pool's line. Each kind of thing in the summary brings
+  its own lines (`days.<kind>.…`, or a new feature's own area), and its title is the label of its switch in
+  Settings, so a new kind adds nothing to `settings.json`.
 - Plural forms add `_one`, `_other` and the rest to the key: `menu.load.playedDays_one`.
 - Other keys are written out in full in the code, never built from pieces, so a search finds every use.
 - A key names what the text is for, not what it says, and two places get their own keys even when the
