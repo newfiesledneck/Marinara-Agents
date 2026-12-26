@@ -188,7 +188,7 @@ large your inventory gets.
   and outfits to review before anything's added — it'll reuse wearable items you already have
   instead of always inventing new ones, and can give one with no slot a slot. Outfit pieces it
   couldn't place are listed under Skipped when it's done. Set how many outfits you want in the
-  **Outfits** box (3 to start, up to 10). Uses the *same* connection as the tracking agent (set once
+  **Outfits** box (1 to start, up to 10). Uses the *same* connection as the tracking agent (set once
   in the Agents menu — switch it there and both move together). Hidden items are left out unless
   you turn on "Build Wardrobe can use hidden items". Whenever a proposal uses a hidden item, you
   see its details beside the new ones and choose **Overwrite with new details**, **Keep hidden
@@ -198,8 +198,9 @@ large your inventory gets.
   Inventory below) showing what the last turn actually added, changed, or removed — colored rows
   (green/yellow/red) with a Revert button beside each one, for undoing one specific mistake without
   touching anything else the turn got right. Reverting refuses rather than overwrites if that item
-  has changed again since, so it can't clobber something newer. The agent's own stated reasoning
-  shows underneath, even on a turn that changed nothing. Collapsed, the header still shows a
+  has changed again since, so it can't clobber something newer. Under each row is the quote from
+  the chat the agent gave for that change. Its Unsure notes, and any reasoning it gave, show at the
+  bottom, even on a turn that changed nothing. Collapsed, the header still shows a
   compact `+N ↑N −N` count so you can tell at a glance whether there's anything worth expanding for.
 - **Turn notifications**: a brief toast for each thing the agent just did ("Blue Hat added to
   inventory," "Blue Hat equipped to Head") — appears in the corner of the screen for a few seconds
@@ -314,9 +315,22 @@ overwrite an already-released version's artifact file if you forget to bump `VER
 - Slot names like "Clothing Torso" or "shoes" now reach the right slot. A word that could mean
   several slots, like "torso", leaves the item in the bag.
 - When the Agent leaves out where an item is, a worn item stays on.
-- Build Wardrobe has an Outfits box (3 to start, up to 10) and makes exactly that many, each
+- The Agent sees the items in each outfit (never hidden ones), so putting on an outfit's pieces,
+  or naming something close to it, equips the outfit instead of each piece.
+- Recent Item Updates shows the words from the chat behind each change. Its Unsure notes now
+  stay after a reload; before, they were lost.
+- The dock and the Tracker Panel load the latest changes each time they open, instead of
+  showing what they had until something else made them reload.
+- The quantity box on an item card is as wide as its number. It showed one digit before.
+- A change the Agent sends with empty fields (`"quantity": null`, `"description": ""`) leaves those
+  fields alone. Before, it set the quantity to 0 or wiped the description.
+- A quote with a word like "constructor" no longer stops the whole turn.
+- A turn that only equips an outfit shows it in Recent Item Updates instead of "Nothing changed".
+- Build Wardrobe has an Outfits box (1 to start, up to 10) and makes exactly that many, each
   with its own items. Pieces it couldn't place are listed under Skipped. It can give an existing
-  item with no slot one, and only offers the slots you have turned on.
+  item with no slot one, and only offers the slots you have turned on. An Extra wearable piece
+  whose slot another piece took moves to the next free Extra wearable slot. A piece an outfit names
+  twice is used once.
 
 ### 0.3.9
 - Quartermaster also runs in the Marinara phone apps when Marinara runs on the phone itself.

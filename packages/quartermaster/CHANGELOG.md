@@ -3,15 +3,17 @@
 ## 0.4.0 — 2026-12-23
 
 - The Agent has a new default prompt. Each change it reports quotes the latest message, and a
-  change whose words aren't there is left out. A customized prompt keeps working; reset it to
-  get the new one.
+  change whose words aren't there is left out. Reset a customized prompt to get it.
+- The Agent sees the items in each outfit, so putting them on equips the outfit.
 - The Agent remembers the slot of an item it puts on, and is told which slots you turned off.
-- Slot names like "Clothing Torso" or "shoes" now reach the right slot. A word that could mean
-  several slots, like "torso", leaves the item in the bag.
+- Slot names like "Clothing Torso" or "shoes" reach the right slot. A word that could mean
+  several, like "torso", leaves the item in the bag.
 - When the Agent leaves out where an item is, a worn item stays on.
-- Build Wardrobe has an Outfits box (3 to start, up to 10) and makes exactly that many, each
-  with its own items. Pieces it couldn't place are listed under Skipped. It can give an existing
-  item with no slot one, and only offers the slots you have turned on.
+- Recent Item Updates shows the quote behind each change, and its Unsure notes.
+- The dock shows the latest changes when it opens, and quantities show in full.
+- Build Wardrobe has an Outfits box (1 to start, up to 10) and makes that many, each with its
+  own items. Pieces it couldn't place are listed under Skipped. A ring whose Extra wearable
+  slot is taken moves to the next free one. It can give an item with no slot one.
 
 ## 0.3.9 — 2026-12-23
 
