@@ -1,5 +1,10 @@
 # Quartermaster changelog
 
+## 0.7.1 — 2026-12-27
+
+- An item count goes up to 99,999,999. A higher count, from the Agent or typed in, is saved as
+  99,999,999.
+
 ## 0.7.0 — 2026-12-26
 
 - Replace persona's real avatar on equip is gone. To show an outfit's picture as the chat's

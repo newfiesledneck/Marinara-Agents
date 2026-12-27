@@ -416,6 +416,10 @@ overwrite an already-released version's artifact file if you forget to bump `VER
 
 ## Changelog
 
+### 0.7.1
+- An item count goes up to 99,999,999. A higher count, from the Agent or typed in, is saved as
+  99,999,999.
+
 ### 0.7.0
 - The setting "Replace persona's real avatar on equip" is removed, with its warnings. Use the card
   Wardrobe's **Avatar while worn** instead; see "Outfit pictures as your avatar" above.

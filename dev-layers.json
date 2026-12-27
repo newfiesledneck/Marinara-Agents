@@ -17,7 +17,7 @@
   },
   "quartermaster": {
     "branch": "feat/quartermaster-wardrobe",
-    "commit": "2e25fcff34d41ac2cad1776ae3e9ce9271cf238a",
+    "commit": "e19ecd1a94c66281aaa31c874c5b2c50f40262d5",
     "ids": [
       "quartermaster"
     ]
