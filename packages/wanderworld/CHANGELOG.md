@@ -1,5 +1,16 @@
 # Wanderworld release notes
 
+## 0.17.0 — 2026-12-27
+
+- New: fights are on and turn-based at first, and only whoever's turn it is moves. Creatures and companions choose targets and places by their kind. Surprise follows the rules.
+- New: Level up on the sheet, spells by level with a prepared limit, first aid for the downed, and A or B marks on the hotbar.
+- New: spider webs, locked chests, campfires and bedrolls you can use, and fallen rock you can clear. Cave groups fit your level and do not come back while you are inside.
+- New: 27 kinds of quest. Lies and thefts can come out later. The AI can reword a quest's lines (Settings → Quests, off at first).
+- New: Settings → Debug has cheats and a test bar, all off at first.
+- Towns have solid steps, walls and fences that follow the ground, and fewer garden plots. Creature numbers scale with world size.
+- An AI conversation gets only the lore for where you stand.
+- Fixed: a cave quest no longer fails on the way back.
+
 ## 0.16.0 — 2026-12-26
 
 - New: the land. Mountains, valleys, gorges, rivers with fords and bridges, and lakes, in five sizes from 320 m to 1,600 m across. New world shows a preview before you start.

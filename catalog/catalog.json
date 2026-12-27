@@ -7279,7 +7279,7 @@
         },
         "id": "wanderworld",
         "name": "Wanderworld",
-        "version": "0.16.0",
+        "version": "0.17.0",
         "description": "A walkable low-poly 3D world on its own Home tab: towns, farms and wild land made from a seed, lived in by your characters, who keep their own days. Walk it as your persona, talk to people with AI replies, start scenes, and illustrate the moment. Alpha. Install it, restart Marinara Engine when prompted, then open Home → Wanderworld.",
         "engine": {
           "min": "2.4.6",
@@ -7490,18 +7490,18 @@
           },
           {
             "path": "client.js",
-            "sha256": "7b07a3e977a6555e3e81c222762e1d513a72d2542c2266359abb340e9973c542",
-            "bytes": 4645628
+            "sha256": "ba14df3688e8eee7ff0f7862dba719f3c3e6487f249d78551cfa4d22ae41a0c9",
+            "bytes": 5052547
           },
           {
             "path": "server.mjs",
-            "sha256": "3e1818d1db90fc52397da4e3ec09c846a5295b7a45a215e1d714d6939d415b1e",
-            "bytes": 198683
+            "sha256": "9079813f7f998ceed189ceca59ae6d57bb228cbe2e88f0334950969d28b761a3",
+            "bytes": 204783
           },
           {
             "path": "phone-server.js",
-            "sha256": "440b13893f782dcf65ca0a7f51da5d4504e6b6e0e8d9154e2cf361e105cca537",
-            "bytes": 110100
+            "sha256": "ece2cef881e4a57c1359d6b5c6b03a9eff1b91619c39a3648e869e0f435284de",
+            "bytes": 113490
           },
           {
             "path": "wanderworld-icon.webp",
@@ -8381,9 +8381,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/dev-catalog/artwork/agent-covers/wanderworld.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/dev-catalog/artifacts/wanderworld-0.16.0.zip",
-        "sha256": "c4ee7facaf71b2b2e6c472ce503b8fb8773298e38e2a3b838c32ab8d3d8156c0",
-        "bytes": 84086671
+        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/dev-catalog/artifacts/wanderworld-0.17.0.zip",
+        "sha256": "61b2a86d8f70cffe5ab31a17c4aab434481f7916adeb92e94429c95eb3ab7a37",
+        "bytes": 84503080
       },
       "documentationUrl": "https://github.com/newfiesledneck/Marinara-Agents/blob/dev-catalog/packages/wanderworld/README.md"
     },

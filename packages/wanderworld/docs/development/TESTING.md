@@ -21,26 +21,30 @@ variable names another folder.
 
 ## The bar
 
-The bar at the bottom left starts closed on a window smaller than 900 by 700 pixels. **Test bar** opens it.
+This is the game's own test bar (`src/testbar.js`, **Settings → Debug → Test bar**), which the page turns on each
+time it loads. The **Test bar** button in the row at the top opens and shuts its panel.
 
-- The counter shows frames per second, draw calls, triangles and the canvas size in pixels. The draw calls
-  and triangles are three's `renderer.info.render` for the last frame.
-- **Hour** sets the time of day and stops the clock. **Run clock** gives the clock back.
-- **Weather** and **Season** set the same settings as Menu → Settings → World. The bar writes them into the
-  game's settings in memory, so a setting you then change by hand may save them in the browser. Pick
-  **off** and **world** to put them back.
-- **Jump to** moves the player to a place from the world's list, and **Or x, z** to coordinates. **Read
-  here** fills the coordinates from where the player stands. Neither works inside a building or a cave.
-- **Free camera** takes the camera away from the game for the next draw. W A S D move, Q and E go down and
-  up, Shift is faster, and dragging looks around. The game keeps placing its own camera, so what it hides
-  or shows by distance still follows the player.
+- The counter shows frames per second, draw calls, thousands of triangles and the picture's height. The draw
+  calls and triangles are three's `renderer.info.render` for the last frame.
+- **Hour** sets the time of day and holds the clock there. **Run clock** gives the clock back. The time settings
+  are not touched, and opening a world lets the clock go.
+- **Weather** and **Season** are the same settings as Menu → Settings → World, and are saved like them.
+- **Jump to** moves the player to open ground by a place from the world's list, and **Or x, z** by coordinates.
+  **Read here** fills the coordinates from where the player stands. Jumping does not work inside a building or a
+  cave, or while down.
+- **Free camera** takes the camera away from the game for the next draw. W A S D or the stick move, Q and E go
+  down and up, Shift is faster, and dragging or the arrow keys look around. What is drawn or built
+  by distance (land, trees, buildings, grass, shadows, lamps, creatures, a cave's rock) goes by the camera while it is
+  on. The player stands still meanwhile, and creatures far from the player are drawn but do not move.
+- **Rebuild as a new generator** is on this page only: it builds the world again from another seed and moves
+  the save over to it. The game offers it only when the page passes `debug`.
 
-Add `?bar=0` to the address to hide the bar.
+Add `?bar=0` to the address to load the page with the bar off.
 
 ## What the page stands in for
 
-The page passes the game a `debug` property, and the game then hands its state to it. This is how the bar
-reads the renderer and sets the hour. The Engine never passes it.
+The page passes the game a `debug` property, and the game then hands its state (`debug.core`) and the test bar's
+tools (`debug.tools`) to it. The check scripts use both. The Engine never passes it.
 
 The Engine's endpoints, with made-up data and no real names:
 
@@ -64,6 +68,12 @@ Not covered:
   console, and the Engine's own `/api/scene/create` answer is fixed.
 - The Engine's admin secret, the debug setting, and any real connection or persistence limits.
 
+## What the check scripts draw with
+
+The scripts below that open a browser draw with the graphics card, and with the faster one where a machine has
+two. Set `WANDERWORLD_GPU=0` to draw in software (SwiftShader) instead, on a machine with no graphics card or to
+compare pictures pixel for pixel across machines. That takes most of the processor for as long as the script runs.
+
 ## The cave check
 
 ```bash
@@ -82,7 +92,7 @@ turns with a hold and a spell on the ground running (`holding`), a spell put dow
 (`placing`), the line for somebody in the dark with nothing lit (`unlit`), a day below as the summary has it (`summing`),
 "How dark it is" changed while below (`darkening`), the light at the mouth by day and night
 (`dawning`), one mouth gone into while another's cave is made (`changing`), and the picture on the loading screen and a lit
-torch in the hand (`waiting`; `--shots <folder>` keeps the pictures, of these and of others). It draws with the graphics card, and takes some
+torch in the hand (`waiting`; `--shots <folder>` keeps the pictures, of these and of others). It takes some
 minutes. The rules themselves are plain functions with tests of their own (`underfoot.js`).
 
 ## The same in every browser
@@ -92,7 +102,7 @@ node packages/wanderworld/dev/same-caves.mjs
 ```
 
 Makes 164 levels below ground here and in Chromium and compares them to the last bit, then again with every one of
-Math's own functions a last digit out. A few are pinned in `tests/wanderworld-same-caves.regression.mjs`, which also
+Math's own functions a last digit out. A few are pinned in `tests/wanderworld-same-caves.regression.mjs` (the places apart from who lives in them), which also
 keeps those functions out of the files that shape a level (`src/exact.js` has ones that give the same everywhere). It
 takes about two minutes.
 
@@ -121,17 +131,14 @@ has no inventory, so the vein's pick is swung by the tour.
 `--mobile` uses a 390 by 844 window. `--set` starts the game with settings of your own as well as the
 tour's, such as `--set sunShadows=false` to see what shadows cost. `tour.json` in the folder lists the
 views, each one's draw calls, triangles and the time it took to draw (`frameMs`, three draws averaged), and
-any console errors the page gave. The time is the software renderer's, so it is only for comparing two runs
-on the same machine.
+any console errors the page gave. The time is only for comparing two runs on the same machine.
 
 The same command gives the same pictures on the same machine and browser: the page's frames are stepped by
 hand at a fixed time step, `Math.random` is seeded, and each picture is drawn on frames that do not move
-time. The frame rate of the tour says nothing about a real device. Headless Chromium draws WebGL in
-software (SwiftShader).
+time. The frame rate of the tour says nothing about a real device.
 
-On a machine with a graphics card, set `WANDERWORLD_GPU=1` to draw with it. The pictures are the same
-to the eye, a frame takes a few milliseconds where software takes half a second, and `frameMs` then means
-something for that card. Leave it unset to compare pictures pixel for pixel across machines.
+With `WANDERWORLD_GPU=0` the pictures are the same to the eye, but a frame takes half a second where a graphics
+card takes a few milliseconds, and `frameMs` says nothing about the card.
 
 The tour uses the headless shell revision that the repository's Playwright expects. If that one is not
 installed it uses the newest one in the browsers folder and says so, and its pictures may differ in small
@@ -152,7 +159,7 @@ are seeded again before each cast, so the same code gives the same file, byte fo
 
 Run it before and after a change to casting (`src/casting.js`, and what it calls) that shouldn't change play, and
 compare the two files. Compare a run with `--only` to another with the same text: a few of the numbers in the
-record depend on what was cast earlier in the run. `WANDERWORLD_GPU=1` works as it does for the picture tour.
+record depend on what was cast earlier in the run.
 
 `tests/fixtures/wanderworld-casts.json` holds some of this record's numbers for `tests/wanderworld-casting.regression.mjs`.
 
@@ -173,6 +180,16 @@ buttons or the chat, or has a button that can't be pressed. Run it after a chang
 `node tests/wanderworld-dev-page.regression.mjs` starts the server on a free port and checks the page, the
 bundle, a kit file, an Engine endpoint, a package route and a save. It is not part of the pull request
 workflow's list of tests yet.
+
+`node tests/wanderworld-fights.regression.mjs` plays whole turn-based fights through the game's own `main.js` with no
+page, using `dev/fights.mjs`: the turns, the creatures, their tactics and the rules are the real ones, and the models,
+effects, screen and people's walking are stand-ins. Use it to see what creatures and companions do, or to compare two
+copies of the source (`openFights(src)`). Its ground is flat, its player only walks up and swings, and its fights are
+the same for the same seed.
+
+`node tests/wanderworld-odds.regression.mjs` stages one attack at a time the same way and makes it thousands of times: how often
+the player's blows, shots and spells, a companion's and a creature's land in each situation (`src/odds.js`), against what the
+ruleset's own rule comes to, and whether each roll's line says why. It takes about half a minute.
 
 ## The land's tests
 

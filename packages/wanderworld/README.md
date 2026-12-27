@@ -46,7 +46,7 @@ there, so a phone and a computer stay in step. Each browser writes only the worl
 made on one never drops out of another's list. If one world is played in two browsers at the same moment,
 the browser that saved it first keeps it and the other one loads that save, so don't do that.
 
-## What it does now (0.16.0)
+## What it does now (0.17.0)
 
 ### The world
 
@@ -59,7 +59,7 @@ the browser that saved it first keeps it and the other one loads that save, so d
   market in the middle or off to one side; hedges, a palisade or a stone wall round it, with towers or without, and
   as many gates as the wall is long enough for (cities always have a stone one); and cobbled streets
   with sidewalks or dirt paths (New world, or left to the seed). In a town: a town hall, a temple, a tavern
-  and shops round the square with market stalls and benches; homes, a smithy and fenced gardens along cobbled
+  and shops round the square with market stalls and benches; homes with their gardens and yards, and a smithy, along cobbled
   streets with kerbed sidewalks, flowers and clutter by the doors, ivy, wagons and meadows on empty lots.
   Shops have striped awnings and hanging signs on painted boards; iron lamp posts light the streets at night,
   windows glow, and smoke rises from chimneys.
@@ -548,7 +548,9 @@ every setting that changes what the AI costs.
   to may come over within a few days to bring it up. Their window in **Journal → People → Edit people** shows and
   clears it; **Settings → People → Memory → People remember things** switches it off.
 - **How many animals:** **Settings → Creatures → How many** has a slider for each sort (stray dogs, farm
-  animals, peaceful wild animals, hostile ones, monsters): that many of the world's own, 0 for none. What a
+  animals, peaceful wild animals, hostile ones, monsters), 0 for none. Wild animals, hostile ones and monsters are for a Normal world: a
+  bigger one has more and a smaller one fewer, by how much country can be walked, so you meet about as many on
+  a walk in any size. Farm animals are for each farm, and stray dogs go by how big the settlement is. What a
   lorebook asks for and anyone's own dog or horse are still there at 0, unless **Even when their sort is at
   0** is turned off. Each kind also has a switch under **Kinds**: off, there are none of it anywhere,
   whatever else says. **Most in the settlement** keeps the town from filling up (stray dogs and horses share
@@ -642,6 +644,17 @@ every setting that changes what the AI costs.
   Medium is the starting set (1080p, Medium draw distance); High is 1440p with a Far draw distance and 2×
   trees and rocks. It shows **Custom** when your settings match none of the three. Smooth edges and the
   frame rate limit are not part of it.
+- **Cheats and test tools:** **Settings → Debug** has these, all off at first. **Undefeatable** keeps HP, mana
+  and every other resource full; fights are still rolled. The rest are for you alone, never your companions or a
+  creature: **Spells cost nothing** (no mana, no spell slot), **Abilities don't run out**, **Free actions** and
+  **Unlimited movement** (turn-based fights, whatever the numbers for each turn say, and no free strikes at you for leaving; what holds you or stops you
+  acting still does), **Always hit** (and nobody saves against your spells), **One-hit defeats**,
+  **No cooldowns** (real time) and **Creatures ignore you** (a turn-based fight you start goes on as usual).
+  **Test bar** puts a button at the top of the screen that opens a panel: hold the clock at an hour (**Run
+  clock** lets it go), set the weather and season (the same settings as in **Settings → World**), jump to a
+  place or to x, z, and move a free camera, with the land, buildings and creatures drawn round it. Jumping works
+  outdoors, on your feet. Turning the bar off gives back the clock and the camera; the weather and season stay as
+  you set them. **Respawn** and the tracked quest's buttons are there too.
 - **Measure:** **Settings → Debug → Measure** samples about ten seconds of play in the world you have open
   (it asks for one first), then gives a result to copy and send. The result is a few lines: the version, the
   frames a second on average and over the slowest 1% of frames, draw calls and triangles a frame, the canvas
@@ -679,6 +692,23 @@ every setting that changes what the AI costs.
   Character sheet**). With **The AI updates your sheet** (**Settings → Inventory → Sheet**, off at first) on, `/sheet-track` has the model answer with targeted changes
   (`{ changes: [{ stat, by | to, reason }], xp }`), checked on the server and again against the sheet
   before they're applied. `/roll` and `/check` in the chat roll the dice.
+- **Levels, taken by hand** (`src/levels.js`; **Settings → Inventory → 5e rules → Choose each level's gains**, on at
+  first). A level earned or typed in waits on the sheet, with a dot on Inventory and Sheet, until you press **Level up**.
+  One level at a time, the lowest first, it shows what the level gives and asks what is a choice: hit points (the
+  average or a roll), ability scores at your class's levels for them, a fighting style, a bard's skills, expertise, and
+  new spells, which can wait. Everything is added to the numbers on the sheet, whoever set them. Until a level is
+  taken you don't have what it gives: proficiency, spell slots, features and the creatures picked for your level all go
+  by the levels you've taken. A lower level typed in lowers those, and leaves the HP and scores you gained. Off, the
+  game takes each level at once with average hit points and scores raised in what your class uses most. What each level
+  gives is the ruleset's; the 2 mana a level is Wanderworld's own.
+- **Scores to start with.** Picking a class with no scores of your own set gives the standard array (15, 14, 13, 12, 10
+  and 8), the best in what the class goes by. Under the attributes the sheet says what you cast with, your spell attack
+  and your spell save DC.
+  Max HP starts at the class's hit die plus the Constitution modifier, until you set your own (20 with no class).
+- **Reset stats**, under the attributes, asks first, then puts scores, max HP and mana back to what the class starts with
+  and lets you take every level from 2 up again. Level, XP, class, race, the first fighting style, items and the numbers
+  with a Reset of their own stay, and spells past a level 1 character's number are unticked. Numbers that came from a
+  card's 5e sheet go back to the card's. It is refused in a fight.
 - The Inventory button, shown whenever the character sheet is on, opens Wanderworld's own window in tabs:
   Items (Quartermaster's items, changed through its routes, so both stay in step), Craft, Sheet, Hotkeys
   and Quartermaster (its dock). The Sheet and Hotkeys need no Quartermaster; Items, Craft, shops and
@@ -767,11 +797,10 @@ world's newest 60 pictures.
 
 ### Fighting
 
-Fights are off at first. **Settings → Inventory → Combat → How fights are played** picks **Off**, **Real
-time**, **Turn-based**, **A narrated moment** or **A scene**, and needs the character sheet. Turning fights
-on does not make creatures attack: hostile creatures come for you only when **Settings → Creatures →
-Behaviour → When you're near** is **Come for you**, and it starts at **Square up to you**, which keeps you
-back and can't be fought. Towns, inns and cottages are safe at first (**Where people may confront you**,
+Fights are turn-based at first. **Settings → Inventory → Combat → How fights are played** picks **Off**, **Real
+time**, **Turn-based**, **A narrated moment** or **A scene**, and needs the character sheet. Hostile creatures
+come for you while **Settings → Creatures → Behaviour → When you're near** is **Come for you**, as it is at
+first; on **Square up to you** they keep you back and can't be fought. Towns, inns and cottages are safe at first (**Where people may confront you**,
 **Settings → People → Around you**). Combat can be played four ways.
 
 - **Real time.** F swings wherever you face, standing or on the move, and whatever is in front of
@@ -781,17 +810,37 @@ back and can't be fought. Towns, inns and cottages are safe at first (**Where pe
   you step sideways and back without turning. Z casts the spell that's ready. On a touch screen a
   Combat button swaps Run, Sit and Jump for Attack, Block, Dodge and Cast. Creatures hold off for 10
   seconds after a world loads, and for 4 after you arrive in a level below ground.
-- **Turn-based combat.** A fight stops the clock for those in it. Everyone rolls initiative and acts in that
-  order. It begins when a creature starts coming for you: its Stealth against your passive
-  Perception decides whether you're surprised and lose your first turn. On your turn a circle on
-  the ground shows how far you can go (nine metres from where the turn began; anywhere inside it,
-  and back). You have one action (Attack, Cast, Dash, Disengage, Dodge, or something by its hotkey)
+- **Turn-based combat.** Only the fighter whose turn it is moves. Companions wait for their turn, and
+  townsfolk and animals stay where they are till the fight is over. Everyone in it rolls initiative and acts in that
+  order. It begins when a creature starts coming for you, or you strike first. Whoever is surprised has no first turn, by the
+  SRD's rules: only what's hidden surprises anybody, each one's Stealth check against each watcher's own passive Perception, and only somebody
+  who noticed none of them. A creature is hidden when it's in the dark (by night or below ground, with no light by it, further off than the watcher's
+  darkvision), behind a house, a hill or the rock, or lying in wait. A wolf that runs at you across a field by day is seen. It goes both ways: hide, or come out of
+  the dark, and you can surprise them. The chat says who was hidden, by what, and who noticed (**Turn-based: surprise** switches it all).
+  Mimics, shrubs, ropers, slimes and gelatinous cubes stay still till you're right up to them, and nobody can tell the first four from a thing; ghouls, bugbears, gricks,
+  ghosts and stone giants wait till you're a turn's walk away. One nobody noticed strikes first with advantage, if it hasn't left its place. On your turn a shape on
+  the ground shows where you can get to: nine metres from where the turn began, counted the way you'd walk
+  (round a wall, through a doorway), with difficult ground counted double. Go anywhere inside it, and back.
+  A ledge you'd fall from is not part of it; if you go over one, it's worked out again from where you land. You have one action (Attack, Cast, Dash, Disengage, Dodge, or something by its hotkey)
   and one bonus action, then end your turn (T). On a computer the bar along the top has Attack for your
   turn, and Cast when you have spells to show (a touch screen has them by the thumb). Leaving a creature's reach gives it an opportunity
-  attack unless you Disengaged. Creatures with bows or spells use them. An optional class of your
+  attack unless you Disengaged. So it does for everyone: a creature that walks out of your reach takes a blow from what's in your
+  hand, made by itself, once a round, and one from each companion it leaves, and companions risk the same. Whom a creature goes for is its own to choose (**How clever creatures are**): by what the ruleset says of its kind, wolves
+  and other packs join in on one, goblins and imps pick on the frail and the lone, flyers go for whoever is behind, casters for whoever has cast, and
+  the cruel, the hungry and wolves finish off the badly hurt. Zombies and skeletons take the nearest. They go by what they can see, never by your numbers: how hurt somebody looks, who
+  has cast. Nobody but a spider goes through a web for a target as good on this side, and a spider makes for whoever is caught in one. **Simple** has them
+  all go for the nearest, **Sharp** has them all choose as well as they can: all on one, and on whoever has hurt them the most so far.
+  Where to stand and what to do there are chosen together, once a turn: a pack hunter that would get to you alone holds off a turn for the rest, a goblin strikes and
+  is off again with what it has left to walk (never further than you can follow), archers and casters keep the distance they like, and a spell that takes an area is saved for two or more. If you Hide, by turns, they can't go for you: with nobody else in sight they
+  search where you were, a Perception check against your Stealth. They weigh free strikes too: they circle within reach, stay by whoever has them there unless it costs little, and a frail archer may Disengage. Goblins
+  slip away free (Nimble Escape), a companion rogue from level 2 too, and what flies goes over people's heads: only those beside it as it takes off can strike at it. **Turn-based: free strikes at everyone** off leaves only you at risk. Creatures with bows or spells use them. Each creature moves as far as its SRD speed takes
+  it (a bat flies 18 metres, a zombie walks 6; **Turn-based: creatures' own speeds** off gives them all nine), and one that
+  can't reach anyone throws or shoots what it carries, or takes the Dash action. Up close
+  they keep moving, never out of reach of whom they're at: to the far side from their friends, clear of what would harm
+  them. Pack Tactics counts against companions as it does against you. An optional class of your
   own adds Second Wind, Action Surge, Cunning Action, Rage and Extra Attack by level, and the
   numbers a turn gives can be set by hand. Companions and creatures
-  take turns by the same rules, and a bar along the top shows the order. With **Spells use slots** on, a spell takes a spell slot of its level or higher, as the SRD has it, and mana
+  take turns by the same rules, and a bar along the top shows the order. With **Spells use slots** on, a spell takes a spell slot of its level or higher, by your class's own table in the SRD, and mana
   is left alone; a sleep gives the slots back.
 - **A narrated moment.** When a creature gets to you, or you press Attack with one in reach, the
   game rolls one exchange of blows at once and the AI tells it as rolled.
@@ -807,8 +856,9 @@ your fists. A creature's HP, AC, attack and damage are in `src/pack.js` (`foes`)
 every roll, and no AI call is made in a real-time fight unless **The AI writes fight talk** is on.
 
 - **Spells** come from the 5e SRD and from you. **Inventory → Sheet** lists the
-  SRD's spells, cantrips to ninth level (103 in `src/srd.js`), and each
-  one added becomes a line of your sheet whose description is its rule: "Cantrip. 1d10 fire damage.
+  SRD's spells, cantrips to ninth level (103 in `src/srd.js`), in a fold for each level with how many are prepared. Tick
+  one to prepare it, which puts it on the hotbar, and untick it to free its place; it stays in the list. The line under a
+  name (what of a turn it takes, how far it reaches, whether it needs concentration) opens its description, which is its rule: "Cantrip. 1d10 fire damage.
   Range 24." or "Level 1. 2 mana. 3d6 fire damage. Dexterity save for half. Range 5." You can
   rewrite it, and write your own the same way. A cantrip costs no mana; a spell costs its level in
   mana, the level of the spell slot it would take. A spell is a spell attack (a d20 plus your proficiency bonus and the modifier of your casting ability,
@@ -826,7 +876,8 @@ every roll, and no AI call is made in a real-time fight unless **The AI writes f
   Meteor Swarm takes four places, one after another. Fire Storm's ten cubes lie in one row or two, from the first point toward
   the second. These spells reach as far as the SRD says, up to 60 metres, and the camera moves back while you place one wider
   than the view.
-  It turns red when it's too far off or something is in the way, and Cancel or Esc stops. By turns it takes the action.
+  It turns red when it's too far off or something is in the way. Cancel, Esc or the spell's own button again
+  stops, and costs nothing. By turns it takes the action.
   In a spell you write yourself, Area 6 (cone) is a cone 6 metres long, (cube) a side, (line) a length, and a plain Area 6 a
   radius.
 - **Spells that stay.** Walls, webs, vines, clouds, Moonbeam, Spirit Guardians and the rest stay for as long as the spell
@@ -876,25 +927,46 @@ every roll, and no AI call is made in a real-time fight unless **The AI writes f
   creature, a thing or a spot on the ground, and does nothing else; V selects the next creature or person near. A ring
   and a line at the top left show what is selected, and spells go there without being aimed; one that can't says so. Two
   quick taps, a finger held, a right-click or the button on that line (Talk, Enter, Leave, Sit, Ride, Use, Go) do the thing or
-  walk there, and the selection ends once that's done. Tap the name to let go. In a fight one tap aims, uses or walks.
+  walk there, and the selection ends once that's done. Tap it again, or its name, to let go. In a fight one tap aims, uses or walks, and
+  your attacks and spells go to the creature you aim at until you tap it again, tap another or it's beaten.
+  A swing that can't reach it hits another enemy in front of you that it can.
 - **Spells by class** (**Settings → Inventory → 5e rules**, on at first): with a class chosen, the Sheet offers that
-  class's spells only, and counts cantrips, spells known (or in a wizard's book) and prepared by the ruleset's tables.
+  class's spells only, up to the highest level it can cast, and as many as the ruleset's tables allow. Cantrips have a
+  count of their own; the ruleset counts all other levels together, so their headings show both the level's and the
+  whole. A wizard's book is counted apart: a spell can be in it without being prepared.
   What's prepared can be changed from a sleep until you cast one of them. Spells from before stay, marked "other class"
-  or "over", and can be cast. Off, or with no class, any spell can be added.
+  or "over", and can be cast. Off, or with no class, every spell is listed and there's no limit.
 - **The hotbar** has buttons for spells, cantrips, items and actions on tabs. **Inventory → Sheet → Hotbar buttons**
   chooses and orders them. It can be a row, a column or a block, scroll or take more rows, be moved and sized, be
   joined to the chat window, or be hidden (B). Hidden, the chat window has Jump, Sit, Run, the torch and the spell to cast under **Actions**, which folds away. It fits a phone at its first size, Small.
+  With turn-based fights, **A** on a button means it takes your action and **B** your bonus action; no letter means
+  neither. A marked button dims once you've used that up, and on others' turns. **Settings → Controls → Action marks on
+  the hotbar** turns this off.
+- **Your own numbers.** **Inventory → Sheet** has what each of your turns gives and your spell slots, and you can change
+  them. **Reset** appears beside either once you have, and puts them back to what your class and level give. Slots
+  you've used stay used.
 - **Lights.** A torch, lantern or candle lights the way when used, and can be put out, put down and picked up, with the **Torch** button under Actions as well. Everyone
-  starts with two torches. One hand holds one flame. Light, Dancing Lights, Daylight, Continual Flame and Produce Flame are lights too, and fire, lightning and glowing spells and weapons light the place while they last. A spell you concentrate on takes its glow with it when your concentration ends. **Settings
-  → World → Time and weather → How dark it is** sets nights and caves to Very dark, Dark or Dim. **Torches and
+  starts with two torches. One hand holds one flame. Light, Dancing Lights, Daylight, Continual Flame and Produce Flame are lights too, and fire, lightning and glowing spells and weapons light the place while they last. A spell you concentrate on takes its glow with it when your concentration ends. Dancing Lights have a **Spread** slider: press them in the list of what's running. It goes from all four together as one glowing form to about 3.3 m from the middle, as far as the rules let them be from each other, and they stay as you set them the next time you cast. In a fight by turns it costs a bonus action, like moving them. **Settings
+  → World → Time and weather → How dark it is** sets nights and caves to Very dark, Dark, Dim or Normal. **Torches and
   lanterns** there switches carried lights off, and **Settings → Display → On screen → What's running** hides the list.
 - **Resting.** Mana and HP come back slowly while you sit or lie down, and fully when you sleep.
 - **Your companions fight too.** Each has a class from the SRD (**Inventory → Sheet → Your
-  companions**), which gives them a weapon and spells. They strike what comes within reach, cast at
-  what doesn't, and a healer mends you below half your HP. They move about the fight by how
+  companions**), which gives them a weapon, spells and an AC: their class's starting armour and shield by the SRD, with their Dexterity,
+  or their card's own (a cleric 17, a fighter 18, a wizard 11 at first). They strike what comes within reach, cast at
+  what doesn't. They help each other: a healer mends whoever is worst hurt below half their HP, once in two
+  rounds, the rest see to the fallen, and all go for what you're fighting where they can get at it. By turns those who fight up close
+  stand before somebody who's badly hurt, or in robes, the hardier casters (a cleric, a druid, a bard, a warlock) fight at your side rather than behind you, wizards, sorcerers and archers keep back, and a
+  spell that takes an area is saved for two or more
+  (**Companions fight as a team** off: each goes for the nearest, and a healer mends only you). They move about the fight by how
   they fight (see "Your party" below), creatures go for them as well as for you, and they fight in real
-  time and on their own turn in turn-based combat. One at 0 HP is out of the fight for about 45 seconds
-  and gets up with half its HP, or rolls death saving throws if those are on. Nobody dies.
+  time and on their own turn in turn-based combat. One at 0 HP is out of the fight for about 45 seconds (three rounds,
+  by turns) and gets up with half its HP, or rolls death saving throws if those are on. Nobody dies.
+- **First aid.** Anyone can see to somebody who's down, a companion or one of the town: E beside them, or **First aid** under
+  Moves and on the hotbar. It takes the action by turns, else once every six seconds, and a Wisdom (Medicine) check against
+  DC 10, the SRD's; a healer's kit (an apothecary sells them) does it without a roll, ten times. One who was dying is stable: no
+  more death saves, and round again with 1 HP in 30 seconds or five rounds. Anyone else is back up at once. A healing spell
+  has either up straight away. Companions with no healing to give do the same for each other and for you, unless creatures stand over whoever is
+  down. **First aid for the fallen** switches it off. The times, and that nobody dies, are Wanderworld's own.
 - **Running from a fight.** Few creatures do: a beast or an outlaw that is badly hurt and the last of its group. The blow
   that first leaves it a quarter of its HP or less (half, for a coward) has it make a Wisdom saving throw against DC 10,
   twice, and it runs if both fail. The chat says why. It limps, slower than you run, so it can be caught, and it keeps
@@ -906,8 +978,8 @@ every roll, and no AI call is made in a real-time fight unless **The AI writes f
   come for you again. The saving throw and the condition immunities are the SRD's; the rest is Wanderworld's own.
 - **What spells leave**: a spell's rule says what it does besides damage, taken from the SRD:
   held (paralyzed, restrained, incapacitated, asleep, prone), frightened, slowed, blinded or
-  hindered (its attacks rolled twice, the worse counting), marked (your blows on it rolled twice,
-  the better counting), charmed or calmed (it stops fighting until hurt), pushed back (Thunderwave),
+  hindered (its attacks rolled twice, the worse counting), marked (attacks on it rolled twice,
+  the better counting; Guiding Bolt's mark is used up by one), charmed or calmed (it stops fighting until hurt), pushed back (Thunderwave),
   an area that catches everyone in it (Fireball), and healing the caster for half
   (Vampiric Touch). With spell slots on, the sheet and
   the spell buttons show slots where mana was.
@@ -927,8 +999,20 @@ every roll, and no AI call is made in a real-time fight unless **The AI writes f
   Pack Tactics, venom, a frog's hold, a dragon's breath), and conditions land on you (prone, poisoned,
   grappled, blinded and the rest), each shown with its seconds and wearing off.
 - **Dying, concentration and cover**: death saving throws at 0 HP (a setting), spells that need
-  concentration and can be broken by a blow, and half cover from trees and boulders. Creatures keep
-  or lose their nerve as the ruleset says, and pick whom to go for.
+  concentration and can be broken by a blow, and half cover from trees and boulders (+2 AC, and +2
+  to Dexterity saves). Creatures keep or lose their nerve as the ruleset says, and pick whom to go for.
+- **Advantage and disadvantage**: your blows, shots and spells, your companions' and creatures' all go
+  by the ruleset's conditions (`src/odds.js`). Attacks have advantage on a target that's restrained,
+  blinded, stunned, paralyzed, asleep or marked, or prone beside the attacker, and out of hiding. They're
+  at a disadvantage from an attacker who's blinded, restrained, poisoned, prone or frightened, at range
+  with an enemy beside them, and at someone prone further off. With both it's one roll. The roll's line
+  says why and shows both dice: "with advantage, rolled 4 and 15: target restrained".
+- **Darkness changes attacks** (a setting, off at first): in the dark below ground, attacks on someone
+  unseen are at a disadvantage and attacks from someone unseen have advantage. A light or darkvision
+  lets you see. "How dark it is" only changes how things look.
+- **Spells with several shots or targets**: Scorching Ray's three rays, Magic Missile's three darts and
+  Eldritch Blast's beams are each rolled and told on their own; Acid Splash, Bane and Mass Healing Word
+  take in others near by.
 - **Spells to the ninth level**: the SRD's 99, growing with your level or the slot they're cast
   from, each kind with a look of its own (cone, beam, volley, light from above, touch).
 - **A build from the SRD**: race, class, fighting style, background and skills, with what each class
@@ -991,15 +1075,19 @@ every roll, and no AI call is made in a real-time fight unless **The AI writes f
   lit, a line says so ("It's dark. Light a torch."), once in each place you go into. With **Torches and lanterns** off
   it points to the setting instead. **Settings → World → Time and weather → How
   dark it is** sets how much can be made out past the reach of a light: **Very dark** (next to nothing), **Dark**
-  (the floor and the walls right by you, the default) or **Dim** (enough to walk and fight by). Dungeons and
+  (the floor and the walls right by you, the default), **Dim** (enough to walk and fight by) or **Normal** (you can see
+  where you're going without a light, and no line says it's dark). Dungeons and
   strongholds are as dark, lit by the torches and fires in them. The light at a mouth is the sky's: bright by day,
   low and warm at dawn and dusk, dimmer in rain, the moon's at night and none at a new moon. The
   camera stops short of rock and walls, and rises over a rise, to keep you in sight; a creature, a giant mushroom or an
   arch that covers you from it is drawn thin there, so you show through (Display → **See yourself through things**). The screen stays dark on the
   way in, or says **Loading…** over a picture of the mouth, until the place is ready to be seen. What's in the air there (flames and smoke,
-  drips, mist over a pool, spores, dust in the daylight) goes by Display's **Effects**. Creatures that suit the place live there, picked for your level and tougher the further in
+  drips, mist over a pool, spores, dust in the daylight) goes by Display's **Effects**. Creatures that suit the place live there, tougher the further in
   and the deeper you go, more of them and more kinds the bigger the place, with the strongest in its lair at
-  the far end, ringed by fallen rock, strewn with bones and lit red, and none near where you arrive. They come
+  the far end, ringed by fallen rock, strewn with bones and lit red, and none near where you arrive. They're in groups
+  with empty stretches between, each no stronger than the ruleset's budget for your level and the companions who fight
+  beside you, as you are when you first go in. Nothing is added while you're in the place or by its mouth, saved and loaded
+  too: what you beat stays gone until you've been away 3 game days, and then the whole place fills again. They come
   for you by the ways there are, round pits and up a shelf's ramp, hold where there's none (one you've hurt follows you further, up to 22 m, till it hasn't seen you for some
   seconds), and one that
   shoots needs to see you: rock is in the way of arrows and spells (a spell can't be aimed through it, and a burst goes round none), and a
@@ -1010,8 +1098,31 @@ every roll, and no AI call is made in a real-time fight unless **The AI writes f
   half cover. Otherwise fights work as they do outside. The same cave is always the same place. If you close the game or load the world
   while below, you come back at the cave's mouth. **Settings → World → Places → Caves and dungeons** has
   **Caves you can go into** (off, and a cave's mouth shows a card for a scene), **Creatures in caves and
-  dungeons** and **Falling hurts**. Beside a cave's mouth, **Go in** comes before any gathering prompt. A
+  dungeons**, **How many creatures** (Few, Normal or Many groups; how strong each is stays the same) and **Falling hurts**. Beside a cave's mouth, **Go in** comes before any gathering prompt. A
   stronghold's gate and a ruin over a dungeon lead straight into the stronghold or the dungeon.
+- **Bridges and old camps below ground.** A wooden bridge over a pit spans it: cross it, or go down into the pit and walk
+  under it. An old camp's fire can be lit with a torch, lantern or candle in hand, a tinderbox or a spell that does fire
+  damage, and put out again. Lit, it gives light like any other fire there, and it burns till you put it out, saved with
+  the world. On the camp's bedroll you can lie down, or sleep as in a tent (the same card, and what a sleep brings back),
+  but not with an enemy in sight or in the same space, nor within 25 m of a captive's living captors. **Settings → World
+  → Places → Use old camps below ground** switches both off.
+- **Clearing fallen rock.** The rock over a hidden chamber can be got through in more ways than the day's one search
+  (`src/barriers.js`). Trying it lists what you can do with what you have: clear it by hand, break it with a pickaxe, or
+  cast a spell that does thunder or force damage or pushes (read from the spell's own numbers, so any such spell counts).
+  By hand it's a Strength (Athletics) check against the way's DC, rolled twice with a companion near, as often as you
+  like; a miss still does some of the work. Clearing it slowly needs no check and always works. Tries take 5 to 20
+  minutes of the game's clock, the work done is saved, and hostile creatures within 35 m may hear it and come. No level
+  needs any of it to be finished. **Settings → World → Places → Clear fallen rock** switches it off.
+- **Spider webs.** Webs hang where spiders live below ground, across the ways into their space and in its corners, and
+  nowhere else (`src/webs.js`). Walking through one goes at half pace and leaves you webbed: your attacks have
+  disadvantage for 18 seconds, three rounds. Your companions and other creatures are caught the same way, and go round
+  where they can. Spiders pass freely, and feel whoever is caught and come. A flame in hand, any fire spell or a blade
+  clears a web, and it stays gone until the place fills again.
+- **Locked chests.** One chest in four below ground is locked, never one behind fallen rock. Open it with a key some
+  remains on the level may have, with thieves' tools (Dexterity, DC 15; general stores sell them), by force (Strength
+  (Athletics), DC 15), or with a spell that does thunder or force damage or opens locks. A miss never shuts you out, and
+  heaving at the lid always opens it in the end. Force and spells are loud and may break something inside. Nothing a
+  quest or a level needs is in one. Both have a switch in **Settings → World → Places**.
 - **Things to find below ground**: chests to open, veins of ore and crystal to mine, mushrooms to gather,
   and old camps, carts and the remains of someone who came before to search. The best chests are the
   lair's, beside its strongest, and the hidden chambers'; a cave with no door at its far end keeps a hoard in
@@ -1049,16 +1160,15 @@ every roll, and no AI call is made in a real-time fight unless **The AI writes f
   until they're down to a third of their HP or you leave them alone.
 - **The beaten** lie where they fell for 20 minutes, longer while a fight is on. An animal can be harvested (hide, meat),
   an outlaw searched (coins, what they carried), and either carried and put down. What you beat
-  stays gone for 6 hours.
+  stays gone for 6 hours, and below ground until the place fills again.
 - **Defeat.** At 0 HP you go down, and nobody dies for good. **When your HP runs out** then decides:
   **Come to where you fell** (up with 1 HP), **Wake at home** (at your door with half your HP, in the
   square with no home) or **Stay down until Respawn** (lie there until you press it, then wake at home).
   **What a defeat costs** is **Nothing** at first; it can be **A quarter of your money** (rounded up) or
-  **Experience to next level**, taken when you get up, never a level or an item. **Undefeatable** keeps HP,
-  mana and every other resource full. Staying down, what beat you can stay over you (see "Fight display and
-  defeat" below).
+  **Experience to next level**, taken when you get up, never a level or an item. Staying down, what
+  beat you can stay over you (see "Fight display and defeat" below).
 - **Keys.** With a keyboard, **Settings → Controls → Keys** gives any action another key (not the arrow keys,
-  + and −, the number keys, Esc, Enter or Tab).
+  - and −, the number keys, Esc, Enter or Tab).
 - **Hotkeys.** The number keys 1 to 0 each do what you set in Inventory → Hotkeys: cast one spell,
   use up something you carry, or put on and take off something that has a slot in Quartermaster.
   The ones you've set are buttons on the hotbar too.
@@ -1258,28 +1368,102 @@ in **Settings → Creatures → Kinds** there are none.
 
 Work to take on, from the noticeboard, from asking someone "Any work going?" in a conversation, or from
 a lorebook entry keyed `ww:quest:<title>`. The game makes its own quests from what your world has, with
-no AI; the AI can write them too, one call a quest (**Settings → Quests → The AI writes quests**, off at first).
+no AI; the AI can put them in words of its own, or write whole ones (**Settings → Quests → What the AI writes**, Nothing at first).
 
 - **Offered.** A card shows who's asking, what they want, the first step and the reward, with Accept and
-  Decline. The noticeboard posts one note at a time, and a new one only a while after you take one
-  (**Settings → Quests → How often work is offered**). Errands from the noticeboard are one-stage quests.
+  Decline. There are four ways to one:
+  - **The noticeboard** holds up to three quest notes, no two alike, each saying roughly how long it is. A new one goes up a
+    while after you take one down (**Settings → Quests → How often work is offered**), and an old one comes down in the end.
+    Errands from the noticeboard are one-stage quests.
+  - **Somebody with something to ask**, one person at a time: (!) by their name, and a line when you're near. Talk to them and
+    they say so. Turn them down and they won't ask again.
+  - **What you hear.** Ask "What's new in town?" or "Heard any rumours?", or stand near two people talking, and it can lead to a
+    quest: it goes in Journal → Quests → Heard, up to three at a time, for three days. Go and ask the one it's about. **Settings
+    → Quests → People bring you work** turns this and the one above off.
+  - **"Any work going?"** as before.
 - **Stages.** Each stage is one thing the game can see happen: talk to someone, go somewhere, find so many
   of something, bring it to someone, beat so many creatures near a place, go down into a cave, free a
-  captive held there, travel to another region, or choose an answer. Every stage is checked against the
+  captive held there, travel to another region, or choose an answer. A choice comes up on a card; put it
+  off and it waits in Journal → Quests. Every stage is checked against the
   world before a quest is offered, so a quest you can see can always be finished.
 - **The game's own.** Hunts near a place out in the country, things to find and bring, someone to ask and
   somewhere to look, a theft to get to the bottom of, a cave to go down into, a captive to free and a
-  region to scout. The quests you've had lately are remembered, so the next one is a different kind.
-- **The AI's.** One call writes a quest, all its stages at once, from short lists of the people, places,
-  creatures, items, caves and regions here, and the lore entry's text for a `ww:quest`. Anything it names
-  that the world hasn't got is matched to something close (the mill by its kind), and if that can't be
-  done the quest is turned down and the game's own is offered. A conversation waits 20 seconds at most.
+  region to scout.
+  The quests you've had lately are remembered, so the next one is of a different sort.
+- **Stories.** Some of the game's own are played out on cards, with several ways through and more than one ending:
+  - **Taken below**: a rescue, with a carter who knows another way into the cave, if you ask.
+  - **Who took it?**: four people it could have been, and three things to go on: what whoever asked says, what a witness saw,
+    and what you find by searching. Any two of them leave one name. Name the wrong one and you've somebody to face; with all
+    three you can face the one who did it, and keep it to yourself.
+  - **What goes by night**: watch a place after dark, and settle it with whoever comes out. Then decide what to say about it.
+  - **The one who left**: someone grown has gone to the next region. Find them, hear them out, and decide what to carry back.
+  - **The boundary stone**: two neighbours, a stone that's moved, and you to say where it goes. The ground may say more.
+  - **Bad blood**: carry an insult to someone, or don't. It's between two of your own people who can't abide each other, if you
+    have any, and how they see each other changes with what you say.
+  - **What's owed**: collect a debt from someone who hasn't got it.
+  - **A remedy**: find what's missing for it, take it to whoever's sick, and look at them first.
+  - **A letter never sent**: find out who it was for, and whether to read it before you hand it over.
+  - **Didn't come back**: find someone lying hurt out in the country, and get them home, or don't.
+  - **Bones in the wrong place** (needs the deep places): bring them up, find whose they are, and bury them.
+  - **Half a map** (needs the deep places): find one half below ground, get the other from whoever has it, and dig.
+  - **Something at the sheep** (at night): sit up by the fold, see what comes, and decide what to do about it.
+  - **Crates by night** (at night): watch who brings them in, and choose who hears of it.
+  - **Don't look inside**: carry a sealed box to the next region. Somebody on the way wants it too.
+  - **The wager** (at night): stay out from dark till first light, or say you did.
+  - **A light among the graves** (at night, needs a graveyard): find out what it is, and what to say.
+  - **The horse that won't get up**: get it on its feet, and find out what made it ill.
+  - **Two buyers**: find an old book that two people want, and choose who has it.
+  - **A quiet word**: bring round three people who have a say in the next reeve.
+- **The card** comes up when you talk to them with something new to tell or choose. Put off, a line in the conversation,
+  "(Quest: …)", brings it up again. Whoever asked you knows you from then on.
+- **On a card**, each line says what it takes: a check with the number to make and your bonus, or a price. A search you miss
+  still finds it, but costs an hour, so nothing can be searched in a turn-based fight. Journal → Quests lists what's worth doing first (◦) and what you know so far, and the
+  waypoint leads to it.
+- **Stealing.** With anyone near who can see you, a theft takes the worse of two rolls, and the card names them. Miss it and
+  they think less of you. Companions who see it say so, think a little less of you, and stay.
+- **People a quest brings.** When a story needs someone your town hasn't got, they come for it, and are about like anyone else
+  until the day after it's over. The thief, or whoever's in trouble, is always one of them or someone made for the world,
+  never one of your own characters. They've business of their own, and don't join your party, but for someone you've found hurt:
+  they walk back with you, and catch up if they're left behind.
+- **The AI's words.** With **What the AI writes** on **The words**, one call has what people say in a quest, and what's told, said
+  in the way of your world. The game still picks the story, the people, the places, the twist and every ending. Anything you have
+  to go by stays in the game's own words: clues, claims, terms, directions, what you're to do and what a choice says it is. It's
+  asked for before you want it, and nothing waits for it: a quest you take first goes on as it is. Each line is checked by itself,
+  and one that lost a name, got too long, or speaks of a number, coin, a thing or somebody the game didn't put there keeps the
+  game's words. The small jobs (a hunt, something to fetch), "Bad blood" and quests from your lore keep their own words.
+- **Whole quests by the AI.** With it on **Whole quests**, one call writes a quest, all its stages at once, from short lists of the
+  people, places, creatures, items, caves and regions here, and the lore entry's text for a `ww:quest`. Anything it names that the
+  world hasn't got is matched to something close (the mill by its kind), and if that can't be done the quest is turned down and the
+  game's own is offered. A conversation waits 20 seconds at most.
+- **AI quests a day** (3 at first, by the game's days) is the most calls for either, and **The AI mends quests gone wrong** counts
+  with them.
 - **Other regions.** A stage in another region puts your waypoint at the edge that way, and the map of
   regions marks it with "!". A region a quest sends you to is given its purpose (a bandit stronghold,
   outposts, a ruin, a hillside of caves) when you accept, and keeps it.
 - **What a quest owns.** A hunt's creatures are put in the world at its spot and stay through the
   monsters' respawns until it's done. A captive is held on the first level below the quest's cave, and that cave always
   leads down while the quest needs it.
+- **What comes out later.** A lie that's believed can still come out, through somebody who saw what you did, or was part of
+  it, or was told by one of those; or through what's there to be found: a letter, a dog's collar. Each has one chance in twelve
+  a day, for twenty days, and only while they and whoever you lied to are about. With nobody who knows and nothing to find, it
+  never does. Your own characters never tell on you, and nor do people who are fond of you. Journal → Quests → Not forgotten
+  says who knows. Till then you can own up, or ask whoever knows to keep quiet, or pay them to. Once it's out they think less
+  of you and want a word: own up, put it right, deny it or walk away. (Your own characters only hear of it, and accuse nobody.)
+  **Settings → Quests → Lies and thefts can come out** turns this off.
+- **A theft** that somebody saw comes out the same way, to whoever it was taken from. And a captive's captors know what you did to
+  them, for as long as one of them is left: beat them all and they tell nobody.
+- **Somebody you let go** (a captive, a thief, someone in hiding) may be back within the fortnight, whatever you said of them:
+  in want of work, with something to share, with a warning, or not alone.
+- **What's left in the town.** A headstone by the graveyard (or the temple) for a captive you said was dead, or for bones you
+  brought home; it's taken down if they turn out to be alive. A new reeve's banner on the square for 28 days. And things people
+  talk of, when you ask what's new. **Settings → Quests → Quests leave their mark** turns these off.
+- **Grudges and favours.** Walk away from that and it's held against you for a while: prices are a quarter higher at their shop.
+  It fades. A few quests end with something that lasts: a fifth off at one shop for 28 days, a tenth off all over town with a new reeve you helped, or the use of a horse for a week
+  if you haven't one.
+- **What a quest leaves for you.** Something to take has a gold marker over it, below ground or out in the country, always
+  where you can walk to it and never in a chest. It stays through sleep, travel and loading the game, and Regenerate moves it
+  with its place. Once taken it's kept with the quest, not in your inventory, so it can't be sold or lost. Someone hurt lies
+  where they fell till you see to them.
 - **Captives** (`captives.js`). The quest says which cave, who has them and what you can do. They're held in a stockade's
   cage, a gaol's cell, a ruined keep or a corner well in, with two or three bandits, goblins, kobolds, hobgoblins or orcs
   right by them (your settings and level decide which). The level's map marks them once you're near. The captors talk
@@ -1303,18 +1487,41 @@ no AI; the AI can write them too, one call a quest (**Settings → Quests → Th
   the AI writes for them in a fight too. **Settings → Quests →
   Freed captives come with you** off: once freed they go home by themselves, and you tell whoever asked, for the
   whole reward.
+- **A captive who isn't brought home.** About one in three of them doesn't want to go home, for a reason of their own:
+  the road, somebody far away, or a debt. Ask whoever sent you, or anyone who lives there, "What can you tell me about
+  Wat?" before you go, and you may hear a sign of it. Once they're out they say so. Bring them back anyway for the whole
+  reward, or let them go.
+  - **Leave them** where they're held, from the captors' card. Until you've told whoever asked, you can still go back.
+  - **Kill them**, held or on the way back. It's asked twice, takes your action in a turn-based fight, and is only offered
+    with fights on and **Settings → Quests → You can kill a captive** on (it is at first). It's
+    only ever someone a quest made. Captors who are awake go for you.
+  - **Tell whoever asked.** Talking to them brings up a card: the truth, part of it, or a lie (that they were dead when you
+    got there, or weren't there). The game judges which it is by what really happened, not by the words. A lie takes your
+    Deception against 12, or more for someone whose class is trained in Wisdom saves. News of a death, or of someone who
+    isn't coming home, pays half; a lie that isn't believed, half of that, and they think less of you. Own up to a
+    killing and they're your enemy. Experience goes by what you did: all of it for someone freed, half for someone
+    killed, none for someone left.
+  - **Who saw** is kept with the quest: people near enough with nothing in the way, and captors who were awake. You're
+    told who, or that nobody did. Companions who saw say what they think, think less of you, and stay. Someone who asked
+    and saw it for themselves needs no telling, and can't be lied to.
 - **When things go wrong.** If someone a quest needs is gone from the world, a place has changed, or
-  time ran out, the quest repairs itself where it can (another place of the kind), takes a turn when it
+  time ran out, the quest repairs itself where it can (the nearest place of the same kind), takes a turn when it
   has one (someone else saw it too, their kin hears the news, you make it right with the one you wrongly
-  named), or ends, and the Journal says why. With the AI's quests on, one more call can write a new stage
+  named), or ends, and the Journal says why. A setting that stands in its way (fights, the deep places, the
+  inventory or other regions' people switched off) only has it wait, with any time limit standing still: the Journal and the
+  line on screen say what for, and it goes on once that's back on. With the AI's quests on, one more call can write a new stage
   for a quest with no plan for what happened. Failure branches and time limits each have a switch.
-- **Journal → Quests** lists open quests first, with their stages so far, then the finished ones. Track
+- **Names.** You know who asked you for something by name, and whoever a quest sends you to.
+- **In a conversation**, a quest's own lines come first, edged in gold.
+- **Journal → Quests** has what you've heard, then open quests, with their stages so far, what's worth doing first, what you
+  know, what there's reason to suspect and what you did, then the finished ones and how they ended. Track
   puts one on the line at the top of the screen and on the map (**Quest line on screen**); Give up keeps it,
   given up. **Settings → Debug** has **Finish this stage**, **Fail this stage** and **Show this quest's
   state**.
 
 The game sets the rewards, not the AI: coins by the quest's length and your level, put in your inventory
-when Quartermaster keeps it. Whoever gave you the work thinks better of you for it, and work for one of
+when Quartermaster keeps it, and experience on your sheet (an eighth of a level for each stage, half a level
+at most). Whoever gave you the work thinks better of you for it, and work for one of
 a faction's people raises your standing with that faction.
 
 ### Days, weeks and months
@@ -1499,10 +1706,10 @@ lists any it didn't understand, and why.
 | `ww:settlement:city (hamlet, village, town, city)`                                                    | the entry keyed ww:world | The main settlement's size, where New world left it on Surprise me. (ww:town3 adds two hamlets.)             |
 | `ww:walls, ww:size:large, ww:season:winter`                                                           | the entry keyed ww:world | Walls, the world's size (small, normal, large, huge, massive), and the season (winter lies under snow).      |
 | `ww:caves:systems (mix, small, caverns, systems), ww:passages:twisting (straight, winding, twisting)` | the entry keyed ww:world | Which caves lie below the mouths and how much their passages bend, where New world left them on Surprise me. |
-| `ww:wooded:deep (open, light, mixed, heavy, deep), ww:ground:heath (mixed, meadow, heath)`             | the entry keyed ww:world | How wooded the land is and what its open ground is, where New world left them on Surprise me.                |
+| `ww:wooded:deep (open, light, mixed, heavy, deep), ww:ground:heath (mixed, meadow, heath)`            | the entry keyed ww:world | How wooded the land is and what its open ground is, where New world left them on Surprise me.                |
 | `ww:hills:rugged (flat, gentle, rolling, rugged), ww:peaks:towering (low, high, towering)`            | the entry keyed ww:world | How hilly the land is and how high its mountains stand, where New world left them on Surprise me.            |
 | `ww:river:gorge (yes, valley, gorge, braided, no), ww:lakes:many (none, few, many)`                   | the entry keyed ww:world | What river the land has and how many lakes, where New world left them on Surprise me.                        |
-| `ww:depth:deeper (shallow, deep, deeper), ww:rock:crystal (mix, limestone, crystal, fungal, broken)` | the entry keyed ww:world | How deep the world's caves go, and what most of them are like, where New world left it on Surprise me. |
+| `ww:depth:deeper (shallow, deep, deeper), ww:rock:crystal (mix, limestone, crystal, fungal, broken)`  | the entry keyed ww:world | How deep the world's caves go, and what most of them are like, where New world left it on Surprise me.       |
 
 **Factions and regions**
 
@@ -1516,7 +1723,7 @@ lists any it didn't understand, and why.
 
 | Keyword                                                                         | On              | What it does                                                                                                                                                                                                                                        |
 | ------------------------------------------------------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ww:quest:The miller's missing son`                                             | any entry       | The entry is a quest, and its text is what it's about. With AI quests on, one AI call turns it into stages; without, it's a short quest from the keys below. Asking the giver "Any work going?" offers it, or the noticeboard when it has no giver. |
+| `ww:quest:The miller's missing son`                                             | any entry       | The entry is a quest, and its text is what it's about. With What the AI writes on Whole quests, one AI call turns it into stages; without, it's a short quest from the keys below. Asking the giver "Any work going?" offers it, or the noticeboard when it has no giver. |
 | `ww:quest giver:Mira, ww:quest place:the mill, ww:quest reward:a sack of flour` | a quest's entry | Who gives it (someone in this world, by name), where it takes you (a place, by name or kind), and what's said of the reward when it's done.                                                                                                         |
 
 **Creatures**
@@ -1733,12 +1940,13 @@ house's room is.
   what can be walked up and what's a fall, and `underfoot.js` the player's steps, rolls and falls by it.
 - `createDeep(plan)` builds the level: a natural one's rock in tiles, those near the player first, each vertex with the
   light the level's fires throw there and how much daylight reaches it (`setSky`); a built one by `dungeon.js
-  buildDungeon`, its masonry lit by a picture of its torches' light (`lightField`). Nothing is cut away: the camera
+buildDungeon`, its masonry lit by a picture of its torches' light (`lightField`). Nothing is cut away: the camera
   keeps to where the player's in sight (`cameraSpot`). The lights nearest the player are real lamps, a few at a time,
   and anything may add one (`addLight`).
 - Creatures down there are a herd of their own (`herd.js`, given the level as its world), from
-  `creaturesFor(plan, level)`: kinds by the kind of place, no tougher than the party's level allows,
-  at the plan's spawn spots. While the player is below, `main.js` keeps the world's own herd aside
+  `creaturesFor(plan, level, allowed, { party, many })`: kinds by the kind of place, in groups at some of the plan's
+  spawn spots, each within the ruleset's budget for the party (`srd.js SRD_ENCOUNTERS`) and `GROUPS_APART` from the next.
+  `passing.js fill` keeps them, and who was beaten, in the save's `below` until the place fills again. While the player is below, `main.js` keeps the world's own herd aside
   (`core.outdoors`) and the party moves into the level (`npcs.js moveParty`).
 - `tests/wanderworld-deep.regression.mjs` checks every kind's plans: the same each time, every room
   reachable, passages wide enough, the way in, the way down and every spawn on the floor, and nobody
@@ -1781,16 +1989,46 @@ connects them to the running game, and main.js calls it from a few places marked
   failed, given up), what it owns (a captive), its reward and its log. Each stage has one goal, a verb
   naming what it needs by id: `talk` (a person), `go` (a place), `bring` and `gather` (an item and how
   many), `defeat` (a kind of creature, how many and the spot), `deep` and `rescue` (a cave), `region` (a
-  region's key) and `choose` (options, each with its own next stage). A stage's `fails` say which branch
+  region's key), `search`, `take` and `dig` (a place, or a cave to do it in), `choose` (options, each with its own next stage) and `tell` (a person, and the captive they're to hear of). A stage's `fails` say which branch
   a failure goes to: someone `gone`, or `late`.
 - `builtInQuest(key, world, { giver, recent })` makes one from the world's facts (`questplay.js facts`:
   who's here and where, named places, country places, the creatures that can be met, what can be
   gathered, caves, the regions ahead), the same for the same key. `checkQuest` checks every stage
   against the world and that every stage leads to an end; `questCheck` does it again on load, on each
-  change of region and every ten seconds, repairing a stage or failing it to its branch.
+  change of region and every ten seconds, repairing a stage, having it wait for a setting (`quest.waits`) or failing it to its branch.
+- The game's own are written as stories: `src/story.js` `STORIES`, whose header describes the shape, and `src/stories.js` for
+  those played on cards (their words are in `locales/en/stories.json`). A story names roles,
+  never ids. `fillRoles` finds someone or something here for each and `castStory` makes the quest's stages of it; the quest
+  keeps the story's name (`quest.story`), and `stands(quest)` is how things stand. `openWays` says what else can be done at a
+  stage, `takeWay` what comes of it, and `endOf` and `paid` how it ends. A story of the AI's would be the same thing with
+  plain words in place of locale keys; nothing writes one yet.
+- What's done somewhere (`search`, `take`, `dig`, a stage's or an extra's) is `questplay.js` `doings`: out of doors on open
+  ground by the quest's spot (`travel.js openSpot`), below ground where `captives.js` `spotBelow` puts it on the cave's first
+  level, the same each time. Nothing of it is saved but the quest. Someone brought can have a `state`: `lies` (hurt,
+  somewhere), `with` (along with the player) or `gone`; an animal of a quest's `lies`, then is `gone` (on its feet).
+- `src/deeds.js` is what comes out later: `secretOf` (from a quest that's over: who knows, by `quest.saw` and the story's
+  `leaks`), `daysPass` (its chances, from the quest and the day), `confront` (the story `known`), `comesBack` (the story `back`) and `sayHow`, the one place its
+  words are made. A way marked `deed` is one that whoever's in sight could tell of. `save.deeds` keeps the last eighteen,
+  `save.favours` what's owed and `save.marks` what the town's left with (`showMarks` stands them up); `questplay.js` `comeOut` and `favoursEnd` go through them every ten seconds.
+- A `wait` is for the night, or for the `hour` its goal has (`story.js` `HOURS`). A way that `steals` asks `onlookers` who's near.
+- A stage with ways of its own has a card (`questplay.js askCard`); what's chosen on it, an extra done or a search made is
+  `takeUp`, which rolls, takes the coin and tells the quest (`took`). `quests.js questFolk` has the people quests brought.
+- What there is to be had is `save.questOffers`, by how it came (`board`, `asks`, `heard`): `src/offers.js` posts it, keeps to
+  the limits and drops what's stale, and `questplay.js` puts it to the player.
+- `checkStory(story, on)` goes through every state a story can be in, with the settings `on`, and turns it down when one of
+  them has no sure way on: only coin, a single roll, a setting that's off, harm, or leaving it undone. It also names the ends
+  nothing leads to. The tests run it on every story of the game's under every mix of settings.
 - `questEvent(quest, event)` is the only way a stage moves on. The events come from the game: a
   conversation begun (`talk`), the zone check once a second (`at`, `have`), a creature beaten (`beat`),
-  a level entered (`deep`), a captive freed (`free`) or sent home alone (`part`), a choice in the Journal (`choose`).
+  a level entered (`deep`), a captive freed (`free`) or sent home alone (`part`), a choice on its card or in the Journal (`choose`),
+  a captive killed, let go or left (`way`), something said of them (`tell`). What can be said, whether it's true and what
+  it's worth are `captives.js` `SAYINGS`, `honesty` and, once it's an end, `story.js` `TOLD`; who saw is `quest.saw`, and what was said `quest.told`.
+- `src/storyai.js` is the AI's words: `free` (which lines of a story may be written: nothing learned, nothing only a twist
+  brings, nothing that names a suspect, nothing the story has as `fixed`), `linesOf` (those of a quest, sixteen at most), `checkLine`
+  (why one can't be used, and what a list of words can't catch) and `takeLines`. `questplay.js` `wordOne` asks for them (server.mjs `/quest-words`: about 750 tokens in and 420 out,
+  900 at most), once a quest, and `mayAsk` counts the call in `save.questCalls` and has the Engine keep that before it goes. They're
+  kept in `quest.words.lines` by the game's own keys, which `story.js` `say` reads, and go when the quest is over. `knows` is the one
+  line a conversation with whoever asked has of it, in the game's own words (`askedIn`).
 - `questFromWords` checks what the AI wrote (server.mjs `/quest-write`, one call, 700 tokens at most),
   matching each name to an id by whole words or by a place's kind. `adaptQuest` puts in the stage the
   `/quest-adapt` call wrote. Both calls show in Settings → Debug like any other.
@@ -1804,6 +2042,7 @@ connects them to the running game, and main.js calls it from a few places marked
   for. `tests/wanderworld-quests.regression.mjs` plays every built-in kind through, fails each stage
   in turn, feeds in AI-shaped quests with names the world hasn't got, round-trips the save, and checks
   that a quest's region keeps its purpose and its creatures stay through a respawn.
+  `tests/wanderworld-stories.regression.mjs` plays the ones on cards at random until every ending of each has been reached.
 
 ### Days, weeks and months
 
@@ -1908,7 +2147,8 @@ the [Open5e API](https://github.com/open5e/open5e-api) project, taken from this 
 `ruleset-5e-2014` package by `scripts/build-wanderworld-srd.mjs`. It has been adapted: only names,
 levels, classes, dice, damage types, saving throws and ranges are kept (and for creatures their ability
 scores, speeds, senses, what they resist, and their traits and actions shortened to a line each), and what a spell costs in
-mana is Wanderworld's own. Not affiliated with or endorsed by Wizards of the Coast.
+mana is Wanderworld's own. How strong a group below ground may be goes by the XP Budget per Character table of the System
+Reference Document 5.2.1 by Wizards of the Coast LLC (https://www.dndbeyond.com/srd), under the same license. Not affiliated with or endorsed by Wizards of the Coast.
 
 The buildings, props, nature, townsfolk and recorded animations are converted from free packs by
 [Quaternius](https://quaternius.com), released under

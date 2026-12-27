@@ -92,7 +92,8 @@ reads it, and whether it exists today or is planned.
       `[least, most]` of whole numbers; `hall` and `room` (metres across a great hall and another space),
       `roof` (metres to a great hall's roof at its highest), `gap` (metres of passage between two spaces),
       `rise` (metres from the lowest floor to the highest) and `reach` (metres walked from the mouth to the
-      furthest point), each `[least, most]` of metres; and `most`, the most creatures in the place.
+      furthest point), each `[least, most]` of metres; and `most`, the most creatures in the place. (How many there are
+      is `deep.js`'s: groups `GROUPS_APART` from each other, each within the ruleset's budget for the party.)
     - `words`: what lore calls the size (`ww:caves:systems`).
     - `zones`: `reach` (metres walked) and `drop` (metres down) for each tier of danger further in, and
       `most`, the highest tier (at most 4). Creatures, chests and a hidden way's check go by the tier of
@@ -134,7 +135,8 @@ reads it, and whether it exists today or is planned.
     each creature id with the DC of the three checks that talk it round:
     `captors: { count: [2, 3], kinds: { goblin: { persuasion: 14, deception: 11, intimidation: 11 } } }`. A kind needs its
     name in the plural in `locales/en/quests.json` (`quests.captors.<id>`).
-  - `counts`: least and most by spot tag: `counts: { den: [2, 4], guard: [1, 2], … }`.
+  - `counts`: least and most in a group by its spot's tag, as far as the party's budget goes:
+    `counts: { den: [2, 4], guard: [1, 2], … }`.
 - Read by: `land.js` (`DEEP_KINDS` is the kinds' ids in order, `CAVE_SIZES` those with a size, which New
   world's Caves choice offers; `factions.js` and `regions.js`, for what a quest's deep place may be, use
   them through `land.js`), `keywords.js` (`words`, for `ww:caves`), `deepcave.js` (`size`, `zones`, `doors`,

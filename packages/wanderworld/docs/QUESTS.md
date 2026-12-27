@@ -487,6 +487,8 @@ main.js at places marked "Quests". `tests/wanderworld-quests.regression.mjs` pla
 
 **Stage 2, AI-written quests: built.**
 
+- What the AI writes can also be a quest's words alone (`/quest-words`, src/storyai.js; README, "The AI's words"). Whole quests are
+  as below, and both have a limit a day.
 - One call per quest (`/quest-write`, about 700 tokens out at most) with short lists of names (twelve
   people and places, eight creatures and items, four caves and regions) and the last four quests to
   avoid. `questFromWords` maps every name to an id or turns the quest down; a built-in one stands in.

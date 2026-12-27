@@ -348,6 +348,28 @@ Starts after playtest round 1, since it touches its own files (`deepcave.js`, `d
 | Places out in the country | One system for every place a player can walk to, replacing the fixed list of outposts. A kind of place is data: what it's built from, where the land allows it (a watchtower on a height, a wreck on a shore, a mine in a hillside, a shrine by a waterfall, a bandit camp off the road), who's there, what's to find, and the story it suggests. Some are a few props and some lead below ground. How many, which kinds and how dangerous are New world choices, and lore can name and place its own. Each region gets a character from the features it draws, so the next region over differs. | L |
 | Built places worth exploring | Dungeons and strongholds with loops and side wings in place of one chain of rooms. Doors that lock, keys, levers, and traps that a Perception check can spot. The mimic, already among the creatures, waiting as a chest. Rooms with a purpose that shows (an armoury, a shrine, a flooded cellar). Kinds of built place, their pieces and their rooms described as data, so another setting's pack can add a bunker or a derelict ship. | L |
 
+#### Who lives below ground, and when they come back
+
+A place below ground is for exploring, with fights in it. The rule (`deep.js creaturesFor`):
+
+- They stand in groups, 44 m or more apart in a cave system (`GROUPS_APART`), 36 m in a cavern, 29 m in a small cave and
+  23 m in a dungeon or a stronghold (`CLOSER`), so a fight with one doesn't bring the next. A bigger place has more
+  groups, no closer together, and there are empty rooms between. Settings' **How many creatures** (Few, Normal, Many)
+  changes that distance alone.
+- No group is worth more than the ruleset's budget for the party: the experience points its creatures count for by
+  challenge rating, against the members' budgets added together, with nothing more for numbers (`SRD_ENCOUNTERS`, from
+  the `ruleset-5e-2014` package). Low by the mouth and for one that wanders the passages, Moderate further in, High for
+  what keeps the lair or a branch's end, which stands alone.
+- At most four to a group for a lone player, one more with the first companion and with every two after.
+- The party is the player and the companions who fight beside them, as they are when the level is first gone into. Who's
+  there is kept with the world (the save's `below`), so a level gained inside or a companion let go changes nobody.
+
+Coming back (`passing.js fill`): nothing is added to a place while the player is on any level of it or within 45 m of its
+mouth, however long that is and saved and loaded or not. Three days of the world after they were last there, the whole
+place may fill again, and it does when they next go in, by the party they have then. Above ground the beaten come back by
+**Hours until the beaten return** and new monsters by **New monsters every**; neither counts below. A quest's captors
+are the quest's: they're placed beside the captive on top of these groups, and the group that would stand there gives way.
+
 ### Discovery, the livelier town and quests (play lane)
 
 | Release | What | Size |

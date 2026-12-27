@@ -164,8 +164,8 @@ To take the same measurement again:
 
 - Run the picture tour, `node packages/wanderworld/dev/tour.mjs --out <folder>`, and read `counts` in
   `<folder>/tour.json` (docs/development/TESTING.md).
-- Or open the test page and read the counter at the bottom left (frames, draw calls, triangles and canvas
-  size). Use **Free camera** and **Jump to** in the test bar to stand in the same place.
+- Or open the test page, press **Test bar** at the top and read its counter (frames, draw calls, thousands of
+  triangles and the picture's height). Use **Free camera** and **Jump to** in the test bar to stand in the same place.
 - On a real device, Settings → Debug → **Measure** samples about ten seconds of play and gives a short
   text to copy: frames a second (average and slowest 1%), average draw calls and triangles, canvas size,
   the graphics card's name, the quality preset and each setting in it. That is the way to get phone
