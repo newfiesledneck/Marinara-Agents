@@ -321,7 +321,8 @@ reads it, and whether it exists today or is planned.
 ## The words
 
 - Holds: what the game says in this setting: `things` (things to use and their choices), `arrivals`,
-  `sights`, `errands`, `joining`, `camp`, `acts`, `animals`, `coats`, `dogLore`, `horseLore`,
+  `sights`, `errands`, `joining`, `camp`, `acts`, `talk` (what the townsfolk
+  say unasked and when each line is true: `talklines.js`), `animals`, `coats`, `dogLore`, `horseLore`,
   `sleep`, `sleepBed`, `beasts`, `outlaws`, `combatTalk`, `foes`, `spoils`, `fight`, `recipes`,
   `gather` and `currency`.
 - Shape: as each is documented in `pack.js`.

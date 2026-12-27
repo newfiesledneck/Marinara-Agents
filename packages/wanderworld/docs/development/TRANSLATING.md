@@ -32,6 +32,7 @@ Each area has its own file, so a reviewer reads one area at a time:
 | `quests.json` | `quests.` | The words of the quests the game writes itself (a rescue's request, what to tell the one who asked, how it ends) |
 | `settings.json` | `settings.` | The Settings window: every setting's label, options and explanation |
 | `spells.json` | `spells.` | Aiming a spell, what's running and what can be done with it, and what casting outside a fight says |
+| `town-talk.json` | `townTalk.` | What the townsfolk say to each other and to themselves, the noticeboard's notes about the town, and the conversation window's notes |
 
 A file is a flat JSON object of keys and their English text. The first part of a key names its area,
 and the file is that name in kebab case (`newWorld.` lives in `new-world.json`).
@@ -162,6 +163,9 @@ one key as a numbered set: `hud.greeting.morning.1`, `hud.greeting.morning.2`,
 - A translation's pool is read whole from its own catalog, so it may have more lines than English or
   fewer. English fills in only when the language has no pool of that name at all.
 - A pool line can have named values, but not plural forms.
+- An exchange between two townsfolk (`townTalk.chat.<id>`) is a numbered set too, read in order: `{{A}}` says the odd
+  lines and `{{B}}` the even ones. When it may be said is in `src/talklines.js`, for the whole set, so a translation
+  must claim no more than the English does. No two lines of `townTalk.chat.` and `townTalk.say.` are the same.
 - Settings → Token use → **Tips** is a pool (`settings.row.tips`).
 
 ## Settings

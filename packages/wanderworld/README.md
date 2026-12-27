@@ -22,7 +22,7 @@ persona and lorebooks that you explore, talk in, and start scenes from. It is an
    that device, as for other packages with their own routes.
 
 The game's own text follows Marinara's language setting. English is the only language written so far, so
-another language shows English. The game loads on Safari before 16.4 as well.
+another language shows English. The game loads on Safari 16.0 and later.
 
 What it asks for on install, and why: `routes` and `storage` (its own `/api/wanderworld` routes, your
 saved worlds, scene contexts and recaps, and the picture gallery), `scenes` (starting Marinara scenes from the world and getting
@@ -46,7 +46,7 @@ there, so a phone and a computer stay in step. Each browser writes only the worl
 made on one never drops out of another's list. If one world is played in two browsers at the same moment,
 the browser that saved it first keeps it and the other one loads that save, so don't do that.
 
-## What it does now (0.17.0)
+## What it does now (0.18.0)
 
 ### The world
 
@@ -181,11 +181,23 @@ the browser that saved it first keeps it and the other one loads that save, so d
 - **A living town:** townsfolk visit shops and the tavern, sit on benches, find their way along the streets,
   go to work by day if they have a job (indoors, or out at the forge, a market stall or the fields: see
   Playing), rest in gardens, by ponds and in meadows, head home at night, and cross the river by a bridge
-  or by swimming. Friends meet up and hold little conversations, taking turns; name tags are tinted by how each
-  person sees you (red enemies, green friends, pink romance…).
+  or by swimming. In the evening about a quarter of the town is on the square; the rest are at the tavern, out for
+  a walk or at home. Friends meet up and talk; name tags are tinted by how each person sees you (red enemies, green
+  friends, pink romance…).
+- **Street talk, with no AI:** now and then you hear what people near you say to each other or to themselves. It's
+  about what is so in your world: the weather, the hour, the season, a market day or festival, where they work, and
+  places that are there. Most talk is only gestures. **Settings → People → Around you → How often people talk near
+  you** is Never, Quiet, Normal or Lively. Normal is about one bubble a minute wherever you are, and never more
+  than five. The same line doesn't come back for a day of the world (two on Quiet, half a day on Lively), even after a
+  reload. Nobody speaks over a conversation, a fight or an open window. Your own characters only greet people and say
+  what anyone can see (it's raining, the market's tomorrow), since their voice is yours.
 - **Talking:** walk up and press E. They greet you by how they feel about you; pick from a few things to
   say, or type your own. With AI on they answer in character; without it, from set lines. Someone travelling
   with you knows it, and doesn't greet you as if you'd just met.
+- **Built-in talk** (Settings → People → Around you) turns the game's own lines off: street talk, greetings, sellers'
+  calls and set answers. People then wave and gesture. With **AI conversations** on, the AI still answers when you talk to
+  someone, and if a call fails you can try again. With both off, a conversation has what you can do together, work and
+  quests, and no chat.
 - **Relationships** (**Journal → People → Relationships**): how each person sees the others and you (friend, family,
   partner, rival, enemy and more, each with levels), and each one's temperament (passive to aggressive)
   and manner (shy to outgoing). Friends come over to say hello, someone who dislikes you keeps away, a
@@ -228,7 +240,8 @@ With it running:
 
 - **Conversations in character:** people answer in their own words, written by your model from their card,
   your persona, where you are, the time and weather, how they feel about you and the lore active there.
-  If a call fails, set lines stand in.
+  If a call fails, set lines stand in. On any setting, they're told only the lore asked for, what's active where you are, and not
+  the rest of its lorebook; one line of a quest they asked of you; and what they saw you do in one.
 - **Moments, in the "Around you" chat window:** say something out loud and whoever hears may answer,
   with a line of narration. Plain text is said to everyone nearby, `/s` shouts (heard across a square),
   `/w` whispers (only someone right beside you), `/p` talks to your party, and `/a` does something
@@ -249,8 +262,13 @@ With it running:
   (or, if you choose, after each reply in a conversation too) one more model call, on the **Trackers use**
   connection, runs Quartermaster's tracker on what was told, the sheet takes the changes by Quartermaster's
   own rules, and the chat says what changed ("added and put on Hat, took off Scarf"); nothing is said when no
-  item changed. A scene started from the world can share the same sheet, so its chat shows and changes the
-  one inventory; for the AI to update it there, turn on the Quartermaster agent in that chat. Deleting a
+  item changed. **Settings → Inventory → Limit what the AI can give** says how far its answers are held to anything
+  (`src/fair.js`; the sheet and shop shelves go by it too). **Off**: whatever the story gives, you get. **Broken answers
+  only** (at first): a legendary sword or a chest of gold is yours, and an item's description is kept as it was written. Only numbers
+  the game can't use are left out: a count below zero, or a change to your sheet that puts your level over 20 or a score over 30. **By the rules**: rarity, coin and
+  scores go by your level, but not for what you write yourself as happening ("/a finds a silver sword", or between
+  asterisks). On any of them, something you carry keeps its stats until the story changes it. A scene started from the world can share the same sheet, so its chat shows and changes the
+  one inventory; for the AI to update it there, turn on the Quartermaster agent in that chat (the limits aren't kept there). Deleting a
   world deletes its sheets. **Settings → Inventory → Items** has a switch for each: the inventory itself,
   the worn text, stats for new items, when the tracker runs (**The AI updates the inventory**: Off, After
   moments, After replies too), scenes sharing the sheet, the parchment colours and keeping the window open.
@@ -500,7 +518,7 @@ every setting that changes what the AI costs.
   the group in earshot comes with them in the same call.
 - **Animals:** cattle (now and then a bull or an alpaca), a donkey and a horse at each farm; a dog or
   two about the market; a horse by each tavern and inn; and out in the country deer in twos and threes
-  with a stag, foxes, and wolves, alone or in packs of two to five, well away from the houses. They wander, graze and look about, keep out
+  with a stag, foxes, and wolves, alone or in packs that grow with your party, well away from the houses. They wander, graze and look about, keep out
   of the river (a horse you ride swims it, and your own animals swim after you), and the peaceful wild ones (deer and foxes) bolt when you come close, while wolves are hostile. Horses come in seven coats and dogs in six,
   so a world's horses are a mix. A world's animals, and their coats, come from its seed.
 - **Avatar:** when a persona's or a character's card has a 3D model, their Look card has Avatar at the
@@ -540,7 +558,10 @@ every setting that changes what the AI costs.
   legs walks with the people's animations), out in the
   country, alone or in twos and threes; skeletons, ghouls and bats only at night. The Monsters slider says how
   many, each kind has its switch, and they act as **When you're near** says. A lorebook can place them:
-  `ww:monster:slime:large:pack3` on a place's entry. With fights on and **When you're near** set to **Come
+  `ww:monster:slime:large:pack3` on a place's entry. Wolves and monsters out in the country, and what waits on the road, come in groups
+  sized to you and your companions, by the same 5e budget as in caves: one goblin or wolf for a level 1 hero alone, one or two with a companion, and the strongest kinds
+  only once you've grown. The numbers in **How many** still say how many groups there are. When you gain a level or somebody joins, groups you can't see
+  from where you are change to suit. What your lore or a quest asks for, a faction's guards and a stronghold's bandits come as they're asked for. With fights on and **When you're near** set to **Come
   for you**, they attack (see Fighting).
 - **People remember, each their own:** what you said to them or in their hearing, and who they spent
   time with (`src/memory.js`; rules only). The AI is given the memories of whoever it's speaking for
@@ -691,7 +712,8 @@ every setting that changes what the AI costs.
   outside that module touches a sheet's shape. The sheet is on at first (**Settings → Inventory → Sheet →
   Character sheet**). With **The AI updates your sheet** (**Settings → Inventory → Sheet**, off at first) on, `/sheet-track` has the model answer with targeted changes
   (`{ changes: [{ stat, by | to, reason }], xp }`), checked on the server and again against the sheet
-  before they're applied. `/roll` and `/check` in the chat roll the dice.
+  before they're applied, as far as **Limit what the AI can give** says: **By the rules**, never the level, any other score by two at
+  most, and 50 XP at a time. `/roll` and `/check` in the chat roll the dice.
 - **Levels, taken by hand** (`src/levels.js`; **Settings → Inventory → 5e rules → Choose each level's gains**, on at
   first). A level earned or typed in waits on the sheet, with a dot on Inventory and Sheet, until you press **Level up**.
   One level at a time, the lowest first, it shows what the level gives and asks what is a choice: hit points (the
@@ -733,8 +755,9 @@ every setting that changes what the AI costs.
   Quartermaster's sheet; a shop pays half the price for what it deals in and a quarter for anything else.
   **Settings → World → Shops** sets a building's trades by hand and makes shops of empty houses. With **The AI
   stocks shop shelves** on (**Settings → Inventory → Shops**, off at first), `/vendor-stock` has the model
-  write a shop's shelves when it restocks, on the **Trackers use** connection and checked on the server; if
-  the call fails, the game's own stock stands in. A trade carries a line of guidance for that prompt, which
+  write a shop's shelves when it restocks, on the **Trackers use** connection. **Limit what the AI can give** goes for its
+  goods too: at first they are sold as the AI wrote them, and **By the rules** keeps effects, prices and counts near what
+  the game's shops have. If the call fails, or too little of it will do, the game's own stock stands in. A trade carries a line of guidance for that prompt, which
   the player can rewrite, and they can make trades of their own (name, guidance, goods typed one to a line),
   kept with the world as `trades`. A shop can have guidance and a name of its own. Market stalls are shops
   by day. A sign says the shop's name, else its trade. A shop is shut outside its hours only when lore
@@ -744,7 +767,7 @@ every setting that changes what the AI costs.
   is added before it is bought.
 - Money is an item: the one named for the world's currency (the pack's word until the player renames it
   in Inventory → Items) is the purse.
-- The year can turn (**Settings → World → Time and weather → Seasons change**, off at first): each
+- The year can turn (**Settings → World → Time and weather → Seasons change**, on at first): each
   season lasts a number of the world's days that you type in (**A season lasts (days)**), then the next
   begins and the chat says so. The order is spring, summer, autumn, winter, and a world with no season
   counts as summer. A world starts in the season its lore names. A season set in the Journal, or there when
@@ -797,6 +820,18 @@ world's newest 60 pictures.
 
 ### Fighting
 
+**Difficulty** (**Settings → Inventory → Combat**) is Easy, By 5e Rules (at first) or Hard. It sets five settings, and shows Custom when they're a mix of your own:
+
+| | Easy | By 5e Rules | Hard |
+| --- | --- | --- | --- |
+| How strong groups are | half the 5e budget | the 5e budget | half as much again |
+| Creatures' hit points | halfway from the average to the least of their hit dice | the average | the most |
+| How clever creatures are | Simple | By their kind | Sharp |
+| Turn-based: surprise | only creatures can be surprised | both ways | both ways |
+| Creatures flee | Sometimes | Rarely | Never |
+
+No attack roll, damage die or number of yours changes on any of them. **How clever creatures are** stays as it is if you've set it by hand.
+
 Fights are turn-based at first. **Settings → Inventory → Combat → How fights are played** picks **Off**, **Real
 time**, **Turn-based**, **A narrated moment** or **A scene**, and needs the character sheet. Hostile creatures
 come for you while **Settings → Creatures → Behaviour → When you're near** is **Come for you**, as it is at
@@ -814,9 +849,9 @@ first; on **Square up to you** they keep you back and can't be fought. Towns, in
   townsfolk and animals stay where they are till the fight is over. Everyone in it rolls initiative and acts in that
   order. It begins when a creature starts coming for you, or you strike first. Whoever is surprised has no first turn, by the
   SRD's rules: only what's hidden surprises anybody, each one's Stealth check against each watcher's own passive Perception, and only somebody
-  who noticed none of them. A creature is hidden when it's in the dark (by night or below ground, with no light by it, further off than the watcher's
+  who noticed none of them. A creature is hidden when it's in the dark (below ground, or outdoors on a night with **How dark it is** at Very dark, with no light by it, further off than the watcher's
   darkvision), behind a house, a hill or the rock, or lying in wait. A wolf that runs at you across a field by day is seen. It goes both ways: hide, or come out of
-  the dark, and you can surprise them. The chat says who was hidden, by what, and who noticed (**Turn-based: surprise** switches it all).
+  the dark, and you can surprise them. The chat says who was hidden, by what, and who noticed (**Turn-based: surprise** has it both ways, only for creatures, or off).
   Mimics, shrubs, ropers, slimes and gelatinous cubes stay still till you're right up to them, and nobody can tell the first four from a thing; ghouls, bugbears, gricks,
   ghosts and stone giants wait till you're a turn's walk away. One nobody noticed strikes first with advantage, if it hasn't left its place. On your turn a shape on
   the ground shows where you can get to: nine metres from where the turn began, counted the way you'd walk
@@ -886,8 +921,8 @@ every roll, and no AI call is made in a real-time fight unless **The AI writes f
   turn-based fights a turn is six seconds. Forbiddance, Guardian of Faith, Spirit Guardians and Prismatic Wall spare
   whoever cast them and their side. All the others catch you and your companions as well.
   They slow, hide or block the way as the SRD has it. You can see through a wall of
-  fire, ice, wind or blades. Thick clouds, thorns, a prismatic wall and a wall of fire stop aim into and through them,
-  except at arm's reach. A Wall of Ice stops walkers, arrows and spells in both directions, although you see through it. Each 3 metres of it has AC 12 and 30 HP,
+  ice, wind or blades. Thick clouds, thorns, a prismatic wall and a wall of fire stop sight, for you, companions and
+  creatures: nobody aims into or through them except at arm's reach, and somebody behind one can surprise you. A Wall of Ice stops walkers, arrows and spells in both directions, although you see through it. Each 3 metres of it has AC 12 and 30 HP,
   fire does it double damage, and creatures that find no way round attack it, as you can. A broken part leaves a gap, with
   cold air that hurts whoever comes through. Creatures walk round one that would hurt them when the way round is
   at most 14 metres longer, unless whoever they are after stands in it; mindless ones walk through. With a longer way they come through it, and with
@@ -1098,7 +1133,7 @@ every roll, and no AI call is made in a real-time fight unless **The AI writes f
   half cover. Otherwise fights work as they do outside. The same cave is always the same place. If you close the game or load the world
   while below, you come back at the cave's mouth. **Settings → World → Places → Caves and dungeons** has
   **Caves you can go into** (off, and a cave's mouth shows a card for a scene), **Creatures in caves and
-  dungeons**, **How many creatures** (Few, Normal or Many groups; how strong each is stays the same) and **Falling hurts**. Beside a cave's mouth, **Go in** comes before any gathering prompt. A
+  dungeons**, **How many creatures** (Few, Normal or Many groups; how strong each is goes by **How strong groups are**) and **Falling hurts**. Beside a cave's mouth, **Go in** comes before any gathering prompt. A
   stronghold's gate and a ruin over a dungeon lead straight into the stronghold or the dungeon.
 - **Bridges and old camps below ground.** A wooden bridge over a pit spans it: cross it, or go down into the pit and walk
   under it. An old camp's fire can be lit with a torch, lantern or candle in hand, a tinderbox or a spell that does fire
@@ -1163,7 +1198,9 @@ every roll, and no AI call is made in a real-time fight unless **The AI writes f
   stays gone for 6 hours, and below ground until the place fills again.
 - **Defeat.** At 0 HP you go down, and nobody dies for good. **When your HP runs out** then decides:
   **Come to where you fell** (up with 1 HP), **Wake at home** (at your door with half your HP, in the
-  square with no home) or **Stay down until Respawn** (lie there until you press it, then wake at home).
+  square with no home, and out of a cave or a dungeon too, with your party) or **Stay down until Respawn** (lie there
+  until you press it, then wake at home). For ten seconds after you get up nothing starts a fight with you. Closing the
+  game while you're down changes none of it: you get up when you open the world.
   **What a defeat costs** is **Nothing** at first; it can be **A quarter of your money** (rounded up) or
   **Experience to next level**, taken when you get up, never a level or an item. Staying down, what
   beat you can stay over you (see "Fight display and defeat" below).
@@ -1398,8 +1435,8 @@ no AI; the AI can put them in words of its own, or write whole ones (**Settings 
   - **What goes by night**: watch a place after dark, and settle it with whoever comes out. Then decide what to say about it.
   - **The one who left**: someone grown has gone to the next region. Find them, hear them out, and decide what to carry back.
   - **The boundary stone**: two neighbours, a stone that's moved, and you to say where it goes. The ground may say more.
-  - **Bad blood**: carry an insult to someone, or don't. It's between two of your own people who can't abide each other, if you
-    have any, and how they see each other changes with what you say.
+  - **Bad blood**: carry an insult from one person to another, or don't. How the two see each other changes with what you say.
+    They're people who really can't abide each other, if there are any here, and never your own characters.
   - **What's owed**: collect a debt from someone who hasn't got it.
   - **A remedy**: find what's missing for it, take it to whoever's sick, and look at them first.
   - **A letter never sent**: find out who it was for, and whether to read it before you hand it over.
@@ -1422,15 +1459,16 @@ no AI; the AI can put them in words of its own, or write whole ones (**Settings 
 - **Stealing.** With anyone near who can see you, a theft takes the worse of two rolls, and the card names them. Miss it and
   they think less of you. Companions who see it say so, think a little less of you, and stay.
 - **People a quest brings.** When a story needs someone your town hasn't got, they come for it, and are about like anyone else
-  until the day after it's over. The thief, or whoever's in trouble, is always one of them or someone made for the world,
-  never one of your own characters. They've business of their own, and don't join your party, but for someone you've found hurt:
+  until the day after it's over. The thief, whoever's in trouble, and whoever insults or is insulted, is always one of them or someone made for the
+  world, never one of your own characters. They've business of their own, and don't join your party, but for someone you've found hurt:
   they walk back with you, and catch up if they're left behind.
 - **The AI's words.** With **What the AI writes** on **The words**, one call has what people say in a quest, and what's told, said
   in the way of your world. The game still picks the story, the people, the places, the twist and every ending. Anything you have
-  to go by stays in the game's own words: clues, claims, terms, directions, what you're to do and what a choice says it is. It's
+  to go by stays in the game's own words: clues, claims, directions, terms, what you're given, what you're to do and what a choice says it is. It's
   asked for before you want it, and nothing waits for it: a quest you take first goes on as it is. Each line is checked by itself,
   and one that lost a name, got too long, or speaks of a number, coin, a thing or somebody the game didn't put there keeps the
-  game's words. The small jobs (a hunt, something to fetch), "Bad blood" and quests from your lore keep their own words.
+  game's words; so does one that says "not" where the game doesn't. What a conversation or the chat keeps of it, that the AI may be
+  told later, is the game's own line: only the screen has the other. The small jobs (a hunt, something to fetch) and quests from your lore keep their own words.
 - **Whole quests by the AI.** With it on **Whole quests**, one call writes a quest, all its stages at once, from short lists of the
   people, places, creatures, items, caves and regions here, and the lore entry's text for a `ww:quest`. Anything it names that the
   world hasn't got is matched to something close (the mill by its kind), and if that can't be done the quest is turned down and the
@@ -1854,7 +1892,12 @@ still count, and come first.
   across country (by a bridge over the river, by the gates of a walled town), swims, follows the party,
   and acts on relationships and temperament. The world marks spots to work and rest at (`world.spots`:
   the forge, stalls, fields, gardens, pond shores, meadows); someone takes one, is "busy" there doing its
-  act, and leaves the way they came in.
+  act, and leaves the way they came in. The whole of a long way round is worked out a little each frame
+  (`searchWay` in `src/terrain.js`) while they stand and wait.
+- `src/towntalk.js` decides who speaks unasked, and how often: `src/npcs.js` asks it before anyone says a word. The
+  lines and what must be true for each are in `src/talklines.js`, their words in `src/locales/en/town-talk.json`, and
+  `townFacts` in `src/main.js` says what's true now. `src/dialogue.js` has the set answers to the player.
+  `tests/wanderworld-town-talk.regression.mjs` makes every condition false in turn.
 - `src/animals.js` is the animals' bodies (a second kind beside the humanoid: each kind's own skeleton
   and clips from `kit/creatures/`, a file a group, made by `scripts/build-wanderworld-animals.mjs`; a
   horse's or a dog's coat is the same body in other colours, `COATS`), and `src/herd.js`
@@ -1944,8 +1987,8 @@ buildDungeon`, its masonry lit by a picture of its torches' light (`lightField`)
   keeps to where the player's in sight (`cameraSpot`). The lights nearest the player are real lamps, a few at a time,
   and anything may add one (`addLight`).
 - Creatures down there are a herd of their own (`herd.js`, given the level as its world), from
-  `creaturesFor(plan, level, allowed, { party, many })`: kinds by the kind of place, in groups at some of the plan's
-  spawn spots, each within the ruleset's budget for the party (`srd.js SRD_ENCOUNTERS`) and `GROUPS_APART` from the next.
+  `creaturesFor(plan, level, allowed, { party, many, strength })`: kinds by the kind of place, in groups at some of the plan's
+  spawn spots, each within the ruleset's budget for the party (`difficulty.js marksFor`, from `srd.js SRD_ENCOUNTERS`; `herd.js herdFor` and `travel.js encounterFor` go by it too) and `GROUPS_APART` from the next.
   `passing.js fill` keeps them, and who was beaten, in the save's `below` until the place fills again. While the player is below, `main.js` keeps the world's own herd aside
   (`core.outdoors`) and the party moves into the level (`npcs.js moveParty`).
 - `tests/wanderworld-deep.regression.mjs` checks every kind's plans: the same each time, every room
@@ -2102,7 +2145,7 @@ region, moves the party, passes the time and takes the fare.
 - `routeTo(save, from, to)` finds the shortest way through known regions (`knownKeys`: home, the regions
   made, purposes lore or a quest gave, and `travel.heard`). `journeyTo(save, to, how, settings, atInn)`
   gives `{ path, hours, fare }` or `{ problem }`. `chargeFare(items, currency, fare)` says what to do to
-  the purse. `encounterFor(land, odds, steps, how, allowed, seed)` gives what waits on the road, if
+  the purse. `encounterFor(land, odds, steps, how, allowed, seed, party, strength)` gives what waits on the road, if
   anything. `regionSpawns()` puts it in the herd as lore spawns until you leave the region.
 
 **The quest hook** (`main.js`, at the end of "Regions and travel"). The functions are also on

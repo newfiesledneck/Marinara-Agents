@@ -2122,6 +2122,12 @@
     "wanderworld": {
       "versions": [
         {
+          "version": "0.18.0",
+          "date": "2026-12-27",
+          "notes": "- New: Difficulty for fights (Settings → Inventory → Combat): Easy, By 5e Rules or Hard. Groups in the open, on roads and in caves fit the party's level.\n- New: \"Limit what the AI can give\" (Settings → Inventory): Off, Broken answers only, or By the rules.\n- New: townsfolk talk less often, and what they say is true of the town. \"Built-in talk\" and \"How often people talk near you\" set it.\n- Wall of Fire looks like fire and blocks sight by the rules. Seasons change at first.\n- An AI conversation gets only the lore asked for. A plan to meet at an hour is kept, a failed quest can be mended, and an answer with stray quotation marks can be read. One that was cut short is refused.\n- Fixed: a headstone broke quests in its region. The noticeboard never asked the AI for quests. A roper let go each round. Charms took any creature. Name tags were stretched and too big up close. The game did not load on Safari 16.0 to 16.3.",
+          "highlight": true
+        },
+        {
           "version": "0.17.0",
           "date": "2026-12-27",
           "notes": "- New: fights are on and turn-based at first, and only whoever's turn it is moves. Creatures and companions choose targets and places by their kind. Surprise follows the rules.\n- New: Level up on the sheet, spells by level with a prepared limit, first aid for the downed, and A or B marks on the hotbar.\n- New: spider webs, locked chests, campfires and bedrolls you can use, and fallen rock you can clear. Cave groups fit your level and do not come back while you are inside.\n- New: 27 kinds of quest. Lies and thefts can come out later. The AI can reword a quest's lines (Settings → Quests, off at first).\n- New: Settings → Debug has cheats and a test bar, all off at first.\n- Towns have solid steps, walls and fences that follow the ground, and fewer garden plots. Creature numbers scale with world size.\n- An AI conversation gets only the lore for where you stand.\n- Fixed: a cave quest no longer fails on the way back.",
@@ -2233,12 +2239,6 @@
           "version": "0.7.59",
           "date": "2026-11-20",
           "notes": "- Looks designed from cards (Settings → People → Design looks from their cards, off to begin with; New world asks too): the AI designs the built-in body of each character and your persona from their card, choosing their body, race, build, face, skin, hair, eyes and clothes from the game's own options. With …and from their card's picture, the picture goes along to a connection that can see pictures. Your own Look card choices stay over it, and a card's 3D model still shows.\n- Anyone's look can be changed: every character in Who lives here has Look, and talking to someone, Look at them has Change how they look.",
-          "highlight": false
-        },
-        {
-          "version": "0.7.58",
-          "date": "2026-11-20",
-          "notes": "- Anthro dragon: the dark cracks on the throat plates are gone (the throat's skin had folded over itself when the neck was deepened), and the plates run cleanly up to the jaw.",
           "highlight": false
         }
       ]

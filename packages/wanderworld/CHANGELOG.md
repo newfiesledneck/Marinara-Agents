@@ -1,5 +1,14 @@
 # Wanderworld release notes
 
+## 0.18.0 — 2026-12-27
+
+- New: Difficulty for fights (Settings → Inventory → Combat): Easy, By 5e Rules or Hard. Groups in the open, on roads and in caves fit the party's level.
+- New: "Limit what the AI can give" (Settings → Inventory): Off, Broken answers only, or By the rules.
+- New: townsfolk talk less often, and what they say is true of the town. "Built-in talk" and "How often people talk near you" set it.
+- Wall of Fire looks like fire and blocks sight by the rules. Seasons change at first.
+- An AI conversation gets only the lore asked for. A plan to meet at an hour is kept, a failed quest can be mended, and an answer with stray quotation marks can be read. One that was cut short is refused.
+- Fixed: a headstone broke quests in its region. The noticeboard never asked the AI for quests. A roper let go each round. Charms took any creature. Name tags were stretched and too big up close. The game did not load on Safari 16.0 to 16.3.
+
 ## 0.17.0 — 2026-12-27
 
 - New: fights are on and turn-based at first, and only whoever's turn it is moves. Creatures and companions choose targets and places by their kind. Surprise follows the rules.

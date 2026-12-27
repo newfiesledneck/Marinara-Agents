@@ -4,7 +4,7 @@ A walkable, low-poly 3D world on its own Home tab in Marinara Engine, generated 
 persona and lorebooks. A fantasy survival setting gets a fantasy world; a modern daily-life setting gets
 a modern town. Buildings can be entered, and their interiors are generated the first time you go in.
 
-Status: **0.17.0, 2026-11-14: an alpha offered to Engine `staging` testers. A seeded settlement and
+Status: **0.18.0, 2026-11-14: an alpha offered to Engine `staging` testers. A seeded settlement and
 countryside with named places, saved worlds and a Journal; up to thirty of your characters (and people a
 world invents) living their days in it; AI conversations, moments, schedules, scenes, pictures, a world
 set up or written by the AI from cards and lorebooks, an AI assistant that changes a world on request, and the
@@ -693,7 +693,7 @@ plans their days from who they are:
 - TTS: the character's Engine voice, auto-play or on tap.
 - Content rating for scenes and conversations.
 
-## Outstanding (as of 0.17.0, 2026-11-14)
+## Outstanding (as of 0.18.0, 2026-11-14)
 
 What's built but unproven, half-built, or agreed and not started. Newest decisions first.
 
@@ -1255,7 +1255,7 @@ who's near, the errands), and nothing outside it names a stall or a graveyard. S
 what another setting needs: the kit's models and textures (`kit/`, `world.js` building and prop
 tables), the default bodies and outfits (`people.js`), the kinds of place and their words
 (`zones.js` KIND_WORDS, `land.js` outposts), names for people and places, the set conversations
-(`dialogue.js`), the noticeboard's standing notes, and the prompts' own wording ("a small town"). A
+(`dialogue.js`), and the prompts' own wording ("a small town"). A
 world would choose its pack when it's made; one pack is built in today.
 
 **Agreed, not started**
