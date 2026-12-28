@@ -29,7 +29,7 @@ reads it, and whether it exists today or is planned.
 - Holds: which pack this is.
 - Shape: `id`, a string of 2 to 16 lowercase letters: `id: "fantasy"`. `look`, a string, is how the
   setting looks in a picture's prompt: `look: "medieval fantasy"`.
-- Read by: `look` by the picture prompts (`{world_look}`, in `main.js`). Nothing reads `id` yet.
+- Read by: `look` by the picture prompts (`{world_look}`, `pictureLookOf`), but not for a world with a Setting of its own. Nothing reads `id` yet.
 - Checked: `look` is text that isn't empty.
 - Status: `id` and `look` exist. A `name` for New world to show is planned for when a world can choose
   its pack; until then there is nothing to show it in, so the field isn't there.

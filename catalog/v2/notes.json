@@ -303,6 +303,16 @@
         }
       ]
     },
+    "background": {
+      "versions": [
+        {
+          "version": "1.0.4",
+          "date": "2026-12-28",
+          "notes": "- The agent no longer reads the character cards and your persona's card unless you ask for them, so a request for this agent alone gets shorter. Settings you saved in the Agent Editor stay as they are. To send the cards again, set Characters and Persona to Full card under Context Sources in the Agent Editor.",
+          "highlight": false
+        }
+      ]
+    },
     "beholder": {
       "versions": [
         {
@@ -403,6 +413,12 @@
     },
     "character-tracker": {
       "versions": [
+        {
+          "version": "1.2.1",
+          "date": "2026-12-28",
+          "notes": "- The agent now reads your persona's name and Public Face instead of the full card, so a request for this agent alone gets shorter. Settings you saved in the Agent Editor stay as they are. To send the full card again, set Persona to Full card under Context Sources in the Agent Editor.",
+          "highlight": false
+        },
         {
           "version": "1.2.0",
           "date": "2026-12-09",
@@ -589,6 +605,16 @@
         }
       ]
     },
+    "expression": {
+      "versions": [
+        {
+          "version": "1.0.7",
+          "date": "2026-12-28",
+          "notes": "- The agent no longer asks for lorebook entries and the chat summary when it shares a request with other agents. They are still sent when another agent in that request reads them. Settings you saved in the Agent Editor stay as they are. To ask for them again, set Activated lorebook entries to Before chat and turn on Chat summary under Context Sources in the Agent Editor.",
+          "highlight": false
+        }
+      ]
+    },
     "gacha-forge": {
       "versions": [
         {
@@ -713,6 +739,16 @@
         }
       ]
     },
+    "haptic": {
+      "versions": [
+        {
+          "version": "1.0.6",
+          "date": "2026-12-28",
+          "notes": "- The shop link in the description is gone. Haptic Feedback works as before.",
+          "highlight": false
+        }
+      ]
+    },
     "hierarchical-maps": {
       "versions": [
         {
@@ -797,6 +833,12 @@
     },
     "inventory-tracker": {
       "versions": [
+        {
+          "version": "1.3.1",
+          "date": "2026-12-28",
+          "notes": "- The agent no longer reads the character cards unless you ask for them. It tracks only what your persona owns, so a request for this agent alone gets shorter. Settings you saved in the Agent Editor stay as they are. To send the cards again, set Characters to Full card under Context Sources in the Agent Editor.",
+          "highlight": false
+        },
         {
           "version": "1.3.0",
           "date": "2026-12-09",
@@ -1023,76 +1065,6 @@
         }
       ]
     },
-    "modern-life-sim": {
-      "versions": [
-        {
-          "version": "0.3.4",
-          "date": "2026-12-23",
-          "notes": "- Modern Life Sim also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Modern Life Sim they have.",
-          "highlight": false
-        },
-        {
-          "version": "0.3.3",
-          "date": "2026-11-17",
-          "notes": "- If you installed Marinara with its Android app, pictures paint and your personas, cards and connections load again. The Engine there refused Modern Life Sim's requests with \"401: Android local authentication required\". They now carry the app's local secret, as the `mari` command's do, and only to the Engine on the same device.",
-          "highlight": false
-        },
-        {
-          "version": "0.3.2",
-          "date": "2026-10-02",
-          "notes": "- If someone is throwing a party or going to one, they won't make plans with you for those hours, even if you said you can't come. When you invite someone out, you can see the hours they have a party.\n- If someone starts dating you knowing you already have a partner, they're okay with it. This also fixes the lives you're already playing.\n- On a phone, you can drag the phone button with your finger.\n- When a new season starts, people keep last season's outfit until the new one is ready.\n- Fixes in the optional Adult Module.",
-          "highlight": false
-        },
-        {
-          "version": "0.3.1",
-          "date": "2026-10-01",
-          "notes": "- NPCs is a rule now, life by life: people who aren't in your cast, like a club's staff and its regulars. It's off by default in a new life; a life that already had them keeps it on. Off, they step aside with their pictures, nothing deleted.\n- Once you're dating, you can stay the night at theirs, or have them stay at yours.\n- No more getting stuck at the end of someone's party, after a lunch break that already went by, with a money request in the middle of an outing, or after reloading during a honeymoon night.\n- In the optional Adult Module, the club's dancers and regulars are options that need NPCs.",
-          "highlight": false
-        },
-        {
-          "version": "0.3.0",
-          "date": "2026-09-30",
-          "notes": "- Cooking and food: a kitchen at home, twelve recipes, a Cooking skill, and dinner on a date at your place.\n- A home of your own: Hillcrest on the hill, buying or a mortgage, furniture for each home, and people noticing where you live.\n- People drop by, and you throw parties at home, lived room by room; friends throw theirs, and birthdays are parties now.\n- Friends and family can live with you, as many as your home has rooms for.\n- Anyone in the cast can be your family, partner, ex or rival from day one.\n- Scenes do what's said: favours where they're told, money asked in your own words, outings that follow the talk, a memory for everyone there.\n- Clearer Special Actions, work from home, half the practice for skills, and always a way on when the model can't answer.\n- Many fixes, and more in the optional Adult Module.",
-          "highlight": true
-        },
-        {
-          "version": "0.2.5",
-          "date": "2026-09-29",
-          "notes": "- Contacts no longer freezes: opening it doesn't load your whole life again, and each part of someone's sheet is drawn on its own, so one that can't be shown is just missing and the rest is there.\n- If a whole screen can't be shown, it says so, with a button to go back to the map, instead of leaving the game stuck.",
-          "highlight": false
-        },
-        {
-          "version": "0.2.4",
-          "date": "2026-09-28",
-          "notes": "- You can use your own pictures for what people wear each season or at work, and for you in any of your outfits: pick one and frame it yourself. Yours stays until you ask for a drawn one again.\n- You can rename someone in Settings, and updating from their card brings a new name from the card too.\n- When a model puts quotes in the wrong place or leaves part of a line out, the game still reads its reply, so turns in scenes aren't lost.\n- The names on the clothes store's rack are sharp again. The phone's shop opens on its own inside a store, and going back returns you to the store with your cart.\n- A fix in the optional Adult Module.",
-          "highlight": false
-        },
-        {
-          "version": "0.2.3",
-          "date": "2026-09-27",
-          "notes": "- People look like themselves in their pictures: their name, and whether they're a woman or a man, now go with every picture of them, so a character from a series looks like the one you know.\n- You can choose how big pictures of one person are drawn, in Settings, right below the size of the other pictures.\n- This season's new clothes are for who you play. A character who got dresses they'd never wear gets the season's clothes picked again.\n- In the shops, only the things for sale move when you scroll. Eating from your backpack shows up on top of it. The clothes store shows the store behind the clothes again.\n- The game finds Marinara however you run it, even from another device or on a secure connection.",
-          "highlight": false
-        },
-        {
-          "version": "0.2.1",
-          "date": "2026-09-27",
-          "notes": "- Models that think before they answer, like GLM or DeepSeek, no longer get cut off halfway: every call leaves them room to think, and one that still runs out gets a second try with more room.\n- Reasoning has a new option, none, for models that can answer without thinking first.\n- Pictures no longer flicker or load again while others are being painted, in Settings and on every other screen.\n- Text on the phone, in the Guide and in What's New is sharp again.",
-          "highlight": false
-        },
-        {
-          "version": "0.2.0",
-          "date": "2026-09-27",
-          "notes": "- It looks more like a game: a new title screen, a welcome, a first-day card, the GUIDE (a searchable how-it-works app on your phone), a relationship chart in Contacts, and a redone profile.\n- Everyone gets their own personality, read from their card, instead of twelve fixed types.\n- Relationships go all the way: dating, moving in, engagement and weddings (with more than one partner if all agree), jealousy, open relationships and breakups, each in a scene.\n- The town talks: people notice what you do, NEWS every Monday, and friends have opinions.\n- Outings are one long scene; plans go on a calendar; birthdays.\n- You start without a job: find one in JOBS, interview, get promoted.\n- Money: BILLS, debt and eviction; HOMES to move. Five districts, and a motorbike or a car.\n- Pictures of key moments, outfits by season, and manual or automatic pictures per life.\n- Modules: optional extras you switch on for each life.",
-          "highlight": true
-        },
-        {
-          "version": "0.1.0",
-          "date": "2026-09-23",
-          "notes": "- First release, staging only: a modern life sim in its own Home tab.\n- A town on a clock with places, opening hours, day and night, and four seasons of thirty days.\n- A job, rent, needs and skills; a home with furniture, cooking and a closet; shops, a mall and online orders.\n- A cast from your character cards: their weeks, archetypes and gift tastes read by the model, three bonds each, tier events, relationship steps and memories.\n- Scenes told by a visual-novel narrator; sleep, knocking on doors and things to do together.\n- Alpha: a save from before a change it depends on warns when opened.",
-          "highlight": false
-        }
-      ]
-    },
     "noodle": {
       "versions": [
         {
@@ -1220,6 +1192,24 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.90.1",
+          "date": "2026-12-28",
+          "notes": "- The shop link under Settings → Audio → Haptics is gone. Haptics works as before.",
+          "highlight": false
+        },
+        {
+          "version": "0.90.0",
+          "date": "2026-12-28",
+          "notes": "- You can close the window while Hearth plans a route or repair chapter, an extra story, a bond story, a friend's story or the ending. Planning goes on while you reply to messages, play a game or lock your phone. The Story screen shows that it's still planning, with Cancel. If planning fails, the Story screen says why and offers Try again.\n- You can also leave while Hearth plans a date from Wish or one a love interest asked you on. Album → Dates shows the progress. When the date is ready, choose Continue there. Hearth plans one date at a time.\n- While a scene is being written, a button beside Cancel takes you back. The writing goes on without you. Replies in Messages still wait until the scene is written.",
+          "highlight": true
+        },
+        {
+          "version": "0.89.5",
+          "date": "2026-12-27",
+          "notes": "- Hearth reuses the picture when the writer swaps the room and building in a place name. A return to “Gallery, North Manor” as “North Manor, Gallery” used to cost another image. If you already have both pictures, Hearth keeps them.",
+          "highlight": false
+        },
+        {
           "version": "0.89.4",
           "date": "2026-12-24",
           "notes": "- When the model can't write a scene, Hearth stops and tells you, also if you left the app in the meantime. Choose Try again or Switch connection. Since 0.89.2, coming back to the app could start the failed scene over each time, so you kept waiting and paid for every attempt.",
@@ -1320,29 +1310,23 @@
           "date": "2026-12-18",
           "notes": "- Nothing changes in play. The comments in Otome Hearth's stylesheet no longer carry dates or plan names. (#3005)",
           "highlight": false
-        },
-        {
-          "version": "0.83.0",
-          "date": "2026-12-17",
-          "notes": "- Export Bibles in Your cast now saves your friends’ bibles too, each with their portrait, and sits at the end of Your cast, under the Friends list. A friend whose bible isn’t written yet is left out. Import Bibles in a new story’s setup still brings in the love interests and you; friends in the file aren’t imported, since a story’s friends join it one per arc. (#2984)",
-          "highlight": true
-        },
-        {
-          "version": "0.82.0",
-          "date": "2026-12-17",
-          "notes": "- Planning the next arc or chapter no longer holds up the game: go Home, reply to messages, play games or lock your phone, and the plan still finishes and is saved. Its dialog can be closed meanwhile, and the Story screen shows what is being planned, with Cancel. Coming back after closing the app shows the plan still going, or its error with Retry. (#2982)\n- A scene the chapter plan marks as reaching sex (with Sex scenes on) now gets a key image whenever the story has an image connection. Under Explicit Heat and the Explicit rating it is explicit, so the Explicit pictures connection paints it. (#2982)\n- A side character from a character card no longer appears twice in one sprite when the card's Full Body sprite and avatar show different forms: their sprite sends one of them and asks for a single figure, Repaint too. (#2982)",
-          "highlight": true
-        },
-        {
-          "version": "0.81.0",
-          "date": "2026-12-17",
-          "notes": "- New in Your cast: Export Bibles saves every love interest’s bible and your own in one file, with each portrait it can read. A card doesn’t always become the same bible twice, so the file lets you, or anyone you share it with, start a story with the same cast. Only bibles and portraits go into it; affection, memories and chapters stay in the story. A story made before 0.54.0 has no bible for you, so its file leaves you out until you choose Create your bible on your card.\n- New in setup: Import Bibles, at the end of the Story step, starts a new story from such a file. Its love interests fill the Cast step and its protagonist, if the file has one, is a third choice in You. You still pick their pronouns and can add or remove anyone. Nobody from the file gets a new bible, anyone whose portrait came with them keeps it instead of being painted, and the world is planned around their bibles. (#2925)",
-          "highlight": true
         }
       ]
     },
     "persona-stats": {
       "versions": [
+        {
+          "version": "1.2.2",
+          "date": "2026-12-28",
+          "notes": "- The agent no longer reads the character cards unless you ask for them. It tracks only your persona, so a request for this agent alone gets shorter. Settings you saved in the Agent Editor stay as they are. To send the cards again, set Characters to Full card under Context Sources in the Agent Editor.",
+          "highlight": false
+        },
+        {
+          "version": "1.2.1",
+          "date": "2026-12-28",
+          "notes": "- Follow the minimum of a status bar that does not start at 0. A bar without one still starts at 0.",
+          "highlight": false
+        },
         {
           "version": "1.2.0",
           "date": "2026-12-10",
@@ -2112,15 +2096,33 @@
     "uno": {
       "versions": [
         {
+          "version": "1.1.0",
+          "date": "2026-12-28",
+          "notes": "- New name: Last Card. Nothing changes in play, and your saved games and settings stay.\n- The command is /lastcard now. Quick replies that use the earlier command keep working.\n- With one card left, you and your characters now call \"Last card!\".",
+          "highlight": true
+        },
+        {
           "version": "1.0.10",
           "date": "2026-12-23",
-          "notes": "- UNO also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the UNO they have.",
+          "notes": "- Last Card also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Last Card they have.",
           "highlight": false
         }
       ]
     },
     "wanderworld": {
       "versions": [
+        {
+          "version": "0.19.1",
+          "date": "2026-12-28",
+          "notes": "- Groups of creatures are sized by how each kind fights together, six at most for a party of two. Wolf packs from level 5 were far too hard.\n- With many fighters the fight bar is one row of chips, so the fight stays in view.\n- Fixed: on a phone on its side a tap on a running spell was lost, and the chat with the hotbar joined left the screen in a fight. The day-over card covered the chat's text box. Dancing Lights' buttons hid behind the fight bar. Spell chips stayed on the main menu.",
+          "highlight": false
+        },
+        {
+          "version": "0.19.0",
+          "date": "2026-12-28",
+          "notes": "- New: themes. The interface follows your Marinara theme at first, with ten more to pick, each one editable. Windows can be moved, sized and pinned, several at once. Chat and hotbar can be see-through.\n- New: the AI's set-up of a new world shows each invented person in full, with Edit, Regenerate and Remove, and marks family of your own characters.\n- Fights fit the party's level: one wolf at level 1, packs from level 5. A dark night hides creatures, a moonlit one does not.\n- Small models are read more often: broken JSON, plain-text lines, and place names and clothes written their own way. Prompts carry no samples to copy and use your world's word for money. Set-up fits the model's context window.\n- Fixed: a failed journey left you stuck. The camera lost you over a cliff edge. You could walk off a bridge's side. Rain fell inside cave mouths. The chat folded away under a phone keyboard.",
+          "highlight": true
+        },
         {
           "version": "0.18.0",
           "date": "2026-12-27",
@@ -2228,27 +2230,21 @@
           "date": "2026-11-20",
           "notes": "- Clothes are lighter: each piece keeps about two thirds of its triangles, chosen so it looks the same in the game, which makes the package about 3 MB smaller and quicker to download.",
           "highlight": false
-        },
-        {
-          "version": "0.7.60",
-          "date": "2026-11-20",
-          "notes": "- Clothes refitted (second batch): tops, dresses, robes, coats and the cloak now fit closer and are built over what's worn under them, so a shirt no longer shows through a vest and layered outfits stay clean as bodies change.\n- Trousers, skirts, leggings, boots and shoes sit closer to the body; the hood follows the head, with no dent at the ears, and the scarf moves with the neck.\n- The breastplate's hem is one clean rolled edge with the faulds lapping under it, and gauntlet fingers are curved plates.",
-          "highlight": false
-        },
-        {
-          "version": "0.7.59",
-          "date": "2026-11-20",
-          "notes": "- Looks designed from cards (Settings → People → Design looks from their cards, off to begin with; New world asks too): the AI designs the built-in body of each character and your persona from their card, choosing their body, race, build, face, skin, hair, eyes and clothes from the game's own options. With …and from their card's picture, the picture goes along to a connection that can see pictures. Your own Look card choices stay over it, and a card's 3D model still shows.\n- Anyone's look can be changed: every character in Who lives here has Look, and talking to someone, Look at them has Change how they look.",
-          "highlight": false
         }
       ]
     },
     "wordle": {
       "versions": [
         {
+          "version": "1.2.0",
+          "date": "2026-12-28",
+          "notes": "- New name: Five Letters. Nothing changes in play, and your streaks, results and saved games stay.\n- The command is /fiveletters now. Quick replies that use the earlier command keep working.",
+          "highlight": true
+        },
+        {
           "version": "1.1.5",
           "date": "2026-12-23",
-          "notes": "- Wordle also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Wordle they have.",
+          "notes": "- Five Letters also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Five Letters they have.",
           "highlight": false
         },
         {
@@ -2266,7 +2262,7 @@
         {
           "version": "1.1.2",
           "date": "2026-12-15",
-          "notes": "- Nothing changes in play. Two small checks in the code now come from a helper other packages share, in place of Wordle's own copies.",
+          "notes": "- Nothing changes in play. Two small checks in the code now come from a helper other packages share, in place of Five Letters' own copies.",
           "highlight": false
         },
         {
@@ -2278,19 +2274,25 @@
         {
           "version": "1.1.0",
           "date": "2026-11-15",
-          "notes": "- With the chat's Wordle switch on in Chat Settings, a character can start today's Wordle by asking you to play. The game is set up like one from /wordle: this chat's word of the day, everyone's streak, and only the characters who haven't played yet. Nothing starts if you've already had your go today.\n- Characters' guesses no longer each post a chat line, so a full table doesn't flood the chat while it races. Needs Marinara Engine with Capability API 1.827; older versions behave as before.\n- Fixed: the setup screen lists characters by name again on Marinara Engine versions that load the character list one page at a time.",
+          "notes": "- With the chat's Five Letters switch on in Chat Settings, a character can start today's Five Letters by asking you to play. The game is set up like one you start yourself: this chat's word of the day, everyone's streak, and only the characters who haven't played yet. Nothing starts if you've already had your go today.\n- Characters' guesses no longer each post a chat line, so a full table doesn't flood the chat while it races. Needs Marinara Engine with Capability API 1.827; older versions behave as before.\n- Fixed: the setup screen lists characters by name again on Marinara Engine versions that load the character list one page at a time.",
           "highlight": true
         },
         {
           "version": "1.0.0",
           "date": "2026-11-14",
-          "notes": "- New Conversation game: a daily Wordle for you and up to seven characters, from /wordle or the games picker.\n- Each chat has its own word of the day, and the day rolls over at your local midnight.\n- Everyone guesses the same word on their own board, one guess per turn. The table sees each player's colors but not their letters until the game is over, and the fewest guesses wins.\n- Each seat gets one go a day. Today's results and daily streaks are kept per chat, and characters can talk about how their own game went.",
+          "notes": "- New Conversation game: a daily word race for you and up to seven characters, from its slash command or the games picker.\n- Each chat has its own word of the day, and the day rolls over at your local midnight.\n- Everyone guesses the same word on their own board, one guess per turn. The table sees each player's colors but not their letters until the game is over, and the fewest guesses wins.\n- Each seat gets one go a day. Today's results and daily streaks are kept per chat, and characters can talk about how their own game went.",
           "highlight": false
         }
       ]
     },
     "world-state": {
       "versions": [
+        {
+          "version": "1.2.1",
+          "date": "2026-12-28",
+          "notes": "- The agent no longer reads your persona's card unless you ask for it, so a request for this agent alone gets shorter. It still reads the character cards, because their Scenario often says where and when the story begins. Settings you saved in the Agent Editor stay as they are. To send your persona again, set Persona to Full card under Context Sources in the Agent Editor.",
+          "highlight": false
+        },
         {
           "version": "1.2.0",
           "date": "2026-12-09",

@@ -160,7 +160,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
   );
   // The last beat's music, kept while the next beat opens; none until the first beat is ready.
   const lastMood = useRef<MusicMood | undefined>(undefined);
-  const [dialog, setDialog] = useState<"log" | "ease" | "own" | "background" | "edit" | null>(null);
+  const [dialog, setDialog] = useState<"log" | "ease" | "own" | { background: string } | "edit" | null>(null);
   /** #2924: the scene Edit lines is open on, the line it starts at, and whether it goes back to the Backlog. */
   const [editing, setEditing] = useState<{ node: number; rewrites: number; focus?: string; back?: true } | null>(null);
   // #2146: the player's own words for a closing decision, kept until sent (`at`: the choice they answer).
@@ -243,7 +243,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
     advance();
   };
 
-  const openDialog = (next: "log" | "ease" | "own" | "background" | "edit") => {
+  const openDialog = (next: NonNullable<typeof dialog>) => {
     reader.setAuto(false);
     setDialog(next);
   };
@@ -263,7 +263,8 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
   const paintsByItself = usePaintsByItself(view.world.images);
   const placeState = placeInfo?.art?.state;
   // From its line until the scene moves to another place (it used to stay to the end of the scene).
-  const cg = reader.cg && current && cgOnLine(reader.timeline, reader.cg, reader.lineIndex) ? reader.cg : null;
+  const cg =
+    reader.cg && current && cgOnLine(reader.timeline, reader.cg, reader.lineIndex, reader.places) ? reader.cg : null;
   const cgUrl = readyUrl(cg?.art);
   // #2923: a failed paint names the Explicit pictures connection only when it went to it, kept picture or not.
   const cgExplicitFailed = cg?.art?.state === "failed" && cg.art.connection === "explicit";
@@ -283,7 +284,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
           repaint: placeRepaint,
           retry: placeState === "failed" || placeState === "stopped",
           busy: reader.painting,
-          onPaint: () => void reader.paintPlace(place),
+          onPaint: () => void reader.paintPlace(placeInfo.name),
         }
       : undefined;
   const cgId = `${chapterKey}/${reader.node ?? 0}r${beat?.rewrites ?? 0}`;
@@ -557,7 +558,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
               : undefined
           }
           sidePaint={reading ? sidePaint : undefined}
-          onPlaceBackground={() => openDialog("background")}
+          onPlaceBackground={() => place && openDialog({ background: placeInfo?.name ?? place })}
           tags={reader.tags}
           reading={reading}
           auto={reader.auto}
@@ -751,10 +752,10 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
           }}
         />
       ) : null}
-      {dialog === "background" && place ? (
+      {dialog && typeof dialog === "object" ? (
         <BackgroundPicker
-          place={place}
-          onChoose={(url) => reader.chooseBackground(place, url)}
+          place={dialog.background}
+          onChoose={(url) => reader.chooseBackground(dialog.background, url)}
           onClose={() => setDialog(null)}
         />
       ) : null}
@@ -987,16 +988,25 @@ function BottomPanel(props: BottomPanelProps) {
           <p className="of-section-title">
             {writing ? t("ui.otomeForge.reader.writing") : t("ui.otomeForge.reader.opening")}
           </p>
-          {writing ? <p className="of-hint">{t("ui.otomeForge.reader.writingHint")}</p> : null}
           {writing ? (
-            <button
-              type="button"
-              className="of-button of-button--quiet of-glass of-button--small"
-              onClick={() => void reader.cancel()}
-            >
-              <X size={15} strokeWidth={2} aria-hidden="true" />
-              {t("ui.otomeForge.reader.cancel")}
-            </button>
+            <>
+              <p className="of-hint">{t("ui.otomeForge.reader.writingHint")}</p>
+              <p className="of-hint">{t("ui.otomeForge.reader.writingLeave")}</p>
+              <div className="of-inline-actions">
+                <button
+                  type="button"
+                  className="of-button of-button--quiet of-glass"
+                  onClick={() => void reader.cancel()}
+                >
+                  <X size={16} strokeWidth={2} aria-hidden="true" />
+                  {t("ui.otomeForge.reader.cancel")}
+                </button>
+                {/* #3107: the same way out as Back at the top, which was easy to miss: the server goes on writing. */}
+                <button type="button" className="of-button of-button--quiet of-glass" onClick={props.onExit}>
+                  {props.exitLabel ?? t("ui.otomeForge.reader.toStory")}
+                </button>
+              </div>
+            </>
           ) : null}
         </section>
         {writing ? <WhoSaidWhat runKey={view.runKey} lis={view.lis} /> : null}

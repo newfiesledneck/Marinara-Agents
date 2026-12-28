@@ -1,5 +1,19 @@
 # Otome Hearth release notes
 
+## 0.90.1 — 2026-12-28
+
+- The shop link under Settings → Audio → Haptics is gone. Haptics works as before.
+
+## 0.90.0 — 2026-12-28
+
+- You can close the window while Hearth plans a route or repair chapter, an extra story, a bond story, a friend's story or the ending. Planning goes on while you reply to messages, play a game or lock your phone. The Story screen shows that it's still planning, with Cancel. If planning fails, the Story screen says why and offers Try again.
+- You can also leave while Hearth plans a date from Wish or one a love interest asked you on. Album → Dates shows the progress. When the date is ready, choose Continue there. Hearth plans one date at a time.
+- While a scene is being written, a button beside Cancel takes you back. The writing goes on without you. Replies in Messages still wait until the scene is written.
+
+## 0.89.5 — 2026-12-27
+
+- Hearth reuses the picture when the writer swaps the room and building in a place name. A return to “Gallery, North Manor” as “North Manor, Gallery” used to cost another image. If you already have both pictures, Hearth keeps them.
+
 ## 0.89.4 — 2026-12-24
 
 - When the model can't write a scene, Hearth stops and tells you, also if you left the app in the meantime. Choose Try again or Switch connection. Since 0.89.2, coming back to the app could start the failed scene over each time, so you kept waiting and paid for every attempt.

@@ -25,6 +25,7 @@ Each area has its own file, so a reviewer reads one area at a time:
 | `journal.json` | `journal.` | The Journal's tabs, a person's page and the relationships window |
 | `fight.json` | `fight.` | The fight display: turn cards, the log, creature cards, conditions and what a blow or spell reports |
 | `finds.json` | `finds.` | Things to find below ground: their prompts, what's found and said, the notes left there, and the level's map |
+| `illustrate.json` | `illustrate.` | The Illustrate window |
 | `inventory.json` | `inventory.` | The sheet's words, items, crafting and shops |
 | `land.json` | `land.` | The land choices New world and Regenerate share |
 | `menu.json` | `menu.` | The main menu and Load world |
@@ -32,6 +33,7 @@ Each area has its own file, so a reviewer reads one area at a time:
 | `quests.json` | `quests.` | The words of the quests the game writes itself (a rescue's request, what to tell the one who asked, how it ends) |
 | `settings.json` | `settings.` | The Settings window: every setting's label, options and explanation |
 | `spells.json` | `spells.` | Aiming a spell, what's running and what can be done with it, and what casting outside a fight says |
+| `talk.json` | `talk.` | The conversation window |
 | `town-talk.json` | `townTalk.` | What the townsfolk say to each other and to themselves, the noticeboard's notes about the town, and the conversation window's notes |
 
 A file is a flat JSON object of keys and their English text. The first part of a key names its area,

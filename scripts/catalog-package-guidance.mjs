@@ -151,10 +151,6 @@ export const OFFICIAL_PACKAGE_GUIDANCE = Object.freeze({
     modes: ["conversation", "roleplay", "game"],
     activation: "Install it, restart Marinara Engine when prompted, then open Home → Gacha Forge.",
   },
-  "modern-life-sim": {
-    modes: ["conversation", "roleplay", "game"],
-    activation: "Install it, restart Marinara Engine when prompted, then open Home → Life Sim.",
-  },
   saucelings: {
     modes: ["conversation", "roleplay", "game"],
     activation: "Install it, restart Marinara Engine when prompted, then open Home → Saucelings.",
@@ -203,7 +199,7 @@ export const OFFICIAL_PACKAGE_GUIDANCE = Object.freeze({
   wordle: {
     modes: ["conversation"],
     activation:
-      "Install to use /wordle manually in any Conversation chat, or type a message like \"let's play wordle\" to open today's game. Where Chat Settings → Agents → Commands lists Wordle, characters can start today's game while its switch is on.",
+      "Install to use /fiveletters manually in any Conversation chat, or type a message like \"let's play Five Letters\" to open today's game. Where Chat Settings → Agents → Commands lists Five Letters, characters can start today's game while its switch is on.",
   },
   poker: {
     modes: ["conversation"],
@@ -223,7 +219,7 @@ export const OFFICIAL_PACKAGE_GUIDANCE = Object.freeze({
   uno: {
     modes: ["conversation"],
     activation:
-      "Install to use /uno manually in any Conversation chat. Add under Chat Settings → Agents → Commands only to let characters initiate it.",
+      "Install to use /lastcard manually in any Conversation chat. Add under Chat Settings → Agents → Commands only to let characters initiate it.",
   },
 });
 

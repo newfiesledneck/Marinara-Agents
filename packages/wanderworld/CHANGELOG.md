@@ -1,5 +1,19 @@
 # Wanderworld release notes
 
+## 0.19.1 — 2026-12-28
+
+- Groups of creatures are sized by how each kind fights together, six at most for a party of two. Wolf packs from level 5 were far too hard.
+- With many fighters the fight bar is one row of chips, so the fight stays in view.
+- Fixed: on a phone on its side a tap on a running spell was lost, and the chat with the hotbar joined left the screen in a fight. The day-over card covered the chat's text box. Dancing Lights' buttons hid behind the fight bar. Spell chips stayed on the main menu.
+
+## 0.19.0 — 2026-12-28
+
+- New: themes. The interface follows your Marinara theme at first, with ten more to pick, each one editable. Windows can be moved, sized and pinned, several at once. Chat and hotbar can be see-through.
+- New: the AI's set-up of a new world shows each invented person in full, with Edit, Regenerate and Remove, and marks family of your own characters.
+- Fights fit the party's level: one wolf at level 1, packs from level 5. A dark night hides creatures, a moonlit one does not.
+- Small models are read more often: broken JSON, plain-text lines, and place names and clothes written their own way. Prompts carry no samples to copy and use your world's word for money. Set-up fits the model's context window.
+- Fixed: a failed journey left you stuck. The camera lost you over a cliff edge. You could walk off a bridge's side. Rain fell inside cave mouths. The chat folded away under a phone keyboard.
+
 ## 0.18.0 — 2026-12-27
 
 - New: Difficulty for fights (Settings → Inventory → Combat): Easy, By 5e Rules or Hard. Groups in the open, on roads and in caves fit the party's level.
