@@ -1192,6 +1192,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.91.0",
+          "date": "2026-12-29",
+          "notes": "- When you choose a place for a date, a Hangout or a photo, places of the same location share one card. “Opera House, Stage” and “Balcony, Opera House” are both under Opera House. Tap it to see them, and All places to go back. Hearth goes by the names the writer gave, so a place whose name shares nothing keeps its own card.\n- The newest places come first, 40 cards at a time. Show more places adds the next 40.\n- The cards load smaller pictures, so they appear sooner.\n- Photo Shoot starts on the newest place instead of the oldest.",
+          "highlight": true
+        },
+        {
           "version": "0.90.1",
           "date": "2026-12-28",
           "notes": "- The shop link under Settings → Audio → Haptics is gone. Haptics works as before.",
@@ -1303,12 +1309,6 @@
           "version": "0.83.2",
           "date": "2026-12-18",
           "notes": "- Nothing changes in play: comments in the shipped files were tidied. (#3010)",
-          "highlight": false
-        },
-        {
-          "version": "0.83.1",
-          "date": "2026-12-18",
-          "notes": "- Nothing changes in play. The comments in Otome Hearth's stylesheet no longer carry dates or plan names. (#3005)",
           "highlight": false
         }
       ]
@@ -2112,6 +2112,12 @@
     "wanderworld": {
       "versions": [
         {
+          "version": "0.20.0",
+          "date": "2026-12-29",
+          "notes": "- New: lorebooks work as they do in a Marinara chat, with always-on entries, keywords, macros and timing. Only the lorebooks you pick for a world are used. A character's linked lorebook can be Not used, On for the world, or Only for them. An entry tied to a place or person shows there even when it is switched off. The game no longer cuts lore.\n- New: plans people make are listed in Journal → Quests. Doubtful ones wait for your yes, and a dot marks what you have not seen. \"Plans people make\" sets it and has Off.\n- New: the chat's Moves, Commands and People here fold into buttons beside Clear chat.\n- New: renaming an invented person lists each place the name would change, with Yes or No for each.\n- An answer is dropped as a refusal only when it has several refusal phrases. One that may be a refusal is shown with \"Regenerate?\".\n- A slow or broken lorebook cannot freeze the game. What took too long is left out and named.",
+          "highlight": true
+        },
+        {
           "version": "0.19.1",
           "date": "2026-12-28",
           "notes": "- Groups of creatures are sized by how each kind fights together, six at most for a party of two. Wolf packs from level 5 were far too hard.\n- With many fighters the fight bar is one row of chips, so the fight stays in view.\n- Fixed: on a phone on its side a tap on a running spell was lost, and the chat with the hotbar joined left the screen in a fight. The day-over card covered the chat's text box. Dancing Lights' buttons hid behind the fight bar. Spell chips stayed on the main menu.",
@@ -2223,12 +2229,6 @@
           "version": "0.7.62",
           "date": "2026-11-20",
           "notes": "- The anthro wolf's head is a size bigger, in proportion to its shoulders; Head size in the Look card still sets it either way.",
-          "highlight": false
-        },
-        {
-          "version": "0.7.61",
-          "date": "2026-11-20",
-          "notes": "- Clothes are lighter: each piece keeps about two thirds of its triangles, chosen so it looks the same in the game, which makes the package about 3 MB smaller and quicker to download.",
           "highlight": false
         }
       ]

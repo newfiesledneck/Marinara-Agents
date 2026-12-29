@@ -1,5 +1,14 @@
 # Wanderworld release notes
 
+## 0.20.0 — 2026-12-29
+
+- New: lorebooks work as they do in a Marinara chat, with always-on entries, keywords, macros and timing. Only the lorebooks you pick for a world are used. A character's linked lorebook can be Not used, On for the world, or Only for them. An entry tied to a place or person shows there even when it is switched off. The game no longer cuts lore.
+- New: plans people make are listed in Journal → Quests. Doubtful ones wait for your yes, and a dot marks what you have not seen. "Plans people make" sets it and has Off.
+- New: the chat's Moves, Commands and People here fold into buttons beside Clear chat.
+- New: renaming an invented person lists each place the name would change, with Yes or No for each.
+- An answer is dropped as a refusal only when it has several refusal phrases. One that may be a refusal is shown with "Regenerate?".
+- A slow or broken lorebook cannot freeze the game. What took too long is left out and named.
+
 ## 0.19.1 — 2026-12-28
 
 - Groups of creatures are sized by how each kind fights together, six at most for a party of two. Wolf packs from level 5 were far too hard.

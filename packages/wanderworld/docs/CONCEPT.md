@@ -4,7 +4,7 @@ A walkable, low-poly 3D world on its own Home tab in Marinara Engine, generated 
 persona and lorebooks. A fantasy survival setting gets a fantasy world; a modern daily-life setting gets
 a modern town. Buildings can be entered, and their interiors are generated the first time you go in.
 
-Status: **0.19.1, 2026-11-14: an alpha offered to Engine `staging` testers. A seeded settlement and
+Status: **0.20.0, 2026-11-14: an alpha offered to Engine `staging` testers. A seeded settlement and
 countryside with named places, saved worlds and a Journal; up to thirty of your characters (and people a
 world invents) living their days in it; AI conversations, moments, schedules, scenes, pictures, a world
 set up or written by the AI from cards and lorebooks, an AI assistant that changes a world on request, and the
@@ -693,7 +693,7 @@ plans their days from who they are:
 - TTS: the character's Engine voice, auto-play or on tap.
 - Content rating for scenes and conversations.
 
-## Outstanding (as of 0.19.1, 2026-11-14)
+## Outstanding (as of 0.20.0, 2026-11-14)
 
 What's built but unproven, half-built, or agreed and not started. Newest decisions first.
 
@@ -1291,7 +1291,6 @@ world would choose its pack when it's made; one pack is built in today.
 **Known limits (in the README too)**
 
 - People a world made for itself can't be cast in Engine scenes: the Engine casts its own characters.
-- The world setup reads the first 200 entries of the chosen lorebooks, 600 characters of each.
 - Another region has only the people the assistant was asked for there; walk-in rooms are unfinished and
   off by default.
 - The camera doesn't avoid trees, so foliage can fill the view.

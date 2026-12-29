@@ -5611,7 +5611,7 @@
         },
         "id": "otome-forge",
         "name": "Otome Hearth",
-        "version": "0.90.1",
+        "version": "0.91.0",
         "description": "An otome game in its own Home tab, made from your own characters: love interests who remember what you chose, their messages to you, dates and mini-games, and wishes for outfits and memories paid for only with Starlight you earn. Install it, restart Marinara Engine when prompted, then open Home → Otome Hearth.",
         "engine": {
           "min": "2.5.1",
@@ -5670,7 +5670,7 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "7887ece50572d4611eece1a318854c00bfc497c6631c35c31deeff0aff44ef21",
+            "sha256": "ab69a7f845a30966ef130c95cb267ee8519bac324573d98068f2e921280849cc",
             "bytes": 1066287
           },
           {
@@ -5680,8 +5680,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "ff02bbbf8e55384368f58dc38925187ea3b3b0266d36df1f5290255707d1d4ae",
-            "bytes": 1860514
+            "sha256": "32c7bc77f205e99139a52b13c8822f9c39b4d19530a742cfd3bfb02ff15a46c7",
+            "bytes": 1863871
           },
           {
             "path": "otome-hearth-icon.png",
@@ -5810,9 +5810,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/otome-forge.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/dev-catalog/artifacts/otome-forge-0.90.1.zip",
-        "sha256": "b9e99b6f90492f0649577eeaeb85d3f6fb13e02659a5412f44de4b42a1568407",
-        "bytes": 5550629
+        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/dev-catalog/artifacts/otome-forge-0.91.0.zip",
+        "sha256": "4e8e50440f861795902b29a8a332cd4b8e8ecc176c7a05812063ed239246a075",
+        "bytes": 5553986
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/otome-forge/README.md"
     },
@@ -7279,7 +7279,7 @@
         },
         "id": "wanderworld",
         "name": "Wanderworld",
-        "version": "0.19.1",
+        "version": "0.20.0",
         "description": "A walkable low-poly 3D world on its own Home tab: towns, farms and wild land made from a seed, lived in by your characters, who keep their own days. Walk it as your persona, talk to people with AI replies, start scenes, and illustrate the moment. Alpha. Install it, restart Marinara Engine when prompted, then open Home → Wanderworld.",
         "engine": {
           "min": "2.4.6",
@@ -7490,18 +7490,18 @@
           },
           {
             "path": "client.js",
-            "sha256": "69d77da687967dea4922a32e0f1a511db2a131cf32dae3018263925d9bb55770",
-            "bytes": 5275379
+            "sha256": "f88dd960202ba0c677ebb21a3736039c923581204b811cb191bb55afb220c3fa",
+            "bytes": 5487492
           },
           {
             "path": "server.mjs",
-            "sha256": "a1704223c6d225441e13f783fc7d355bb3798329d698632a23a348ba1f7de38c",
-            "bytes": 262663
+            "sha256": "aeea30833a662659af1de92c830c9303d1dff392b6dbcdbe307faeb2fa8b219d",
+            "bytes": 267365
           },
           {
             "path": "phone-server.js",
-            "sha256": "db06a0e8df5e1fb16c7490417aeb506c182f697a99cf9420e129546ad9cecce1",
-            "bytes": 139483
+            "sha256": "ffefb55d8b38a1f4091f2b63e2eb2dc423f1da76d7381dcbe494f4462363c378",
+            "bytes": 141143
           },
           {
             "path": "wanderworld-icon.webp",
@@ -8381,9 +8381,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/dev-catalog/artwork/agent-covers/wanderworld.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/dev-catalog/artifacts/wanderworld-0.19.1.zip",
-        "sha256": "93282f556e7d2736d5f557ce3d5147ab2d928d289bcb308449b4d7de56be0daf",
-        "bytes": 84809785
+        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/dev-catalog/artifacts/wanderworld-0.20.0.zip",
+        "sha256": "ad89cff8459c8f5ebb06712e389a2d5d2c00e7999eee111fb8915d97bd21127d",
+        "bytes": 85028260
       },
       "documentationUrl": "https://github.com/newfiesledneck/Marinara-Agents/blob/dev-catalog/packages/wanderworld/README.md"
     },

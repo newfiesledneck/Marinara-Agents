@@ -48,7 +48,8 @@ tools (`debug.tools`) to it. The check scripts use both. The Engine never passes
 
 The Engine's endpoints, with made-up data and no real names:
 
-- Three personas and six characters, one folder holding the characters, and one lorebook with two entries.
+- Three personas and six characters, one folder holding the characters, and one lorebook with six entries: three by
+  keyword, one always on with macros in it, and two that are off (one of them pulled in by those macros).
 - One text connection (**Stand-in model (test page)**), one image connection, one prompt preset, and the
   scene-creation call. The image connection returns a flat blue picture.
 - Quartermaster and cards' 3D models are not stood in for. The game sees both as not installed.

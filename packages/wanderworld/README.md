@@ -46,7 +46,7 @@ there, so a phone and a computer stay in step. Each browser writes only the worl
 made on one never drops out of another's list. If one world is played in two browsers at the same moment,
 the browser that saved it first keeps it and the other one loads that save, so don't do that.
 
-## What it does now (0.19.1)
+## What it does now (0.20.0)
 
 ### The world
 
@@ -212,7 +212,58 @@ the browser that saved it first keeps it and the other one loads that save, so d
 - **Journal → Places** shows the world as a tree: the whole world, its characters, the town, its streets
   and the buildings on them, the wilds, and groups of places (which can sit inside each other). A
   lorebook entry can be tied at any level: active where you are and everywhere above it, everywhere for
-  the world, or while you talk to or travel with that character. The **Lore** button shows what's active.
+  the world, or while you talk to or travel with that character. The **Lore** button shows what's in.
+- **You pick the lorebooks a world uses.** Only those are used in full: tick them in New world, or later in **Journal → World →
+  Lore**. A global lorebook isn't used either until you pick it. With none picked, only the cards of your persona and characters
+  are used, and the entries you tied. A tie can take an entry from any lorebook you have, picked or not: it's pulled in as
+  `{{include::...}}` would pull it, with its macros run. `ww:` keywords are read only in lorebooks used for the world, so each
+  world can have its own. The AI assistant reads the same: the lorebooks used here, the entries tied here, and the ones you tick
+  for a keyword draft.
+- **Stop using a lorebook** in Journal → World → Lore, and what its `ww:` keywords brought goes at once: quests you haven't taken,
+  creatures, its rules about animals, factions, groups of places, places waiting to be built, plans for regions you haven't
+  visited, and the ties they made. What another lorebook here says too stays. The game says what went. A quest you've taken goes
+  on to its end. A tie you made, or that the AI's set-up made, stays, and so do the people, homes, names and opening
+  hours that came of the lorebook.
+- **A lorebook linked to somebody in Marinara** is shown beside them, in New world when you choose your persona and characters and
+  later in **Journal → World → Lore**, with three choices:
+  - **Not used**, until you say otherwise.
+  - **On for the world:** used like one you pick for the world.
+  - **Only for** that person: its always-on and keyword entries are told to them alone, in their conversations and in a moment
+    when they're there. For your persona it is your own lore: in every conversation, and in a moment for those who know you. Its
+    `ww:` keywords don't count. When the AI sets up your characters, it reads this lorebook in a call of its own, with only that
+    person's card, and asks about them alone: other people it tells of give them nothing, and nothing of it goes to anybody else. Several people can each have the same lorebook this way: each gets
+    it, and a call of their own.
+- **A picked lorebook works as in a chat.** People and the narrator are told what a Marinara chat would tell them, by Marinara's
+  own code:
+  - An entry that's **constant** and on is always in. One with **keywords** comes in when they turn up in what was said or done
+    lately. Its scan depth, chance, groups, filters and recursion count too, and so do cooldowns and delays, which go by turns in
+    the world, whoever you speak to.
+  - One that's **switched off** (the entry, its folder or its lorebook) stays out, unless you tied it to something. **A tie always
+    wins:** the entry is in wherever its tie applies, even when it's off, its limited uses are up, or its lorebook's own budget is
+    full. So you can switch entries off in Marinara and have them show up only at their place.
+  - A tie only adds. In a lorebook used for the world, an entry that a chat would have in is told to everyone there, tied to one of them or not. One that's in only
+    by its tie to a person is told to that person.
+  - One that Marinara keeps to certain chats is used here once you pick it for the world.
+  - **Macros run**: names, random picks, dice, conditions, variables, and `{{include::...}}`, which can pull in entries that are
+    off, and from any lorebook when it names one (`{{include::Lorebook::Entry}}`), as in Marinara. What variables count is kept with the world. They move once each time the game answers you: a reply, a moment, or a
+    place told as you arrive. They're kept once the answer has come: a reply that failed doesn't count, and one you regenerate counts once.
+  - An entry you change in Marinara is read again within half a minute, and so is one that another lorebook's entry includes.
+  - **A lorebook can't hold the game up.** All of this runs apart from the page, and is stopped when it takes too long: half a second
+    at one keyword's pattern or one entry's macros, three seconds for all of those in a turn. What held it up is left out from then on, and the game names
+    it once. So is an entry whose includes alone would bring in more than ten million characters. It's tried again when you change
+    the entry in Marinara, or which lorebooks this world uses.
+    - A keyword that's too slow counts as not said, as in Marinara. The entry's other keywords still work. A pattern over 50 ms is
+      skipped for that turn, and left out only when it has been that slow three turns running.
+    - When a turn runs out of time with no single entry to blame, the entries that took longest are named and left out, so the next
+      turn has time for the rest. An entry that took a few milliseconds is never one of them. That one turn has
+      only entries that are always on, tied or named by a plain keyword, without those that have macros or conditions of their own.
+    - Looking for plain keywords isn't held to that: it has up to twenty seconds, and nothing is left out from then on for it.
+    - When the lore makes a reply more than two seconds later, the game says so once, and what it comes from: the lorebooks with
+      the most keywords to look for, or many entries with macros.
+    - When the entries together pass ten million characters, those there's no room for are left out for as long as that's so.
+    - A world remembers its last 2,000 slow entries. Older ones are tried again.
+- **The Lore window says how each entry is used:** always on, by keyword, tied here, off in Marinara and tied
+  here, pulled in by another entry, or not used and why (its lorebook isn't picked, it's off, it has no keyword, it's too slow). The review of a new world lists the same.
 - **Lorebooks can set it all up** (each part opt-in in New world or Journal → World), with keywords
   that start with `ww:` so ordinary trigger words never set anything: which place, group, character or
   the whole world an entry belongs to; place names and what sits inside what; a character's body, home,
@@ -239,19 +290,36 @@ When Marinara runs on the phone itself, in the phone apps, the server part runs 
 With it running:
 
 - **Conversations in character:** people answer in their own words, written by your model from their card,
-  your persona, where you are, the time and weather, how they feel about you and the lore active there.
-  If a call fails, set lines stand in. On any setting, they're told only the lore asked for, what's active where you are, and not
-  the rest of its lorebook; one line of a quest they asked of you; and what they saw you do in one.
+  your persona, where you are, the time and weather, how they feel about you and the lore that's in there.
+  If a call fails, set lines stand in. On any setting, of your lorebooks they're told only what's in where you are; one line of a quest they asked of you; and what they saw you do in one.
 - **Moments, in the "Around you" chat window:** say something out loud and whoever hears may answer,
   with a line of narration. Plain text is said to everyone nearby, `/s` shouts (heard across a square),
   `/w` whispers (only someone right beside you), `/p` talks to your party, and `/a` does something
   instead (open a chest, cast a spell), and `/use <ability>` uses one of your own abilities by name (see
   Abilities of your own). Reading the noticeboard, sitting down by people and choosing things on a card are
-  moments too. The commands are listed under the box; the window moves and resizes. Pressing E on someone is
+  moments too. Along the bottom of the window are **Moves**, **Commands**, **People here** and
+  **Clear chat**: each of the first three opens its section over the buttons and closes it again, one at a time, and the window is
+  as you left it next time. Moves is there while it has something in it. The window moves and resizes. Pressing E on someone is
   a direct conversation.
+- **A reply that may be a refusal:** some models answer with a stock refusal ("I can't continue this
+  conversation.") in place of somebody's words. It is shown, as it might be what they say, with "(Possibly an
+  LLM refusal. Regenerate?)" beside it. **Regenerate?** asks for that one message again (one call), with
+  everything as it was, and puts the new one in its place. Nothing in the first counts: no plan, no name, no
+  change to your sheet. The note stays with the line for as long as it's in the chat. After the page is loaded again it stands
+  without **Regenerate?**, since what the line was asked with isn't kept.
 - **Schedules:** everyone follows a day (home, work, meals, visits, a seat somewhere), a usual one from
   their home and work until you change it in **Journal → People → Edit people** (a person's **Day** tab), or the AI plans one. What
-  people agree to in moments ("meet me at noon by the fountain") goes into their day.
+  people agree to in moments ("meet me at noon by the fountain") becomes a plan.
+- **Plans:** **Journal → Quests → Plans** lists who will be where, once, and when. A plan lies over that person's day
+  for its hours, and is gone when it's over. A sure one, where somebody agreed to a time or a place that was said, goes
+  ahead at once; **Cancel** takes it back. The AI also writes plans that nobody clearly agreed to: those wait for you to
+  **Accept** or **Reject**, and nobody goes anywhere till you do. A yes that takes itself back or names another
+  time or place waits too. One that waits stays on the list until its hours are over. **Edit**
+  changes the hours and the place. A short notice tells you of a plan with you; plans of other people are only on the
+  list. **Settings → AI → Writing → Plans people make** can ask about every plan, add them all, or be off: then
+  nobody makes plans. Agreeing is only
+  recognised in English, so plans made in another language wait for you. A dot on Journal (and ☰), on the Quests tab and on the
+  heading marks a plan or a quest you haven't seen yet.
 - **Inventory (with Quartermaster):** the **Inventory** button on the top bar shows whenever the character
   sheet is on, and opens a window in tabs: **Items**, **Sheet**, **Craft**, **Hotkeys** and **Quartermaster**.
   The Sheet and Hotkeys tabs work without the Quartermaster package. Items, crafting, shops and gathering
@@ -304,7 +372,7 @@ With it running:
   problems**, **What's happened lately?**, and **More things to ask**, a list that says what each does (noticeboard notes,
   lore for a place or a faction, people for the region you're in, a scene to play, a scene's recap turned
   into changes, why lore isn't active, clearing the board). **Draft ww: keywords** lets you pick a lorebook
-  and up to twenty of its entries and gives you their keys as text to copy; only those entries are sent.
+  and any of its entries and gives you their keys as text to copy; only those entries are sent.
   **Start over** forgets the chat.
   Only the parts of the world a message needs go to the model, and each answer says which went. For how-to
   questions it also reads the matching parts of Help, up to **Help it reads (tokens)** (10,000 at first,
@@ -350,8 +418,8 @@ Every AI call uses a connection of yours, so it costs what that connection costs
 Writing** has a switch for each thing that can make one (arriving somewhere, using things, the noticeboard,
 sitting down, joining someone); arrivals are off at first. A conversation reply, a moment, a day's schedule,
 a scene plan, a picture, a picture's prompt rewritten and a message to the AI assistant are one call each,
-and setting a world up is one call for the cast, one for every 40 lorebook entries, and one each for written
-lore and new people. A model with a small context window is given less at a time (all of it goes when the size isn't known), so the cast, the lorebooks,
+and setting a world up is one call for the cast, one for every 40 lorebook entries or so (fewer to a call when they're long), one or more for each
+person with a lorebook only for them, and one each for written lore and new people. A model with a small context window is given less at a time (all of it goes when the size isn't known), so the cast, the lorebooks,
 new people and keyword drafts take more calls each, and new people take one more when fewer come than you
 asked for. Nothing calls a model while you only walk about. **Menu → Settings → Token use** lists every
 setting that changes what the AI costs.
@@ -406,7 +474,9 @@ setting that changes what the AI costs.
   ("daughter of Garrick Vane"); it can't tell whether that came from a card or was made up. All that was written
   of each new person is there to read: who they are, their personality and looks, where they live and work, and
   what they are to you and to others. Each person the AI invented has three buttons. **Edit** changes any of
-  that yourself, with no AI call: a new name follows in everybody's relationships, and home, work and
+  that yourself, with no AI call. A new name that is written elsewhere brings up a list of each place, with the
+  words round it and what it becomes: choose **Yes** or **No** for each, then **Confirm** changes them in one go.
+  Relationships always follow, and doubtful ones (a first name alone, or a name that is a word too) start at No. Home, work and
   relationships are written one a line ("lives in home4", "sister of Mira"). **Regenerate** has the AI write
   someone else in their place (usually one call), with everyone else kept. **Remove** takes them out, with no AI
   call. While a form is open, Save or Cancel it before building the world. Anyone you turn down isn't
@@ -415,7 +485,8 @@ setting that changes what the AI costs.
   removed, their line says so. What was written of somebody and does nothing in the game (a home or work the world
   won't have, a tie to nobody) stands apart under their facts as "No effect in the game". New people
   aren't Marinara characters: they live, talk and keep their days in that world only. A lorebook entry
-  about someone with no card can become one of them too. The steps feed each other in order: your
+  about someone with no card can become one of them too. Every entry is read, whole; one that only keeps count, or is off
+  and there for others to include, isn't taken for a place or a person. The steps feed each other in order: your
   lorebooks, the world and its places, new people, then your own characters fitted in among them.
 - **More to do, with or without AI:** market stalls, wagons, barrels and crates, and out in the country
   the farm, graveyard, standing stones, mill, pond, watchtower and ruins each open a card of things to do
@@ -481,7 +552,9 @@ setting that changes what the AI costs.
   from a lorebook, a card, or set by you in Edit people is never changed. The custom gender can be chosen
   for anyone wherever a body is chosen, and its name is what is shown and what the AI is told.
 - **Nothing is cut:** character cards, personas, narrator cards and lore entries are sent to the AI whole,
-  however long, and as many lore entries as are active where you stand (up to 60). Lore the assistant
+  up to 200,000 characters each (some 50,000 tokens; the game says so if one is longer), and as many lore entries as are in. When lore makes a prompt too long for your model, the game says so once and
+  sends it all the same; Marinara then cuts what doesn't fit. A token budget or entry limit that you changed on a lorebook is kept
+  to, as in a chat (Marinara's own 2,048 tokens and 100 entries count as not set). Lore the assistant
   rewrites, and lore or people written for a world, are kept whole too. Long cards cost more tokens on
   every call they go with.
 - **Token use in one place:** **Settings → Token use** lists every setting that changes how many tokens are
@@ -1070,7 +1143,7 @@ every roll, and no AI call is made in a real-time fight unless **The AI writes f
   or "over", and can be cast. Off, or with no class, every spell is listed and there's no limit.
 - **The hotbar** has buttons for spells, cantrips, items and actions on tabs. **Inventory → Sheet → Hotbar buttons**
   chooses and orders them. It can be a row, a column or a block, scroll or take more rows, be moved and sized, be
-  joined to the chat window, or be hidden (B). Hidden, the chat window has Jump, Sit, Run, the torch and the spell to cast under **Actions**, which folds away. It fits a phone at its first size, Small.
+  joined to the chat window, or be hidden (B). Hidden, the chat window has Jump, Sit, Run, the torch and the spell to cast under **Moves**. It fits a phone at its first size, Small.
   With turn-based fights, **A** on a button means it takes your action and **B** your bonus action; no letter means
   neither. A marked button dims once you've used that up, and on others' turns. **Settings → Controls → Action marks on
   the hotbar** turns this off.
@@ -1930,7 +2003,10 @@ still count, and come first.
 - With **Settings → Display → Graphics → Animation** on **Built-in**, none of the recorded animations play: people sit for what's low to
   the ground and stand for the rest, and a jump only lifts you.
 - A smithy's door stands at one end of its front.
-- The AI's world setup reads the first 200 entries of the chosen lorebooks, 600 characters of each.
+- Of what lorebooks do in a chat, three things are missing here: entries matched by meaning (vectors) or by a decision model, an
+  entry's place in the prompt (before or after the character, at a depth, in an outlet: here it's all told together as lore), and
+  a chat's own lorebook budget. A keyword's pattern (regex) that takes over 50 ms doesn't match, as in Marinara. A scene is a Marinara chat with the world's lorebooks on, where ties don't count, its
+  variables start afresh, and Marinara adds your global lorebooks and those linked to who's in it.
 - The items are Quartermaster's: without that package there are none (the Sheet and Hotkeys still work). Only the persona you play has a
   sheet (not your party or the townsfolk), items change only by what's narrated or by your own hand in the
   sheet, and the item and outfit editors Quartermaster opens keep Marinara's look. In a scene's chat the
@@ -1965,7 +2041,6 @@ still count, and come first.
   and Illustrate aren't reordered.
 - A bridge is built only where a road crosses the river; a place with no road to it (a cave) has none.
   Swim, or ride across.
-- A world holds 60 lore entries of its own, each as long as you like.
 
 ## How it works
 
@@ -2021,6 +2096,11 @@ still count, and come first.
 - `src/relationships.js` holds relationship kinds, tiers and warmth, temperaments, and reading
   relationships from lore keywords; `src/dialogue.js` the set conversations; `src/interactions.js` the
   things you can do with doors and things, and the scene requests they make.
+- `src/lore.js` is the player's lorebooks at work, the page's side: reading them, whose turn it is, and what a prompt gets. What's
+  in is worked out in a Worker (`src/loreworker.js`, `src/lorework.js`), which the page stops when a lorebook takes too long;
+  `src/lorerules.js` is what both go by. The Worker runs Marinara's own code, `src/engine/lorebooks.js`, generated from a Marinara
+  checkout by `scripts/build-wanderworld-lorebooks.mjs`: run the script again for a newer Marinara, never edit the file. With
+  `--check` it makes the file again from the Marinara commit that it names and compares, byte for byte.
 - `src/character.js` applies motion to any humanoid and reads Marinara's personas, characters and
   character folders; `src/clips.js` plays the recorded clips (`src/clips/ual.json`, made by
   `scripts/build-wanderworld-clips.mjs`): walking and running by speed, and what's done on the spot

@@ -585,7 +585,7 @@ go fishing, visit their home or yours.
 
 **What happens:**
 
-- The person's schedule gets the plan as an entry for its hours (`schedules.js putEntry`), so they go
+- The plan lies over the person's day for its hours (`plans.js overDays`), once, so they go
   there and wait, as a visit to your home already works.
 - A reminder before it ("In an hour: meet Mira at the Golden Goose"), and the waypoint if asked.
 - Kept: you're both there, so they do the activity with you (sitting, eating, training), and an
