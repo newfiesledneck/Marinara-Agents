@@ -1,5 +1,23 @@
 # Quartermaster changelog
 
+## 0.7.3 — 2026-12-30
+
+- The dock loads card outfit and Form pictures from Marinara's own address, as the chat does. Before,
+  they could fail to load and show No portrait.
+- A card picture that won't load is skipped for the session, and the dock shows the next picture:
+  the outfit's Quartermaster portrait, else your avatar.
+- The Agent no longer sees which outfits and Forms are from the card.
+
+## 0.7.2 — 2026-12-30
+
+- Copy to Quartermaster makes a copy that isn't linked to the card item.
+- A Quartermaster outfit you put on takes the card outfit off, so only one outfit is worn.
+- Items you extract or add to the worn card outfit go on straight away.
+- Suggest slots is now only in Set footprint, as Suggest slots from description.
+- The rows in Extract items and Edit items are labelled Item, Slot and Description.
+- Clearer steps for Export for card.
+- Labels use sentence case, as the rest of Marinara does.
+
 ## 0.7.1 — 2026-12-27
 
 - An item count goes up to 99,999,999. A higher count, from the Agent or typed in, is saved as
@@ -33,31 +51,27 @@
 
 ## 0.5.0 — 2026-12-26
 
-- Outfits take a set of slots, their footprint. Edit an outfit to tick them, or let the model
-  suggest them from its description. Outfits from before keep the slots of their items.
-- Equipping an outfit moves other items in its slots to the bag and leaves the rest on.
-- Take Off on the worn outfit removes its items. Unequip other items takes off everything else.
-- While an outfit you put on is worn, its slots refuse other items until you take it off.
-- Extract Items turns an outfit's description into items to review before they're added.
-  Edit Items links, unlinks or adds an outfit's items.
-- The Agent is told the worn outfit's slots and can take it off.
-- The narrator hears about the worn outfit once.
-- Build Wardrobe's outfits get their slots.
+- The Agent has a new default prompt that quotes the chat for each change; reset a customized
+  prompt to get it. It sees each outfit's items and slots, and slot names like "shoes" reach
+  the right slot.
+- Recent Item Updates shows the quote behind each change. The dock shows the latest changes
+  when it opens.
+- Outfits take a set of slots, their footprint. Tick them in Edit Outfit or let the model
+  suggest them. Equipping an outfit moves other items in its slots to the bag; its slots refuse
+  other items until you take it off.
+- Take Off removes the worn outfit's items. Unequip other items takes off everything else.
+- Extract Items turns an outfit's description into items to review. Edit Items links, unlinks
+  or adds an outfit's items.
+- Build Wardrobe makes as many outfits as you ask (1 to 10), each with its own items and slots.
 
-## 0.4.0 — 2026-12-23
+## 0.4.0 — 2026-12-30
 
-- The Agent has a new default prompt. Each change it reports quotes the latest message, and a
-  change whose words aren't there is left out. Reset a customized prompt to get it.
-- The Agent sees the items in each outfit, so putting them on equips the outfit.
-- The Agent remembers the slot of an item it puts on, and is told which slots you turned off.
-- Slot names like "Clothing Torso" or "shoes" reach the right slot. A word that could mean
-  several, like "torso", leaves the item in the bag.
-- When the Agent leaves out where an item is, a worn item stays on.
-- Recent Item Updates shows the quote behind each change, and its Unsure notes.
-- The dock shows the latest changes when it opens, and quantities show in full.
-- Build Wardrobe has an Outfits box (1 to start, up to 10) and makes that many, each with its
-  own items. Pieces it couldn't place are listed under Skipped. A ring whose Extra wearable
-  slot is taken moves to the next free one. It can give an item with no slot one.
+- Generate missing images: one window lists items and saved outfits without an image. Tick the ones you want, and they are drawn and saved one after another. You find it in Settings → Image generation and at the end of Build wardrobe.
+- When an image can't be made, that window shows the reason the image service gave.
+
+## 0.3.10 — 2026-12-29
+
+- Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: "Inner clothing (torso)", "Weapon (left hand)". Nothing else changes.
 
 ## 0.3.9 — 2026-12-23
 
