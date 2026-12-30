@@ -1290,6 +1290,12 @@
     "quartermaster": {
       "versions": [
         {
+          "version": "0.5.1",
+          "date": "2026-12-30",
+          "notes": "- Nothing is ticked when you make a kit, and Select all ticks everything. Equipped items, the Bag\n  and outfits are listed apart, and an outfit can be saved with or without its items.\n- Add to kit… in an item's or outfit's ⋯ menu, with a choice when the kit has one by that name.\n- A kit can add its items to the Bag, unequipped. Kits export and import as files.\n- The import skips exact matches and has just Import in an empty chat. Undo kit import stays in\n  Kits… until the next import.\n- The offer lists one kit per line, and asks to keep or reset the inventory when you play someone\n  else. Reset inventory is in Settings → Data.\n- Each kit in Kits… shows its items and outfits when you open it, and the wording is clearer.",
+          "highlight": false
+        },
+        {
           "version": "0.5.0",
           "date": "2026-12-30",
           "notes": "- Kits: save items and outfits as a kit, and import a kit into any chat with Kits… beside Build\n  wardrobe. The import window shows what's new, what's already here, what differs and what only\n  this chat has, with a choice for each. Merge keeps your items; Replace asks first; Undo kit\n  import puts the chat back.\n- Link a kit to personas and characters, and the dock offers it when you play one of them.\n- Kits are kept in Quartermaster's own data, never on a card. (#3159)",
@@ -1401,12 +1407,6 @@
           "version": "0.1.35",
           "date": "2026-12-15",
           "notes": "- No changes you'll notice: code comments were tidied and unused code was removed.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.34",
-          "date": "2026-11-17",
-          "notes": "- Item and outfit pictures paint when Marinara was installed with its Android app. The Engine\n  there refused Quartermaster's requests with \"401: Android local authentication required\"; they\n  now carry the app's local secret, as the `mari` command's do.",
           "highlight": false
         }
       ]

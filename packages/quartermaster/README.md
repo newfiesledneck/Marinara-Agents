@@ -113,29 +113,30 @@ A kit is a saved set of items and outfits you can import into any chat: a charac
 a camping pack, a disguise. Kits are kept in Quartermaster's own data, never on a card, and an
 import only changes the chat you're in.
 
-- **Kits…** (beside Build wardrobe…) lists your kits with **Import**, **Edit** and **Delete**.
-- **Save items to a kit…** saves ticked items and outfits from this chat into a new kit or an
-  existing one. An item or outfit the kit already has, by name, is replaced by this chat's.
-- **Edit** a kit to rename it, change its items (name, quantity, description, where it goes) and
-  outfits, and tick the personas and characters it's for.
-- When you play a persona or character a kit is for, the dock offers the kit when it opens: in a
-  new chat, and again when you switch who you play. Several kits come one after another. **Not
-  now** stops the offer in this chat until you switch who you play.
-- **Import** shows the kit first and what it changes:
-  - **New**: items this chat doesn't have.
-  - **Already here**: the same item with the same details. Nothing changes.
-  - **Different here**: the same name with another description, quantity or place. Keep this
-    chat's (the default), use the kit's, or keep both (the kit's gets a number after its name).
-  - **Both want a slot**: the kit's item and one you wear. What you wear stays on unless you pick
-    the kit's; the other goes to the Bag.
-  - **Only in this chat**: kept. Tick single items to remove them, or Remove all of these.
-- **Merge and keep existing items** applies your choices. **Replace entire inventory** swaps the
-  chat's items and outfits for the kit's, after a second press. Quantities are never added
-  together, and importing the same kit again changes nothing.
-- **Undo kit import** (after an import, or Restore inventory in Settings) puts the chat back as it
-  was, until the inventory changes again.
-- Items match by name, ignoring capitals and spaces. Kits keep their own copies of item pictures
-  and outfit portraits.
+- **Kits…** (beside Build wardrobe…) lists your kits. Each shows how many items and outfits it has;
+  open that line to see them. **Import**, **Edit**, **Export** and **Delete** are under it.
+- **New kit from this chat…** lists this chat's equipped items, Bag and outfits. Nothing is ticked
+  until you tick it, and **Select all** ticks everything. An outfit can be saved with its items or
+  on its own. The kit opens in Edit when it's saved.
+- **Add to kit…** in an item's or outfit's ⋯ menu adds it to a kit. If the kit already has one with
+  that name and other details, you choose: use this chat's, keep the kit's, or keep both.
+- **Edit** a kit to rename it, change its items and outfits, choose whether importing equips its
+  items or adds them all to the Bag, and tick who it's for (**Offer this kit to**, with a search).
+- When you play a persona or character a kit is for, the dock offers it when it opens, one line per
+  kit with **Import** and **Not now**. In a chat that still has someone else's items, it also asks
+  whether to keep them or reset the inventory.
+- **Import** lists what the kit adds. In a chat with items it also shows what's different here (keep
+  this chat's, use the kit's, or keep both), slot clashes (what you wear stays on unless you pick
+  the kit's), and what only this chat has (kept unless you tick it). Items that are already here
+  exactly the same are left out. **Merge and keep existing items** applies your choices; **Replace
+  entire inventory** asks first. In an empty chat there's just **Import**.
+- Quantities are never added together, and importing the same kit again changes nothing.
+- **Undo kit import** puts the chat back as it was before the last kit import. It's offered right
+  after the import and stays in **Kits…** until your next import.
+- **Export** saves a kit as a file, pictures included, and **Import kit file…** adds one. Who a kit
+  is for isn't in the file.
+- **Reset inventory** (Settings → Data) removes every item and outfit, as in a new chat. Restore
+  inventory brings them back.
 
 ## Hidden items & locked descriptions
 
@@ -340,6 +341,17 @@ and every bundled icon, and writes `artifacts/quartermaster-<version>.zip` — r
 overwrite an already-released version's artifact file if you forget to bump `VERSION` first.
 
 ## Changelog
+
+### 0.5.1
+- Nothing is ticked when you make a kit, and Select all ticks everything. Equipped items, the Bag
+  and outfits are listed apart, and an outfit can be saved with or without its items.
+- Add to kit… in an item's or outfit's ⋯ menu, with a choice when the kit has one by that name.
+- A kit can add its items to the Bag, unequipped. Kits export and import as files.
+- The import skips exact matches and has just Import in an empty chat. Undo kit import stays in
+  Kits… until the next import.
+- The offer lists one kit per line, and asks to keep or reset the inventory when you play someone
+  else. Reset inventory is in Settings → Data.
+- Each kit in Kits… shows its items and outfits when you open it, and the wording is clearer.
 
 ### 0.5.0
 - Kits: save items and outfits as a kit, and import a kit into any chat with Kits… beside Build

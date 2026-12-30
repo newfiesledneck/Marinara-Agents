@@ -1,5 +1,17 @@
 # Quartermaster changelog
 
+## 0.5.1 — 2026-12-30
+
+- Nothing is ticked when you make a kit, and Select all ticks everything. Equipped items, the Bag
+  and outfits are listed apart, and an outfit can be saved with or without its items.
+- Add to kit… in an item's or outfit's ⋯ menu, with a choice when the kit has one by that name.
+- A kit can add its items to the Bag, unequipped. Kits export and import as files.
+- The import skips exact matches and has just Import in an empty chat. Undo kit import stays in
+  Kits… until the next import.
+- The offer lists one kit per line, and asks to keep or reset the inventory when you play someone
+  else. Reset inventory is in Settings → Data.
+- Each kit in Kits… shows its items and outfits when you open it, and the wording is clearer.
+
 ## 0.5.0 — 2026-12-30
 
 - Kits: save items and outfits as a kit, and import a kit into any chat with Kits… beside Build

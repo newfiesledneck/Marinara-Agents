@@ -223,3 +223,127 @@ test("a kit keeps its own copy of an outfit portrait and gives each import a cop
     },
   );
 });
+
+test("a kit set to not equip puts everything in the Bag and ignores where items are", async () => {
+  const worn = item("boots-b", "Boots", "equipped:feet", { description: "Boots description" });
+  await withQuartermaster(
+    {
+      chats,
+      inventory: { "a:persona": { items: PRIVATEER, outfits: [] }, "b:persona": { items: [worn], outfits: [] } },
+    },
+    async (qm) => {
+      const kit = await saveKit(qm);
+      await ok(await qm.call("PATCH", "/kits/:kitId", { kitId: kit.id }, { equip: false }));
+      const { plan } = await ok(await call(qm, "GET", "b", "/kits/:kitId/preview", { kitId: kit.id }));
+      assert.equal(plan.items.find((entry) => entry.itemId === "boots-b").status, "same");
+      assert.deepEqual(plan.slots, []);
+      await ok(await call(qm, "POST", "b", "/kits/:kitId/apply", { kitId: kit.id }, {}));
+      assert.equal(byName(qm, "b", "Sword")[0].location, "bag");
+      assert.equal(byName(qm, "b", "Boots")[0].location, "equipped:feet");
+    },
+  );
+});
+
+test("Add to kit keeps the kit's, replaces it, or keeps both", async () => {
+  const sword = item("sword-2", "Sword", "bag", { description: "A new blade" });
+  await withQuartermaster(
+    {
+      chats,
+      inventory: { "a:persona": { items: PRIVATEER, outfits: [] }, "b:persona": { items: [sword], outfits: [] } },
+    },
+    async (qm) => {
+      const kit = await saveKit(qm);
+      const add = (choice) =>
+        call(
+          qm,
+          "POST",
+          "b",
+          "/kits/save",
+          {},
+          { kitId: kit.id, itemIds: ["sword-2"], choices: { "sword-2": choice } },
+        );
+      let saved = (await ok(await add("kit"))).kit;
+      assert.equal(saved.items.find((entry) => entry.name === "Sword").description, "Sword description");
+      saved = (await ok(await add("both"))).kit;
+      assert.deepEqual(
+        saved.items
+          .filter((entry) => entry.name.startsWith("Sword"))
+          .map((entry) => entry.name)
+          .sort(),
+        ["Sword", "Sword (2)"],
+      );
+      saved = (await ok(await add("chat"))).kit;
+      assert.equal(saved.items.find((entry) => entry.name === "Sword").description, "A new blade");
+    },
+  );
+});
+
+test("Undo kit import stays offered after the import, and Reset inventory empties the chat", async () => {
+  const daggers = item("daggers", "Dagger", "bag", { quantity: 2 });
+  await withQuartermaster(
+    {
+      chats,
+      inventory: { "a:persona": { items: PRIVATEER, outfits: [] }, "b:persona": { items: [daggers], outfits: [] } },
+    },
+    async (qm) => {
+      const kit = await saveKit(qm);
+      assert.equal((await ok(await call(qm, "GET", "b", "/kits/undo"))).undo, null);
+      await ok(await call(qm, "POST", "b", "/kits/:kitId/apply", { kitId: kit.id }, {}));
+      assert.equal((await ok(await call(qm, "GET", "b", "/kits/undo"))).undo.kitName, "Privateer");
+      await ok(await call(qm, "POST", "b", "/kits/undo"));
+      assert.deepEqual(
+        sheet(qm, "b").items.map((entry) => entry.name),
+        ["Dagger"],
+      );
+      assert.equal((await ok(await call(qm, "GET", "b", "/kits/undo"))).undo, null);
+      assert.equal((await call(qm, "POST", "b", "/kits/undo")).status, 409);
+
+      await ok(await call(qm, "POST", "b", "/reset"));
+      assert.deepEqual(sheet(qm, "b").items, []);
+      await ok(await call(qm, "POST", "b", "/restore"));
+      assert.deepEqual(
+        sheet(qm, "b").items.map((entry) => entry.name),
+        ["Dagger"],
+      );
+    },
+  );
+});
+
+test("switching who you play in a chat with items is reported once", async () => {
+  const local = { c: { id: "c", personaId: "privateer", metadata: {} } };
+  await withQuartermaster(
+    { chats: local, inventory: { "c:persona": { items: PRIVATEER, outfits: [] } } },
+    async (qm) => {
+      let offer = await ok(await call(qm, "GET", "c", "/kits/offer"));
+      assert.equal(offer.playerChanged, false);
+      assert.equal(offer.unrecorded, true);
+      await ok(await call(qm, "POST", "c", "/kits/offer/dismiss", {}, { kitIds: [] }));
+      local.c.personaId = "merchant";
+      offer = await ok(await call(qm, "GET", "c", "/kits/offer"));
+      assert.equal(offer.playerChanged, true);
+      await ok(await call(qm, "POST", "c", "/kits/offer/dismiss", {}, { kitIds: [] }));
+      assert.equal((await ok(await call(qm, "GET", "c", "/kits/offer"))).playerChanged, false);
+    },
+  );
+});
+
+test("a kit exported as a file imports as a new kit with its pictures", async () => {
+  const png =
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+  const outfit = { id: "garb", name: "Captain's garb", description: "", slots: {}, portraitFile: null };
+  await withQuartermaster(
+    { chats, inventory: { "a:persona": { items: PRIVATEER, outfits: [outfit] } } },
+    async (qm) => {
+      await ok(await call(qm, "POST", "a", "/outfits/:outfitId/portrait", { outfitId: "garb" }, { imageDataUrl: png }));
+      const kit = await saveKit(qm, [{ id: "privateer", library: "persona" }]);
+      const file = await ok(await qm.call("GET", "/kits/:kitId/export", { kitId: kit.id }));
+      assert.equal(file.items.length, 4);
+      assert.match(file.outfits[0].portrait, /^data:image\/png;base64,/u);
+      const { kit: copy } = await ok(await qm.call("POST", "/kits/import", {}, file));
+      assert.notEqual(copy.id, kit.id);
+      assert.deepEqual(copy.links, []);
+      assert.ok(copy.outfits[0].portraitFile);
+      assert.equal((await qm.call("POST", "/kits/import", {}, { items: [] })).status, 400);
+    },
+  );
+});

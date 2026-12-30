@@ -1852,6 +1852,7 @@ QM.dock = {
       this._buildMissingImagesRow(),
       this._buildSettingsGroupHeader("Data"),
       this._buildExportImportRow(),
+      this._buildResetInventoryRow(),
     );
     return section;
   },
@@ -3753,6 +3754,7 @@ QM.dock = {
         onClick: () => QM.state.setOutfitHidden(outfit.id, !hidden),
       },
       { label: "Edit", onClick: () => this._openOutfitEditor(outfit) },
+      { label: "Add to kit…", onClick: () => this._openAddToKit({ outfitIds: [outfit.id] }) },
       {
         label: "Update",
         onClick: () => QM.state.updateOutfit(outfit.id, { resnapshot: true }),
@@ -4296,6 +4298,7 @@ QM.dock = {
     const overflowMenu = this._buildCardOverflowMenu([
       { label: hidden ? "Show item" : "Hide item", onClick: () => QM.state.setItemHidden(item.id, !hidden) },
       { label: "Edit", onClick: () => this._openItemEditor(item) },
+      { label: "Add to kit…", onClick: () => this._openAddToKit({ itemIds: [item.id] }) },
       { label: "Delete", danger: true, onClick: deleteItem },
     ]);
     nameLine.appendChild(overflowMenu);
