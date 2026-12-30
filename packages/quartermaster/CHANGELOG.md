@@ -1,5 +1,15 @@
 # Quartermaster changelog
 
+## 0.5.2 — 2026-12-30
+
+- Import has three steps: pick what to bring in, sort out what clashes (in colour), then a list of
+  exactly what is added, unequipped, deleted or overwritten before anything changes.
+- Each kit item can be equipped on import in its slot, and one outfit can be equipped on import.
+  The kit-wide equip setting is gone.
+- Undo kit import is only in Kits…, and lists what goes and what comes back.
+- Kits for who you're playing come first. Switching who you play shows Keep inventory, Reset
+  inventory and Import a kit…
+
 ## 0.5.1 — 2026-12-30
 
 - Nothing is ticked when you make a kit, and Select all ticks everything. Equipped items, the Bag

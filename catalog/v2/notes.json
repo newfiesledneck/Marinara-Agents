@@ -1290,6 +1290,12 @@
     "quartermaster": {
       "versions": [
         {
+          "version": "0.5.2",
+          "date": "2026-12-30",
+          "notes": "- Import has three steps: pick what to bring in, sort out what clashes (in colour), then a list of\n  exactly what is added, unequipped, deleted or overwritten before anything changes.\n- Each kit item can be equipped on import in its slot, and one outfit can be equipped on import.\n  The kit-wide equip setting is gone.\n- Undo kit import is only in Kits…, and lists what goes and what comes back.\n- Kits for who you're playing come first. Switching who you play shows Keep inventory, Reset\n  inventory and Import a kit…",
+          "highlight": false
+        },
+        {
           "version": "0.5.1",
           "date": "2026-12-30",
           "notes": "- Nothing is ticked when you make a kit, and Select all ticks everything. Equipped items, the Bag\n  and outfits are listed apart, and an outfit can be saved with or without its items.\n- Add to kit… in an item's or outfit's ⋯ menu, with a choice when the kit has one by that name.\n- A kit can add its items to the Bag, unequipped. Kits export and import as files.\n- The import skips exact matches and has just Import in an empty chat. Undo kit import stays in\n  Kits… until the next import.\n- The offer lists one kit per line, and asks to keep or reset the inventory when you play someone\n  else. Reset inventory is in Settings → Data.\n- Each kit in Kits… shows its items and outfits when you open it, and the wording is clearer.",
@@ -1401,12 +1407,6 @@
           "version": "0.1.36",
           "date": "2026-12-15",
           "notes": "- No changes you'll notice: the server makes ids with the web-standard crypto API instead of\n  Node's, and two code comments were corrected.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.35",
-          "date": "2026-12-15",
-          "notes": "- No changes you'll notice: code comments were tidied and unused code was removed.",
           "highlight": false
         }
       ]

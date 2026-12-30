@@ -57,7 +57,7 @@ test("a chat's inventory saved as a kit imports into an empty chat, once, and un
 
     // Applying the same kit again changes nothing: no duplicates, no added quantities.
     const again = await ok(await call(qm, "POST", "b", "/kits/:kitId/apply", { kitId: kit.id }, {}));
-    assert.deepEqual(again.report, { added: 0, changed: 0, removed: 0, outfitsAdded: 0 });
+    assert.deepEqual(again.report, { added: 0, changed: 0, removed: 0, unequipped: 0, outfitsAdded: 0 });
     assert.equal(sheet(qm, "b").items.length, 4);
     assert.equal(byName(qm, "b", "Rum")[0].quantity, 3);
 
@@ -224,26 +224,6 @@ test("a kit keeps its own copy of an outfit portrait and gives each import a cop
   );
 });
 
-test("a kit set to not equip puts everything in the Bag and ignores where items are", async () => {
-  const worn = item("boots-b", "Boots", "equipped:feet", { description: "Boots description" });
-  await withQuartermaster(
-    {
-      chats,
-      inventory: { "a:persona": { items: PRIVATEER, outfits: [] }, "b:persona": { items: [worn], outfits: [] } },
-    },
-    async (qm) => {
-      const kit = await saveKit(qm);
-      await ok(await qm.call("PATCH", "/kits/:kitId", { kitId: kit.id }, { equip: false }));
-      const { plan } = await ok(await call(qm, "GET", "b", "/kits/:kitId/preview", { kitId: kit.id }));
-      assert.equal(plan.items.find((entry) => entry.itemId === "boots-b").status, "same");
-      assert.deepEqual(plan.slots, []);
-      await ok(await call(qm, "POST", "b", "/kits/:kitId/apply", { kitId: kit.id }, {}));
-      assert.equal(byName(qm, "b", "Sword")[0].location, "bag");
-      assert.equal(byName(qm, "b", "Boots")[0].location, "equipped:feet");
-    },
-  );
-});
-
 test("Add to kit keeps the kit's, replaces it, or keeps both", async () => {
   const sword = item("sword-2", "Sword", "bag", { description: "A new blade" });
   await withQuartermaster(
@@ -344,6 +324,57 @@ test("a kit exported as a file imports as a new kit with its pictures", async ()
       assert.deepEqual(copy.links, []);
       assert.ok(copy.outfits[0].portraitFile);
       assert.equal((await qm.call("POST", "/kits/import", {}, { items: [] })).status, 400);
+    },
+  );
+});
+
+test("import takes only what's picked, unequips and deletes on request, and equips the kit's outfit", async () => {
+  const pistol = item("pistol", "Pistol", "equipped:weapon_left_hand");
+  const hat = item("hat", "Hat", "equipped:head");
+  const old = { id: "old", name: "Old rags", description: "", slots: {}, portraitFile: null };
+  const garb = {
+    id: "garb",
+    name: "Captain's garb",
+    description: "",
+    portraitFile: null,
+    slots: { outerwear_torso: { itemId: "coat", name: "Signature Coat" }, feet: { itemId: "boots", name: "Boots" } },
+  };
+  await withQuartermaster(
+    {
+      chats,
+      inventory: {
+        "a:persona": { items: PRIVATEER, outfits: [garb], wornOutfitId: "garb" },
+        "b:persona": { items: [pistol, hat], outfits: [old] },
+      },
+    },
+    async (qm) => {
+      const kit = await saveKit(qm);
+      const garbInKit = kit.outfits.find((outfit) => outfit.name === "Captain's garb");
+      assert.equal(garbInKit.equip, true, "the outfit worn when it was saved goes on");
+      const rum = kit.items.find((entry) => entry.name === "Rum");
+      const only = {
+        items: kit.items.filter((entry) => entry !== rum).map((entry) => entry.id),
+        outfits: [garbInKit.id],
+      };
+      const body = { only, unequip: ["hat"], removeOutfits: ["old"] };
+      const { report } = await ok(await call(qm, "POST", "b", "/kits/:kitId/apply", { kitId: kit.id }, body));
+      assert.equal(byName(qm, "b", "Rum").length, 0, "an unticked item isn't imported");
+      assert.equal(report.unequipped, 1);
+      assert.deepEqual(
+        sheet(qm, "b").outfits.map((outfit) => outfit.name),
+        ["Captain's garb"],
+      );
+      // Equipping the outfit puts its pieces on, as Equip does.
+      assert.equal(byName(qm, "b", "Signature Coat")[0].location, "equipped:outerwear_torso");
+      assert.equal(byName(qm, "b", "Boots")[0].location, "equipped:feet");
+      assert.equal(byName(qm, "b", "Hat")[0].location, "bag");
+
+      const { undo } = await ok(await call(qm, "GET", "b", "/kits/undo"));
+      assert.deepEqual(undo.items.map((entry) => entry.name).sort(), ["Hat", "Pistol"]);
+      assert.deepEqual(
+        undo.outfits.map((entry) => entry.name),
+        ["Old rags"],
+      );
     },
   );
 });
