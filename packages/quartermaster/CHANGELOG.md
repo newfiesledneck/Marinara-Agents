@@ -1,5 +1,14 @@
 # Quartermaster changelog
 
+## 0.5.0 — 2026-12-30
+
+- Kits: save items and outfits as a kit, and import a kit into any chat with Kits… beside Build
+  wardrobe. The import window shows what's new, what's already here, what differs and what only
+  this chat has, with a choice for each. Merge keeps your items; Replace asks first; Undo kit
+  import puts the chat back.
+- Link a kit to personas and characters, and the dock offers it when you play one of them.
+- Kits are kept in Quartermaster's own data, never on a card. (#3159)
+
 ## 0.4.1 — 2026-12-30
 
 - Build wardrobe reads your whole persona and your whole style direction. Before, each persona field was cut after 2,000 characters and the style direction after 4,000. (#3145)

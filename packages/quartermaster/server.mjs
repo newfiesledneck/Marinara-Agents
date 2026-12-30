@@ -1921,6 +1921,11 @@ function inventoryStateFromDoc(doc) {
     // are applied, so a bad or wildly wrong agent response can be reverted
     // via "Restore Inventory" in Settings. Not a full history stack — see
     // that function's own comment and the /restore route for the scope.
+    // Which linked kits this chat has handled for its played card (0.5.0).
+    kitOffers:
+      doc?.data?.kitOffers && typeof doc.data.kitOffers.playerKey === "string" && Array.isArray(doc.data.kitOffers.handled)
+        ? { playerKey: doc.data.kitOffers.playerKey, handled: doc.data.kitOffers.handled.filter((id) => typeof id === "string") }
+        : null,
     previousSnapshot:
       doc?.data?.previousSnapshot && typeof doc.data.previousSnapshot === "object"
         ? {
@@ -2266,6 +2271,245 @@ async function adoptLegacyPictures(api, logger) {
     );
   }
   return files;
+}
+
+// Kits (0.5.0, issue #3159): saved sets of items and outfits in Quartermaster's
+// own documents, never on a card. A kit can be linked to personas and
+// characters by id; the dock offers a played card's linked kits. Importing goes
+// through planKitImport (the preview) and applyKitImport (the merge). No model
+// calls, and the Agent never sees a kit.
+const KIT_KIND = "kit";
+const KITS_FOLDER = "kits";
+const MAX_KIT_NAME_LENGTH = 120;
+const MAX_KIT_LINKS = 500;
+const KIT_CHOICES = new Set(["current", "kit", "both"]);
+
+function kitFilePath(kitId, file) {
+  return `${KITS_FOLDER}/${kitId}/${file}`;
+}
+
+function normalizeKitLinks(value) {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set();
+  const links = [];
+  for (const raw of value) {
+    const id = typeof raw?.id === "string" ? raw.id.trim() : "";
+    const library = raw?.library === "character" ? "character" : "persona";
+    const key = `${library}:${id}`;
+    if (!id || id.length > 200 || seen.has(key)) continue;
+    seen.add(key);
+    links.push({ id, library });
+    if (links.length >= MAX_KIT_LINKS) break;
+  }
+  return links;
+}
+
+// An item as a kit keeps it: the item's own fields, a fresh id, any location.
+function kitItemFrom(item, id = globalThis.crypto.randomUUID()) {
+  const location = typeof item?.location === "string" && /^(bag|equipped:[a-z_0-9]+)$/u.test(item.location) ? item.location : "bag";
+  const slot = location.startsWith("equipped:") ? location.slice("equipped:".length) : null;
+  return {
+    id,
+    name: normalizeText(item?.name, MAX_ITEM_NAME_LENGTH),
+    description: normalizeText(item?.description, MAX_ITEM_DESCRIPTION_LENGTH),
+    quantity: normalizeQuantity(item?.quantity),
+    location: slot && !EQUIP_SLOT_SET.has(slot) ? "bag" : location,
+    ...(normalizeDefaultSlot(item?.defaultSlot) && { defaultSlot: normalizeDefaultSlot(item.defaultSlot) }),
+    favorite: item?.favorite === true,
+    ...(item?.hidden === true && { hidden: true }),
+    ...(item?.descriptionLocked === true && { descriptionLocked: true }),
+    ...itemImageFields(item),
+  };
+}
+
+// An outfit as a kit keeps it: its pieces by name (the kit's item ids change).
+function kitOutfitFrom(outfit, id = globalThis.crypto.randomUUID()) {
+  const slots = {};
+  for (const [slot, raw] of Object.entries(outfit?.slots ?? {})) {
+    if (!EQUIP_SLOT_SET.has(slot)) continue;
+    const snapshot = normalizeOutfitSlotSnapshot(raw);
+    if (snapshot.name) slots[slot] = { ...snapshot, itemId: null };
+  }
+  return {
+    id,
+    name: normalizeText(outfit?.name, MAX_OUTFIT_NAME_LENGTH),
+    description: normalizeText(outfit?.description, MAX_OUTFIT_DESCRIPTION_LENGTH),
+    slots,
+    // A plain file name only, as for item pictures: it names a file in the kit's folder.
+    portraitFile: normalizeItemImageFile(outfit?.portraitFile),
+    ...(outfit?.hidden === true && { hidden: true }),
+  };
+}
+
+function normalizeKit(doc) {
+  const data = doc?.data ?? {};
+  return {
+    id: doc.id,
+    name: normalizeText(data.name, MAX_KIT_NAME_LENGTH) || "Kit",
+    items: (Array.isArray(data.items) ? data.items : []).map((item) => kitItemFrom(item, item?.id)).filter((item) => item.name),
+    outfits: (Array.isArray(data.outfits) ? data.outfits : []).map((outfit) => kitOutfitFrom(outfit, outfit?.id)).filter((outfit) => outfit.name),
+    links: normalizeKitLinks(data.links),
+    revision: doc.revision,
+    updatedAt: doc.updatedAt,
+  };
+}
+
+const sameItemDetails = (a, b) =>
+  a.description === b.description && a.quantity === b.quantity && a.location === b.location;
+const outfitPieces = (outfit) =>
+  Object.entries(outfit.slots ?? {})
+    .map(([slot, raw]) => `${slot}=${qmNormalizeMatchKey(normalizeOutfitSlotSnapshot(raw).name)}`)
+    .sort()
+    .join("|");
+
+// The preview: what importing `kit` into `state` would do, before anything
+// changes. Items match by name (case and spacing ignored, as elsewhere).
+// - items: one entry per kit item: "new" (not in the chat), "same" (same
+//   details), or "conflict" (`differs` lists description/quantity/location).
+// - slots: a kit item worn in a slot another chat item fills.
+// - chatOnly: chat items the kit doesn't have (kept unless removed).
+// - outfits: "new", "same" (same pieces) or "conflict".
+function planKitImport(state, kit) {
+  const byKey = new Map();
+  for (const item of state.items) {
+    const key = qmNormalizeMatchKey(item.name);
+    if (!byKey.has(key)) byKey.set(key, item);
+  }
+  const kitKeys = new Set(kit.items.map((item) => qmNormalizeMatchKey(item.name)));
+  const items = kit.items.map((kitItem) => {
+    const current = byKey.get(qmNormalizeMatchKey(kitItem.name));
+    if (!current) return { kitItemId: kitItem.id, status: "new" };
+    if (sameItemDetails(current, kitItem)) return { kitItemId: kitItem.id, status: "same", itemId: current.id };
+    const differs = ["description", "quantity", "location"].filter((field) => current[field] !== kitItem[field]);
+    return { kitItemId: kitItem.id, status: "conflict", itemId: current.id, differs };
+  });
+  const slots = [];
+  for (const kitItem of kit.items) {
+    if (!kitItem.location.startsWith("equipped:")) continue;
+    const key = qmNormalizeMatchKey(kitItem.name);
+    const occupant = state.items.find((item) => item.location === kitItem.location && qmNormalizeMatchKey(item.name) !== key);
+    if (occupant) slots.push({ slot: kitItem.location.slice("equipped:".length), kitItemId: kitItem.id, itemId: occupant.id });
+  }
+  const chatOnly = state.items.filter((item) => !kitKeys.has(qmNormalizeMatchKey(item.name))).map((item) => item.id);
+  const outfits = kit.outfits.map((kitOutfit) => {
+    const current = state.outfits.find((outfit) => qmNormalizeMatchKey(outfit.name) === qmNormalizeMatchKey(kitOutfit.name));
+    if (!current) return { kitOutfitId: kitOutfit.id, status: "new" };
+    const same = outfitPieces(current) === outfitPieces(kitOutfit) && (current.description ?? "") === kitOutfit.description;
+    return { kitOutfitId: kitOutfit.id, status: same ? "same" : "conflict", outfitId: current.id };
+  });
+  return { items, slots, chatOnly, outfits };
+}
+
+// "Keep both" gives the kit's copy a name of its own, so the two stay apart.
+function distinctName(state, name) {
+  const taken = new Set(state.items.map((item) => qmNormalizeMatchKey(item.name)));
+  for (let n = 2; ; n += 1) {
+    const candidate = `${name} (${n})`.slice(0, MAX_ITEM_NAME_LENGTH);
+    if (!taken.has(qmNormalizeMatchKey(candidate))) return candidate;
+  }
+}
+
+// Applies a kit to `state` (changes it in place) and returns { added, changed,
+// removed, outfitsAdded, copies }: `copies` lists the kit pictures to copy in
+// ({ from: kit file, item?|outfit?, field }), which the route does. `choices`:
+// - mode: "merge" (default) or "replace" (the chat's items and outfits become
+//   the kit's).
+// - items: { [kitItemId]: "current" | "kit" | "both" } for conflicts;
+//   "current" is the default and changes nothing.
+// - slots: { [slot]: "current" | "kit" }: who stays worn where a kit item and
+//   a chat item want the same slot; "current" (default) puts the kit's in the
+//   bag.
+// - remove: chat item ids to take out (only items the kit doesn't have).
+// - outfits: { [kitOutfitId]: "current" | "kit" | "both" } for conflicts.
+// Quantities are never added together, and applying the same kit again with
+// the defaults changes nothing.
+function applyKitImport(state, kit, choices = {}) {
+  const report = { added: 0, changed: 0, removed: 0, outfitsAdded: 0, copies: [] };
+  const plan = planKitImport(state, kit);
+  const itemChoice = (id) => (KIT_CHOICES.has(choices.items?.[id]) ? choices.items[id] : "current");
+  const slotChoice = (slot) => (choices.slots?.[slot] === "kit" ? "kit" : "current");
+  const place = (item, location) => {
+    if (!location.startsWith("equipped:")) {
+      item.location = "bag";
+      return;
+    }
+    const slot = location.slice("equipped:".length);
+    const occupant = state.items.find((other) => other !== item && other.location === location);
+    if (occupant && slotChoice(slot) !== "kit") item.location = "bag";
+    else applyLocation(state.items, item, location);
+  };
+  const addCopy = (kitItem, name = kitItem.name) => {
+    const { imageFile, imageSource, ...fields } = kitItem;
+    const item = { ...fields, id: globalThis.crypto.randomUUID(), name, location: "bag" };
+    state.items.push(item);
+    if (imageFile) report.copies.push({ from: imageFile, item, imageSource });
+    place(item, kitItem.location);
+    report.added += 1;
+    return item;
+  };
+  if (choices.mode === "replace") {
+    report.removed = state.items.length;
+    state.items = [];
+    state.outfits = [];
+    for (const kitItem of kit.items) addCopy(kitItem);
+  } else {
+    const removable = new Set(plan.chatOnly);
+    const remove = new Set((Array.isArray(choices.remove) ? choices.remove : []).filter((id) => removable.has(id)));
+    if (remove.size > 0) {
+      state.items = state.items.filter((item) => !remove.has(item.id));
+      report.removed = remove.size;
+    }
+    for (const entry of plan.items) {
+      const kitItem = kit.items.find((candidate) => candidate.id === entry.kitItemId);
+      if (entry.status === "new") addCopy(kitItem);
+      if (entry.status !== "conflict") continue;
+      const choice = itemChoice(kitItem.id);
+      if (choice === "both") addCopy(kitItem, distinctName(state, kitItem.name));
+      if (choice !== "kit") continue;
+      const current = state.items.find((item) => item.id === entry.itemId);
+      current.description = kitItem.description;
+      current.quantity = kitItem.quantity;
+      if (kitItem.defaultSlot) current.defaultSlot = kitItem.defaultSlot;
+      place(current, kitItem.location);
+      if (kitItem.imageFile) report.copies.push({ from: kitItem.imageFile, item: current, imageSource: kitItem.imageSource });
+      report.changed += 1;
+    }
+  }
+  const outfitEntries = choices.mode === "replace" ? kit.outfits.map((outfit) => ({ kitOutfitId: outfit.id, status: "new" })) : plan.outfits;
+  for (const entry of outfitEntries) {
+    const kitOutfit = kit.outfits.find((candidate) => candidate.id === entry.kitOutfitId);
+    const choice = entry.status === "new" ? "kit-new" : KIT_CHOICES.has(choices.outfits?.[kitOutfit.id]) ? choices.outfits[kitOutfit.id] : "current";
+    if (entry.status === "same" || choice === "current") continue;
+    const slots = {};
+    for (const [slot, raw] of Object.entries(kitOutfit.slots)) {
+      const snapshot = normalizeOutfitSlotSnapshot(raw);
+      const item = state.items.find((candidate) => qmNormalizeMatchKey(candidate.name) === qmNormalizeMatchKey(snapshot.name));
+      slots[slot] = item ? itemSlotSnapshot(item) : { ...snapshot, itemId: null };
+    }
+    if (choice === "kit") {
+      const current = state.outfits.find((outfit) => outfit.id === entry.outfitId);
+      current.description = kitOutfit.description;
+      current.slots = slots;
+      if (kitOutfit.portraitFile) report.copies.push({ from: kitOutfit.portraitFile, outfit: current });
+      report.changed += 1;
+      continue;
+    }
+    const name = choice === "both" ? `${kitOutfit.name} (kit)`.slice(0, MAX_OUTFIT_NAME_LENGTH) : kitOutfit.name;
+    const outfit = { id: globalThis.crypto.randomUUID(), name, description: kitOutfit.description, slots, portraitFile: null, ...(kitOutfit.hidden && { hidden: true }) };
+    state.outfits.push(outfit);
+    if (kitOutfit.portraitFile) report.copies.push({ from: kitOutfit.portraitFile, outfit });
+    report.outfitsAdded += 1;
+  }
+  return report;
+}
+
+// Records kits as handled (imported or "Not now") for the chat's played card
+// ("persona:<id>" or "character:<id>"). A different card starts a new list.
+function markKitHandled(state, playerKey, kitIds) {
+  if (!playerKey) return;
+  const handled = state.kitOffers?.playerKey === playerKey ? state.kitOffers.handled : [];
+  const ids = kitIds.filter((id) => typeof id === "string" && id.startsWith("kit-"));
+  state.kitOffers = { playerKey, handled: [...new Set([...handled, ...ids])].slice(-500) };
 }
 
 const json = (body, status = 200) => Response.json(body, { status });
@@ -3248,6 +3492,246 @@ export async function activate({ api }) {
       // items instead of falling back to applyOutfitEquip's by-name
       // recreation (which would work, but would leave the freshly-imported
       // item sitting unused in the bag as a duplicate).
+      // The chat's played card as a kit link key, or null.
+      const chatPlayerKey = async (chatId) => {
+        const player = chatPlayer(await persistence.getChat(chatId));
+        return player ? `${player.library === "character" ? "character" : "persona"}:${player.id}` : null;
+      };
+      // Kits (0.5.0): see KIT_KIND. A kit's pictures are its own copies in
+      // kits/<kitId>/, so deleting a chat's item or portrait never takes one
+      // from a kit, and an import copies them in again.
+      const kitDocId = () => `kit-${globalThis.crypto.randomUUID()}`;
+      const listKits = async () => (await documents.list(PACKAGE_ID, KIT_KIND)).map(normalizeKit);
+      const loadKit = async (kitId) => {
+        if (typeof kitId !== "string" || !kitId.startsWith("kit-")) return null;
+        const doc = await documents.getById(PACKAGE_ID, kitId);
+        return doc && doc.kind === KIT_KIND ? { doc, kit: normalizeKit(doc) } : null;
+      };
+      const kitData = (kit) => ({ name: kit.name, items: kit.items, outfits: kit.outfits, links: kit.links });
+      const saveKit = async (loaded, kit) => {
+        const saved = await documents.update({
+          id: loaded.doc.id,
+          packageId: PACKAGE_ID,
+          expectedRevision: loaded.doc.revision,
+          name: kit.name,
+          description: "Quartermaster kit.",
+          data: kitData(kit),
+          updatedAt: new Date().toISOString(),
+        });
+        return saved !== null && saved !== false;
+      };
+      const kitConflict = () => json({ error: "The kit changed at the same time. Try again." }, 409);
+      const extOf = (file) => file.slice(file.lastIndexOf(".") + 1).toLowerCase();
+      // Copies one picture file; null when the source is gone or unreadable.
+      const copyPicture = async (from, toFolderPath) => {
+        try {
+          const bytes = await files.read(from);
+          if (!bytes) return null;
+          const name = `${globalThis.crypto.randomUUID()}.${extOf(from)}`;
+          await files.write(toFolderPath(name), bytes);
+          return name;
+        } catch {
+          return null;
+        }
+      };
+
+      route("GET", "/kits", async () => json({ kits: await listKits() }));
+
+      // The personas and characters a kit can be linked to, for the picker.
+      route("GET", "/kits/cards", async () => {
+        const personas = (await resources.listPersonas()).map((persona) => ({
+          id: persona.id,
+          library: "persona",
+          name: normalizeText(persona.data?.name, MAX_KIT_NAME_LENGTH) || "Persona",
+          avatar: typeof persona.avatarPath === "string" ? persona.avatarPath : null,
+        }));
+        const characterIds = (await resources.listCharacters()).map((character) => character.id);
+        const summaries = characterIds.length > 0 ? ((await resources.listCharacterSummaries?.(characterIds).catch(() => [])) ?? []) : [];
+        const characters = summaries.map((summary) => ({
+          id: summary.id,
+          library: "character",
+          name: normalizeText(summary.name, MAX_KIT_NAME_LENGTH) || "Character",
+          avatar: typeof summary.avatarUrl === "string" ? summary.avatarUrl : null,
+        }));
+        const byName = (a, b) => a.name.localeCompare(b.name);
+        return json({ personas: personas.sort(byName), characters: characters.sort(byName) });
+      });
+
+      route("POST", "/kits", async (request) => {
+        const body = await readBody(request);
+        const name = normalizeText(body.name, MAX_KIT_NAME_LENGTH);
+        if (!name) return json({ error: "A kit needs a name." }, 400);
+        const id = kitDocId();
+        const now = new Date().toISOString();
+        const kit = { name, items: [], outfits: [], links: normalizeKitLinks(body.links) };
+        await documents.create({ id, packageId: PACKAGE_ID, kind: KIT_KIND, name, description: "Quartermaster kit.", data: kit, createdAt: now, updatedAt: now });
+        return json({ kit: normalizeKit(await documents.getById(PACKAGE_ID, id)) });
+      });
+
+      // Edits a kit: name, links, and its items and outfits as the kit
+      // editor sends them (ids kept; pictures stay the kit's own).
+      route("PATCH", "/kits/:kitId", async (request, { params }) => {
+        const loaded = await loadKit(params.kitId);
+        if (!loaded) return json({ error: "Kit not found" }, 404);
+        const body = await readBody(request);
+        const kit = { ...loaded.kit };
+        if (body.name !== undefined) {
+          kit.name = normalizeText(body.name, MAX_KIT_NAME_LENGTH);
+          if (!kit.name) return json({ error: "A kit needs a name." }, 400);
+        }
+        if (body.links !== undefined) kit.links = normalizeKitLinks(body.links);
+        if (body.items !== undefined) {
+          if (!Array.isArray(body.items)) return json({ error: "items must be a list" }, 400);
+          const before = new Map(loaded.kit.items.map((item) => [item.id, item]));
+          kit.items = body.items
+            .map((item) => {
+              const id = typeof item?.id === "string" && before.has(item.id) ? item.id : globalThis.crypto.randomUUID();
+              // The picture is never set from the request, only kept.
+              const { imageFile, imageSource, ...rest } = item ?? {};
+              return kitItemFrom({ ...rest, ...itemImageFields(before.get(id)) }, id);
+            })
+            .filter((item) => item.name);
+        }
+        if (body.outfits !== undefined) {
+          if (!Array.isArray(body.outfits)) return json({ error: "outfits must be a list" }, 400);
+          const before = new Map(loaded.kit.outfits.map((outfit) => [outfit.id, outfit]));
+          kit.outfits = body.outfits
+            .filter((outfit) => typeof outfit?.id === "string" && before.has(outfit.id))
+            .map((outfit) => ({ ...before.get(outfit.id), name: normalizeText(outfit.name, MAX_OUTFIT_NAME_LENGTH) || before.get(outfit.id).name }));
+        }
+        if (!(await saveKit(loaded, kit))) return kitConflict();
+        return json({ kit: normalizeKit(await documents.getById(PACKAGE_ID, loaded.doc.id)) });
+      });
+
+      route("DELETE", "/kits/:kitId", async (request, { params }) => {
+        const loaded = await loadKit(params.kitId);
+        if (!loaded) return json({ error: "Kit not found" }, 404);
+        await documents.remove(PACKAGE_ID, loaded.doc.id, loaded.doc.revision);
+        for (const entry of await files.list(`${KITS_FOLDER}/${loaded.doc.id}/`).catch(() => [])) {
+          await removeStoredFile(files, entry.path);
+        }
+        return json({ ok: true });
+      });
+
+      // Saves chosen chat items and outfits into a new kit ({ name, links })
+      // or an existing one ({ kitId }). Body: { itemIds?, outfitIds? }; with
+      // neither, the whole inventory. An item or outfit the kit already has by
+      // name is replaced by the chat's.
+      route("POST", "/inventory/:chatId/:ownerId/kits/save", async (request, { params }) => {
+        const { chatId, ownerId } = params;
+        const body = await readBody(request);
+        const state = await loadInventoryState(documents, chatId, ownerId);
+        const pick = (list, ids) => (Array.isArray(ids) ? list.filter((entry) => ids.includes(entry.id)) : list);
+        const items = pick(state.items, body.itemIds);
+        const outfits = pick(state.outfits, body.outfitIds);
+        let loaded;
+        if (body.kitId !== undefined) {
+          loaded = await loadKit(body.kitId);
+          if (!loaded) return json({ error: "Kit not found" }, 404);
+        } else {
+          const name = normalizeText(body.name, MAX_KIT_NAME_LENGTH);
+          if (!name) return json({ error: "A kit needs a name." }, 400);
+          const id = kitDocId();
+          const now = new Date().toISOString();
+          await documents.create({
+            id,
+            packageId: PACKAGE_ID,
+            kind: KIT_KIND,
+            name,
+            description: "Quartermaster kit.",
+            data: { name, items: [], outfits: [], links: normalizeKitLinks(body.links) },
+            createdAt: now,
+            updatedAt: now,
+          });
+          loaded = await loadKit(id);
+        }
+        const kit = { ...loaded.kit, items: [...loaded.kit.items], outfits: [...loaded.kit.outfits] };
+        const kitId = loaded.doc.id;
+        for (const item of items) {
+          const copy = kitItemFrom(item);
+          delete copy.imageFile;
+          delete copy.imageSource;
+          const saved = normalizeItemImageFile(item.imageFile);
+          const file = saved ? await copyPicture(itemImagePath(saved), (name) => kitFilePath(kitId, name)) : null;
+          if (file) Object.assign(copy, { imageFile: file, imageSource: item.imageSource === "generated" ? "generated" : "uploaded" });
+          const key = qmNormalizeMatchKey(copy.name);
+          kit.items = kit.items.filter((existing) => qmNormalizeMatchKey(existing.name) !== key).concat(copy);
+        }
+        for (const outfit of outfits) {
+          const copy = kitOutfitFrom(outfit);
+          copy.portraitFile = outfit.portraitFile
+            ? await copyPicture(portraitPath(chatId, outfit.portraitFile), (name) => kitFilePath(kitId, name))
+            : null;
+          const key = qmNormalizeMatchKey(copy.name);
+          kit.outfits = kit.outfits.filter((existing) => qmNormalizeMatchKey(existing.name) !== key).concat(copy);
+        }
+        if (!(await saveKit(loaded, kit))) return kitConflict();
+        return json({ kit: normalizeKit(await documents.getById(PACKAGE_ID, kitId)) });
+      });
+
+      route("GET", "/inventory/:chatId/:ownerId/kits/:kitId/preview", async (request, { params }) => {
+        const loaded = await loadKit(params.kitId);
+        if (!loaded) return json({ error: "Kit not found" }, 404);
+        const state = await loadInventoryState(documents, params.chatId, params.ownerId);
+        return json({ kit: loaded.kit, plan: planKitImport(state, loaded.kit) });
+      });
+
+      // Imports a kit into this chat only. Body: applyKitImport's choices.
+      // The inventory before it is kept as the Restore inventory snapshot,
+      // so "Undo kit import" is the /restore route.
+      route("POST", "/inventory/:chatId/:ownerId/kits/:kitId/apply", async (request, { params }) => {
+        const { chatId, ownerId, kitId } = params;
+        const loaded = await loadKit(kitId);
+        if (!loaded) return json({ error: "Kit not found" }, 404);
+        const body = await readBody(request);
+        const doc = await loadInventoryDoc(documents, chatId, ownerId);
+        const state = inventoryStateFromDoc(doc);
+        const snapshot = {
+          items: state.items.map((item) => ({ ...item })),
+          outfits: state.outfits.map((outfit) => ({ ...outfit, slots: { ...outfit.slots } })),
+        };
+        const report = applyKitImport(state, loaded.kit, body);
+        for (const copy of report.copies) {
+          if (copy.item) {
+            const file = await copyPicture(kitFilePath(kitId, copy.from), itemImagePath);
+            if (file) Object.assign(copy.item, { imageFile: file, imageSource: copy.imageSource === "generated" ? "generated" : "uploaded" });
+          } else if (copy.outfit) {
+            copy.outfit.portraitFile = await copyPicture(kitFilePath(kitId, copy.from), (name) => portraitPath(chatId, name));
+          }
+        }
+        state.previousSnapshot = snapshot;
+        markKitHandled(state, await chatPlayerKey(chatId), [kitId]);
+        if (!(await persistState(chatId, ownerId, state, doc))) return outfitConflict();
+        const { copies, ...counts } = report;
+        return json({ items: state.items, outfits: state.outfits, previousSnapshot: state.previousSnapshot, report: counts });
+      });
+
+      // The played card's linked kits this chat hasn't handled yet. A chat
+      // whose played card changed offers them again.
+      route("GET", "/inventory/:chatId/:ownerId/kits/offer", async (request, { params }) => {
+        const { chatId, ownerId } = params;
+        const key = await chatPlayerKey(chatId);
+        if (!key) return json({ kits: [] });
+        const state = await loadInventoryState(documents, chatId, ownerId);
+        const handled = state.kitOffers?.playerKey === key ? new Set(state.kitOffers.handled) : new Set();
+        const kits = (await listKits()).filter(
+          (kit) => !handled.has(kit.id) && kit.links.some((link) => `${link.library}:${link.id}` === key),
+        );
+        return json({ kits: kits.map((kit) => ({ id: kit.id, name: kit.name })), empty: state.items.length === 0 });
+      });
+
+      // "Not now" on the offer: these kits aren't offered again in this chat
+      // until its played card changes.
+      route("POST", "/inventory/:chatId/:ownerId/kits/offer/dismiss", async (request, { params }) => {
+        const { chatId, ownerId } = params;
+        const body = await readBody(request);
+        const doc = await loadInventoryDoc(documents, chatId, ownerId);
+        const state = inventoryStateFromDoc(doc);
+        markKitHandled(state, await chatPlayerKey(chatId), Array.isArray(body.kitIds) ? body.kitIds : []);
+        if (!(await persistState(chatId, ownerId, state, doc))) return outfitConflict();
+        return json({ ok: true });
+      });
+
       route("GET", "/inventory/:chatId/:ownerId/export", async (request, { params }) => {
         const { chatId, ownerId } = params;
         const state = await loadInventoryState(documents, chatId, ownerId);

@@ -724,6 +724,7 @@ QM.dock = {
     this._closeWardrobeBuilder();
     this._closeImageGenModal();
     this._closeMissingImages();
+    this._closeKits();
     this.columns = null;
     this.zoomWrapper = null;
     this.uiSizeButtons = null;
@@ -797,6 +798,7 @@ QM.dock = {
 
   close() {
     this.isOpenFlag = false;
+    this._kitOfferChecked = null;
     this.selectedSlot = null;
     this._clothingFront = {};
     this._clothingFrontMove = null;
@@ -807,6 +809,7 @@ QM.dock = {
     this._closeWardrobeBuilder();
     this._closeImageGenModal();
     this._closeMissingImages();
+    this._closeKits();
     if (this.root) this.root.classList.add("qm-dock-collapsed");
     if (this.unsubscribe) {
       this.unsubscribe();
@@ -1167,6 +1170,8 @@ QM.dock = {
   // value.
   _paint() {
     if (!this.body || !this.isOpenFlag) return;
+    // Once per chat while the dock is open (17-kits.js).
+    if (QM.state.chatId) this._maybeOfferKits();
 
     if (!QM.state.chatId) {
       this.body.replaceChildren(QM.textNode("No active chat."));
@@ -3204,8 +3209,11 @@ QM.dock = {
 
     const buildWardrobeButton = QM.button("Build wardrobe…", { border: true });
     buildWardrobeButton.addEventListener("click", () => this._openWardrobeBuilder());
+    // Kits (0.5.0, 17-kits.js): saved sets of items to import.
+    const kitsButton = QM.button("Kits…", { border: true });
+    kitsButton.addEventListener("click", () => this._openKits());
 
-    row.append(searchInput, buildWardrobeButton);
+    row.append(searchInput, buildWardrobeButton, kitsButton);
     return row;
   },
 
