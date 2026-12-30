@@ -36,7 +36,7 @@ its own UI size and Thumbnail size controls, split into two top-level tabs:
   items** (around your portrait), and **Bag**. Each section can be collapsed to a narrow strip to
   save space, and they stack vertically instead of side-by-side once the dock (or your screen) gets
   narrow.
-- **Settings** — grouped under Appearance, Card wardrobe, Hidden items, Display, Image Generation, and Data, with a
+- **Settings** — grouped under Appearance, Hidden items, Display, Image generation, and Data, with a
   small `?`
   next to anything that needs more explaining than its label alone — tap or hover it for details,
   rather than a permanent paragraph taking up space whether you need it or not.
@@ -63,89 +63,15 @@ rings, a coat over a suit jacket.
 
 **Saved outfits** snapshot your current equip state under a name, and can carry their own
 description text too (the whole-look description — this feeds both outfit-portrait generation and
-Generate outfits):
-- Equip, take off, edit, or **resnapshot** it (update it to whatever's currently equipped) any time.
-- Each outfit takes a set of slots, its **footprint**. Some of those slots hold the outfit's
-  **linked items**; the rest just belong to the outfit (plate armour that covers your head with no
-  helmet item, or a dress that covers your legs as well as your torso). An outfit saved before
-  footprints existed takes the slots of its linked items.
-- **Equipping** an outfit puts its linked items in their slots and moves anything else in its
-  footprint to the Bag. Items in other slots stay on: a tank top under plate armour stays on when the
-  armour goes on, and when it comes off.
-- **Take off** (on the worn outfit's card, and in the Tracker panel) moves its linked items to the
-  Bag and leaves everything else on. **Unequip all** takes off everything. While an outfit is worn,
-  **Unequip other items** under Unequip all takes off everything that isn't part of it.
-- While an outfit you or the Agent put on is worn, its footprint slots are its own. Equipping
-  another item into one tells you to take the outfit off first, and an empty footprint slot shows
-  the outfit's name, greyed out. Taking one of its linked items off by hand means the outfit is no
-  longer worn. An outfit that only matches what you're wearing (from before 0.5.0) doesn't lock
-  its slots until you equip it again.
-- Turning Underwear, Armor or Weapons slots on while an outfit is worn puts on its pieces for those
-  slots, and turning them off takes those pieces off; the outfit stays worn either way.
-- **Edit** an outfit to set its footprint: tick the slots it takes and press Save slots. A slot with
-  a linked item shows the item; unticking it unlinks that item (the window says so before you save),
-  and the item stays in your inventory. On the worn outfit, an item in a slot you tick goes to the
-  Bag. **Suggest slots from description** asks the model to read the outfit's description and ticks the slots it describes, each
-  with the words it came from. Weapon and Extra wearable slots are listed but left unticked. Pieces
-  it isn't sure about are listed under the grid. Nothing is saved until you press Save slots.
-- **Extract items** (⋯ menu) reads the description the same way and proposes one item per piece,
-  for you to rename, describe, move to another slot, remove, or swap for an item you already have.
-  Two items for one slot are marked until you fix them. Nothing is created until you press Save; then
-  the items are created and linked, and the footprint gains their slots. A dress fills one slot and
-  keeps its second slot in the footprint.
-- **Edit items** (⋯ menu) opens the same window for any outfit: link or unlink items, change their
-  slots, or add new ones. Removing an item from the outfit keeps its slot in the footprint. Items
-  you add to the worn outfit go on straight away.
-- The dock shows which outfit is worn: the one you or the Agent put on last, as long as its linked
-  items are still in their slots. Otherwise, the saved outfit that matches what you're wearing.
+Build wardrobe):
+- Equip/Unequip, edit, or **resnapshot** it (update it to whatever's currently equipped) any time.
+- The dock shows which outfit (if any) is currently active — and it *stays* marked as equipped
+  even if you add something extra on top (a pickup, an accessory). Only swapping out one of the
+  outfit's own pieces actually unequips it.
 - Give an outfit its own portrait (uploaded or generated) and the dock shows that in place of
-  your persona's usual avatar whenever it's equipped. For Marinara to show it as the chat's
-  avatar too, see "Outfit pictures as your avatar" below.
+  your persona's usual avatar whenever it's equipped. An opt-in setting can push this to your
+  persona's *real* Marinara avatar too — see "Before enabling..." below before turning it on.
 - **Hide** an outfit from its ⋯ menu to keep it from the agent (see Hidden items below).
-
-## The Card wardrobe
-
-A character or persona card can have a Wardrobe of its own: outfits and Forms (transformations),
-each with pictures, set in the card editor. Quartermaster shows the Wardrobe of the card you play in
-the chat, and it never changes the card itself. What the chat wears from it is stored on the chat,
-the same as picking it in Chat Settings, and Marinara shows that item's avatar picture.
-
-- **Forms** sit above the outfits. A Form changes the body; wearing one doesn't take the outfit
-  off. One Form is worn at a time: **Wear** puts one on and **Take off** on the worn one takes it
-  off. Quartermaster's own Forms have its accent outline.
-- **Card outfits** are listed with Quartermaster's, marked **Card**. The card's default outfit has a
-  star. Above the list, **Card outfit:** names what the chat wears from the card, or says **Taken
-  off**. A Form that hides the default outfit doesn't count as taking it off.
-- **Equip** on a card outfit makes the chat wear it, and the Quartermaster outfit you had on comes
-  off so the two don't both describe your clothes. **Take off** takes the card outfit off.
-- A card outfit starts with no footprint. **Set footprint** or **Extract items**
-  (⋯ menu) gives it slots and items like any outfit. When you save, Quartermaster keeps them in a
-  copy linked to the card item; Cancel leaves nothing behind. The dock shows the two as one outfit.
-  Equipping it puts its items on and the chat wears the card item. A copy with no footprint takes
-  off the Quartermaster outfit you had on, as the card outfit's own Equip does.
-- If a linked outfit's card item was deleted, Equip says so and offers to unlink it. A link to a
-  deleted item, or to another card, is described in the macro like any Quartermaster outfit.
-- Quartermaster's own outfits, Forms and portraits have a thicker accent outline: they aren't on
-  the card. A Quartermaster portrait says so when you hover it.
-- **From card…** (beside Generate outfits…) copies a card outfit or Form into Quartermaster as a
-  linked copy you can edit, with its picture as the outfit's portrait if you want. The copy doesn't
-  follow later card edits by itself: **Changed on card** shows when the card item differs, and
-  **Update from card** (⋯ menu) copies its name and description again.
-- **Export for card…** (⋯ menu of a Quartermaster outfit or Form) opens a window with every field
-  the card has: name, summary, description, tags, default outfit, and for an outfit's portrait its
-  caption, **Avatar while worn**, **Reference for image generation** and **Only the outfit**. It
-  saves Marinara's Wardrobe JSON with the picture inside. In the card editor, open the Wardrobe and
-  choose Import. Set the sprite folder there too. The dock then shows two outfits: the Quartermaster
-  one and the new card one. **Link to card** on the Quartermaster outfit gives the card outfit its
-  items and footprint; or delete the Quartermaster outfit.
-- **Copy to Quartermaster** (⋯ menu of a card outfit or Form) makes a plain Quartermaster copy, not
-  linked to the card item.
-- The dock's portrait follows Marinara's rule for the chat's avatar: a worn card Form's picture,
-  else the worn card outfit's, else the worn outfit's Quartermaster portrait, else your avatar.
-  Marinara doesn't yet tell packages which picture is the avatar, so the dock shows an item's first
-  picture; click a card picture (or **Next card picture**) to show another.
-- A Quartermaster outfit you put on while a card outfit is worn takes the card outfit off, so only
-  one outfit is worn.
 
 ## Inventory (the Bag)
 
@@ -181,6 +107,36 @@ Other conveniences:
 - **Export/Import** your whole setup (items, outfits, settings) as a JSON file — carry your setup
   between chats, or back it up before reinstalling Marinara Engine.
 
+## Kits
+
+A kit is a saved set of items and outfits you can import into any chat: a character's usual gear,
+a camping pack, a disguise. Kits are kept in Quartermaster's own data, never on a card, and an
+import only changes the chat you're in.
+
+- **Kits…** (beside Build wardrobe…) lists your kits with **Import**, **Edit** and **Delete**.
+- **Save items to a kit…** saves ticked items and outfits from this chat into a new kit or an
+  existing one. An item or outfit the kit already has, by name, is replaced by this chat's.
+- **Edit** a kit to rename it, change its items (name, quantity, description, where it goes) and
+  outfits, and tick the personas and characters it's for.
+- When you play a persona or character a kit is for, the dock offers the kit when it opens: in a
+  new chat, and again when you switch who you play. Several kits come one after another. **Not
+  now** stops the offer in this chat until you switch who you play.
+- **Import** shows the kit first and what it changes:
+  - **New**: items this chat doesn't have.
+  - **Already here**: the same item with the same details. Nothing changes.
+  - **Different here**: the same name with another description, quantity or place. Keep this
+    chat's (the default), use the kit's, or keep both (the kit's gets a number after its name).
+  - **Both want a slot**: the kit's item and one you wear. What you wear stays on unless you pick
+    the kit's; the other goes to the Bag.
+  - **Only in this chat**: kept. Tick single items to remove them, or Remove all of these.
+- **Merge and keep existing items** applies your choices. **Replace entire inventory** swaps the
+  chat's items and outfits for the kit's, after a second press. Quantities are never added
+  together, and importing the same kit again changes nothing.
+- **Undo kit import** (after an import, or Restore inventory in Settings) puts the chat back as it
+  was, until the inventory changes again.
+- Items match by name, ignoring capitals and spaces. Kits keep their own copies of item pictures
+  and outfit portraits.
+
 ## Hidden items & locked descriptions
 
 **Hide** an item or outfit from its ⋯ menu when the agent shouldn't know about it (a surprise
@@ -204,13 +160,13 @@ Settings → Hidden items decides what happens when the agent tries to change a 
   - *Agent can change it — stays hidden*: the agent's changes apply. It stays hidden, showing only
     while worn.
   - *Agent can change it — becomes shown*: the agent's changes apply and the item becomes shown.
-- **Generate outfits can use hidden items** (off by default): see Generate outfits below.
+- **Build wardrobe can use hidden items** (off by default): see Build wardrobe below.
 - **Hidden items only in the Hidden tab** (on by default): see the Bag tabs above.
 
 **Lock** an item's description with the lock button at the top of the description in its editor.
 The agent then never changes that description, hidden or not; the card shows a small lock. Your
 own edits still work, and so do changes you choose yourself (accepting a pending change, Revert,
-Restore inventory, or overwriting it in Generate outfits).
+Restore inventory, or overwriting it in Build wardrobe).
 
 These settings are per chat, are included in Export/Import, and leave pending changes out of the
 export.
@@ -261,43 +217,24 @@ An agent that reads each turn's narration and keeps your inventory in sync on it
 removing items, equipping and unequipping them (individually or as a full saved outfit) as the
 story calls for it. Its prompt is fully editable from the Agents menu, within the constraints of
 the JSON output it needs to produce. (A customized prompt keeps your version after updates, so
-reset it to the default to pick up new slots or rules from a newer version.) Each change it reports quotes the words from the latest message that show it, and a change whose
-words aren't in the message is left out. It targets specific changes each turn rather than re-stating
+reset it to the default to pick up new slots or rules from a newer version.) It targets specific changes each turn rather than re-stating
 the whole inventory, so an item it doesn't mention is never at risk of being dropped, no matter how
 large your inventory gets.
 
-The Agent is told which slots the worn outfit takes. An item it puts in one of them goes to the Bag
-instead, so the outfit stays on, and it can take the whole outfit off when the story says so.
-
-It also sees the card's outfits, listed like its own, and the Forms ([F1], [F2]...), Quartermaster's and
-the card's. It can put an outfit or Form on and take it off; a Form changes the body and leaves the
-outfit on. **Let the tracker change outfits** (Settings → Card wardrobe) decides whether it may:
-**On**, **Off**, or **Auto** (the default), which is off in chats where Persona Stats runs, or where
-the Character Tracker runs and the card you play is also in the chat's cast, because those can
-change outfits and Forms too. Item tracking works either way. A customized prompt
-keeps working; reset it to get the Form lines.
-
-- **Generate outfits** (called Build Wardrobe before 0.6.0): choose **Outfit** or **Form** at the
-  top. For outfits, describe a style in plain language and get back a proposed set of new items
+- **Build wardrobe**: describe a style in plain language and get back a proposed set of new items
   and outfits to review before anything's added — it'll reuse wearable items you already have
-  instead of always inventing new ones, and can give one with no slot a slot. Outfit pieces it
-  couldn't place are listed under Skipped when it's done. Set how many outfits you want in the
-  **Outfits** box (1 to start, up to 10). Uses the *same* connection as the tracking agent (set once
+  instead of always inventing new ones. Uses the *same* connection as the tracking agent (set once
   in the Agents menu — switch it there and both move together). Hidden items are left out unless
-  you turn on "Generate outfits can use hidden items". Whenever a proposal uses a hidden item, you
+  you turn on "Build wardrobe can use hidden items". Whenever a proposal uses a hidden item, you
   see its details beside the new ones and choose **Overwrite with new details**, **Keep hidden
   item's details**, or **Skip** (the default, which leaves it out of those outfits), and whether to
-  show it again. For a **Form**, describe it and get back a name, a one-line summary and a
-  description of the body, to edit before you add it. A Form has no items. It reaches the narrator
-  through the macro and the narrator's note, and the chat can wear it from the card once you export
-  it and import it there.
+  show it again.
 - **Recent item updates**: a collapsible section on the Inventory tab (right next to Restore
   Inventory below) showing what the last turn actually added, changed, or removed — colored rows
   (green/yellow/red) with a Revert button beside each one, for undoing one specific mistake without
   touching anything else the turn got right. Reverting refuses rather than overwrites if that item
-  has changed again since, so it can't clobber something newer. Under each row is the quote from
-  the chat the agent gave for that change. Its Unsure notes, and any reasoning it gave, show at the
-  bottom, even on a turn that changed nothing. Collapsed, the header still shows a
+  has changed again since, so it can't clobber something newer. The agent's own stated reasoning
+  shows underneath, even on a turn that changed nothing. Collapsed, the header still shows a
   compact `+N ↑N −N` count so you can tell at a glance whether there's anything worth expanding for.
 - **Turn notifications**: a brief toast for each thing the agent just did ("Blue Hat added to
   inventory," "Blue Hat equipped to Head") — appears in the corner of the screen for a few seconds
@@ -317,26 +254,14 @@ equipped items to anything that reads the persona's appearance, like Illustrator
 feeds in Settings → Appearance:
 - **Off**, **Outfit name**, **Outfit description**, or **Outfit name + description** — for the
   saved outfit you're wearing. With no matching outfit (or a hidden one, or one without that text),
-  it uses the matching equipped-item option instead. Items you wear that aren't part of the outfit
-  follow as "Also wearing …".
-- **Equipped Item Names**, **Equipped Item Descriptions**, or **Equipped Item Names +
-  Descriptions** — every item you're wearing, outermost layers first. An item with no description
+  it uses the matching equipped-item option instead.
+- **Equipped item names**, **Equipped item descriptions**, or **Equipped item names +
+  descriptions** — every item you're wearing, outermost layers first. An item with no description
   uses its name.
 
 Names and descriptions are written as "Red baseball hat, A weathered red baseball hat. Black
 sneakers, A pair of sporty black sneakers." Outfit portrait prompts use the same choice. Leave the
 macro out, and it does nothing — no forced changes to your persona.
-
-The narrator also gets a short inventory note each turn. Its "Equipped" line lists the items that
-aren't part of the worn outfit. The outfit itself is described there only when the macro isn't in
-your persona's Appearance, so the narrator reads about it once.
-
-Marinara already describes a card outfit and Form the chat wears, so the macro and the note leave
-those out. A worn outfit linked to a card item is left out too; only the other items are listed.
-A worn Quartermaster Form comes first ("Form (Wolf): grey fur…"), then a Quartermaster outfit,
-then the other items. While a Form is on, your items stay on and are listed. A card Form with a
-description replaces the card's whole Appearance, macro included, while it's worn; put the macro in
-the Form's description too if you want it then.
 
 ## Tracker panel
 
@@ -345,42 +270,34 @@ The chevron above the Engine's native tracker panel opens the Dock.
 The tracker panel itself also always shows its own "Quartermaster" section alongside the Engine's
 other tracker sections — click it to expand three independently-collapsible sub-sections:
 - **Equipped** — with a one-click unequip per item.
-- **Outfits** — with Equip and Take off buttons.
+- **Outfits** — with equip/unequip buttons.
 - **Inventory** — everything not currently equipped, grouped by where it's kept (Bag first, then
   each named stash as its own labeled group), so you're never seeing an item listed twice.
 
 Hidden items and outfits are marked Hidden here too.
 
-## Outfit pictures as your avatar
+## Before enabling "replace persona's real avatar on equip"
 
-Quartermaster no longer changes your persona's avatar. Marinara does it through the card's
-Wardrobe: an outfit or Form whose picture has **Avatar while worn** ticked becomes the chat's
-avatar while the chat wears it.
+Two things worth knowing: every change adds a permanent entry to the persona's version history
+(no way to turn that off), and other screens showing that avatar (chat header, persona picker) can
+take a moment to visually catch up — a Marinara caching quirk outside Quartermaster's control. The
+dock's own portrait display always updates instantly either way; this setting only affects the
+persona's *real* avatar elsewhere in Marinara.
 
-1. On the outfit's ⋯ menu, choose **Export for card…**, keep **Avatar while worn** ticked under
-   its portrait, and save the file.
-2. In the card editor, open the Wardrobe and choose Import.
-3. Back in the dock, **Link to card** on the outfit, then **Equip** it. The chat wears the card
-   item, and Marinara shows its picture.
+It works only when the chat's player is a persona. In a chat where you play a character card, the
+setting can't be turned on and the character's avatar is never changed.
 
-### Updating from 0.6.0 or earlier
+A persona has one real avatar across all its chats. When you turn replacement off,
+Quartermaster removes that chat's copies. If another chat's outfit is still on the
+persona, its picture stays in place. Turning replacement off there restores the original.
 
-Up to 0.6.0, the setting "Replace persona's real avatar on equip" could put an outfit's portrait on
-your persona itself. Quartermaster puts back the avatar the persona had before, and deletes its
-copies of the portrait, in two places:
+If another edit reaches the sheet before your settings save, reload Marinara and try
+again. The portrait stays in place. If Marinara couldn’t save the persona, check its
+picture and retry the switch after you reload.
 
-- When Marinara starts, any persona still showing one of those copies gets its own avatar back,
-  whichever chat made the copy.
-- When you open the dock in a chat that used the setting, that chat's remaining copies are deleted.
-  Copies saved before 0.3.5 are only known to their chat, so this is also when a persona gets its
-  avatar back from one of those.
-
-If you changed the avatar yourself since, yours stays and only the copy is deleted. If the persona
-was deleted, only the copy goes. A copy that any persona still shows is never deleted. A copy from
-before 0.3.5 that another persona shows stays until you open the dock while playing that persona.
-
-If something stops the cleanup (Marinara couldn't save the persona, say), it's tried again the
-next time Marinara starts or the dock opens.
+If the sheet rejects an outfit after the avatar changes, check the persona in the
+original chat. If you switched chats and left the tab, the warning waits for the
+browser to display it before the countdown begins.
 
 ## Planned
 
@@ -424,118 +341,13 @@ overwrite an already-released version's artifact file if you forget to bump `VER
 
 ## Changelog
 
-### 0.7.3
-- The dock loads card outfit and Form pictures from Marinara's own address, as the chat does. Before,
-  they could fail to load and show No portrait.
-- A card picture that won't load is skipped for the session, and the dock shows the next picture:
-  the outfit's Quartermaster portrait, else your avatar.
-- The Agent no longer sees which outfits and Forms are from the card.
-
-### 0.7.2
-- Copy to Quartermaster makes a copy that isn't linked to the card item.
-- A Quartermaster outfit you put on takes the card outfit off, so only one outfit is worn.
-- Items you extract or add to the worn card outfit go on straight away.
-- Suggest slots is now only in Set footprint, as Suggest slots from description.
-- The rows in Extract items and Edit items are labelled Item, Slot and Description.
-- Clearer steps for Export for card.
-- Labels use sentence case, as the rest of Marinara does.
-
-### 0.7.1
-- An item count goes up to 99,999,999. A higher count, from the Agent or typed in, is saved as
-  99,999,999.
-
-### 0.7.0
-- The setting "Replace persona's real avatar on equip" is removed, with its warnings. Use the card
-  Wardrobe's **Avatar while worn** instead; see "Outfit pictures as your avatar" above.
-- When Marinara starts, and when you open the dock in a chat that used the setting, Quartermaster
-  puts back your persona's own avatar and deletes its copy of the portrait. An avatar you changed
-  yourself since stays, and a copy any persona still shows is never deleted. A failed step is tried
-  again at the next start or the next time the dock opens.
-- Old sheets and export files still load. Their avatar setting is ignored.
-
-### 0.6.0
-- The dock shows the Wardrobe of the card you play: its Forms on top, its outfits with
-  Quartermaster's, marked Card, with a star on the default outfit and a "Card outfit:" line that
-  says what the chat wears, or Taken off. Wearing one changes what the chat wears, the same as Chat
-  Settings. Quartermaster never changes the card.
-- Set footprint, Suggest slots and Extract items work on card outfits. Quartermaster keeps the slots
-  and items in a copy linked to the card item.
-- From card… copies a card outfit or Form into Quartermaster. Changed on card and Update from card
-  show and bring over later card edits; nothing follows by itself.
-- Export for card… saves a Quartermaster outfit or Form, with its portrait and picture settings, as
-  Wardrobe JSON for the card editor's import. Choose Append there. Link to card then links the two.
-- Quartermaster's own outfits, Forms and portraits have a thicker accent outline.
-- Build Wardrobe is now Generate outfits, and can make a Form: a name, a summary and a description
-  of the body.
-- The Agent sees Forms ([F1], [F2]...) and card outfits, and can put them on and take them off
-  (equipForm, takeOffForm). Reset a customized prompt to get the new lines. The new setting **Let
-  the tracker change outfits** (Settings → Card wardrobe) is Auto, On or Off; Auto leaves it off in
-  chats where Persona Stats runs, or the Character Tracker runs with the card you play in the cast.
-  Item tracking doesn't change. Restore inventory also puts back a card outfit or Form the restored
-  turn changed.
-- The appearance macro and the narrator's note leave out what Marinara already says about the card
-  outfit and Form. They describe a Quartermaster Form, a Quartermaster outfit and the other items.
-- The macro is written without changing the chat's last-updated time, and keeps the chat's Wardrobe
-  pick as it is.
-- A generated picture that comes back after you left the chat and returned isn't saved to it.
-- An empty connection set on the Agent or chat counts as none.
-
 ### 0.5.0
-- The Agent has a new default prompt. Each change it reports quotes the latest message, and a
-  change whose words aren't there is left out. A customized prompt keeps working; reset it to
-  get the new one.
-- The Agent remembers the slot of an item it puts on, and is told which slots you turned off.
-- Slot names like "Clothing Torso" or "shoes" now reach the right slot. A word that could mean
-  several slots, like "torso", leaves the item in the bag.
-- When the Agent leaves out where an item is, a worn item stays on.
-- The Agent sees the items in each outfit (never hidden ones), so putting on an outfit's pieces,
-  or naming something close to it, equips the outfit instead of each piece.
-- Recent item updates shows the words from the chat behind each change. Its Unsure notes now
-  stay after a reload; before, they were lost.
-- The dock and the Tracker panel load the latest changes each time they open, instead of
-  showing what they had until something else made them reload.
-- The quantity box on an item card is as wide as its number. It showed one digit before.
-- A change the Agent sends with empty fields (`"quantity": null`, `"description": ""`) leaves those
-  fields alone. Before, it set the quantity to 0 or wiped the description.
-- A quote with a word like "constructor" no longer stops the whole turn.
-- A turn that only equips an outfit shows it in Recent item updates instead of "Nothing changed".
-- Build Wardrobe has an Outfits box (1 to start, up to 10) and makes exactly that many, each
-  with its own items. Pieces it couldn't place are listed under Skipped. It can give an existing
-  item with no slot one, and only offers the slots you have turned on. An Extra wearable piece
-  whose slot another piece took moves to the next free Extra wearable slot. A piece an outfit names
-  twice is used once.
-- Outfits have a footprint: every slot they take while worn. Some slots hold the outfit's linked
-  items, the rest just belong to it (plate armour that covers your head with no helmet). Set it by
-  ticking slots in Edit outfit, or press Suggest from description (also Suggest slots in the ⋯
-  menu) to have the model read the description and tick what it describes, each slot with the words
-  it came from. Weapon and Extra wearable slots come back unticked. Nothing saves until you press
-  Save slots. An outfit from before 0.5.0 takes the slots of its linked items, so nothing changes
-  until you edit it.
-- Equipping an outfit puts its items on and moves other items in its footprint to the Bag. Items in
-  other slots stay on. Before, everything else came off.
-- The worn outfit's card and the Tracker panel have Take off, which moves its items to the Bag and
-  leaves the rest on. Before, that button took off everything. Unequip other items, under Unequip
-  All while an outfit is worn, takes off everything that isn't part of it.
-- While an outfit is worn, equipping another item into one of its slots is refused with a message
-  saying to take the outfit off first, and its empty slots show the outfit's name. This applies to
-  outfits put on from 0.5.0; one that only matches what you wear doesn't lock its slots. Accepting
-  a held change or a Revert that would put an item in one of those slots puts it in the Bag. A
-  Revert that puts an outfit's piece back makes that outfit worn again.
-- The outfit you or the Agent put on last is the one shown as worn, as long as its items are still
-  in their slots. Before, the dock guessed from what was equipped.
-- Extract items (⋯ menu) reads an outfit's description and proposes its items to rename, move,
-  remove or swap for one you have, before anything is created. Edit items opens the same window for
-  any outfit.
-- The Agent is told which slots the worn outfit takes. An item it puts in one goes to the Bag,
-  unless the same turn takes off the outfit's piece there ("takes off her helm and puts on her straw
-  hat" works in either order). Its
-  default prompt has a takeOffOutfit answer for taking the outfit off; reset a customized prompt to
-  get it.
-- The appearance macro's "Also wearing" and the narrator's Equipped line list only items that aren't
-  part of the worn outfit. The narrator's note describes the outfit itself only when the macro isn't
-  in your persona's Appearance.
-- Build Wardrobe's outfits save their footprint, including the slot of a piece that clashed with
-  another.
+- Kits: save items and outfits as a kit, and import a kit into any chat with Kits… beside Build
+  wardrobe. The import window shows what's new, what's already here, what differs and what only
+  this chat has, with a choice for each. Merge keeps your items; Replace asks first; Undo kit
+  import puts the chat back.
+- Link a kit to personas and characters, and the dock offers it when you play one of them.
+- Kits are kept in Quartermaster's own data, never on a card. (#3159)
 
 ### 0.4.0
 - Generate missing images: one window lists items and saved outfits without an image. Tick the ones

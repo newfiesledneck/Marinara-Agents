@@ -1,68 +1,17 @@
 # Quartermaster changelog
 
-## 0.7.3 — 2026-12-30
+## 0.5.0 — 2026-12-30
 
-- The dock loads card outfit and Form pictures from Marinara's own address, as the chat does. Before,
-  they could fail to load and show No portrait.
-- A card picture that won't load is skipped for the session, and the dock shows the next picture:
-  the outfit's Quartermaster portrait, else your avatar.
-- The Agent no longer sees which outfits and Forms are from the card.
+- Kits: save items and outfits as a kit, and import a kit into any chat with Kits… beside Build
+  wardrobe. The import window shows what's new, what's already here, what differs and what only
+  this chat has, with a choice for each. Merge keeps your items; Replace asks first; Undo kit
+  import puts the chat back.
+- Link a kit to personas and characters, and the dock offers it when you play one of them.
+- Kits are kept in Quartermaster's own data, never on a card. (#3159)
 
-## 0.7.2 — 2026-12-30
+## 0.4.1 — 2026-12-30
 
-- Copy to Quartermaster makes a copy that isn't linked to the card item.
-- A Quartermaster outfit you put on takes the card outfit off, so only one outfit is worn.
-- Items you extract or add to the worn card outfit go on straight away.
-- Suggest slots is now only in Set footprint, as Suggest slots from description.
-- The rows in Extract items and Edit items are labelled Item, Slot and Description.
-- Clearer steps for Export for card.
-- Labels use sentence case, as the rest of Marinara does.
-
-## 0.7.1 — 2026-12-27
-
-- An item count goes up to 99,999,999. A higher count, from the Agent or typed in, is saved as
-  99,999,999.
-
-## 0.7.0 — 2026-12-26
-
-- Replace persona's real avatar on equip is gone. To show an outfit's picture as the chat's
-  avatar, add the outfit to the card's Wardrobe with Avatar while worn ticked (Export for Card)
-  and wear it from there.
-- If the setting had changed your persona's avatar, Quartermaster puts your own avatar back when
-  Marinara starts or you open the dock, and deletes its copy. An avatar you changed yourself since
-  stays as it is.
-
-## 0.6.0 — 2026-12-26
-
-- The dock shows the card's Wardrobe: its Forms on top, its outfits with the rest. Wearing one
-  changes what the chat wears, as Chat Settings does. Quartermaster never changes the card.
-- Set a footprint or extract items on a card outfit to give it slots. Quartermaster keeps them
-  in a linked copy.
-- From Card copies a card outfit or Form into Quartermaster. Update from Card brings over later
-  card edits.
-- Export for Card saves an outfit or Form, with its portrait, for the card editor's Wardrobe
-  import. Choose Append there.
-- Build Wardrobe is now Generate Outfits, and can make a Form.
-- The Agent sees Forms and card outfits and can change them. Let the tracker change outfits
-  (Auto, On, Off) sets whether it may. Auto leaves it off where Persona Stats runs, or the
-  Character Tracker with your card in the cast.
-- The narrator hears what the card doesn't already say: a Quartermaster Form or outfit and the
-  other items.
-
-## 0.5.0 — 2026-12-26
-
-- The Agent has a new default prompt that quotes the chat for each change; reset a customized
-  prompt to get it. It sees each outfit's items and slots, and slot names like "shoes" reach
-  the right slot.
-- Recent Item Updates shows the quote behind each change. The dock shows the latest changes
-  when it opens.
-- Outfits take a set of slots, their footprint. Tick them in Edit Outfit or let the model
-  suggest them. Equipping an outfit moves other items in its slots to the bag; its slots refuse
-  other items until you take it off.
-- Take Off removes the worn outfit's items. Unequip other items takes off everything else.
-- Extract Items turns an outfit's description into items to review. Edit Items links, unlinks
-  or adds an outfit's items.
-- Build Wardrobe makes as many outfits as you ask (1 to 10), each with its own items and slots.
+- Build wardrobe reads your whole persona and your whole style direction. Before, each persona field was cut after 2,000 characters and the style direction after 4,000. (#3145)
 
 ## 0.4.0 — 2026-12-30
 

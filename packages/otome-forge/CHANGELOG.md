@@ -1,5 +1,32 @@
 # Otome Hearth release notes
 
+## 0.96.0 — 2026-12-30
+
+- The look someone wears at home is now always one that scenes can choose for them, for your love interests and for you. It comes on top of the looks picked at random for each chapter. A chapter you've already started keeps its list.
+- The model now reads what each look is, not only its name, so it can choose one that suits the place and the occasion. It costs no extra call.
+
+## 0.95.1 — 2026-12-30
+
+- On a phone, Paint this scene is now an icon like the rest of More reader controls. It costs the same: 1 call on Image prompts and 1 image.
+
+## 0.95.0 — 2026-12-30
+
+- You can ask for a picture of the moment you're reading. Paint this scene, among the reader's controls, paints the line on screen with whoever is there, for 1 call on Image prompts and 1 image. You can keep reading while it paints, and it joins your Album once it's done.
+- A scene can have one picture. The button is greyed out when the scene already has one, or when one comes later in it. A chapter's other scenes can still get theirs.
+- In an intimate scene with explicit images allowed, a picture you ask for is explicit from the point where the scene is. Scenes written before this version get a milder picture; Rewrite the scene to change that.
+
+## 0.94.0 — 2026-12-30
+
+- A child can join your story as a friend. Add a friend has an optional Age: under 18, they get their own messages, Hangouts, stories and stickers, like any friend.
+- Whatever your settings, nothing sexual or romantic involves a child friend, pictures with them are safe for work, they are never in intimate scenes, and their age stays under 18. Dark topics that aren't sexual follow your Darkness and Lines & veils.
+- You can no longer add someone your story drew as a child as an adult friend. With Age left blank, the model takes a friend's age from their card and can get it wrong, so type it in for a child. Friends you already have stay adults.
+- A scene's key picture now draws a friend from their own look. Before, it knew only their name.
+
+## 0.93.1 — 2026-12-30
+
+- Texts reach the writing model whole. Before, long ones were cut or left out in some prompts: each love interest's scene card, the newest notebook entries, the prologue's ending, a card's example dialogue, and the scenes a side character's look or a new friend is written from. Now a text is shortened only when it does not fit the model's context window.
+- Lorebooks are no longer held to about 8,000 tokens a prompt. Every entry that applies is sent when the model's context window has room for it. Prompts can be larger with big lorebooks.
+
 ## 0.93.0 — 2026-12-30
 
 - Pick the voice that reads your own lines: **Voice**, on your card in **Your cast**, lists the voices of your voice service. You no longer need a persona or a character for it.

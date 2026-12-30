@@ -153,6 +153,17 @@ function Tool({ label, Icon, onClick, pressed, disabled, className = "" }: ToolP
   );
 }
 
+/** Whether the player can ask for the scene's picture (Reader.tsx cgAsk). */
+export type CgAskState = "open" | "busy" | "taken" | "later";
+
+/** Paint this scene: the icon's label, with its cost or, greyed, why. */
+const CG_ASK_KEYS: Record<CgAskState, string> = {
+  open: "ui.otomeForge.reader.cgAskLabel",
+  busy: "ui.otomeForge.wish.painting",
+  taken: "ui.otomeForge.reader.cgAskTakenLabel",
+  later: "ui.otomeForge.reader.cgAskLaterLabel",
+};
+
 interface ReaderControlsProps {
   chapter: ChapterView | null;
   /** The cast, to name a figurine scene (chapterTitle). */
@@ -174,6 +185,8 @@ interface ReaderControlsProps {
    * `explicitFailed`, its repaint failed on the Explicit pictures connection, which the kept picture names.
    */
   cgPaint?: { retry: boolean; explicitFailed?: boolean; busy: boolean; onPaint: () => void };
+  /** #3154: Paint this scene. Absent without an image connection. */
+  cgAsk?: { state: CgAskState; onPaint: () => void };
   /** #2147: opens the Engine's backgrounds for the place, with or without an image connection. */
   onPlaceBackground?: () => void;
   tags: string[];
@@ -309,6 +322,15 @@ export function ReaderControls(props: ReaderControlsProps) {
       <span>{t("ui.otomeForge.reader.edit")}</span>
     </button>
   ) : null;
+  const { cgAsk } = props;
+  const askCg = cgAsk ? (
+    <Tool
+      label={t(CG_ASK_KEYS[cgAsk.state])}
+      Icon={Paintbrush}
+      disabled={cgAsk.state !== "open"}
+      onClick={cgAsk.onPaint}
+    />
+  ) : null;
   const ease = props.canEaseOff ? (
     <button
       type="button"
@@ -360,6 +382,7 @@ export function ReaderControls(props: ReaderControlsProps) {
             {auto}
             {skip}
             {log}
+            {askCg}
           </div>
           <FullscreenButton className="of-reader-tool" />
           <button
@@ -382,6 +405,7 @@ export function ReaderControls(props: ReaderControlsProps) {
             {skip}
             {hide}
             {log}
+            {askCg}
             {rewrite}
             {edit}
             {ease}
