@@ -1,4 +1,4 @@
-// Quartermaster 0.5.5 — Marinara Engine roleplay-tracker capability (single-file client bundle)
+// Quartermaster 0.5.6 — Marinara Engine roleplay-tracker capability (single-file client bundle)
 // Built from packages/quartermaster/src (13 modules) by scripts/build-quartermaster-package.mjs. Do not edit; edit src/ and rebuild.
 (() => {
 "use strict";
@@ -9270,7 +9270,7 @@ Object.assign(QM.dock, {
     const now = QM.state.items ?? [];
     const nowIds = new Set(now.map((item) => item.id));
     const nowOutfitIds = new Set((QM.state.outfits ?? []).map((outfit) => outfit.id));
-    const confirm = qmKitDanger("Undo the import");
+    const confirm = qmKitDanger(undo.kind === "reset" ? "Undo reset" : "Undo import");
     confirm.addEventListener("click", async () => {
       confirm.disabled = true;
       const outcome = await QM.state._mutate(QM.kits.undo(chatId));
@@ -9300,7 +9300,7 @@ Object.assign(QM.dock, {
           ],
         },
         {
-          title: "Back as before",
+          title: "Restored",
           tone: "add",
           lines: [
             ...undo.items
@@ -9411,7 +9411,7 @@ Object.assign(QM.dock, {
         }
       }
       if (chosenItems.size === 0 && chosenOutfits.length === 0) {
-        return qmShowToast("Tick something to save.", QM_COLOR_WARNING);
+        return qmShowToast("Tick at least one item or outfit.", QM_COLOR_WARNING);
       }
       const body = { itemIds: [...chosenItems], outfitIds: chosenOutfits.map((outfit) => outfit.id) };
       if (target === "new") {
@@ -9484,7 +9484,7 @@ Object.assign(QM.dock, {
     }
     body.choices = choices;
     if (rows.length === 0) return this._saveKitItems(body, false);
-    const save = qmKitPrimary("Save to kit");
+    const save = qmKitPrimary(`Save to ${kit.name}`);
     save.addEventListener("click", () => this._saveKitItems(body, false));
     const cancel = qmKitSecondary("Cancel");
     cancel.addEventListener("click", () => this._closeKitWindow());
@@ -9695,9 +9695,9 @@ Object.assign(QM.dock, {
         qmKitHeading("Name"),
         nameInput,
         qmKitFold(
-          `Offer this kit to (${draft.links.length})`,
+          "Offer this kit to",
           draft.links.length === 0,
-          qmKitText("When you play one of them, the dock offers this kit.", { muted: true, size: "11px" }),
+          qmKitText("The dock offers this kit when you play one of them.", { muted: true, size: "11px" }),
           search,
           cardList,
         ),
@@ -9706,7 +9706,7 @@ Object.assign(QM.dock, {
         ...bag.map(itemCard),
         addItem,
         ...(outfitCards.length > 0 ? [qmKitHeading("Outfits", outfitCards.length), ...outfitCards] : []),
-        qmKitText("One outfit can be equipped on import. It goes on as Equip does, then the items set to equip.", {
+        qmKitText("Only one outfit can equip on import.", {
           muted: true,
           size: "11px",
         }),
@@ -9729,7 +9729,7 @@ Object.assign(QM.dock, {
       onDone?.();
     };
     const dialog = this._openKitWindow(`Import ${kit.name}`, [body], "420px", finish);
-    body.appendChild(qmKitText("Reading the kit…", { muted: true }));
+    body.appendChild(qmKitText("Loading the kit…", { muted: true }));
     let preview;
     try {
       preview = await QM.kits.preview(chatId, kit.id);
@@ -9815,19 +9815,18 @@ Object.assign(QM.dock, {
       review.disabled = picked.size === 0;
       review.addEventListener("click", sortStep);
       body.replaceChildren(
-        qmKitHeading("Select the items you want to import"),
-        qmKitRow(toggle),
-        list,
-        empty
-          ? null
-          : qmKitText(
-              "Merge keeps what's here. Any conflicts from a merge will be shown before anything changes. Review lets you choose for each one.",
-              {
-                muted: true,
-                size: "11px",
-              },
-            ),
-        qmKitRow(merge, empty ? null : review, cancel()),
+        ...[
+          qmKitHeading("Select the items you want to import"),
+          qmKitRow(toggle),
+          list,
+          qmKitText(
+            empty
+              ? "The next screen lists every change before anything changes."
+              : "Merge keeps this chat's version of any conflict. Conflicts and every change show on the next screen, before anything changes. Review lets you choose for each conflict.",
+            { muted: true, size: "11px" },
+          ),
+          qmKitRow(merge, empty ? null : review, cancel()),
+        ].filter(Boolean),
       );
     };
 
@@ -9880,7 +9879,7 @@ Object.assign(QM.dock, {
         ["both", "Keep both"],
       ];
       if (conflicts.length > 0) {
-        nodes.push(qmKitHeading("Already here, but different", conflicts.length, "choose"));
+        nodes.push(qmKitHeading("Conflicts with items already here", conflicts.length, "choose"));
         for (const entry of conflicts) {
           const fromKit = kitItem(entry.kitItemId);
           const current = chatItem(entry.itemId);
@@ -9953,7 +9952,7 @@ Object.assign(QM.dock, {
         }
       }
       if (differentOutfits.length > 0) {
-        nodes.push(qmKitHeading("Outfits already here, but different", differentOutfits.length, "choose"));
+        nodes.push(qmKitHeading("Conflicts with outfits already here", differentOutfits.length, "choose"));
         for (const entry of differentOutfits) {
           const outfit = kitOutfit(entry.kitOutfitId);
           nodes.push(
@@ -9995,7 +9994,7 @@ Object.assign(QM.dock, {
           deleteList,
         ),
       );
-      const review = qmKitPrimary("Review changes");
+      const review = qmKitPrimary("Merge");
       review.addEventListener("click", () => confirmStep("merge", sortStep));
       const replace = qmKitDanger("Replace entire inventory…");
       replace.addEventListener("click", () => confirmStep("replace", sortStep));
@@ -10005,10 +10004,19 @@ Object.assign(QM.dock, {
     };
 
     // Step 3: exactly what changes, before anything does.
+    const reviewButton = () => {
+      const button = qmKitSecondary("Review conflicts");
+      button.addEventListener("click", sortStep);
+      return button;
+    };
     const confirmStep = (mode, back) => {
       const { items, slots, outfits } = plan();
       const line = (item) => [qmKitItemText(item), qmKitPlace(item.location)];
-      const lines = { add: [], change: [], unequip: [], lose: [], kept: [] };
+      const lines = { add: [], change: [], unequip: [], lose: [], kept: [], skipped: [] };
+      for (const entry of items) {
+        if (entry.status === "same" && !remove.has(entry.itemId) && mode !== "replace")
+          lines.skipped.push(line(kitItem(entry.kitItemId)));
+      }
       if (mode === "replace") {
         for (const item of chatItems) lines.lose.push(line(item));
         for (const outfit of chatOutfits) lines.lose.push([`Outfit: ${outfit.name}`]);
@@ -10045,7 +10053,7 @@ Object.assign(QM.dock, {
         for (const entry of items) {
           if (entry.status !== "conflict" || remove.has(entry.itemId)) continue;
           if ((choices.items[entry.kitItemId] ?? "current") === "current")
-            lines.kept.push([qmKitItemText(chatItem(entry.itemId)), "differs from the kit's, kept as this chat's"]);
+            lines.kept.push([qmKitItemText(chatItem(entry.itemId)), "this chat's version kept"]);
         }
         for (const entry of slots) {
           if (choices.slots[entry.slot] !== "kit")
@@ -10083,7 +10091,7 @@ Object.assign(QM.dock, {
         ]);
       }
       if (equipped) {
-        lines.change.push([`Outfit: ${equipped.name}`, "put on, as Equip does"]);
+        lines.change.push([`Outfit: ${equipped.name}`, "This kit equips this outfit."]);
         // Equip takes off what's worn first.
         const pieces = new Set(qmKitPieces(equipped).map(qmKitKey));
         for (const item of chatItems) {
@@ -10118,8 +10126,8 @@ Object.assign(QM.dock, {
         const done = qmKitPrimary("Close");
         done.addEventListener("click", close);
         body.replaceChildren(
-          qmKitText(`${kit.name} is imported.`, { bold: true }),
-          qmKitText("Kits… can undo it until your next kit import.", { muted: true, size: "11px" }),
+          qmKitText(`Imported ${kit.name}.`, { bold: true }),
+          qmKitText("To undo it, open Kits… and choose Undo kit import.", { muted: true, size: "11px" }),
           qmKitRow(done),
         );
       });
@@ -10128,19 +10136,24 @@ Object.assign(QM.dock, {
       body.replaceChildren(
         qmKitHeading(mode === "replace" ? "Replace this chat's inventory" : "Confirm the import"),
         ...(nothing
-          ? [qmKitText("Nothing would change.", { muted: true })]
+          ? [qmKitText("Nothing to change: this chat already has everything you picked.", { muted: true })]
           : qmKitChanges([
               {
                 title: mode === "replace" ? "Deleted from this chat" : "Deleted or overwritten",
                 tone: "lose",
                 lines: lines.lose,
               },
-              { title: "Conflicts, kept as this chat's", tone: "choose", lines: lines.kept },
+              { title: "Conflicts (this chat's version kept)", tone: "choose", lines: lines.kept },
               { title: "Unequipped", tone: "choose", lines: lines.unequip },
               { title: "Equipped", tone: "choose", lines: lines.change },
               { title: "Added", tone: "add", lines: lines.add },
+              { title: "Skipped (already here, exactly the same)", tone: null, lines: lines.skipped },
             ])),
-        qmKitRow(go, backButton),
+        qmKitRow(
+          go,
+          mode === "merge" && back === pickStep && lines.kept.length > 0 ? reviewButton() : null,
+          backButton,
+        ),
       );
     };
 
