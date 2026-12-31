@@ -1290,6 +1290,12 @@
     "quartermaster": {
       "versions": [
         {
+          "version": "0.5.7",
+          "date": "2026-12-30",
+          "notes": "- Kits… is at the top right of the dock, and the UI size and Thumbnail size controls are smaller.",
+          "highlight": false
+        },
+        {
           "version": "0.5.6",
           "date": "2026-12-30",
           "notes": "- The import's first page always says what the next one shows. The Review page's button is Merge,\n  and the list of changes shows skipped items and a Review conflicts button.\n- Plainer wording in the Kits windows. Offer this kit to has no count.",
@@ -1401,12 +1407,6 @@
           "version": "0.3.1",
           "date": "2026-12-18",
           "notes": "- Build Wardrobe keeps its result if you close the dock while it works; the review opens by itself.\n- Only one outfit shows as equipped when several share the same items, and the appearance feed and\n  the avatar swap follow the same one.\n- Item and outfit names sit on their own row, so long names are readable. Click, tap, Enter or\n  Space unfolds a long name.",
-          "highlight": false
-        },
-        {
-          "version": "0.3.0",
-          "date": "2026-12-18",
-          "notes": "- With \"replace persona's real avatar on equip\" on, Marinara now saves the copy of the outfit\n  portrait that becomes the persona's avatar, and removes it again. Quartermaster no longer writes into\n  Marinara's avatars folder itself, and the setting works as before.\n- A chat's copy from before this update stays in data/avatars/npc, because Marinara removes only\n  the copies it saved for Quartermaster.\n- Needs a Marinara release after 2.5.3 (Capability API 1.867). Older versions of Marinara keep\n  the Quartermaster they have.",
           "highlight": false
         }
       ]

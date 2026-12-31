@@ -113,7 +113,7 @@ A kit is a saved set of items and outfits you can import into any chat: a charac
 a camping pack, a disguise. Kits are kept in Quartermaster's own data, never on a card, and an
 import only changes the chat you're in.
 
-- **Kits…** (beside Build wardrobe…) lists the kits for who you're playing first (**For this
+- **Kits…** (top right of the dock) lists the kits for who you're playing first (**For this
   character**), then the others. Each shows how many items and outfits it has; open that line to see
   them. **Import**, **Edit**, **Export** and **Delete** are under it.
 - **New kit from this chat…** lists this chat's equipped items, Bag and outfits. Nothing is ticked
@@ -352,6 +352,9 @@ and every bundled icon, and writes `artifacts/quartermaster-<version>.zip` — r
 overwrite an already-released version's artifact file if you forget to bump `VERSION` first.
 
 ## Changelog
+
+### 0.5.7
+- Kits… is at the top right of the dock, and the UI size and Thumbnail size controls are smaller.
 
 ### 0.5.6
 - The import's first page always says what the next one shows. The Review page's button is Merge,

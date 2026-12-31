@@ -1,4 +1,4 @@
-// Quartermaster 0.5.6 — Marinara Engine roleplay-tracker capability (single-file client bundle)
+// Quartermaster 0.5.7 — Marinara Engine roleplay-tracker capability (single-file client bundle)
 // Built from packages/quartermaster/src (13 modules) by scripts/build-quartermaster-package.mjs. Do not edit; edit src/ and rebuild.
 (() => {
 "use strict";
@@ -3151,11 +3151,15 @@ QM.dock = {
         display: "flex",
         flexWrap: "wrap",
         alignItems: "center",
-        gap: "16px",
+        gap: "12px",
         marginBottom: "8px",
         flexShrink: "0",
       });
-      sizeControlsRow.append(uiSizeRow, thumbnailSizeRow);
+      // Kits… (17-kits.js) sits at the right end of this row.
+      const kitsButton = QM.button("Kits…", { border: true });
+      Object.assign(kitsButton.style, { marginLeft: "auto", padding: "2px 10px", fontSize: "11px" });
+      kitsButton.addEventListener("click", () => this._openKits());
+      sizeControlsRow.append(uiSizeRow, thumbnailSizeRow, kitsButton);
 
       this.zoomWrapper = document.createElement("div");
 
@@ -3536,8 +3540,8 @@ QM.dock = {
     Object.assign(row.style, {
       display: "flex",
       alignItems: "center",
-      gap: "6px",
-      fontSize: "12px",
+      gap: "4px",
+      fontSize: "11px",
       flexShrink: "0",
     });
 
@@ -3549,7 +3553,7 @@ QM.dock = {
     this.uiSizeButtons = {};
     for (const size of Object.keys(QM_UI_SIZES)) {
       const button = QM.button(size);
-      button.style.padding = "2px 10px";
+      Object.assign(button.style, { padding: "1px 8px", fontSize: "11px" });
       button.addEventListener("click", () => this._setUiSize(size));
       this.uiSizeButtons[size] = button;
       row.appendChild(button);
@@ -3588,8 +3592,8 @@ QM.dock = {
     Object.assign(row.style, {
       display: "flex",
       alignItems: "center",
-      gap: "6px",
-      fontSize: "12px",
+      gap: "4px",
+      fontSize: "11px",
       flexShrink: "0",
     });
 
@@ -3601,7 +3605,7 @@ QM.dock = {
     this.thumbnailSizeButtons = {};
     for (const size of Object.keys(QM_THUMBNAIL_SIZES)) {
       const button = QM.button(size);
-      button.style.padding = "2px 10px";
+      Object.assign(button.style, { padding: "1px 8px", fontSize: "11px" });
       button.addEventListener("click", () => this._setThumbnailSize(size));
       this.thumbnailSizeButtons[size] = button;
       row.appendChild(button);
@@ -5173,11 +5177,7 @@ QM.dock = {
 
     const buildWardrobeButton = QM.button("Build wardrobe…", { border: true });
     buildWardrobeButton.addEventListener("click", () => this._openWardrobeBuilder());
-    // Kits (0.5.0, 17-kits.js): saved sets of items to import.
-    const kitsButton = QM.button("Kits…", { border: true });
-    kitsButton.addEventListener("click", () => this._openKits());
-
-    row.append(searchInput, buildWardrobeButton, kitsButton);
+    row.append(searchInput, buildWardrobeButton);
     return row;
   },
 

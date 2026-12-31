@@ -1,5 +1,9 @@
 # Quartermaster changelog
 
+## 0.5.7 — 2026-12-30
+
+- Kits… is at the top right of the dock, and the UI size and Thumbnail size controls are smaller.
+
 ## 0.5.6 — 2026-12-30
 
 - The import's first page always says what the next one shows. The Review page's button is Merge,
