@@ -1,5 +1,11 @@
 # Quartermaster changelog
 
+## 0.5.3 — 2026-12-30
+
+- Import has Merge (straight to the list of changes, conflicts kept as this chat's), Review and
+  Cancel. Choices are one tick each. Other currently equipped gear is no longer listed: the list of
+  changes says what an outfit going on takes off.
+
 ## 0.5.2 — 2026-12-30
 
 - Import has three steps: pick what to bring in, sort out what clashes (in colour), then a list of
