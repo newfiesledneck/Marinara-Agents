@@ -17,7 +17,7 @@
   },
   "quartermaster": {
     "branch": "feat/quartermaster-kits",
-    "commit": "92b1a79eb0654699553eeec880afacb2abb6a4fe",
+    "commit": "55adbcf3852d1c12c8d5831e179b24eba791e0dc",
     "ids": [
       "quartermaster"
     ]

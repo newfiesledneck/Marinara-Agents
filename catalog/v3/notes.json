@@ -1548,6 +1548,12 @@
     "quartermaster": {
       "versions": [
         {
+          "version": "0.5.5",
+          "date": "2026-12-30",
+          "notes": "- Fixed: Keep both on an item with a very long name could stop Marinara's server.\n- Fixed: a kit import, its undo and Reset inventory now update your avatar when \"replace persona's\n  real avatar\" is on.\n- Fixed: Wear the kit's on a slot clash now works, an outfit set to equip is only put on when the\n  kit's version is kept, and its pieces are listed. One outfit per kit equips on import.\n- Reset inventory keeps its own Undo reset… in Kits…, and clears pending changes. Undo isn't\n  offered after an inventory file import. Kit items in a hidden slot group go to the Bag.\n- Imported item pictures stay with their outfits, and deleting a kit in a race keeps its pictures.",
+          "highlight": false
+        },
+        {
           "version": "0.5.4",
           "date": "2026-12-30",
           "notes": "- Kits for who you play are offered only in an empty chat or after you switch who you play, not\n  each time the dock opens in an ongoing chat. Closing the offer counts as Not now.",
@@ -1660,12 +1666,6 @@
           "date": "2026-12-17",
           "notes": "- Item images and outfit portraits move to Quartermaster's own folder in Marinara's data folder,\n  `data/package-data/quartermaster`. The first start after the update copies them there from\n  `data/gallery/quartermaster`, checks every copy, and leaves the old folder as it was.\n- If that copy fails, 0.2.0 doesn't start and the old folder stays as it was. Marinara then goes\n  back to the Quartermaster you had, or shows the reason in **Agent Organizer**. If the reason\n  names a file, rename or move that file before you try again.\n- Image packs now go in `data/package-data/quartermaster/items`. Quartermaster no longer reads\n  `data/gallery/quartermaster`, which stays as it was.\n- Needs a Marinara release after 2.5.3. Older versions of Marinara keep Quartermaster 0.1.38.",
           "highlight": true
-        },
-        {
-          "version": "0.1.38",
-          "date": "2026-12-16",
-          "notes": "- On Marinara 2.5.1 and later, Quartermaster's dialogs open in Marinara's own dialog: the item and\n  outfit editors, Save Current Outfit, Add Item, Build Wardrobe, the image dialog and the Pending\n  Item Changes popup. Escape closes only the dialog on top. On a phone they open as a sheet on\n  Marinara 2.5.3 and later, and as a panel in the middle of the screen on 2.5.1 and 2.5.2.\n- Older versions of Marinara keep Quartermaster's own dialogs.",
-          "highlight": false
         }
       ]
     },

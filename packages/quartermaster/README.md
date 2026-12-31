@@ -140,13 +140,15 @@ import only changes the chat you're in.
     equipped in yellow, added in green. Nothing changes until you press **Import** (or **Replace
     inventory**, which deletes everything in the chat first). A kit outfit that goes on takes off
     what's worn first, as Equip does, and the list says what goes to the Bag.
-- Quantities are never added together, and importing the same kit again changes nothing.
-- **Undo kit import…** in Kits… puts the chat back as it was before the last kit import, until your
-  next import. It lists what would be deleted and what comes back before you confirm.
+- Quantities are never added together, and importing the same kit again adds nothing twice. A kit
+  outfit set to equip is put on again, as Equip would.
+- **Undo kit import…** (or **Undo reset…**) in Kits… puts the chat back as it was before the last kit
+  import or reset, until the next one. It lists what would be deleted and what comes back before
+  you confirm. Importing an inventory file clears it.
 - **Export** saves a kit as a file, pictures included, and **Import kit file…** adds one. Who a kit
   is for isn't in the file.
-- **Reset inventory** (Settings → Data) deletes every item and outfit, as in a new chat. Restore
-  inventory brings them back.
+- **Reset inventory** (Settings → Data) deletes every item and outfit, and clears pending changes and
+  Recent item updates, as in a new chat. **Undo reset…** in Kits… brings them back.
 
 ## Hidden items & locked descriptions
 
@@ -351,6 +353,16 @@ and every bundled icon, and writes `artifacts/quartermaster-<version>.zip` — r
 overwrite an already-released version's artifact file if you forget to bump `VERSION` first.
 
 ## Changelog
+
+### 0.5.5
+- Fixed: Keep both on an item with a very long name could stop Marinara's server.
+- Fixed: a kit import, its undo and Reset inventory now update your avatar when "replace persona's
+  real avatar" is on.
+- Fixed: Wear the kit's on a slot clash now works, an outfit set to equip is only put on when the
+  kit's version is kept, and its pieces are listed. One outfit per kit equips on import.
+- Reset inventory keeps its own Undo reset… in Kits…, and clears pending changes. Undo isn't
+  offered after an inventory file import. Kit items in a hidden slot group go to the Bag.
+- Imported item pictures stay with their outfits, and deleting a kit in a race keeps its pictures.
 
 ### 0.5.4
 - Kits for who you play are offered only in an empty chat or after you switch who you play, not
