@@ -1548,6 +1548,12 @@
     "quartermaster": {
       "versions": [
         {
+          "version": "0.5.3",
+          "date": "2026-12-30",
+          "notes": "- Import has Merge (straight to the list of changes, conflicts kept as this chat's), Review and\n  Cancel. Choices are one tick each. Other currently equipped gear is no longer listed: the list of\n  changes says what an outfit going on takes off.",
+          "highlight": false
+        },
+        {
           "version": "0.5.2",
           "date": "2026-12-30",
           "notes": "- Import has three steps: pick what to bring in, sort out what clashes (in colour), then a list of\n  exactly what is added, unequipped, deleted or overwritten before anything changes.\n- Each kit item can be equipped on import in its slot, and one outfit can be equipped on import.\n  The kit-wide equip setting is gone.\n- Undo kit import is only in Kits…, and lists what goes and what comes back.\n- Kits for who you're playing come first. Switching who you play shows Keep inventory, Reset\n  inventory and Import a kit…",
@@ -1659,12 +1665,6 @@
           "version": "0.1.37",
           "date": "2026-12-16",
           "notes": "- On Marinara 2.5.3 and later, Quartermaster's dropdowns and checkboxes are Marinara's own. A\n  dropdown opens Marinara's picker, which is a sheet on a phone.\n- On Marinara 2.5.1 and later, Delete, removing an outfit portrait, Import… and Restore Inventory\n  ask in Marinara's confirm dialog.\n- Older versions of Marinara keep the browser's controls.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.36",
-          "date": "2026-12-15",
-          "notes": "- No changes you'll notice: the server makes ids with the web-standard crypto API instead of\n  Node's, and two code comments were corrected.",
           "highlight": false
         }
       ]

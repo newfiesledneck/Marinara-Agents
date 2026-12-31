@@ -127,16 +127,18 @@ import only changes the chat you're in.
 - When you play a persona or character a kit is for, the dock offers it when it opens, one card per
   kit with **Import** and **Not now**. If you switched who you play in a chat that has items, it says
   so first, with **Keep inventory**, **Reset inventory** and **Import a kit…**.
-- **Import** has three steps:
-  1. **Select the items you want to import**: everything is ticked; untick what you don't want.
-  2. What clashes, in colour: **New items being imported** in green; **Already here, but
-     different** and **Conflicts with currently equipped gear** in yellow, each with a choice;
-     **Other currently equipped gear**, where ticking one unequips it; and **Select items you want
-     deleted from the current inventory**, closed until you open it. Items that are already here
-     exactly the same are skipped. In an empty chat this step is left out.
-  3. The list of what changes: deleted or overwritten in red, unequipped and equipped in yellow,
-     added in green. Nothing changes until you press **Import** (or **Replace inventory**, which
-     deletes everything in the chat first).
+- **Import** starts with **Select the items you want to import**: everything is ticked; untick what
+  you don't want. Then:
+  - **Merge** keeps what's here and goes straight to the list of changes, where any conflicts are
+    shown as kept. In an empty chat this button is **Import**.
+  - **Review** shows what clashes, in colour, with one tick per choice: **New items being imported**
+    in green; **Already here, but different** and **Conflicts with currently equipped gear** in
+    yellow (this chat's is ticked to start); and **Select items you want deleted from the current
+    inventory**, closed until you open it. Items already here exactly the same are skipped.
+  - The list of changes comes last: deleted or overwritten in red, conflicts kept, unequipped and
+    equipped in yellow, added in green. Nothing changes until you press **Import** (or **Replace
+    inventory**, which deletes everything in the chat first). A kit outfit that goes on takes off
+    what's worn first, as Equip does, and the list says what goes to the Bag.
 - Quantities are never added together, and importing the same kit again changes nothing.
 - **Undo kit import…** in Kits… puts the chat back as it was before the last kit import, until your
   next import. It lists what would be deleted and what comes back before you confirm.
@@ -348,6 +350,11 @@ and every bundled icon, and writes `artifacts/quartermaster-<version>.zip` — r
 overwrite an already-released version's artifact file if you forget to bump `VERSION` first.
 
 ## Changelog
+
+### 0.5.3
+- Import has Merge (straight to the list of changes, conflicts kept as this chat's), Review and
+  Cancel. Choices are one tick each. Other currently equipped gear is no longer listed: the list of
+  changes says what an outfit going on takes off.
 
 ### 0.5.2
 - Import has three steps: pick what to bring in, sort out what clashes (in colour), then a list of
