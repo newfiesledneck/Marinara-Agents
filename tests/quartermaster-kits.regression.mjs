@@ -414,7 +414,7 @@ test("a linked kit isn't offered in an ongoing chat, only an empty one or after 
   );
 });
 
-test("review fixes: long names, slot choices, the outfit that goes on, one equipped outfit", async () => {
+test("long names, slot choices, the outfit that goes on, one equipped outfit", async () => {
   const long = "L".repeat(200);
   const hat = item("hat", "Hat", "equipped:head");
   const capKit = item("cap", "Cap", "equipped:head", { description: "kit cap" });
@@ -476,7 +476,7 @@ test("review fixes: long names, slot choices, the outfit that goes on, one equip
   );
 });
 
-test("review fixes: an equipped outfit's unticked pieces come and are counted; hidden slots go to the Bag", async () => {
+test("an equipped outfit's unticked pieces come and are counted; hidden slots go to the Bag", async () => {
   const briefs = item("briefs", "Briefs", "equipped:underwear_bottom");
   const boots = item("boots-a", "Boots", "equipped:feet");
   const garb = {
@@ -505,7 +505,7 @@ test("review fixes: an equipped outfit's unticked pieces come and are counted; h
   );
 });
 
-test("review fixes: reset keeps its own undo past a tracker turn; a JSON import clears the kit undo", async () => {
+test("reset keeps its own undo past a tracker turn; a JSON import clears the kit undo", async () => {
   const { trackerTurn } = await import("./fixtures/quartermaster-server.mjs");
   const local = { c: { id: "c", personaId: "aria", metadata: {} } };
   await withQuartermaster(
@@ -534,7 +534,7 @@ test("review fixes: reset keeps its own undo past a tracker turn; a JSON import 
   );
 });
 
-test("round 2: the dry run is what the import does, and re-importing an equipping kit keeps the undo", async () => {
+test("the dry run is what the import does, and re-importing an equipping kit keeps the undo", async () => {
   const coat = item("coat", "Coat", "equipped:outerwear_torso");
   const garb = {
     id: "garb",
@@ -578,7 +578,7 @@ test("round 2: the dry run is what the import does, and re-importing an equippin
   );
 });
 
-test("round 2: kit edits, saves and files", async () => {
+test("kit edits, saves and files", async () => {
   const garb = {
     id: "garb",
     name: "Look",
@@ -627,7 +627,7 @@ test("round 2: kit edits, saves and files", async () => {
   );
 });
 
-test("round 3: Restore keeps the kit undo; Replace drops pending changes for deleted items", async () => {
+test("Restore keeps the kit undo; Replace drops pending changes for deleted items", async () => {
   const pending = [{ id: "pend", itemId: "locket", kind: "update", before: {}, after: {} }];
   const local = { c: { id: "c", personaId: "aria", metadata: {} }, a: { id: "a", personaId: "aria", metadata: {} } };
   await withQuartermaster(
@@ -653,7 +653,7 @@ test("round 3: Restore keeps the kit undo; Replace drops pending changes for del
   );
 });
 
-test("round 3: worn-outfit switch records an undo; two same-named worn items; Keep both names; slot-only outfit change", async () => {
+test("worn-outfit switch records an undo; two same-named worn items; Keep both names; slot-only outfit change", async () => {
   const daggers = [
     item("d1", "Dagger", "equipped:weapon_right_hand"),
     item("d2", "Dagger", "equipped:weapon_left_hand", { description: "other" }),
@@ -772,7 +772,7 @@ test("round 3: worn-outfit switch records an undo; two same-named worn items; Ke
   );
 });
 
-test("round 3: undo, import and kit edits refuse a stale list", async () => {
+test("undo, import and kit edits refuse a stale list", async () => {
   await withQuartermaster({ chats, inventory: { "a:persona": { items: PRIVATEER, outfits: [] } } }, async (qm) => {
     const kit = await saveKit(qm);
     const { revision } = await ok(
@@ -792,7 +792,7 @@ test("round 3: undo, import and kit edits refuse a stale list", async () => {
   });
 });
 
-test("round 4: re-saving same-named items pairs them with the kit's numbered copies", async () => {
+test("re-saving same-named items pairs them with the kit's numbered copies", async () => {
   const daggers = [
     item("d1", "Dagger", "equipped:weapon_right_hand"),
     item("d2", "Dagger", "equipped:weapon_left_hand", { description: "other" }),
@@ -808,7 +808,7 @@ test("round 4: re-saving same-named items pairs them with the kit's numbered cop
   });
 });
 
-test("round 4: an equip that only refreshes snapshot details keeps the undo; undo clears recent updates; a changed kit is refused", async () => {
+test("an equip that only refreshes snapshot details keeps the undo; undo clears recent updates; a changed kit is refused", async () => {
   const { trackerTurn } = await import("./fixtures/quartermaster-server.mjs");
   const coat = item("coat", "Coat", "equipped:outerwear_torso");
   const travel = {
