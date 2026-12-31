@@ -5695,7 +5695,7 @@
         },
         "id": "otome-forge",
         "name": "Otome Hearth",
-        "version": "0.97.0",
+        "version": "0.98.0",
         "description": "An otome game in its own Home tab, made from your own characters: love interests who remember what you chose, their messages to you, dates and mini-games, and wishes for outfits and memories paid for only with Starlight you earn. Install it, restart Marinara Engine when prompted, then open Home → Otome Hearth.",
         "engine": {
           "min": "2.5.1",
@@ -5754,18 +5754,18 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "8149de70b1af44109610cbf1bb4a6d4c91c471cba3af71e5c35c030146d7d8ea",
-            "bytes": 1089293
+            "sha256": "41f84c62ce6dd60fb06d6a2e205c13ec54d709b98ce7b8798a05494ae4e7ca40",
+            "bytes": 1105214
           },
           {
             "path": "phone-server.js",
-            "sha256": "73ea95cee93a58347aa77f1932a89f9e81e31c1a7f0e99f48291c77121888e3c",
-            "bytes": 1574499
+            "sha256": "05331f3559a1bb0b88f318a43f03fc7943dd5a2fd1e0697971b8496dc1b05197",
+            "bytes": 1591108
           },
           {
             "path": "client.js",
-            "sha256": "ee3b7e200600ef81335a182e5f18b8f26ab6847c568b2d400b126fb95f6f3cb4",
-            "bytes": 1874527
+            "sha256": "d5845f0cbbc807aace6cd4922de470ca6c733ac8ae4717f4eab9123a4f377875",
+            "bytes": 1895529
           },
           {
             "path": "otome-hearth-icon.png",
@@ -5894,9 +5894,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/otome-forge.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/dev-catalog/artifacts/otome-forge-0.97.0.zip",
-        "sha256": "a74e824f684a40e773cf0b0984494aa1f78624edb1180d89f7cd86cd3305c559",
-        "bytes": 5610865
+        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/dev-catalog/artifacts/otome-forge-0.98.0.zip",
+        "sha256": "d0f977c16e6b214146f48f64df4ff3dd615be370c48e7813e0f969e70c52607a",
+        "bytes": 5664397
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/otome-forge/README.md"
     },
@@ -6140,7 +6140,7 @@
         },
         "id": "quartermaster",
         "name": "Quartermaster",
-        "version": "0.5.5",
+        "version": "0.5.6",
         "description": "An RPG character sheet and inventory for Roleplay: equip gear around your persona's portrait, save outfits, get AI art for items, and let it keep everything in step with the story. Add the agent in Chat settings → Agents → Tracker agents for Roleplay mode.",
         "engine": {
           "min": "2.5.3",
@@ -6169,8 +6169,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "efc647dff992b5ba0c97d34ac0758ffefd0d02738b1ace6ecd62cff90dc11939",
-            "bytes": 445941
+            "sha256": "1afb646da08bb91b7eb33620b67ef426e4cfb60471100c1cd559cafd82004329",
+            "bytes": 446650
           },
           {
             "path": "server.mjs",
@@ -6307,9 +6307,9 @@
       "iconUrl": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/dev-catalog/artwork/agent-covers/quartermaster.png",
       "documentationUrl": "https://github.com/newfiesledneck/Marinara-Agents/blob/dev-catalog/packages/quartermaster/README.md",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/dev-catalog/artifacts/quartermaster-0.5.5.zip",
-        "sha256": "180007ed0d53fdcf52523c793c351a0ad1f7da9b0a00d0eb74b3b96c3008d780",
-        "bytes": 786107
+        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/dev-catalog/artifacts/quartermaster-0.5.6.zip",
+        "sha256": "64bb298b3c5f757cabc78c1082b4adb07974660dce48a5eaa932b2bcdb5168bd",
+        "bytes": 786816
       }
     },
     {
@@ -7126,7 +7126,7 @@
         },
         "id": "story-writer",
         "name": "Story Writer",
-        "version": "0.10.3",
+        "version": "0.10.4",
         "description": "A co-writing book. Pick a connection, your characters, personas and lorebooks, describe the story, and the model writes it chapter by chapter while you guide it with an author's note and edit anything on the page. Install it, restart Marinara Engine when prompted, then open Home → Story Writer.",
         "engine": {
           "min": "2.5.1",
@@ -7179,8 +7179,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "8028a765330ea8b2a22758507c82255b8fdb1f76fc8bc922633a0a41c9369fb2",
-            "bytes": 277921
+            "sha256": "2af60ccfc8961fc3c0abfee830b762afd53f7c3540ddfe3b0928402bc9510df8",
+            "bytes": 277918
           },
           {
             "path": "story-writer-icon.png",
@@ -7218,9 +7218,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/story-writer.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/dev-catalog/artifacts/story-writer-0.10.3.zip",
-        "sha256": "5cc72a6f00ff1d1011b6f727179a1da6a77e293c292869f9532be0879dfc4396",
-        "bytes": 724426
+        "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/dev-catalog/artifacts/story-writer-0.10.4.zip",
+        "sha256": "040c52a61edcc6fea4978fa90079a7bf050ef7acb1495e3242b73dbf69a782ff",
+        "bytes": 724423
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/story-writer/README.md"
     },

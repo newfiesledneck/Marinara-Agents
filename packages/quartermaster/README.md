@@ -121,8 +121,7 @@ import only changes the chat you're in.
   on its own. The kit opens in Edit once it's saved.
 - **Add to kit…** in an item's or outfit's ⋯ menu adds it to a kit. If the kit already has one with
   that name and other details, you choose: use this chat's, keep the kit's, or keep both.
-- **Edit** a kit to rename it, change its items and outfits, and tick who it's for (**Offer this kit
-  to**). Each item is either put in the Bag or **Equip on import** in a slot, and one outfit can be
+- **Edit** a kit to rename it, change its items and outfits, and tick who it's for (**Offer this kit to**). Each item is either put in the Bag or **Equip on import** in a slot, and one outfit can be
   set to **Equip on import**: it goes on as Equip does, then the items set to equip.
 - When you play a persona or character a kit is for, the dock offers it in an empty chat, or after you
   switch who you play, one card per kit with **Import** and **Not now** (closing it counts as Not
@@ -130,14 +129,14 @@ import only changes the chat you're in.
   so first, with **Keep inventory**, **Reset inventory** and **Import a kit…**.
 - **Import** starts with **Select the items you want to import**: everything is ticked; untick what
   you don't want. Then:
-  - **Merge** keeps what's here and goes straight to the list of changes, where any conflicts are
-    shown as kept. In an empty chat this button is **Import**.
+  - **Merge** keeps this chat's version of any conflict and goes straight to the list of changes,
+    where **Review conflicts** takes you to the choices. In an empty chat this button is **Import**.
   - **Review** shows what clashes, in colour, with one tick per choice: **New items being imported**
-    in green; **Already here, but different** and **Conflicts with currently equipped gear** in
+    in green; **Conflicts with items already here** and **Conflicts with currently equipped gear** in
     yellow (this chat's is ticked to start); and **Select items you want deleted from the current
     inventory**, closed until you open it. Items already here exactly the same are skipped.
   - The list of changes comes last: deleted or overwritten in red, conflicts kept, unequipped and
-    equipped in yellow, added in green. Nothing changes until you press **Import** (or **Replace
+    equipped in yellow, added in green, and what's skipped because it's already here exactly the same. Nothing changes until you press **Import** (or **Replace
     inventory**, which deletes everything in the chat first). A kit outfit that goes on takes off
     what's worn first, as Equip does, and the list says what goes to the Bag.
 - Quantities are never added together, and importing the same kit again adds nothing twice. A kit
@@ -353,6 +352,11 @@ and every bundled icon, and writes `artifacts/quartermaster-<version>.zip` — r
 overwrite an already-released version's artifact file if you forget to bump `VERSION` first.
 
 ## Changelog
+
+### 0.5.6
+- The import's first page always says what the next one shows. The Review page's button is Merge,
+  and the list of changes shows skipped items and a Review conflicts button.
+- Plainer wording in the Kits windows. Offer this kit to has no count.
 
 ### 0.5.5
 - Fixed: Keep both on an item with a very long name could stop Marinara's server.

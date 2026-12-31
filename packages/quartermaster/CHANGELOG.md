@@ -1,5 +1,11 @@
 # Quartermaster changelog
 
+## 0.5.6 — 2026-12-30
+
+- The import's first page always says what the next one shows. The Review page's button is Merge,
+  and the list of changes shows skipped items and a Review conflicts button.
+- Plainer wording in the Kits windows. Offer this kit to has no count.
+
 ## 0.5.5 — 2026-12-30
 
 - Fixed: Keep both on an item with a very long name could stop Marinara's server.
