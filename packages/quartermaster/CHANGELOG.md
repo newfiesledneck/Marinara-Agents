@@ -1,5 +1,10 @@
 # Quartermaster changelog
 
+## 0.5.4 — 2026-12-30
+
+- Kits for who you play are offered only in an empty chat or after you switch who you play, not
+  each time the dock opens in an ongoing chat. Closing the offer counts as Not now.
+
 ## 0.5.3 — 2026-12-30
 
 - Import has Merge (straight to the list of changes, conflicts kept as this chat's), Review and
