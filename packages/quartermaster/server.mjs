@@ -2596,6 +2596,27 @@ function applyKitImport(state, fullKit, choices = {}) {
   return report;
 }
 
+// Pairs chat items with the kit items an Add to kit would update: by name,
+// in order, a numbered "Name (n)" counting as the nth "Name". Map chat id ->
+// kit item. 17-kits.js pairs the same way (qmKitPair).
+function pairKitItems(kitItems, chatItems) {
+  const base = (name) => qmNormalizeMatchKey(String(name ?? "").replace(/ \(\d+\)$/u, ""));
+  const rank = (name) => Number(/ \((\d+)\)$/u.exec(String(name ?? ""))?.[1] ?? 1);
+  const queues = new Map();
+  for (const kitItem of kitItems) {
+    const key = base(kitItem.name);
+    if (!queues.has(key)) queues.set(key, []);
+    queues.get(key).push(kitItem);
+  }
+  for (const queue of queues.values()) queue.sort((a, b) => rank(a.name) - rank(b.name));
+  const pairs = new Map();
+  for (const item of chatItems) {
+    const queue = queues.get(base(item.name));
+    if (queue?.length) pairs.set(item.id, queue.shift());
+  }
+  return pairs;
+}
+
 // What changes between two inventories, by item and outfit id, for the
 // import's confirm list (a dry run) and the undo window. Each line is
 // [name, detail].
@@ -2653,7 +2674,16 @@ const kitInventoryKey = (state) =>
   JSON.stringify({
     worn: activeOutfit(state)?.id ?? null,
     items: state.items,
-    outfits: state.outfits.map(({ chosen, ...outfit }) => (void chosen, outfit)),
+    outfits: state.outfits.map((outfit) => ({
+      id: outfit.id,
+      name: outfit.name,
+      description: outfit.description ?? "",
+      portraitFile: outfit.portraitFile ?? null,
+      hidden: outfit.hidden === true,
+      slots: Object.entries(outfit.slots ?? {})
+        .map(([slot, raw]) => `${slot}=${normalizeOutfitSlotSnapshot(raw).itemId}`)
+        .sort(),
+    })),
   });
 
 // Records kits as handled (imported or "Not now") for the chat's played card
@@ -3836,45 +3866,40 @@ export async function activate({ api }) {
         // The name each chat item got in the kit, by its id, for the outfits
         // saved with it (two worn items can share a name).
         const kitName = new Map();
-        const savedNow = new Set();
+        const pairs = pairKitItems(kit.items, items);
         for (const item of items) {
           const copy = kitItemFrom(item);
           delete copy.imageFile;
           delete copy.imageSource;
-          const key = qmNormalizeMatchKey(copy.name);
-          const kept = body.choices?.[item.id] === "kit" && kit.items.find((existing) => qmNormalizeMatchKey(existing.name) === key);
-          if (kept) {
-            kitName.set(item.id, kept.name);
+          const existing = pairs.get(item.id);
+          const choice = body.choices?.[item.id];
+          if (existing && choice === "kit") {
+            kitName.set(item.id, existing.name);
             continue;
           }
           const shown = await resolveItemImage(files, item).catch(() => ({ path: null }));
           const file = shown.path ? await copyPicture(shown.path, (name) => kitFilePath(kitId, name)) : null;
           if (file) Object.assign(copy, { imageFile: file, imageSource: item.imageSource === "generated" ? "generated" : "uploaded" });
-          // Two chat items of one name in the same save: the second gets a number.
-          if (savedNow.has(key)) {
-            copy.name = distinctName(kit.items, copy.name);
-            kitName.set(item.id, copy.name);
+          if (existing && choice !== "both") {
+            // This chat's replaces the kit item it pairs with, under that item's name.
+            copy.name = existing.name;
+            kit.items = kit.items.filter((entry) => entry.id !== existing.id).concat(copy);
+          } else {
+            // New to the kit, or Keep both: a name the kit doesn't have yet.
+            if (kit.items.some((entry) => qmNormalizeMatchKey(entry.name) === qmNormalizeMatchKey(copy.name))) {
+              copy.name = distinctName(kit.items, copy.name);
+            }
             kit.items.push(copy);
-            continue;
-          }
-          savedNow.add(key);
-          const choice = body.choices?.[item.id];
-          const has = kit.items.some((existing) => qmNormalizeMatchKey(existing.name) === key);
-          if (has && choice === "kit") continue;
-          if (has && choice === "both") {
-            copy.name = distinctName(kit.items, copy.name);
-            kitName.set(item.id, copy.name);
-            kit.items.push(copy);
-            continue;
           }
           kitName.set(item.id, copy.name);
-          kit.items = kit.items.filter((existing) => qmNormalizeMatchKey(existing.name) !== key).concat(copy);
         }
         const worn = activeOutfit(state);
         for (const outfit of outfits) {
           const copy = kitOutfitFrom({ ...outfit, equip: worn?.id === outfit.id });
           for (const [slot, snapshot] of Object.entries(copy.slots)) {
-            const to = kitName.get(normalizeOutfitSlotSnapshot(outfit.slots?.[slot]).itemId);
+            const raw = normalizeOutfitSlotSnapshot(outfit.slots?.[slot]);
+            const byName = items.find((entry) => qmNormalizeMatchKey(entry.name) === qmNormalizeMatchKey(raw.name ?? ""));
+            const to = kitName.get(raw.itemId) ?? kitName.get(byName?.id);
             if (to) snapshot.name = to;
           }
           copy.portraitFile = outfit.portraitFile
@@ -3906,7 +3931,7 @@ export async function activate({ api }) {
         if (!loaded) return json({ error: "Kit not found" }, 404);
         const state = await loadInventoryState(documents, params.chatId, params.ownerId);
         const kit = kitForChat(loaded.kit, state);
-        return json({ kit, plan: planKitImport(state, kit) });
+        return json({ kit, plan: planKitImport(state, kit), items: state.items, outfits: state.outfits });
       });
 
       // Imports a kit into this chat only. Body: applyKitImport's choices.
@@ -3925,9 +3950,10 @@ export async function activate({ api }) {
           // The confirm list: exactly what this import would do, nothing saved.
           const trial = structuredClone(state);
           const trialReport = applyKitImport(trial, loaded.kit, body);
-          return json({ diff: kitDiff(before, trial, trialReport.outfit), revision: doc?.revision ?? 0 });
+          return json({ diff: kitDiff(before, trial, trialReport.outfit), revision: doc?.revision ?? 0, kitRevision: loaded.doc.revision });
         }
-        if (Number.isInteger(body.revision) && body.revision !== (doc?.revision ?? 0)) {
+        const kitChanged = Number.isInteger(body.kitRevision) && body.kitRevision !== loaded.doc.revision;
+        if (kitChanged || (Number.isInteger(body.revision) && body.revision !== (doc?.revision ?? 0))) {
           return json({ error: "This chat changed since the list was made. Check the changes again.", stale: true }, 409);
         }
         const report = applyKitImport(state, loaded.kit, body);
@@ -3967,13 +3993,14 @@ export async function activate({ api }) {
 
       // The last kit import's undo, if there is one: { kitName, at }.
       route("GET", "/inventory/:chatId/:ownerId/kits/undo", async (request, { params }) => {
-        const state = await loadInventoryState(documents, params.chatId, params.ownerId);
+        const undoDoc = await loadInventoryDoc(documents, params.chatId, params.ownerId);
+        const state = inventoryStateFromDoc(undoDoc);
         const undo = state.kitUndo;
         return json({
           undo: undo
             ? {
                 kind: undo.kind === "reset" ? "reset" : "import",
-                revision: (await loadInventoryDoc(documents, params.chatId, params.ownerId))?.revision ?? 0,
+                revision: undoDoc?.revision ?? 0,
                 kitName: undo.kitName,
                 at: undo.at,
                 items: undo.items.map((item) => ({ id: item.id, name: item.name, quantity: item.quantity, location: item.location })),
@@ -4010,6 +4037,7 @@ export async function activate({ api }) {
         }
         const present = new Set(state.items.map((item) => item.id));
         state.pendingHiddenChanges = state.pendingHiddenChanges.filter((entry) => present.has(entry.itemId));
+        state.lastTrackerChange = null;
         const avatarUpdated = await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, activeOutfit(state) ?? null);
         if (!(await persistState(chatId, ownerId, state, doc))) return outfitConflict(avatarUpdated);
         return json({
@@ -4017,6 +4045,7 @@ export async function activate({ api }) {
           outfits: state.outfits,
           previousSnapshot: state.previousSnapshot,
           pendingHiddenChanges: state.pendingHiddenChanges,
+          lastTrackerChange: state.lastTrackerChange,
         });
       });
 

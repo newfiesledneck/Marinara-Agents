@@ -791,3 +791,80 @@ test("round 3: undo, import and kit edits refuse a stale list", async () => {
     );
   });
 });
+
+test("round 4: re-saving same-named items pairs them with the kit's numbered copies", async () => {
+  const daggers = [
+    item("d1", "Dagger", "equipped:weapon_right_hand"),
+    item("d2", "Dagger", "equipped:weapon_left_hand", { description: "other" }),
+  ];
+  await withQuartermaster({ chats, inventory: { "a:persona": { items: daggers, outfits: [] } } }, async (qm) => {
+    const kit = await saveKit(qm);
+    const again = (await ok(await call(qm, "POST", "a", "/kits/save", {}, { kitId: kit.id, itemIds: ["d1", "d2"] })))
+      .kit;
+    assert.deepEqual(again.items.map((entry) => `${entry.name}@${entry.location}`).sort(), [
+      "Dagger (2)@equipped:weapon_left_hand",
+      "Dagger@equipped:weapon_right_hand",
+    ]);
+  });
+});
+
+test("round 4: an equip that only refreshes snapshot details keeps the undo; undo clears recent updates; a changed kit is refused", async () => {
+  const { trackerTurn } = await import("./fixtures/quartermaster-server.mjs");
+  const coat = item("coat", "Coat", "equipped:outerwear_torso");
+  const travel = {
+    id: "travel",
+    name: "Travel",
+    description: "",
+    portraitFile: null,
+    slots: { outerwear_torso: { itemId: "coat", name: "Coat", description: "old text" } },
+  };
+  const local = { a: chats.a, c: { id: "c", personaId: "aria", metadata: {} } };
+  await withQuartermaster(
+    {
+      chats: local,
+      inventory: {
+        "a:persona": { items: [coat], outfits: [travel], wornOutfitId: "travel" },
+        "c:persona": { items: [], outfits: [] },
+      },
+    },
+    async (qm) => {
+      const kit = await saveKit(qm);
+      await ok(await call(qm, "POST", "c", "/kits/:kitId/apply", { kitId: kit.id }, {}));
+      const first = (await ok(await call(qm, "GET", "c", "/kits/undo"))).undo.at;
+      // A description edit leaves the outfit's snapshot behind; the re-import only refreshes it.
+      const coatInC = sheet(qm, "c").items[0];
+      await ok(await call(qm, "PATCH", "c", "/items/:itemId", { itemId: coatInC.id }, { description: "new text" }));
+      await ok(
+        await call(
+          qm,
+          "POST",
+          "c",
+          "/kits/:kitId/apply",
+          { kitId: kit.id },
+          { items: { [kit.items[0].id]: "current" } },
+        ),
+      );
+      assert.equal((await ok(await call(qm, "GET", "c", "/kits/undo"))).undo.at, first);
+
+      await trackerTurn(
+        qm,
+        {
+          changes: [],
+          newItems: [{ name: "Pear", quantity: 1, location: "bag", quote: "a pear" }],
+          noLongerHas: [],
+          equipOutfit: null,
+          unsure: [],
+        },
+        "She finds a pear.",
+      );
+      await ok(await call(qm, "POST", "c", "/kits/undo"));
+      assert.equal(sheet(qm, "c").lastTrackerChange, null);
+
+      const { kitRevision } = await ok(
+        await call(qm, "POST", "c", "/kits/:kitId/apply", { kitId: kit.id }, { dryRun: true }),
+      );
+      await ok(await qm.call("PATCH", "/kits/:kitId", { kitId: kit.id }, { name: "Edited" }));
+      assert.equal((await call(qm, "POST", "c", "/kits/:kitId/apply", { kitId: kit.id }, { kitRevision })).status, 409);
+    },
+  );
+});

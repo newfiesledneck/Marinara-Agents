@@ -9081,6 +9081,25 @@ const qmKitPieces = (outfit) =>
   Object.values(outfit.slots ?? {})
     .map((snapshot) => snapshot?.name)
     .filter(Boolean);
+// Chat items paired with the kit items Add to kit would update, by name in
+// order ("Dagger (2)" is the second "Dagger"); server.mjs pairKitItems.
+function qmKitPair(kitItems, chatItems) {
+  const base = (name) => qmKitKey(String(name ?? "").replace(/ \(\d+\)$/u, ""));
+  const rank = (name) => Number(/ \((\d+)\)$/u.exec(String(name ?? ""))?.[1] ?? 1);
+  const queues = new Map();
+  for (const kitItem of kitItems) {
+    const key = base(kitItem.name);
+    if (!queues.has(key)) queues.set(key, []);
+    queues.get(key).push(kitItem);
+  }
+  for (const queue of queues.values()) queue.sort((a, b) => rank(a.name) - rank(b.name));
+  const pairs = new Map();
+  for (const item of chatItems) {
+    const queue = queues.get(base(item.name));
+    if (queue?.length) pairs.set(item.id, queue.shift());
+  }
+  return pairs;
+}
 const qmKitCount = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const qmKitFor = (kit, playerKey) =>
   Boolean(playerKey) && kit.links.some((link) => `${link.library}:${link.id}` === playerKey);
@@ -9190,7 +9209,10 @@ Object.assign(QM.dock, {
     }
     if (this.kitsBackdrop !== backdrop) return;
     const children = [];
-    if (undo) {
+    const undoChanges =
+      undo &&
+      (Object.values(undo.diff ?? {}).some((list) => Array.isArray(list) && list.length > 0) || undo.diff?.outfitOn);
+    if (undo && undoChanges) {
       const undoButton = qmKitSecondary(undo.kind === "reset" ? "Undo reset…" : "Undo kit import…");
       undoButton.addEventListener("click", () => this._openKitUndo(undo));
       children.push(
@@ -9277,9 +9299,9 @@ Object.assign(QM.dock, {
     const confirm = qmKitDanger(undo.kind === "reset" ? "Undo reset" : "Undo import");
     confirm.addEventListener("click", async () => {
       confirm.disabled = true;
-      const outcome = await QM.state._mutate(QM.kits.undo(chatId, undo.revision));
+      await QM.state._mutate(QM.kits.undo(chatId, undo.revision));
       this._closeKitWindow();
-      if (outcome?.ok) this._openKits();
+      this._openKits();
     });
     const back = qmKitSecondary("Back");
     back.addEventListener("click", () => this._closeKitWindow());
@@ -9426,9 +9448,13 @@ Object.assign(QM.dock, {
       ["kit", "Keep the kit's"],
       ["both", "Keep both"],
     ];
+    const pairs = qmKitPair(
+      kit.items,
+      items.filter((item) => body.itemIds.includes(item.id)),
+    );
     for (const id of body.itemIds) {
       const item = items.find((candidate) => candidate.id === id);
-      const existing = kit.items.find((candidate) => qmKitKey(candidate.name) === qmKitKey(item.name));
+      const existing = pairs.get(id);
       if (!existing) continue;
       const same =
         existing.description === (item.description ?? "") &&
@@ -9674,6 +9700,10 @@ Object.assign(QM.dock, {
         } catch (error) {
           save.disabled = false;
           qmKitError(error);
+          if (error?.status === 409) {
+            this._closeKitWindow();
+            this._openKits();
+          }
         }
       });
       body.replaceChildren(
@@ -9723,8 +9753,14 @@ Object.assign(QM.dock, {
       return;
     }
     if (this.kitWindowBackdrop !== dialog || QM.state.chatId !== chatId) return;
-    const chatItems = QM.state.items ?? [];
-    const chatOutfits = QM.state.outfits ?? [];
+    let chatItems = preview.items ?? QM.state.items ?? [];
+    let chatOutfits = preview.outfits ?? QM.state.outfits ?? [];
+    const reload = async () => {
+      const fresh = await QM.kits.preview(chatId, kit.id);
+      preview = fresh;
+      chatItems = fresh.items ?? chatItems;
+      chatOutfits = fresh.outfits ?? chatOutfits;
+    };
     const chatItem = (id) => chatItems.find((item) => item.id === id);
     const kitItem = (id) => preview.kit.items.find((item) => item.id === id);
     const empty = chatItems.length === 0 && chatOutfits.length === 0;
@@ -9798,7 +9834,10 @@ Object.assign(QM.dock, {
       merge.addEventListener("click", () => confirmStep("merge", pickStep));
       const review = qmKitSecondary("Review");
       review.disabled = picked.size === 0;
-      review.addEventListener("click", sortStep);
+      review.addEventListener("click", async () => {
+        await reload().catch(() => {});
+        if (this.kitWindowBackdrop === dialog) sortStep();
+      });
       body.replaceChildren(
         ...[
           qmKitHeading("Select the items you want to import"),
@@ -9829,7 +9868,9 @@ Object.assign(QM.dock, {
       // An outfit that goes on takes everything off first, so nothing clashes then.
       slots: preview.plan.outfits.some(
         (entry) =>
-          entry.status !== "conflict" &&
+          (entry.status !== "conflict" ||
+            removeOutfits.has(entry.outfitId) ||
+            (choices.outfits[entry.kitOutfitId] ?? "current") !== "current") &&
           picked.has(entry.kitOutfitId) &&
           preview.kit.outfits.find((outfit) => outfit.id === entry.kitOutfitId)?.equip,
       )
@@ -10000,6 +10041,13 @@ Object.assign(QM.dock, {
       return button;
     };
     const confirmStep = async (mode, back) => {
+      try {
+        await reload();
+      } catch (error) {
+        body.replaceChildren(qmKitText(error?.message || String(error), { muted: true }));
+        return;
+      }
+      if (this.kitWindowBackdrop !== dialog) return;
       const request = () => ({
         ...choices,
         mode,
@@ -10013,8 +10061,9 @@ Object.assign(QM.dock, {
       body.replaceChildren(qmKitText("Working out the changes…", { muted: true }));
       let diff;
       let revision;
+      let kitRevision;
       try {
-        ({ diff, revision } = await QM.kits.apply(chatId, kit.id, { ...request(), dryRun: true }));
+        ({ diff, revision, kitRevision } = await QM.kits.apply(chatId, kit.id, { ...request(), dryRun: true }));
       } catch (error) {
         body.replaceChildren(qmKitText(error?.message || String(error), { muted: true }));
         return;
@@ -10035,7 +10084,11 @@ Object.assign(QM.dock, {
         }
         for (const entry of plan().outfits) {
           const outfit = preview.kit.outfits.find((candidate) => candidate.id === entry.kitOutfitId);
-          if (entry.status === "same" && !removeOutfits.has(entry.outfitId) && outfit?.name !== diff.outfitOn)
+          if (
+            entry.status === "same" &&
+            !removeOutfits.has(entry.outfitId) &&
+            qmKitKey(outfit?.name) !== qmKitKey(diff.outfitOn)
+          )
             skipped.push([`Outfit: ${outfit?.name}`]);
           if (
             entry.status === "conflict" &&
@@ -10047,7 +10100,8 @@ Object.assign(QM.dock, {
         }
         for (const entry of items) {
           const name = qmKitItemText(kitItem(entry.kitItemId));
-          if (entry.status === "same" && !remove.has(entry.itemId)) skipped.push([name]);
+          const moved = [...diff.equipped, ...diff.unequipped].some(([line]) => qmKitKey(line) === qmKitKey(name));
+          if (entry.status === "same" && !remove.has(entry.itemId) && !moved) skipped.push([name]);
           if (
             entry.status === "conflict" &&
             !remove.has(entry.itemId) &&
@@ -10068,7 +10122,7 @@ Object.assign(QM.dock, {
       go.disabled = nothing;
       go.addEventListener("click", async () => {
         go.disabled = true;
-        const outcome = await QM.state._mutate(QM.kits.apply(chatId, kit.id, { ...request(), revision }));
+        const outcome = await QM.state._mutate(QM.kits.apply(chatId, kit.id, { ...request(), revision, kitRevision }));
         if (!outcome?.ok) {
           // The chat changed since the list was made: make it again.
           if (/changed since/u.test(outcome?.error ?? "") && this.kitWindowBackdrop === dialog)
@@ -10165,8 +10219,8 @@ Object.assign(QM.dock, {
           else paint(false);
         });
         const choose = qmKitPrimary("Import a kit…");
-        choose.addEventListener("click", () => {
-          QM.kits.dismiss(chatId, []).catch(() => {});
+        choose.addEventListener("click", async () => {
+          await QM.kits.dismiss(chatId, []).catch(() => {});
           this._closeKitWindow();
           this._openKits();
         });
