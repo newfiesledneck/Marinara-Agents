@@ -353,60 +353,16 @@ overwrite an already-released version's artifact file if you forget to bump `VER
 
 ## Changelog
 
-### 0.5.7
-- Kits… is at the top right of the dock, and the UI size and Thumbnail size controls are smaller.
-
-### 0.5.6
-- The import's first page always says what the next one shows. The Review page's button is Merge,
-  and the list of changes shows skipped items and a Review conflicts button.
-- Plainer wording in the Kits windows. Offer this kit to has no count.
-
-### 0.5.5
-- Fixed: Keep both on an item with a very long name could stop Marinara's server.
-- Fixed: a kit import, its undo and Reset inventory now update your avatar when "replace persona's
-  real avatar" is on.
-- Fixed: Wear the kit's on a slot clash now works, an outfit set to equip is only put on when the
-  kit's version is kept, and its pieces are listed. One outfit per kit equips on import.
-- Reset inventory keeps its own Undo reset… in Kits…, and clears pending changes. Undo isn't
-  offered after an inventory file import. Kit items in a hidden slot group go to the Bag.
-- Imported item pictures stay with their outfits, and deleting a kit in a race keeps its pictures.
-
-### 0.5.4
-- Kits for who you play are offered only in an empty chat or after you switch who you play, not
-  each time the dock opens in an ongoing chat. Closing the offer counts as Not now.
-
-### 0.5.3
-- Import has Merge (straight to the list of changes, conflicts kept as this chat's), Review and
-  Cancel. Choices are one tick each. Other currently equipped gear is no longer listed: the list of
-  changes says what an outfit going on takes off.
-
-### 0.5.2
-- Import has three steps: pick what to bring in, sort out what clashes (in colour), then a list of
-  exactly what is added, unequipped, deleted or overwritten before anything changes.
-- Each kit item can be equipped on import in its slot, and one outfit can be equipped on import.
-  The kit-wide equip setting is gone.
-- Undo kit import is only in Kits…, and lists what goes and what comes back.
-- Kits for who you're playing come first. Switching who you play shows Keep inventory, Reset
-  inventory and Import a kit…
-
-### 0.5.1
-- Nothing is ticked when you make a kit, and Select all ticks everything. Equipped items, the Bag
-  and outfits are listed apart, and an outfit can be saved with or without its items.
-- Add to kit… in an item's or outfit's ⋯ menu, with a choice when the kit has one by that name.
-- A kit can add its items to the Bag, unequipped. Kits export and import as files.
-- The import skips exact matches and has just Import in an empty chat. Undo kit import stays in
-  Kits… until the next import.
-- The offer lists one kit per line, and asks to keep or reset the inventory when you play someone
-  else. Reset inventory is in Settings → Data.
-- Each kit in Kits… shows its items and outfits when you open it, and the wording is clearer.
-
 ### 0.5.0
-- Kits: save items and outfits as a kit, and import a kit into any chat with Kits… beside Build
-  wardrobe. The import window shows what's new, what's already here, what differs and what only
-  this chat has, with a choice for each. Merge keeps your items; Replace asks first; Undo kit
-  import puts the chat back.
-- Link a kit to personas and characters, and the dock offers it when you play one of them.
-- Kits are kept in Quartermaster's own data, never on a card. (#3159)
+- Kits: saved sets of items and outfits to import into any chat. Kits… at the top right of the dock
+  lists them. New kit from this chat…, and Add to kit… in an item's or outfit's ⋯ menu, save into one.
+  Kits are kept in Quartermaster's own data, never on a card, and export and import as files.
+- A kit can be offered to personas and characters: the dock offers it in an empty chat, or after you
+  switch who you play, when it also asks whether to keep or reset the inventory.
+- Importing: pick what to bring in, then Merge or review the conflicts, shown in colour, then a list of
+  exactly what is added, equipped, unequipped, deleted or overwritten. Quantities are never added
+  together. Items and one outfit can be equipped on import.
+- Undo kit import and Undo reset are in Kits…. Reset inventory is in Settings → Data. (#3159)
 
 ### 0.4.0
 - Generate missing images: one window lists items and saved outfits without an image. Tick the ones
