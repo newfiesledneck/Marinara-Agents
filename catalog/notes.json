@@ -1290,51 +1290,9 @@
     "quartermaster": {
       "versions": [
         {
-          "version": "0.5.7",
-          "date": "2026-12-30",
-          "notes": "- Kits… is at the top right of the dock, and the UI size and Thumbnail size controls are smaller.",
-          "highlight": false
-        },
-        {
-          "version": "0.5.6",
-          "date": "2026-12-30",
-          "notes": "- The import's first page always says what the next one shows. The Review page's button is Merge,\n  and the list of changes shows skipped items and a Review conflicts button.\n- Plainer wording in the Kits windows. Offer this kit to has no count.",
-          "highlight": false
-        },
-        {
-          "version": "0.5.5",
-          "date": "2026-12-30",
-          "notes": "- Fixed: Keep both on an item with a very long name could stop Marinara's server.\n- Fixed: a kit import, its undo and Reset inventory now update your avatar when \"replace persona's\n  real avatar\" is on.\n- Fixed: Wear the kit's on a slot clash now works, an outfit set to equip is only put on when the\n  kit's version is kept, and its pieces are listed. One outfit per kit equips on import.\n- Reset inventory keeps its own Undo reset… in Kits…, and clears pending changes. Undo isn't\n  offered after an inventory file import. Kit items in a hidden slot group go to the Bag.\n- Imported item pictures stay with their outfits, and deleting a kit in a race keeps its pictures.",
-          "highlight": false
-        },
-        {
-          "version": "0.5.4",
-          "date": "2026-12-30",
-          "notes": "- Kits for who you play are offered only in an empty chat or after you switch who you play, not\n  each time the dock opens in an ongoing chat. Closing the offer counts as Not now.",
-          "highlight": false
-        },
-        {
-          "version": "0.5.3",
-          "date": "2026-12-30",
-          "notes": "- Import has Merge (straight to the list of changes, conflicts kept as this chat's), Review and\n  Cancel. Choices are one tick each. Other currently equipped gear is no longer listed: the list of\n  changes says what an outfit going on takes off.",
-          "highlight": false
-        },
-        {
-          "version": "0.5.2",
-          "date": "2026-12-30",
-          "notes": "- Import has three steps: pick what to bring in, sort out what clashes (in colour), then a list of\n  exactly what is added, unequipped, deleted or overwritten before anything changes.\n- Each kit item can be equipped on import in its slot, and one outfit can be equipped on import.\n  The kit-wide equip setting is gone.\n- Undo kit import is only in Kits…, and lists what goes and what comes back.\n- Kits for who you're playing come first. Switching who you play shows Keep inventory, Reset\n  inventory and Import a kit…",
-          "highlight": false
-        },
-        {
-          "version": "0.5.1",
-          "date": "2026-12-30",
-          "notes": "- Nothing is ticked when you make a kit, and Select all ticks everything. Equipped items, the Bag\n  and outfits are listed apart, and an outfit can be saved with or without its items.\n- Add to kit… in an item's or outfit's ⋯ menu, with a choice when the kit has one by that name.\n- A kit can add its items to the Bag, unequipped. Kits export and import as files.\n- The import skips exact matches and has just Import in an empty chat. Undo kit import stays in\n  Kits… until the next import.\n- The offer lists one kit per line, and asks to keep or reset the inventory when you play someone\n  else. Reset inventory is in Settings → Data.\n- Each kit in Kits… shows its items and outfits when you open it, and the wording is clearer.",
-          "highlight": false
-        },
-        {
           "version": "0.5.0",
-          "date": "2026-12-30",
-          "notes": "- Kits: save items and outfits as a kit, and import a kit into any chat with Kits… beside Build\n  wardrobe. The import window shows what's new, what's already here, what differs and what only\n  this chat has, with a choice for each. Merge keeps your items; Replace asks first; Undo kit\n  import puts the chat back.\n- Link a kit to personas and characters, and the dock offers it when you play one of them.\n- Kits are kept in Quartermaster's own data, never on a card. (#3159)",
+          "date": "2026-12-31",
+          "notes": "- Kits: saved sets of items and outfits to import into any chat. Kits… at the top right of the dock\n  lists them. New kit from this chat…, and Add to kit… in an item's or outfit's ⋯ menu, save into one.\n  Kits are kept in Quartermaster's own data, never on a card, and export and import as files.\n- A kit can be offered to personas and characters: the dock offers it in an empty chat, or after you\n  switch who you play, when it also asks whether to keep or reset the inventory.\n- Importing: pick what to bring in, then Merge or review the conflicts, shown in colour, then a list of\n  exactly what is added, equipped, unequipped, deleted or overwritten. Quantities are never added\n  together. Items and one outfit can be equipped on import.\n- Undo kit import and Undo reset are in Kits…. Reset inventory is in Settings → Data. (#3159)",
           "highlight": true
         },
         {
@@ -1407,6 +1365,48 @@
           "version": "0.3.1",
           "date": "2026-12-18",
           "notes": "- Build Wardrobe keeps its result if you close the dock while it works; the review opens by itself.\n- Only one outfit shows as equipped when several share the same items, and the appearance feed and\n  the avatar swap follow the same one.\n- Item and outfit names sit on their own row, so long names are readable. Click, tap, Enter or\n  Space unfolds a long name.",
+          "highlight": false
+        },
+        {
+          "version": "0.3.0",
+          "date": "2026-12-18",
+          "notes": "- With \"replace persona's real avatar on equip\" on, Marinara now saves the copy of the outfit\n  portrait that becomes the persona's avatar, and removes it again. Quartermaster no longer writes into\n  Marinara's avatars folder itself, and the setting works as before.\n- A chat's copy from before this update stays in data/avatars/npc, because Marinara removes only\n  the copies it saved for Quartermaster.\n- Needs a Marinara release after 2.5.3 (Capability API 1.867). Older versions of Marinara keep\n  the Quartermaster they have.",
+          "highlight": false
+        },
+        {
+          "version": "0.2.0",
+          "date": "2026-12-17",
+          "notes": "- Item images and outfit portraits move to Quartermaster's own folder in Marinara's data folder,\n  `data/package-data/quartermaster`. The first start after the update copies them there from\n  `data/gallery/quartermaster`, checks every copy, and leaves the old folder as it was.\n- If that copy fails, 0.2.0 doesn't start and the old folder stays as it was. Marinara then goes\n  back to the Quartermaster you had, or shows the reason in **Agent Organizer**. If the reason\n  names a file, rename or move that file before you try again.\n- Image packs now go in `data/package-data/quartermaster/items`. Quartermaster no longer reads\n  `data/gallery/quartermaster`, which stays as it was.\n- Needs a Marinara release after 2.5.3. Older versions of Marinara keep Quartermaster 0.1.38.",
+          "highlight": true
+        },
+        {
+          "version": "0.1.38",
+          "date": "2026-12-16",
+          "notes": "- On Marinara 2.5.1 and later, Quartermaster's dialogs open in Marinara's own dialog: the item and\n  outfit editors, Save Current Outfit, Add Item, Build Wardrobe, the image dialog and the Pending\n  Item Changes popup. Escape closes only the dialog on top. On a phone they open as a sheet on\n  Marinara 2.5.3 and later, and as a panel in the middle of the screen on 2.5.1 and 2.5.2.\n- Older versions of Marinara keep Quartermaster's own dialogs.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.37",
+          "date": "2026-12-16",
+          "notes": "- On Marinara 2.5.3 and later, Quartermaster's dropdowns and checkboxes are Marinara's own. A\n  dropdown opens Marinara's picker, which is a sheet on a phone.\n- On Marinara 2.5.1 and later, Delete, removing an outfit portrait, Import… and Restore Inventory\n  ask in Marinara's confirm dialog.\n- Older versions of Marinara keep the browser's controls.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.36",
+          "date": "2026-12-15",
+          "notes": "- No changes you'll notice: the server makes ids with the web-standard crypto API instead of\n  Node's, and two code comments were corrected.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.35",
+          "date": "2026-12-15",
+          "notes": "- No changes you'll notice: code comments were tidied and unused code was removed.",
+          "highlight": false
+        },
+        {
+          "version": "0.1.34",
+          "date": "2026-11-17",
+          "notes": "- Item and outfit pictures paint when Marinara was installed with its Android app. The Engine\n  there refused Quartermaster's requests with \"401: Android local authentication required\"; they\n  now carry the app's local secret, as the `mari` command's do.",
           "highlight": false
         }
       ]

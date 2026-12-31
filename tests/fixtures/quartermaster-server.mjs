@@ -170,11 +170,18 @@ export async function startQuartermaster({
               [...documents.values()]
                 .filter((doc) => kind === undefined || doc.kind === kind)
                 .map((doc) => structuredClone(doc)),
-            create: async (doc) => void documents.set(doc.id, { ...doc, revision: 1 }),
+            // JSON copies, as the Engine stores them: no two fields share one array.
+            create: async (doc) => void documents.set(doc.id, JSON.parse(JSON.stringify({ ...doc, revision: 1 }))),
             update: async (doc) => {
               if (doc.expectedRevision !== documents.get(doc.id).revision || !acceptUpdate(doc)) return null;
               // An update keeps the record's kind, as the Engine's does.
-              const next = { kind: documents.get(doc.id).kind, ...doc, revision: documents.get(doc.id).revision + 1 };
+              const next = JSON.parse(
+                JSON.stringify({
+                  kind: documents.get(doc.id).kind,
+                  ...doc,
+                  revision: documents.get(doc.id).revision + 1,
+                }),
+              );
               documents.set(doc.id, next);
               return next;
             },

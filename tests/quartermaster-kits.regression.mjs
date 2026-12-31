@@ -533,3 +533,121 @@ test("review fixes: reset keeps its own undo past a tracker turn; a JSON import 
     },
   );
 });
+
+test("round 2: the dry run is what the import does, and re-importing an equipping kit keeps the undo", async () => {
+  const coat = item("coat", "Coat", "equipped:outerwear_torso");
+  const garb = {
+    id: "garb",
+    name: "Garb",
+    description: "",
+    portraitFile: null,
+    slots: { outerwear_torso: { itemId: "coat", name: "Coat" } },
+  };
+  await withQuartermaster(
+    {
+      chats,
+      inventory: {
+        "a:persona": { items: [coat], outfits: [garb], wornOutfitId: "garb" },
+        "b:persona": { items: [item("hat", "Hat", "equipped:head")], outfits: [] },
+      },
+    },
+    async (qm) => {
+      const kit = await saveKit(qm);
+      const { diff } = await ok(await call(qm, "POST", "b", "/kits/:kitId/apply", { kitId: kit.id }, { dryRun: true }));
+      assert.deepEqual(
+        sheet(qm, "b").items.map((entry) => entry.name),
+        ["Hat"],
+        "a dry run saves nothing",
+      );
+      assert.deepEqual(diff.added.map(([name]) => name).sort(), ["Coat", "Outfit: Garb"]);
+      assert.deepEqual(
+        diff.unequipped.map(([name]) => name),
+        ["Hat"],
+      );
+      assert.equal(diff.outfitOn, "Garb");
+      await ok(await call(qm, "POST", "b", "/kits/:kitId/apply", { kitId: kit.id }, {}));
+      assert.equal(byName(qm, "b", "Hat")[0].location, "bag");
+      // The same import again changes nothing and keeps the first import's undo.
+      await ok(await call(qm, "POST", "b", "/kits/:kitId/apply", { kitId: kit.id }, {}));
+      await ok(await call(qm, "POST", "b", "/kits/undo"));
+      assert.deepEqual(
+        sheet(qm, "b").items.map((entry) => `${entry.name}@${entry.location}`),
+        ["Hat@equipped:head"],
+      );
+    },
+  );
+});
+
+test("round 2: kit edits, saves and files", async () => {
+  const garb = {
+    id: "garb",
+    name: "Look",
+    description: "",
+    portraitFile: null,
+    slots: { outerwear_torso: { itemId: "coat", name: "Coat" } },
+  };
+  const potions = [
+    item("p1", "Potion", "bag", { description: "healing" }),
+    item("p2", "Potion", "bag", { description: "poison" }),
+  ];
+  await withQuartermaster(
+    {
+      chats,
+      inventory: {
+        "a:persona": {
+          items: [item("coat", "Coat", "equipped:outerwear_torso"), ...potions],
+          outfits: [garb],
+          wornOutfitId: "garb",
+        },
+      },
+    },
+    async (qm) => {
+      const kit = await saveKit(qm);
+      assert.deepEqual(
+        kit.items.map((entry) => entry.name).sort(),
+        ["Coat", "Potion", "Potion (2)"],
+        "two same-named items both kept",
+      );
+      // Renaming an item in Edit renames it in the kit's outfit.
+      const edited = structuredClone(kit);
+      edited.items.find((entry) => entry.name === "Coat").name = "Red Coat";
+      const { kit: renamed } = await ok(await qm.call("PATCH", "/kits/:kitId", { kitId: kit.id }, edited));
+      assert.equal(renamed.outfits[0].slots.outerwear_torso.name, "Red Coat");
+      // A crafted kit file can't put objects or huge names into a chat.
+      const file = {
+        quartermasterKit: 1,
+        name: "x",
+        items: [],
+        outfits: [{ name: "o", slots: { feet: { name: "A".repeat(5000), description: { a: 1 } } } }],
+      };
+      const { kit: crafted } = await ok(await qm.call("POST", "/kits/import", {}, file));
+      assert.equal(crafted.outfits[0].slots.feet.name.length, 200);
+      assert.equal(crafted.outfits[0].slots.feet.description, "");
+    },
+  );
+});
+
+test("round 2: Restore ends the kit undo; Replace drops pending changes for deleted items", async () => {
+  const pending = [{ id: "pend", itemId: "locket", kind: "update", before: {}, after: {} }];
+  const local = { c: { id: "c", personaId: "aria", metadata: {} }, a: { id: "a", personaId: "aria", metadata: {} } };
+  await withQuartermaster(
+    {
+      chats: local,
+      inventory: {
+        "a:persona": { items: [item("rope", "Rope")], outfits: [] },
+        "c:persona": {
+          items: [item("locket", "Locket", "bag", { hidden: true })],
+          outfits: [],
+          pendingHiddenChanges: pending,
+        },
+      },
+    },
+    async (qm) => {
+      const kit = await saveKit(qm);
+      await ok(await call(qm, "POST", "c", "/kits/:kitId/apply", { kitId: kit.id }, { mode: "replace" }));
+      assert.deepEqual(sheet(qm, "c").pendingHiddenChanges, []);
+      await ok(await call(qm, "POST", "c", "/restore"));
+      assert.equal((await ok(await call(qm, "GET", "c", "/kits/undo"))).undo, null);
+    },
+  );
+});
