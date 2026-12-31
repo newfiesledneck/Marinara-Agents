@@ -378,3 +378,38 @@ test("import takes only what's picked, unequips and deletes on request, and equi
     },
   );
 });
+
+test("a linked kit isn't offered in an ongoing chat, only an empty one or after a switch", async () => {
+  const local = {
+    a: { id: "a", personaId: "privateer", metadata: {} },
+    c: { id: "c", personaId: "privateer", metadata: {} },
+  };
+  await withQuartermaster(
+    {
+      chats: local,
+      inventory: {
+        "a:persona": { items: PRIVATEER, outfits: [] },
+        "c:persona": { items: [item("x", "Map")], outfits: [] },
+      },
+    },
+    async (qm) => {
+      const kit = await saveKit(qm, [{ id: "privateer", library: "persona" }]);
+      assert.deepEqual(
+        (await ok(await call(qm, "GET", "c", "/kits/offer"))).kits,
+        [],
+        "a chat with items, never switched",
+      );
+      await ok(await call(qm, "POST", "c", "/kits/offer/dismiss", {}, { kitIds: [] }));
+      local.c.personaId = "merchant";
+      await ok(await call(qm, "POST", "c", "/kits/offer/dismiss", {}, { kitIds: [] }));
+      local.c.personaId = "privateer";
+      const after = await ok(await call(qm, "GET", "c", "/kits/offer"));
+      assert.equal(after.playerChanged, true);
+      assert.deepEqual(
+        after.kits.map((entry) => entry.id),
+        [kit.id],
+        "offered after switching back",
+      );
+    },
+  );
+});

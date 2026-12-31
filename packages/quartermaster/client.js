@@ -1,4 +1,4 @@
-// Quartermaster 0.5.3 — Marinara Engine roleplay-tracker capability (single-file client bundle)
+// Quartermaster 0.5.4 — Marinara Engine roleplay-tracker capability (single-file client bundle)
 // Built from packages/quartermaster/src (13 modules) by scripts/build-quartermaster-package.mjs. Do not edit; edit src/ and rebuild.
 (() => {
 "use strict";
@@ -10138,7 +10138,14 @@ Object.assign(QM.dock, {
     const who = offer.playerKey?.startsWith("character:") ? "Character" : "Persona";
     const reopen = () => {
       if (kits.length === 0 || QM.state.chatId !== chatId) return;
-      this._openKitWindow("Kits", [body], "360px");
+      this._openKitWindow("Kits", [body], "360px", () =>
+        QM.kits
+          .dismiss(
+            chatId,
+            kits.map((kit) => kit.id),
+          )
+          .catch(() => {}),
+      );
       paint(false);
     };
     const paint = (playerChanged) => {
@@ -10200,7 +10207,15 @@ Object.assign(QM.dock, {
       }
       body.replaceChildren(...nodes);
     };
-    this._openKitWindow("Kits", [body], "360px");
+    // Closing the window is Not now for what it still shows.
+    const notNowAll = () =>
+      QM.kits
+        .dismiss(
+          chatId,
+          kits.map((kit) => kit.id),
+        )
+        .catch(() => {});
+    this._openKitWindow("Kits", [body], "360px", notNowAll);
     paint(offer.playerChanged);
   },
 

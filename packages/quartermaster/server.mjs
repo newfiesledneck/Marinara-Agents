@@ -3851,8 +3851,8 @@ export async function activate({ api }) {
         return json({ kit: normalizeKit(await documents.getById(PACKAGE_ID, id)) });
       });
 
-      // The played card's linked kits this chat hasn't handled yet. A chat
-      // whose played card changed offers them again.
+      // The played card's linked kits this chat hasn't handled yet, when the
+      // chat is empty or who you play changed in it.
       route("GET", "/inventory/:chatId/:ownerId/kits/offer", async (request, { params }) => {
         const { chatId, ownerId } = params;
         const key = await chatPlayerKey(chatId);
@@ -3864,11 +3864,13 @@ export async function activate({ api }) {
         );
         const empty = state.items.length === 0 && state.outfits.length === 0;
         const known = state.kitOffers?.playerKey ?? null;
+        // A chat where you played someone else, and that still has their things.
+        const playerChanged = known !== null && known !== key && !empty;
         return json({
-          kits: kits.map((kit) => ({ id: kit.id, name: kit.name })),
+          // Offered only in an empty chat, or after a switch: an ongoing chat is left alone.
+          kits: empty || playerChanged ? kits.map((kit) => ({ id: kit.id, name: kit.name })) : [],
           empty,
-          // A chat where you played someone else, and that still has their things.
-          playerChanged: known !== null && known !== key && !empty,
+          playerChanged,
           // Nothing recorded for who you play yet: the client records it.
           unrecorded: known !== key,
           playerKey: key,

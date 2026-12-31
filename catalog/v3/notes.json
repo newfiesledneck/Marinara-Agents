@@ -1290,6 +1290,12 @@
     "quartermaster": {
       "versions": [
         {
+          "version": "0.5.4",
+          "date": "2026-12-30",
+          "notes": "- Kits for who you play are offered only in an empty chat or after you switch who you play, not\n  each time the dock opens in an ongoing chat. Closing the offer counts as Not now.",
+          "highlight": false
+        },
+        {
           "version": "0.5.3",
           "date": "2026-12-30",
           "notes": "- Import has Merge (straight to the list of changes, conflicts kept as this chat's), Review and\n  Cancel. Choices are one tick each. Other currently equipped gear is no longer listed: the list of\n  changes says what an outfit going on takes off.",
@@ -1401,12 +1407,6 @@
           "version": "0.1.38",
           "date": "2026-12-16",
           "notes": "- On Marinara 2.5.1 and later, Quartermaster's dialogs open in Marinara's own dialog: the item and\n  outfit editors, Save Current Outfit, Add Item, Build Wardrobe, the image dialog and the Pending\n  Item Changes popup. Escape closes only the dialog on top. On a phone they open as a sheet on\n  Marinara 2.5.3 and later, and as a panel in the middle of the screen on 2.5.1 and 2.5.2.\n- Older versions of Marinara keep Quartermaster's own dialogs.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.37",
-          "date": "2026-12-16",
-          "notes": "- On Marinara 2.5.3 and later, Quartermaster's dropdowns and checkboxes are Marinara's own. A\n  dropdown opens Marinara's picker, which is a sheet on a phone.\n- On Marinara 2.5.1 and later, Delete, removing an outfit portrait, Import… and Restore Inventory\n  ask in Marinara's confirm dialog.\n- Older versions of Marinara keep the browser's controls.",
           "highlight": false
         }
       ]

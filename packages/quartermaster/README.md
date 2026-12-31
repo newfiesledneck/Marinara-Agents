@@ -124,8 +124,9 @@ import only changes the chat you're in.
 - **Edit** a kit to rename it, change its items and outfits, and tick who it's for (**Offer this kit
   to**). Each item is either put in the Bag or **Equip on import** in a slot, and one outfit can be
   set to **Equip on import**: it goes on as Equip does, then the items set to equip.
-- When you play a persona or character a kit is for, the dock offers it when it opens, one card per
-  kit with **Import** and **Not now**. If you switched who you play in a chat that has items, it says
+- When you play a persona or character a kit is for, the dock offers it in an empty chat, or after you
+  switch who you play, one card per kit with **Import** and **Not now** (closing it counts as Not
+  now). An ongoing chat isn't asked again. If you switched who you play in a chat that has items, it says
   so first, with **Keep inventory**, **Reset inventory** and **Import a kit…**.
 - **Import** starts with **Select the items you want to import**: everything is ticked; untick what
   you don't want. Then:
@@ -350,6 +351,10 @@ and every bundled icon, and writes `artifacts/quartermaster-<version>.zip` — r
 overwrite an already-released version's artifact file if you forget to bump `VERSION` first.
 
 ## Changelog
+
+### 0.5.4
+- Kits for who you play are offered only in an empty chat or after you switch who you play, not
+  each time the dock opens in an ongoing chat. Closing the offer counts as Not now.
 
 ### 0.5.3
 - Import has Merge (straight to the list of changes, conflicts kept as this chat's), Review and
