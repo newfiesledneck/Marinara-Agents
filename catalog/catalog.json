@@ -6169,18 +6169,18 @@
           },
           {
             "path": "client.js",
-            "sha256": "3121ede11d7ab70414f5d63d144dee4d88aa34b74f33570a8354cd2ce1b92ee7",
-            "bytes": 442680
+            "sha256": "a65dc45695564c60a50940977dd80a66d4c3616362aca3fcb823142c21ae0862",
+            "bytes": 444417
           },
           {
             "path": "server.mjs",
-            "sha256": "552f3ed2f8da8e235b25ab191b97f6d2d498e7ce02664c770238d26c501283ef",
-            "bytes": 222346
+            "sha256": "283228d6887c6a8746cb2547cd761ebe464390fc9adf339c5db44455bbb76151",
+            "bytes": 224492
           },
           {
             "path": "phone-server.js",
-            "sha256": "43847f60aa9711cf4dcbc557375c36a5d622ab66f24370e0b21e987852d29b7b",
-            "bytes": 81943
+            "sha256": "896e56cfb893da2ddcd99f06672f444ef5364abfcdf22f4932870457c8183f9b",
+            "bytes": 83003
           },
           {
             "path": "icons/armor_legs.webp",
@@ -6308,8 +6308,8 @@
       "documentationUrl": "https://github.com/newfiesledneck/Marinara-Agents/blob/dev-catalog/packages/quartermaster/README.md",
       "artifact": {
         "url": "https://raw.githubusercontent.com/newfiesledneck/Marinara-Agents/dev-catalog/artifacts/quartermaster-0.5.0.zip",
-        "sha256": "30cd8a49e45086d23cb785e5ba4077e0e8cc20c318fec5e41a2d4de0f2bf32e4",
-        "bytes": 791802
+        "sha256": "c301d25c1b4c3dc7bb2c5b7187fba82bae85bbabb263e85d84b702298449791e",
+        "bytes": 796745
       }
     },
     {
