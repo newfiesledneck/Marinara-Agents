@@ -178,7 +178,11 @@ export async function startQuartermaster({
               documents.set(doc.id, next);
               return next;
             },
-            remove: async (_packageId, id) => documents.delete(id),
+            // As the Engine's: false when the revision given is no longer the record's.
+            remove: async (_packageId, id, expectedRevision) => {
+              if (expectedRevision !== undefined && documents.get(id)?.revision !== expectedRevision) return false;
+              return documents.delete(id);
+            },
           },
           withChatLock: (_chatId, operation) => operation(),
           getChat: async (chatId) => chats[chatId] ?? null,

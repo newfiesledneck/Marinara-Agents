@@ -4074,7 +4074,7 @@
         },
         "id": "quartermaster",
         "name": "Quartermaster",
-        "version": "0.5.4",
+        "version": "0.5.5",
         "description": "An RPG character sheet and inventory for Roleplay: equip gear around your persona's portrait, save outfits, get AI art for items, and let it keep everything in step with the story. Add the agent in Chat settings → Agents → Tracker agents for Roleplay mode.",
         "engine": {
           "min": "2.5.3",
@@ -4103,18 +4103,18 @@
           },
           {
             "path": "client.js",
-            "sha256": "178ee1cc42353ccce3f25f06fbef1bd672fbcbc737835eb8d8ee5678f85235c3",
-            "bytes": 444185
+            "sha256": "efc647dff992b5ba0c97d34ac0758ffefd0d02738b1ace6ecd62cff90dc11939",
+            "bytes": 445941
           },
           {
             "path": "server.mjs",
-            "sha256": "02c75fb3991004cba5c8c9f4885c63fc496a33faa7d676d0bc9b4cb9eb19b689",
-            "bytes": 210868
+            "sha256": "23c4de9d979ed1b093617230cf9ba7fefc0e2315573312adc77c87a0641b434e",
+            "bytes": 216124
           },
           {
             "path": "phone-server.js",
-            "sha256": "388daa41da9771336604764ca8f0665727805c50242b9d6b09ee1ee5808aa5b9",
-            "bytes": 77241
+            "sha256": "7d95a890a884ced837e17226a08bbfac5fbda339e00868e5e3183528ee4f9ad2",
+            "bytes": 79209
           },
           {
             "path": "icons/armor_legs.webp",
@@ -4241,9 +4241,9 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/quartermaster.png",
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/quartermaster/README.md",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/quartermaster-0.5.4.zip",
-        "sha256": "9c79b2e2d416b4540a0579dc4a17fed83d5a669547b2679448d239181cd3f502",
-        "bytes": 777127
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/quartermaster-0.5.5.zip",
+        "sha256": "180007ed0d53fdcf52523c793c351a0ad1f7da9b0a00d0eb74b3b96c3008d780",
+        "bytes": 786107
       }
     },
     {

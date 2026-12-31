@@ -1,5 +1,16 @@
 # Quartermaster changelog
 
+## 0.5.5 — 2026-12-30
+
+- Fixed: Keep both on an item with a very long name could stop Marinara's server.
+- Fixed: a kit import, its undo and Reset inventory now update your avatar when "replace persona's
+  real avatar" is on.
+- Fixed: Wear the kit's on a slot clash now works, an outfit set to equip is only put on when the
+  kit's version is kept, and its pieces are listed. One outfit per kit equips on import.
+- Reset inventory keeps its own Undo reset… in Kits…, and clears pending changes. Undo isn't
+  offered after an inventory file import. Kit items in a hidden slot group go to the Bag.
+- Imported item pictures stay with their outfits, and deleting a kit in a race keeps its pictures.
+
 ## 0.5.4 — 2026-12-30
 
 - Kits for who you play are offered only in an empty chat or after you switch who you play, not

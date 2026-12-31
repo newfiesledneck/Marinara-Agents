@@ -1,4 +1,4 @@
-// Quartermaster 0.5.4 — Marinara Engine roleplay-tracker capability (single-file client bundle)
+// Quartermaster 0.5.5 — Marinara Engine roleplay-tracker capability (single-file client bundle)
 // Built from packages/quartermaster/src (13 modules) by scripts/build-quartermaster-package.mjs. Do not edit; edit src/ and rebuild.
 (() => {
 "use strict";
@@ -3933,7 +3933,7 @@ QM.dock = {
     Object.assign(row.style, { display: "flex", alignItems: "center", gap: "10px" });
 
     const description = document.createElement("span");
-    description.textContent = "Revert to the state from just before the last agent update.";
+    description.textContent = "Revert to the state from just before the last agent update, kit import or reset.";
     Object.assign(description.style, { fontSize: "11px", color: "var(--muted-foreground, inherit)", flex: "1" });
 
     const restoreButton = QM.button("Restore inventory", {
@@ -3943,7 +3943,8 @@ QM.dock = {
     });
     restoreButton.disabled = !QM.state.previousSnapshot;
     restoreButton.addEventListener("click", async () => {
-      const message = "Replace the current items and outfits with the state from before the last agent update?";
+      const message =
+        "Replace the current items and outfits with the state from before the last agent update, kit import or reset?";
       if (!(await hostConfirm({ message }))) return;
       restoreButton.disabled = true;
       await QM.state.restoreInventory();
@@ -9183,10 +9184,16 @@ Object.assign(QM.dock, {
     if (this.kitsBackdrop !== backdrop) return;
     const children = [];
     if (undo) {
-      const undoButton = qmKitSecondary("Undo kit import…");
+      const undoButton = qmKitSecondary(undo.kind === "reset" ? "Undo reset…" : "Undo kit import…");
       undoButton.addEventListener("click", () => this._openKitUndo(undo));
       children.push(
-        qmKitCard("choose", qmKitText(`Last import: ${undo.kitName}`, { bold: true }), qmKitRow(undoButton)),
+        qmKitCard(
+          "choose",
+          qmKitText(undo.kind === "reset" ? "Last change: Reset inventory" : `Last import: ${undo.kitName}`, {
+            bold: true,
+          }),
+          qmKitRow(undoButton),
+        ),
       );
     }
     const kitCard = (kit) => {
@@ -9272,9 +9279,9 @@ Object.assign(QM.dock, {
     });
     const back = qmKitSecondary("Back");
     back.addEventListener("click", () => this._closeKitWindow());
-    this._openKitWindow(`Undo ${undo.kitName}`, [
+    this._openKitWindow(undo.kind === "reset" ? "Undo reset" : `Undo ${undo.kitName}`, [
       qmKitText(
-        `Puts this chat back as it was before you imported ${undo.kitName}. Anything that changed since then is undone too.`,
+        `Puts this chat back as it was before ${undo.kind === "reset" ? "the reset" : `you imported ${undo.kitName}`}. Anything that changed since then is undone too.`,
         {
           muted: true,
         },
@@ -9825,8 +9832,16 @@ Object.assign(QM.dock, {
     };
 
     // The plan for the ticked part of the kit.
+    const pieceIds = () => {
+      const names = new Set(
+        preview.kit.outfits
+          .filter((outfit) => outfit.equip && picked.has(outfit.id))
+          .flatMap((outfit) => qmKitPieces(outfit).map(qmKitKey)),
+      );
+      return new Set(preview.kit.items.filter((item) => names.has(qmKitKey(item.name))).map((item) => item.id));
+    };
     const plan = () => ({
-      items: preview.plan.items.filter((entry) => picked.has(entry.kitItemId)),
+      items: preview.plan.items.filter((entry) => picked.has(entry.kitItemId) || pieceIds().has(entry.kitItemId)),
       // An outfit that goes on takes everything off first, so nothing clashes then.
       slots: preview.kit.outfits.some((outfit) => outfit.equip && picked.has(outfit.id))
         ? []
@@ -10007,7 +10022,8 @@ Object.assign(QM.dock, {
         for (const entry of items) {
           const fromKit = kitItem(entry.kitItemId);
           const choice = choices.items[entry.kitItemId] ?? "current";
-          if (entry.status === "new" || (entry.status === "conflict" && remove.has(entry.itemId)))
+          // A chat item deleted here that the kit has comes back as the kit's.
+          if (entry.status === "new" || (entry.status !== "new" && remove.has(entry.itemId)))
             lines.add.push(line(fromKit));
           else if (entry.status === "conflict" && choice === "both")
             lines.add.push([`${fromKit.name} (2)`, qmKitPlace(fromKit.location)]);
@@ -10041,13 +10057,31 @@ Object.assign(QM.dock, {
         for (const entry of outfits) {
           const outfit = preview.kit.outfits.find((candidate) => candidate.id === entry.kitOutfitId);
           const choice = choices.outfits[entry.kitOutfitId] ?? "current";
-          if (entry.status === "new") lines.add.push([`Outfit: ${outfit.name}`]);
+          if (entry.status === "new" || (entry.status !== "new" && removeOutfits.has(entry.outfitId)))
+            lines.add.push([`Outfit: ${outfit.name}`]);
           else if (entry.status === "conflict" && choice === "both") lines.add.push([`Outfit: ${outfit.name} (2)`]);
           else if (entry.status === "conflict" && choice === "kit")
             lines.lose.push([`Outfit: ${outfit.name}`, "overwritten by the kit's"]);
         }
       }
-      const equipped = preview.kit.outfits.find((outfit) => picked.has(outfit.id) && outfit.equip);
+      // The outfit set to equip goes on only where the kit's version is
+      // kept: new, the same, deleted here, or the kit's or both chosen.
+      const equipEntry = outfits.find(
+        (entry) => preview.kit.outfits.find((outfit) => outfit.id === entry.kitOutfitId)?.equip,
+      );
+      const goesOn =
+        equipEntry &&
+        (mode === "replace" ||
+          equipEntry.status !== "conflict" ||
+          removeOutfits.has(equipEntry.outfitId) ||
+          (choices.outfits[equipEntry.kitOutfitId] ?? "current") !== "current");
+      const equipped = goesOn ? preview.kit.outfits.find((outfit) => outfit.id === equipEntry.kitOutfitId) : null;
+      if (equipEntry && !goesOn) {
+        lines.kept.push([
+          `Outfit: ${preview.kit.outfits.find((outfit) => outfit.id === equipEntry.kitOutfitId)?.name}`,
+          "this chat's is kept, so it isn't put on",
+        ]);
+      }
       if (equipped) {
         lines.change.push([`Outfit: ${equipped.name}`, "put on, as Equip does"]);
         // Equip takes off what's worn first.
@@ -10127,12 +10161,12 @@ Object.assign(QM.dock, {
     }
     if (QM.state.chatId !== chatId || !this.isOpenFlag) return;
     if (offer.kits.length === 0 && !offer.playerChanged) {
-      if (offer.unrecorded) QM.kits.dismiss(chatId, []).catch(() => {});
+      if (offer.unrecorded && !offer.empty) QM.kits.dismiss(chatId, []).catch(() => {});
       return;
     }
-    const kits = (await QM.kits.list().catch(() => ({ kits: [] }))).kits.filter((kit) =>
-      offer.kits.some((entry) => entry.id === kit.id),
-    );
+    const all = (await QM.kits.list().catch(() => ({ kits: [] }))).kits;
+    if (QM.state.chatId !== chatId || !this.isOpenFlag) return;
+    const kits = all.filter((kit) => offer.kits.some((entry) => entry.id === kit.id));
     const body = document.createElement("div");
     Object.assign(body.style, { display: "flex", flexDirection: "column", gap: "8px" });
     const who = offer.playerKey?.startsWith("character:") ? "Character" : "Persona";
@@ -10159,10 +10193,10 @@ Object.assign(QM.dock, {
         });
         const reset = qmKitDanger("Reset inventory");
         reset.addEventListener("click", async () => {
-          const message =
-            "Delete every item and outfit in this chat? Restore inventory in Settings can bring them back.";
+          const message = "Delete every item and outfit in this chat? Undo reset in Kits… can bring them back.";
           if (!(await hostConfirm({ message, tone: "destructive" }))) return;
-          await QM.state._mutate(QM.kits.reset(chatId));
+          const outcome = await QM.state._mutate(QM.kits.reset(chatId));
+          if (!outcome?.ok) return;
           QM.kits.dismiss(chatId, []).catch(() => {});
           if (kits.length === 0) this._closeKitWindow();
           else paint(false);
@@ -10230,7 +10264,7 @@ Object.assign(QM.dock, {
     button.addEventListener("click", async () => {
       const items = QM.state.items ?? [];
       const outfits = QM.state.outfits ?? [];
-      const message = `Delete ${qmKitCount(items.length, "item")} and ${qmKitCount(outfits.length, "outfit")} from this chat? Restore inventory can bring them back.`;
+      const message = `Delete ${qmKitCount(items.length, "item")} and ${qmKitCount(outfits.length, "outfit")} from this chat? Undo reset in Kits… can bring them back.`;
       if (!(await hostConfirm({ message, tone: "destructive" }))) return;
       await QM.state._mutate(QM.kits.reset(QM.state.chatId));
     });

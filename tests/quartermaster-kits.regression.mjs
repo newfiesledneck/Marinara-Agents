@@ -63,7 +63,7 @@ test("a chat's inventory saved as a kit imports into an empty chat, once, and un
 
     // Undo kit import is Restore inventory: back to before the last import.
     await ok(await call(qm, "POST", "b", "/restore"));
-    assert.equal(sheet(qm, "b").items.length, 4, "restore goes back one import, to after the first");
+    assert.equal(sheet(qm, "b").items.length, 0, "an import that changed nothing keeps the first import's undo");
   });
 });
 
@@ -410,6 +410,126 @@ test("a linked kit isn't offered in an ongoing chat, only an empty one or after 
         [kit.id],
         "offered after switching back",
       );
+    },
+  );
+});
+
+test("review fixes: long names, slot choices, the outfit that goes on, one equipped outfit", async () => {
+  const long = "L".repeat(200);
+  const hat = item("hat", "Hat", "equipped:head");
+  const capKit = item("cap", "Cap", "equipped:head", { description: "kit cap" });
+  const capChat = item("cap-b", "Cap", "bag");
+  const boots = item("boots-a", "Boots", "equipped:feet");
+  const helmet = item("helmet-b", "Old Helmet", "bag");
+  const garbKit = {
+    id: "garb-a",
+    name: "Garb",
+    description: "",
+    portraitFile: null,
+    slots: { feet: { itemId: "boots-a", name: "Boots" } },
+  };
+  const garbChat = {
+    id: "garb-b",
+    name: "Garb",
+    description: "",
+    portraitFile: null,
+    slots: { head: { itemId: "helmet-b", name: "Old Helmet" } },
+  };
+  await withQuartermaster(
+    {
+      chats,
+      inventory: {
+        "a:persona": { items: [item("l", long), capKit, boots], outfits: [garbKit], wornOutfitId: "garb-a" },
+        "b:persona": {
+          items: [item("l2", long, "bag", { description: "other" }), hat, capChat, helmet],
+          outfits: [garbChat],
+        },
+      },
+    },
+    async (qm) => {
+      const kit = await saveKit(qm);
+      const longKit = kit.items.find((entry) => entry.name === long);
+      const capInKit = kit.items.find((entry) => entry.name === "Cap");
+      const body = { items: { [longKit.id]: "both" }, slots: { head: "kit" }, outfits: {} };
+      // "Keep both" on a 200-character name ends (it used to hang the server).
+      const { report } = await ok(await call(qm, "POST", "b", "/kits/:kitId/apply", { kitId: kit.id }, body));
+      assert.equal(sheet(qm, "b").items.filter((entry) => entry.name.startsWith("LLLL")).length, 2);
+      // The kit's outfit conflicts with this chat's and stays this chat's, so it isn't put on and
+      // makes no items it doesn't list.
+      assert.equal(byName(qm, "b", "Old Helmet")[0].location, "bag");
+      // "Wear the kit's" puts the chat's Cap on, even with the Cap's own conflict kept as this chat's.
+      assert.equal(byName(qm, "b", "Cap")[0].location, "equipped:head");
+      assert.equal(byName(qm, "b", "Hat")[0].location, "bag");
+      void report;
+      void capInKit;
+      // Saving a second worn outfit leaves one outfit set to equip.
+      await ok(await call(qm, "POST", "a", "/outfits", {}, { name: "Second" }));
+      const second = sheet(qm, "a").outfits.find((outfit) => outfit.name === "Second");
+      await ok(await call(qm, "POST", "a", "/outfits/:outfitId/equip", { outfitId: second.id }));
+      const saved = (await ok(await call(qm, "POST", "a", "/kits/save", {}, { kitId: kit.id, outfitIds: [second.id] })))
+        .kit;
+      assert.deepEqual(
+        saved.outfits.filter((outfit) => outfit.equip).map((outfit) => outfit.name),
+        ["Second"],
+      );
+    },
+  );
+});
+
+test("review fixes: an equipped outfit's unticked pieces come and are counted; hidden slots go to the Bag", async () => {
+  const briefs = item("briefs", "Briefs", "equipped:underwear_bottom");
+  const boots = item("boots-a", "Boots", "equipped:feet");
+  const garb = {
+    id: "garb",
+    name: "Garb",
+    description: "",
+    portraitFile: null,
+    slots: { feet: { itemId: "boots-a", name: "Boots" } },
+  };
+  await withQuartermaster(
+    {
+      chats,
+      inventory: {
+        "a:persona": { items: [boots, briefs], outfits: [garb], wornOutfitId: "garb", showUnderwear: true },
+      },
+    },
+    async (qm) => {
+      const kit = await saveKit(qm);
+      const { kit: shown } = await ok(await call(qm, "GET", "b", "/kits/:kitId/preview", { kitId: kit.id }));
+      assert.equal(shown.items.find((entry) => entry.name === "Briefs").location, "bag", "underwear is off in chat b");
+      const only = { items: [], outfits: [kit.outfits[0].id] };
+      const { report } = await ok(await call(qm, "POST", "b", "/kits/:kitId/apply", { kitId: kit.id }, { only }));
+      assert.equal(report.added, 1);
+      assert.equal(byName(qm, "b", "Boots")[0].location, "equipped:feet");
+    },
+  );
+});
+
+test("review fixes: reset keeps its own undo past a tracker turn; a JSON import clears the kit undo", async () => {
+  const { trackerTurn } = await import("./fixtures/quartermaster-server.mjs");
+  const local = { c: { id: "c", personaId: "aria", metadata: {} } };
+  await withQuartermaster(
+    { chats: local, inventory: { "c:persona": { items: [item("rope", "Rope")], outfits: [] } } },
+    async (qm) => {
+      await ok(await call(qm, "POST", "c", "/reset"));
+      await trackerTurn(
+        qm,
+        { changes: [], newItems: [], noLongerHas: [], equipOutfit: null, unsure: [] },
+        "She waits.",
+      );
+      const { undo } = await ok(await call(qm, "GET", "c", "/kits/undo"));
+      assert.equal(undo.kind, "reset");
+      await ok(await call(qm, "POST", "c", "/kits/undo"));
+      assert.deepEqual(
+        sheet(qm, "c").items.map((entry) => entry.name),
+        ["Rope"],
+      );
+      // Reset of an empty chat changes nothing, and keeps what Restore had.
+      await ok(await call(qm, "POST", "c", "/reset"));
+      await ok(await call(qm, "POST", "c", "/reset"));
+      assert.equal((await ok(await call(qm, "GET", "c", "/kits/undo"))).undo.kind, "reset");
+      await ok(await call(qm, "POST", "c", "/import", {}, { items: [item("map", "Map")], outfits: [] }));
+      assert.equal((await ok(await call(qm, "GET", "c", "/kits/undo"))).undo, null);
     },
   );
 });

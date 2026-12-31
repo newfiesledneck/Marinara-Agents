@@ -1971,7 +1971,7 @@ QM.dock = {
     Object.assign(row.style, { display: "flex", alignItems: "center", gap: "10px" });
 
     const description = document.createElement("span");
-    description.textContent = "Revert to the state from just before the last agent update.";
+    description.textContent = "Revert to the state from just before the last agent update, kit import or reset.";
     Object.assign(description.style, { fontSize: "11px", color: "var(--muted-foreground, inherit)", flex: "1" });
 
     const restoreButton = QM.button("Restore inventory", {
@@ -1981,7 +1981,8 @@ QM.dock = {
     });
     restoreButton.disabled = !QM.state.previousSnapshot;
     restoreButton.addEventListener("click", async () => {
-      const message = "Replace the current items and outfits with the state from before the last agent update?";
+      const message =
+        "Replace the current items and outfits with the state from before the last agent update, kit import or reset?";
       if (!(await hostConfirm({ message }))) return;
       restoreButton.disabled = true;
       await QM.state.restoreInventory();
