@@ -2521,7 +2521,7 @@ function applyKitImport(state, fullKit, choices = {}) {
     }
     const choice = itemChoice(kitItem.id);
     if (choice === "both") {
-      const copy = addCopy(kitItem, distinctName(state.items, kitItem.name));
+      const copy = addCopy(kitItem, distinctName([...state.items, ...kit.items], kitItem.name));
       became.set(kitItem.id, copy);
       if (kitItem.location.startsWith("equipped:")) toEquip.push([copy, kitItem.location, false]);
       continue;
@@ -2571,7 +2571,7 @@ function applyKitImport(state, fullKit, choices = {}) {
       outfit.slots = slotsFor(kitOutfit);
       report.changed += 1;
     } else {
-      const name = choice === "both" ? distinctName(state.outfits, kitOutfit.name, MAX_OUTFIT_NAME_LENGTH) : kitOutfit.name;
+      const name = choice === "both" ? distinctName([...state.outfits, ...kit.outfits], kitOutfit.name, MAX_OUTFIT_NAME_LENGTH) : kitOutfit.name;
       outfit = { id: globalThis.crypto.randomUUID(), name, description: kitOutfit.description, slots: slotsFor(kitOutfit), portraitFile: null, ...(kitOutfit.hidden && { hidden: true }) };
       state.outfits.push(outfit);
       report.outfitsAdded += 1;
@@ -2600,6 +2600,7 @@ function applyKitImport(state, fullKit, choices = {}) {
 // import's confirm list (a dry run) and the undo window. Each line is
 // [name, detail].
 function kitDiff(before, after, outfitOnId = null) {
+  // "worn: <slot id>": the dock shows the slot's label.
   const place = (location) => (location?.startsWith("equipped:") ? `worn: ${location.slice("equipped:".length)}` : "Bag");
   const text = (item) => `${item.name}${item.quantity !== 1 ? ` ×${item.quantity}` : ""}`;
   const beforeItems = new Map(before.items.map((item) => [item.id, item]));
@@ -2627,10 +2628,18 @@ function kitDiff(before, after, outfitOnId = null) {
       .map((raw) => normalizeOutfitSlotSnapshot(raw).name)
       .filter(Boolean)
       .join(", ");
+  // Which piece is in which slot, for spotting a slot-only change.
+  const layout = (outfit) =>
+    Object.entries(outfit.slots ?? {})
+      .map(([slot, raw]) => `${slot}=${qmNormalizeMatchKey(normalizeOutfitSlotSnapshot(raw).name ?? "")}`)
+      .sort()
+      .join("|");
   for (const outfit of after.outfits) {
     const old = beforeOutfits.get(outfit.id);
     if (!old) diff.added.push([`Outfit: ${outfit.name}`, pieces(outfit)]);
-    else if (pieces(old) !== pieces(outfit) || (old.description ?? "") !== (outfit.description ?? "")) diff.changed.push([`Outfit: ${old.name}`, `becomes ${pieces(outfit) || "no items"}`]);
+    else if (layout(old) !== layout(outfit) || (old.description ?? "") !== (outfit.description ?? "") || old.name !== outfit.name) {
+      diff.changed.push([`Outfit: ${old.name}`, `becomes ${old.name !== outfit.name ? `${outfit.name}: ` : ""}${pieces(outfit) || "no items"}`]);
+    }
   }
   for (const outfit of before.outfits) if (!afterOutfits.has(outfit.id)) diff.deleted.push([`Outfit: ${outfit.name}`, pieces(outfit)]);
   // The outfit that goes on, as the import (or the undo) puts it on.
@@ -2642,6 +2651,7 @@ function kitDiff(before, after, outfitOnId = null) {
 // not the bookkeeping Equip adds (`chosen`).
 const kitInventoryKey = (state) =>
   JSON.stringify({
+    worn: activeOutfit(state)?.id ?? null,
     items: state.items,
     outfits: state.outfits.map(({ chosen, ...outfit }) => (void chosen, outfit)),
   });
@@ -2938,7 +2948,6 @@ export async function activate({ api }) {
         state.items = state.previousSnapshot.items;
         state.outfits = state.previousSnapshot.outfits;
         state.previousSnapshot = null;
-        state.kitUndo = null;
 
         const active = activeOutfit(state);
         await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, active ?? null);
@@ -3674,7 +3683,8 @@ export async function activate({ api }) {
       const copyPicture = async (from, toFolderPath) => {
         try {
           const bytes = await files.read(from);
-          if (!bytes) return null;
+          // Larger pictures would be lost on a kit file's way back in.
+          if (!bytes || bytes.length > MAX_PORTRAIT_BYTES) return null;
           const name = `${globalThis.crypto.randomUUID()}.${extOf(from)}`;
           await files.write(toFolderPath(name), bytes);
           return name;
@@ -3722,6 +3732,7 @@ export async function activate({ api }) {
         const loaded = await loadKit(params.kitId);
         if (!loaded) return json({ error: "Kit not found" }, 404);
         const body = await readBody(request);
+        if (Number.isInteger(body.revision) && body.revision !== loaded.doc.revision) return kitConflict();
         const kit = { ...loaded.kit };
         if (body.name !== undefined) {
           kit.name = normalizeText(body.name, MAX_KIT_NAME_LENGTH);
@@ -3822,21 +3833,27 @@ export async function activate({ api }) {
         }
         const kit = { ...loaded.kit, items: [...loaded.kit.items], outfits: [...loaded.kit.outfits] };
         const kitId = loaded.doc.id;
-        // Names the items got in the kit, for the outfits saved with them.
-        const renamed = new Map();
+        // The name each chat item got in the kit, by its id, for the outfits
+        // saved with it (two worn items can share a name).
+        const kitName = new Map();
         const savedNow = new Set();
         for (const item of items) {
           const copy = kitItemFrom(item);
           delete copy.imageFile;
           delete copy.imageSource;
           const key = qmNormalizeMatchKey(copy.name);
-          if (body.choices?.[item.id] === "kit" && kit.items.some((existing) => qmNormalizeMatchKey(existing.name) === key)) continue;
+          const kept = body.choices?.[item.id] === "kit" && kit.items.find((existing) => qmNormalizeMatchKey(existing.name) === key);
+          if (kept) {
+            kitName.set(item.id, kept.name);
+            continue;
+          }
           const shown = await resolveItemImage(files, item).catch(() => ({ path: null }));
           const file = shown.path ? await copyPicture(shown.path, (name) => kitFilePath(kitId, name)) : null;
           if (file) Object.assign(copy, { imageFile: file, imageSource: item.imageSource === "generated" ? "generated" : "uploaded" });
           // Two chat items of one name in the same save: the second gets a number.
           if (savedNow.has(key)) {
             copy.name = distinctName(kit.items, copy.name);
+            kitName.set(item.id, copy.name);
             kit.items.push(copy);
             continue;
           }
@@ -3846,17 +3863,18 @@ export async function activate({ api }) {
           if (has && choice === "kit") continue;
           if (has && choice === "both") {
             copy.name = distinctName(kit.items, copy.name);
-            renamed.set(key, copy.name);
+            kitName.set(item.id, copy.name);
             kit.items.push(copy);
             continue;
           }
+          kitName.set(item.id, copy.name);
           kit.items = kit.items.filter((existing) => qmNormalizeMatchKey(existing.name) !== key).concat(copy);
         }
         const worn = activeOutfit(state);
         for (const outfit of outfits) {
           const copy = kitOutfitFrom({ ...outfit, equip: worn?.id === outfit.id });
-          for (const snapshot of Object.values(copy.slots)) {
-            const to = renamed.get(qmNormalizeMatchKey(snapshot.name));
+          for (const [slot, snapshot] of Object.entries(copy.slots)) {
+            const to = kitName.get(normalizeOutfitSlotSnapshot(outfit.slots?.[slot]).itemId);
             if (to) snapshot.name = to;
           }
           copy.portraitFile = outfit.portraitFile
@@ -3907,7 +3925,10 @@ export async function activate({ api }) {
           // The confirm list: exactly what this import would do, nothing saved.
           const trial = structuredClone(state);
           const trialReport = applyKitImport(trial, loaded.kit, body);
-          return json({ diff: kitDiff(before, trial, trialReport.outfit) });
+          return json({ diff: kitDiff(before, trial, trialReport.outfit), revision: doc?.revision ?? 0 });
+        }
+        if (Number.isInteger(body.revision) && body.revision !== (doc?.revision ?? 0)) {
+          return json({ error: "This chat changed since the list was made. Check the changes again.", stale: true }, 409);
         }
         const report = applyKitImport(state, loaded.kit, body);
         for (const copy of report.copies) {
@@ -3935,7 +3956,13 @@ export async function activate({ api }) {
         if (!(await persistState(chatId, ownerId, state, doc))) return outfitConflict(avatarUpdated);
         const { copies, outfit, ...counts } = report;
         void outfit;
-        return json({ items: state.items, outfits: state.outfits, previousSnapshot: state.previousSnapshot, report: counts });
+        return json({
+          items: state.items,
+          outfits: state.outfits,
+          previousSnapshot: state.previousSnapshot,
+          pendingHiddenChanges: state.pendingHiddenChanges,
+          report: counts,
+        });
       });
 
       // The last kit import's undo, if there is one: { kitName, at }.
@@ -3946,6 +3973,7 @@ export async function activate({ api }) {
           undo: undo
             ? {
                 kind: undo.kind === "reset" ? "reset" : "import",
+                revision: (await loadInventoryDoc(documents, params.chatId, params.ownerId))?.revision ?? 0,
                 kitName: undo.kitName,
                 at: undo.at,
                 items: undo.items.map((item) => ({ id: item.id, name: item.name, quantity: item.quantity, location: item.location })),
@@ -3967,6 +3995,10 @@ export async function activate({ api }) {
         const doc = await loadInventoryDoc(documents, chatId, ownerId);
         const state = inventoryStateFromDoc(doc);
         if (!state.kitUndo) return json({ error: "There's nothing to undo." }, 409);
+        const body = await readBody(request);
+        if (Number.isInteger(body.revision) && body.revision !== (doc?.revision ?? 0)) {
+          return json({ error: "This chat changed since the list was made. Open Kits… again.", stale: true }, 409);
+        }
         state.previousSnapshot = { items: state.items, outfits: state.outfits };
         state.items = state.kitUndo.items;
         state.outfits = state.kitUndo.outfits;
@@ -3976,9 +4008,16 @@ export async function activate({ api }) {
             outfit.portraitFile = null;
           }
         }
+        const present = new Set(state.items.map((item) => item.id));
+        state.pendingHiddenChanges = state.pendingHiddenChanges.filter((entry) => present.has(entry.itemId));
         const avatarUpdated = await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, activeOutfit(state) ?? null);
         if (!(await persistState(chatId, ownerId, state, doc))) return outfitConflict(avatarUpdated);
-        return json({ items: state.items, outfits: state.outfits, previousSnapshot: state.previousSnapshot });
+        return json({
+          items: state.items,
+          outfits: state.outfits,
+          previousSnapshot: state.previousSnapshot,
+          pendingHiddenChanges: state.pendingHiddenChanges,
+        });
       });
 
       // Reset inventory (Settings): no items and no outfits, as in a new
@@ -3999,7 +4038,13 @@ export async function activate({ api }) {
         state.lastTrackerChange = null;
         const avatarUpdated = await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, null);
         if (!(await persistState(chatId, ownerId, state, doc))) return outfitConflict(avatarUpdated);
-        return json({ items: state.items, outfits: state.outfits, previousSnapshot: state.previousSnapshot });
+        return json({
+          items: state.items,
+          outfits: state.outfits,
+          previousSnapshot: state.previousSnapshot,
+          pendingHiddenChanges: state.pendingHiddenChanges,
+          lastTrackerChange: state.lastTrackerChange,
+        });
       });
 
       // A kit as a file to share, with its pictures inside.

@@ -627,7 +627,7 @@ test("round 2: kit edits, saves and files", async () => {
   );
 });
 
-test("round 2: Restore ends the kit undo; Replace drops pending changes for deleted items", async () => {
+test("round 3: Restore keeps the kit undo; Replace drops pending changes for deleted items", async () => {
   const pending = [{ id: "pend", itemId: "locket", kind: "update", before: {}, after: {} }];
   const local = { c: { id: "c", personaId: "aria", metadata: {} }, a: { id: "a", personaId: "aria", metadata: {} } };
   await withQuartermaster(
@@ -647,7 +647,147 @@ test("round 2: Restore ends the kit undo; Replace drops pending changes for dele
       await ok(await call(qm, "POST", "c", "/kits/:kitId/apply", { kitId: kit.id }, { mode: "replace" }));
       assert.deepEqual(sheet(qm, "c").pendingHiddenChanges, []);
       await ok(await call(qm, "POST", "c", "/restore"));
-      assert.equal((await ok(await call(qm, "GET", "c", "/kits/undo"))).undo, null);
+      // Restore undoes one step; the kit undo stays, with its own list.
+      assert.equal((await ok(await call(qm, "GET", "c", "/kits/undo"))).undo.kind, "import");
     },
   );
+});
+
+test("round 3: worn-outfit switch records an undo; two same-named worn items; Keep both names; slot-only outfit change", async () => {
+  const daggers = [
+    item("d1", "Dagger", "equipped:weapon_right_hand"),
+    item("d2", "Dagger", "equipped:weapon_left_hand", { description: "other" }),
+  ];
+  const pair = {
+    id: "pair",
+    name: "Pair",
+    description: "",
+    portraitFile: null,
+    slots: { weapon_right_hand: { itemId: "d1", name: "Dagger" }, weapon_left_hand: { itemId: "d2", name: "Dagger" } },
+  };
+  await withQuartermaster({ chats, inventory: { "a:persona": { items: daggers, outfits: [pair] } } }, async (qm) => {
+    const kit = await saveKit(qm);
+    const slots = kit.outfits[0].slots;
+    assert.deepEqual([slots.weapon_right_hand.name, slots.weapon_left_hand.name].sort(), ["Dagger", "Dagger (2)"]);
+    await ok(await call(qm, "POST", "b", "/kits/:kitId/apply", { kitId: kit.id }, {}));
+    // Equipping the kit's outfit puts both daggers on.
+    await ok(await call(qm, "POST", "b", "/outfits/:outfitId/equip", { outfitId: sheet(qm, "b").outfits[0].id }));
+    assert.deepEqual(
+      sheet(qm, "b")
+        .items.map((entry) => entry.location)
+        .sort(),
+      ["equipped:weapon_left_hand", "equipped:weapon_right_hand"],
+    );
+  });
+
+  const alpha = {
+    id: "alpha",
+    name: "Alpha",
+    description: "",
+    portraitFile: null,
+    slots: { feet: { itemId: "b1", name: "Boots" } },
+    chosen: 2,
+  };
+  const beta = {
+    id: "beta",
+    name: "Beta",
+    description: "",
+    portraitFile: null,
+    slots: { feet: { itemId: "b1", name: "Boots" } },
+  };
+  const boots = item("b1", "Boots", "equipped:feet");
+  await withQuartermaster(
+    {
+      chats,
+      inventory: {
+        "a:persona": { items: [boots], outfits: [beta] },
+        "b:persona": { items: [boots], outfits: [alpha, beta] },
+      },
+    },
+    async (qm) => {
+      const kit = await saveKit(qm);
+      await ok(
+        await qm.call(
+          "PATCH",
+          "/kits/:kitId",
+          { kitId: kit.id },
+          { outfits: kit.outfits.map((outfit) => ({ ...outfit, equip: true })) },
+        ),
+      );
+      await ok(await call(qm, "POST", "b", "/kits/:kitId/apply", { kitId: kit.id }, {}));
+      assert.equal(
+        (await ok(await call(qm, "GET", "b", "/kits/undo"))).undo?.kitName,
+        "Privateer",
+        "switching the worn outfit is a change",
+      );
+    },
+  );
+
+  await withQuartermaster(
+    {
+      chats,
+      inventory: {
+        "a:persona": {
+          items: [
+            item("r1", "Rope", "bag", { description: "silk" }),
+            item("r2", "Rope", "bag", { description: "hemp" }),
+          ],
+          outfits: [],
+        },
+        "b:persona": { items: [item("r3", "Rope")], outfits: [] },
+      },
+    },
+    async (qm) => {
+      const kit = await saveKit(qm);
+      const items = Object.fromEntries(kit.items.map((entry) => [entry.id, "both"]));
+      await ok(await call(qm, "POST", "b", "/kits/:kitId/apply", { kitId: kit.id }, { items }));
+      const names = sheet(qm, "b").items.map((entry) => entry.name);
+      assert.equal(new Set(names).size, names.length, `no two items share a name: ${names}`);
+    },
+  );
+
+  const look = (slot) => ({
+    id: `look-${slot}`,
+    name: "Look",
+    description: "",
+    portraitFile: null,
+    slots: { [slot]: { itemId: "ring", name: "Ring" } },
+  });
+  await withQuartermaster(
+    {
+      chats,
+      inventory: {
+        "a:persona": { items: [item("ring", "Ring")], outfits: [look("extra_wearable_1")] },
+        "b:persona": { items: [item("ring", "Ring")], outfits: [look("extra_wearable_2")] },
+      },
+    },
+    async (qm) => {
+      const kit = await saveKit(qm);
+      const outfits = { [kit.outfits[0].id]: "kit" };
+      const { diff } = await ok(
+        await call(qm, "POST", "b", "/kits/:kitId/apply", { kitId: kit.id }, { outfits, dryRun: true }),
+      );
+      assert.equal(diff.changed.length, 1, "a slot-only outfit change shows");
+    },
+  );
+});
+
+test("round 3: undo, import and kit edits refuse a stale list", async () => {
+  await withQuartermaster({ chats, inventory: { "a:persona": { items: PRIVATEER, outfits: [] } } }, async (qm) => {
+    const kit = await saveKit(qm);
+    const { revision } = await ok(
+      await call(qm, "POST", "b", "/kits/:kitId/apply", { kitId: kit.id }, { dryRun: true }),
+    );
+    await ok(await call(qm, "POST", "b", "/items", {}, { name: "Late" }));
+    assert.equal((await call(qm, "POST", "b", "/kits/:kitId/apply", { kitId: kit.id }, { revision })).status, 409);
+    await ok(await call(qm, "POST", "b", "/kits/:kitId/apply", { kitId: kit.id }, {}));
+    const { undo } = await ok(await call(qm, "GET", "b", "/kits/undo"));
+    await ok(await call(qm, "POST", "b", "/items", {}, { name: "Later" }));
+    assert.equal((await call(qm, "POST", "b", "/kits/undo", {}, { revision: undo.revision })).status, 409);
+    assert.equal(
+      (await qm.call("PATCH", "/kits/:kitId", { kitId: kit.id }, { name: "Old draft", revision: kit.revision - 1 }))
+        .status,
+      409,
+    );
+  });
 });
