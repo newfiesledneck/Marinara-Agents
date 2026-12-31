@@ -3629,7 +3629,7 @@
         },
         "id": "otome-forge",
         "name": "Otome Hearth",
-        "version": "0.95.1",
+        "version": "0.98.0",
         "description": "An otome game in its own Home tab, made from your own characters: love interests who remember what you chose, their messages to you, dates and mini-games, and wishes for outfits and memories paid for only with Starlight you earn. Install it, restart Marinara Engine when prompted, then open Home → Otome Hearth.",
         "engine": {
           "min": "2.5.1",
@@ -3688,18 +3688,18 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "a394fc91a186803da2282bb2c0370ac1a65417408db8703f3b403742a949e7b5",
-            "bytes": 1088732
+            "sha256": "41f84c62ce6dd60fb06d6a2e205c13ec54d709b98ce7b8798a05494ae4e7ca40",
+            "bytes": 1105214
           },
           {
             "path": "phone-server.js",
-            "sha256": "3b2727a62a5fae6ee1189b1a0c29788f990bf944abfb2b15ae248726a635c1ae",
-            "bytes": 1573938
+            "sha256": "05331f3559a1bb0b88f318a43f03fc7943dd5a2fd1e0697971b8496dc1b05197",
+            "bytes": 1591108
           },
           {
             "path": "client.js",
-            "sha256": "ffa9024d7070c86e9812e3560ebc6c62be788b5d8da6aca5a44ddd22ba254feb",
-            "bytes": 1873005
+            "sha256": "d5845f0cbbc807aace6cd4922de470ca6c733ac8ae4717f4eab9123a4f377875",
+            "bytes": 1895529
           },
           {
             "path": "otome-hearth-icon.png",
@@ -3828,9 +3828,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/otome-forge.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/otome-forge-0.95.1.zip",
-        "sha256": "ce6f8f8cf7c27b17e48a5cfd34d2a1bef56d11d96f37a066bf16e0730240489d",
-        "bytes": 5608221
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/otome-forge-0.98.0.zip",
+        "sha256": "d0f977c16e6b214146f48f64df4ff3dd615be370c48e7813e0f969e70c52607a",
+        "bytes": 5664397
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/otome-forge/README.md"
     },
@@ -5060,7 +5060,7 @@
         },
         "id": "story-writer",
         "name": "Story Writer",
-        "version": "0.10.3",
+        "version": "0.10.4",
         "description": "A co-writing book. Pick a connection, your characters, personas and lorebooks, describe the story, and the model writes it chapter by chapter while you guide it with an author's note and edit anything on the page. Install it, restart Marinara Engine when prompted, then open Home → Story Writer.",
         "engine": {
           "min": "2.5.1",
@@ -5113,8 +5113,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "8028a765330ea8b2a22758507c82255b8fdb1f76fc8bc922633a0a41c9369fb2",
-            "bytes": 277921
+            "sha256": "2af60ccfc8961fc3c0abfee830b762afd53f7c3540ddfe3b0928402bc9510df8",
+            "bytes": 277918
           },
           {
             "path": "story-writer-icon.png",
@@ -5152,9 +5152,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/story-writer.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/story-writer-0.10.3.zip",
-        "sha256": "5cc72a6f00ff1d1011b6f727179a1da6a77e293c292869f9532be0879dfc4396",
-        "bytes": 724426
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/story-writer-0.10.4.zip",
+        "sha256": "040c52a61edcc6fea4978fa90079a7bf050ef7acb1495e3242b73dbf69a782ff",
+        "bytes": 724423
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/story-writer/README.md"
     },

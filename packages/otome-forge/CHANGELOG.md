@@ -1,5 +1,26 @@
 # Otome Hearth release notes
 
+## 0.98.0 — 2026-12-31
+
+- Big moments in your story can now play as animated scenes: one or two in each story arc, each up to 45 seconds long, like a short anime of your first kiss. The video plays when you reach the moment, the story goes on after it, and you can watch it again in your Album, or save it.
+- They're off until you turn them on. You need an image connection and a connection that makes videos, both set in Settings → Images & videos, which was called Images before. There you also choose how the videos look, how long they may be, and their own rating.
+- Each one costs 1 image for the picture it starts from, 1 model call for its prompt, and 1 video. Most video services charge by the second, so a lower Longest scene costs less.
+- A video can take several minutes to make. You can keep reading: if one isn't ready when you get there, press Wait, or read on and find it in your Album later. One that fails shows the reason and Try again, and nothing is made twice without your tap.
+
+## 0.97.1 — 2026-12-31
+
+- Removed the note "Card canon wins" from the bibles of people made from a character card, and the hint "A card stays canon" from setup. Both were wrong. A card is used to write the bible, and the story then follows the bible, your edits included.
+
+## 0.97.0 — 2026-12-30
+
+- In a main chapter, all the other love interests in its scenes now share 100 affection evenly when you finish it. Before, only one of them earned any, and it was 50. The chapter's lead still earns 150, 100 or 50, depending on how the chapter ends.
+- When many people earn something, the list at a chapter's end now scrolls, so its title and buttons stay in view.
+
+## 0.96.0 — 2026-12-30
+
+- The look someone wears at home is now always one that scenes can choose for them, for your love interests and for you. It comes on top of the looks picked at random for each chapter. A chapter you've already started keeps its list.
+- The model now reads what each look is, not only its name, so it can choose one that suits the place and the occasion. It costs no extra call.
+
 ## 0.95.1 — 2026-12-30
 
 - On a phone, Paint this scene is now an icon like the rest of More reader controls. It costs the same: 1 call on Image prompts and 1 image.

@@ -1681,6 +1681,9 @@ test("Otome Hearth's whole loop, by keyboard and pointer: setup, a chapter, Home
     const score = root.getByRole("heading", { name: "You read Ilvar Thorne right 5 of 5 times" });
     await expect(score).toBeFocused();
     await expect(root.locator(".of-rh-done")).toContainText("+40 Starlight");
+    // #3164: the page scrolls when the result is tall; its list never hides what was earned.
+    const cut = await root.locator(".of-rh-done .of-grants").evaluate((list) => list.scrollHeight - list.clientHeight);
+    expect(cut).toBeLessThanOrEqual(1);
     await auditScreen(page, root, "read them: done", score);
     await shot("08-read-them");
     await root.getByRole("button", { name: "Back" }).first().click();
@@ -1747,13 +1750,16 @@ test("Otome Hearth's whole loop, by keyboard and pointer: setup, a chapter, Home
     expect(title.width, "the title spans the card, not one word per line").toBeGreaterThan(card.width / 2);
     await auditScreen(page, root, "date: ending");
     await shot("09-date");
-    // #2302: a keepsake that fails offers Settings → Images, and coming back opens the date at its ending again, not
+    // #2302: a keepsake that fails offers Settings → Images & videos, and coming back opens the date at its ending again, not
     // at who's coming. (This story has no image connection, so the paint is refused.)
     const outcome = await ending.textContent();
     await paintKeepsake.click();
     await expect(keepsakeCard.getByRole("alert")).toBeVisible();
     await keepsakeCard.getByRole("button", { name: "Change the image connection" }).click();
-    await expect(root.getByRole("tab", { name: "Images", exact: true })).toHaveAttribute("aria-selected", "true");
+    await expect(root.getByRole("tab", { name: "Images & videos", exact: true })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     await root.getByRole("button", { name: "Back", exact: true }).click();
     await expect(root.getByRole("heading", { level: 1 })).toHaveText(outcome!);
     await expect(root.getByRole("heading", { level: 1, name: "Who's coming?" })).toHaveCount(0);
@@ -1923,7 +1929,7 @@ test("Otome Hearth's screens around the loop, by keyboard: the cast, a bible, ev
       "Memories",
       "Content",
       "Connections",
-      "Images",
+      "Images & videos",
       "Audio",
       "Tracker",
       "Privacy & data",
